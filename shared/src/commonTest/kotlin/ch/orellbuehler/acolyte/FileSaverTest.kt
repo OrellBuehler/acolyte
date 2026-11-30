@@ -5,6 +5,7 @@ import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.model.Me
 import ch.orellbuehler.acolyte.api.model.Parts
 import ch.orellbuehler.acolyte.feature.title.FileSaver
+import ch.orellbuehler.acolyte.feature.title.SaveNames
 import ch.orellbuehler.acolyte.feature.title.TitleAccess
 import ch.orellbuehler.acolyte.image.Images
 import ch.orellbuehler.acolyte.session.Account
@@ -113,13 +114,13 @@ class FileSaverTest {
 
     @Test
     fun fileNamesAreMadeSafe() {
-        assertEquals("Heat (1995).mkv", FileSaver.saveName("Movies/Heat (1995)/Heat (1995).mkv"))
-        assertEquals("a.mkv", FileSaver.saveName("C:\\x\\a.mkv"))
-        assertEquals("Amélie.mkv", FileSaver.saveName("Amélie.mkv"))
-        assertEquals("a b.mkv", FileSaver.saveName("a\u0000 b?.mkv"))
-        assertEquals("file", FileSaver.saveName(""))
-        assertEquals("file", FileSaver.saveName("../.."))
-        val long = FileSaver.saveName("x".repeat(400) + ".mkv")
+        assertEquals("Heat (1995).mkv", SaveNames.choose("Movies/Heat (1995)/Heat (1995).mkv"))
+        assertEquals("a.mkv", SaveNames.choose("C:\\x\\a.mkv"))
+        assertEquals("Amélie.mkv", SaveNames.choose("Amélie.mkv"))
+        assertEquals("a b.mkv", SaveNames.choose("a\u0000 b?.mkv"))
+        assertEquals("file", SaveNames.choose(""))
+        assertEquals("file", SaveNames.choose("../.."))
+        val long = SaveNames.choose("x".repeat(400) + ".mkv")
         assertEquals(180, long.length)
         assertTrue(long.endsWith(".mkv"))
     }

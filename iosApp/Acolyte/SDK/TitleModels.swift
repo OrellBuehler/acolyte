@@ -181,6 +181,7 @@ struct TitleAccessInfo: Hashable, Sendable {
     let handsOff: Bool
     let isKid: Bool
     let settings: Bool
+    let saveFiles: Bool
 }
 
 struct LibraryStatusInfo: Hashable, Sendable {
@@ -503,7 +504,7 @@ struct TitleInfo: Hashable, Sendable {
             load: .loading, problem: .none, tab: .overview, kind: kind, tmdb: tmdb, ownedId: 0, name: "", year: 0, overview: "",
             poster: "", backdrop: "", logo: "", tagline: "", runtime: 0, seasonCount: 0, genres: [], certification: "",
             isShow: kind == "show", isOwned: false, hasTmdb: !tmdb.isEmpty, legacy: false, ready: false,
-            access: TitleAccessInfo(manage: false, mayAsk: false, mayHide: false, followOn: false, subtitlesOn: false, handsOff: false, isKid: false, settings: false),
+            access: TitleAccessInfo(manage: false, mayAsk: false, mayHide: false, followOn: false, subtitlesOn: false, handsOff: false, isKid: false, settings: false, saveFiles: false),
             libraryStatus: nil, libraryAlert: false, pill: .none, askIsMine: false, canAdd: false, canCheckReleases: false,
             askOffer: nil, fourKOffer: nil, primaryRuns: false, actionGroups: [], trailers: [], trailerKey: "", directors: [],
             starring: [], cast: [], credits: [], keywords: [], contentNotes: [], studio: "", network: "", factScores: [], factTmdb: "",

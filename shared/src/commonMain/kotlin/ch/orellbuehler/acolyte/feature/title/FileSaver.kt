@@ -33,7 +33,7 @@ class FileSaver internal constructor(
             is ApiResult.Failed -> SavePreparation(error = probe.error)
             is ApiResult.Ok -> {
                 val url = TitleEndpoints.saveFile.url(current.baseUrl, mapOf(*params))
-                SavePreparation(request = SaveRequest(url, images.headers(url), saveName(fileName)))
+                SavePreparation(request = SaveRequest(url, images.headers(url), SaveNames.choose(fileName)))
             }
         }
     }
@@ -42,24 +42,24 @@ class FileSaver internal constructor(
         url: String,
         setCookieHeaders: List<String>,
     ) = images.storeCookies(url, setCookieHeaders)
+}
 
-    companion object {
-        private const val MAX_NAME = 180
-        private const val FALLBACK = "file"
+object SaveNames {
+    private const val MAX_NAME = 180
+    private const val FALLBACK = "file"
 
-        fun saveName(name: String): String {
-            val last = name.substringAfterLast('/').substringAfterLast('\\')
-            val cleaned =
-                last
-                    .filter { !it.isISOControl() && it !in "/\\:*?\"<>|" }
-                    .trim()
-                    .trim('.')
-                    .trim()
-            if (cleaned.isEmpty()) return FALLBACK
-            if (cleaned.length <= MAX_NAME) return cleaned
-            val dot = cleaned.lastIndexOf('.')
-            val extension = if (dot > 0 && cleaned.length - dot <= 8) cleaned.substring(dot) else ""
-            return cleaned.take(MAX_NAME - extension.length) + extension
-        }
+    fun choose(raw: String): String {
+        val last = raw.substringAfterLast('/').substringAfterLast('\\')
+        val cleaned =
+            last
+                .filter { !it.isISOControl() && it !in "/\\:*?\"<>|" }
+                .trim()
+                .trim('.')
+                .trim()
+        if (cleaned.isEmpty()) return FALLBACK
+        if (cleaned.length <= MAX_NAME) return cleaned
+        val dot = cleaned.lastIndexOf('.')
+        val extension = if (dot > 0 && cleaned.length - dot <= 8) cleaned.substring(dot) else ""
+        return cleaned.take(MAX_NAME - extension.length) + extension
     }
 }

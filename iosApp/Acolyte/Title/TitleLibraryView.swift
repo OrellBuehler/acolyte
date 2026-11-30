@@ -207,6 +207,7 @@ private struct SlotCardView: View {
                     InfoLine(label: L10n.tr("title.subtitles"), value: file.subtitleLanguages.prefix(6).joined(separator: " "))
                 }
                 Text(file.fileName).font(.footnote).foregroundStyle(Theme.textMuted)
+                if info.access.saveFiles { SaveToDeviceView(titleId: info.ownedId, fileId: file.id, fileName: file.fileName) }
                 if info.access.manage { PointsView(points: info.points[card.slotId]) { store.run { await $0.loadPoints(card.slotId) } } }
             } else if card.leftInDownloader {
                 Text(L10n.tr("title.left.in.downloader")).font(.callout)
