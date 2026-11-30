@@ -845,6 +845,7 @@ class TitlePresenter internal constructor(
             emptyList(),
             checkId,
             release,
+            s.details?.seasons.orEmpty(),
         ) { id ->
             afterAdded(id)
         }
@@ -852,7 +853,7 @@ class TitlePresenter internal constructor(
 
     fun addAll(): AddTitlePresenter {
         val s = current
-        val parts = s.collectionParts.filter { it.titleId == 0L && !it.inLibrary && (s.access.manage || it.ask == null) }
+        val parts = s.requestableParts
         return AddTitlePresenter(api, "movie", s.collectionName, s.tmdb, null, s.access.manage, s.access.handsOff, false, parts, 0, null) {
             refresh()
         }

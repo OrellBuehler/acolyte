@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_discover_mark_on_server">On %1$s</string>
+    <string name="tv_title_pill_on_server">On %1$s</string>
+    <string name="tv_title_card_on_server">On %1$s</string>
+    <string name="tv_requests_error_on_server">It is already on %1$s.</string>
+</resources>

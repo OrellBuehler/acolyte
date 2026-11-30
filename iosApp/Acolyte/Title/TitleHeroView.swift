@@ -46,8 +46,8 @@ struct TitleHeroView: View {
                     Text(info.tagline).font(.body.italic()).foregroundStyle(Theme.textMuted)
                 }
                 MetaLineView(info: info)
-                if let pill = TitleText.pill(info.pill, mine: info.askIsMine) {
-                    StatusChip(text: pill, tone: info.pill == .approved ? .ok : .idle)
+                if let pill = TitleText.pill(info.pill, mine: info.askIsMine, server: info.ownedOn) {
+                    StatusChip(text: pill, tone: info.pill == .approved || info.pill == .onserver ? .ok : .idle)
                 }
                 if !info.askers.isEmpty {
                     Text(L10n.format("title.asked.by", info.askers.prefix(3).joined(separator: ", ")))

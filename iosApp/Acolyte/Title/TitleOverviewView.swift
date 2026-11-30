@@ -73,7 +73,7 @@ struct TitleOverviewView: View {
     }
 
     private var collection: some View {
-        let requestable = info.collectionParts.filter { $0.titleId == 0 && !$0.inLibrary && (info.access.manage || !$0.asked) }.count
+        let requestable = info.collectionParts.filter { $0.titleId == 0 && !$0.inLibrary && (info.access.manage || (!$0.asked && $0.ownedOn.isEmpty)) }.count
         let batch = requestable >= 2 && (info.access.manage || info.access.mayAsk)
         return ShelfView(
             title: info.collectionName,
@@ -137,6 +137,7 @@ struct TitleCardLink: View {
 
     private var subtitle: String? {
         if card.inLibrary || card.titleId > 0 { return manage ? L10n.tr("title.card.in.library") : L10n.tr("title.card.ready") }
+        if !card.ownedOn.isEmpty { return L10n.format("title.card.on.server", card.ownedOn) }
         if card.asked { return L10n.tr("title.card.requested") }
         return card.year > 0 ? String(card.year) : nil
     }

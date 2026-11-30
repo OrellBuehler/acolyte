@@ -218,11 +218,14 @@ internal fun lookupCard(
     ask: TitleAsk?,
     rules: CardRules,
     owned: OwnedIndex,
+    ownedOn: List<String> = emptyList(),
 ): DiscoverCard {
     val tmdb = ids["tmdb"].orEmpty()
     val ownedItem = owned.find(kind.wire, tmdb)
     val id = if (titleId > 0) titleId else ownedItem?.id ?: 0
-    val mark = ownedItem?.let { ownedMark(it, ask, rules.staff) } ?: plainMark(titleId > 0, ask, hidden, rules.staff)
+    val mark =
+        ownedItem?.let { ownedMark(it, ask, rules.staff) }
+            ?: plainMark(titleId > 0, ask, hidden, rules.staff, ownedOn.firstOrNull().orEmpty())
     val mine = ask?.mine == true
     val picture = poster.ifEmpty { null }
     return DiscoverCard(
@@ -247,13 +250,13 @@ internal fun LookupMovie.card(
     rules: CardRules,
     owned: OwnedIndex,
 ): DiscoverCard =
-    lookupCard(CardKind.MOVIE, name, year, ids, poster, backdrop, titleId, overview, genres, neverAdd, hidden, ask, rules, owned)
+    lookupCard(CardKind.MOVIE, name, year, ids, poster, backdrop, titleId, overview, genres, neverAdd, hidden, ask, rules, owned, ownedOn)
 
 internal fun LookupShow.card(
     rules: CardRules,
     owned: OwnedIndex,
 ): DiscoverCard =
-    lookupCard(CardKind.SHOW, name, year, ids, poster, backdrop, titleId, overview, genres, neverAdd, hidden, ask, rules, owned)
+    lookupCard(CardKind.SHOW, name, year, ids, poster, backdrop, titleId, overview, genres, neverAdd, hidden, ask, rules, owned, ownedOn)
 
 internal fun PeopleHit.card(): PersonCard = PersonCard(id, name, department, profile)
 

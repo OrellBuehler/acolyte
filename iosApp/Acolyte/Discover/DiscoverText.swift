@@ -12,6 +12,7 @@ enum DiscoverText {
         case .waitingForCopy: L10n.tr("discover.mark.waiting")
         case .declined: L10n.tr("discover.mark.declined")
         case .hidden: L10n.tr("discover.mark.hidden")
+        case .onServer: L10n.format("discover.mark.on.server", mark.server)
         }
     }
 

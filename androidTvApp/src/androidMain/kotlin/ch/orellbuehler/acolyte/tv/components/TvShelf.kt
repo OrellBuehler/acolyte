@@ -180,6 +180,7 @@ fun TvTitleCard(
         when {
             card.inLibrary || card.titleId > 0 ->
                 stringResource(if (manage) R.string.tv_title_card_in_library else R.string.tv_title_card_ready)
+            card.ownedOn.isNotEmpty() -> stringResource(R.string.tv_title_card_on_server, card.ownedOn.first())
             card.ask != null -> stringResource(R.string.tv_title_card_requested)
             card.year > 0 -> card.year.toString()
             else -> null

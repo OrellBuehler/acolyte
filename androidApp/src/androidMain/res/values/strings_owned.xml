@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_mark_on_server">On %1$s</string>
+    <string name="title_pill_on_server">On %1$s</string>
+    <string name="title_card_on_server">On %1$s</string>
+    <string name="title_add_seasons_pick">Pick seasons</string>
+    <string name="title_add_seasons_pick_hint">Keep only the seasons you switch on up to date.</string>
+    <string name="title_add_seasons_select_all">Select all</string>
+    <string name="title_add_seasons_clear_all">Clear all</string>
+    <string name="title_add_seasons_asked">Requested</string>
+    <string name="title_add_seasons_pick_one">Pick a season</string>
+    <plurals name="title_add_seasons_picked">
+        <item quantity="one">Add %1$d season</item>
+        <item quantity="other">Add %1$d seasons</item>
+    </plurals>
+    <plurals name="title_add_season_episodes">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+</resources>

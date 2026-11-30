@@ -273,6 +273,7 @@ fun askErrorText(error: ApiError): String {
         }
         AskFailure.NEVER_ADD -> stringResource(R.string.requests_error_never_add)
         AskFailure.IN_LIBRARY -> stringResource(R.string.requests_error_in_library)
+        AskFailure.ON_SERVER -> stringResource(R.string.requests_error_on_server, error.server)
         AskFailure.AGE_LIMIT -> stringResource(R.string.requests_error_age)
         AskFailure.NO_MUSIC -> stringResource(R.string.requests_error_no_music)
         AskFailure.ALREADY_DECIDED -> stringResource(R.string.requests_error_decided)

@@ -342,6 +342,10 @@ final class AddTitleDriver: @unchecked Sendable {
 
     func setSeasons(_ choice: String) { presenter.setSeasons(choice: choice) }
 
+    func toggleSeason(_ number: Int, _ on: Bool) { presenter.toggleSeason(number: Int32(number), on: on) }
+
+    func toggleAllSeasons() { presenter.toggleAllSeasons() }
+
     func setNewSeasons(_ choice: String) { presenter.setNewSeasons(choice: choice) }
 
     func setOrder(_ order: String) { presenter.setOrder(order: order) }

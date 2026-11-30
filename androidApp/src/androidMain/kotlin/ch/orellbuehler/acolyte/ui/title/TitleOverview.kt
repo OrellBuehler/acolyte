@@ -108,7 +108,7 @@ fun LazyListScope.overviewContent(
     if (state.hasTmdb) item(key = "reviews") { ReviewsShelf(viewModel) }
     if (state.collectionParts.isNotEmpty()) {
         item(key = "collection") {
-            val requestable = state.collectionParts.count { it.titleId == 0L && !it.inLibrary && (state.access.manage || it.ask == null) }
+            val requestable = state.requestableParts.size
             val canBatch = requestable >= 2 && (state.access.manage || state.access.mayAsk)
             Shelf(
                 state.collectionName,
@@ -204,6 +204,7 @@ fun CardItem(
                 stringResource(
                     if (state.access.manage) R.string.title_card_in_library else R.string.title_card_ready,
                 )
+            card.ownedOn.isNotEmpty() -> stringResource(R.string.title_card_on_server, card.ownedOn.first())
             card.ask != null -> stringResource(R.string.title_card_requested)
             card.year > 0 -> card.year.toString()
             else -> null

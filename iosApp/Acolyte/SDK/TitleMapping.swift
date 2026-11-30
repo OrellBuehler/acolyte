@@ -26,7 +26,8 @@ extension Mapping {
             poster: c.poster,
             titleId: c.titleId,
             inLibrary: c.inLibrary,
-            asked: c.ask != nil
+            asked: c.ask != nil,
+            ownedOn: c.ownedOn.first ?? ""
         )
     }
 
@@ -305,7 +306,8 @@ extension Mapping {
             users: s.users.map { UserInfo(id: $0.id, name: $0.name) },
             hides: s.hides.map { HideInfo(id: $0.id, genre: $0.genre, name: $0.name, userId: $0.userId) },
             busy: s.busy,
-            feedback: feedback(s.feedback)
+            feedback: feedback(s.feedback),
+            ownedOn: s.ownedOn
         )
     }
 
@@ -492,7 +494,13 @@ extension Mapping {
             canSubmit: s.canSubmit,
             sameFolder: s.sameFolder,
             newSeasonsLocked: s.newSeasonsLocked,
-            feedback: feedback(s.feedback)
+            feedback: feedback(s.feedback),
+            seasonRows: s.seasonRows.map { SeasonRowInfo(number: Int($0.number), asked: $0.asked, episodes: Int($0.episodes)) },
+            chosenSeasons: s.chosenSeasons.map { Int($0.int32Value) },
+            canPickSeasons: s.canPickSeasons,
+            picksSeasons: s.picksSeasons,
+            allSeasonsChosen: s.allSeasonsChosen,
+            selectableSeasons: s.selectableSeasons.count
         )
     }
 

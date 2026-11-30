@@ -83,7 +83,8 @@ extension Mapping {
             CardMarkInfo(
                 state: MarkStateID(rawValue: key(m.state)) ?? .requested,
                 label: MarkLabelID(rawValue: key(m.label)) ?? .requested,
-                percent: Int(m.percent)
+                percent: Int(m.percent),
+                server: m.server
             )
         }
         let fresh: CardFreshInfo? = c.fresh.flatMap { f in

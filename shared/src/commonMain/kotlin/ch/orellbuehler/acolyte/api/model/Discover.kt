@@ -29,6 +29,7 @@ internal data class DiscoverItem(
     val genres: List<String> = emptyList(),
     @SerialName("in_library") val inLibrary: Boolean = false,
     @SerialName("title_id") val titleId: Long = 0,
+    @SerialName("owned_on") val ownedOn: List<String> = emptyList(),
     val ask: TitleAsk? = null,
     val fresh: DiscoverFresh? = null,
     @SerialName("trailer_key") val trailerKey: String = "",

@@ -18,16 +18,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.title.AddTitlePresenter
+import ch.orellbuehler.acolyte.feature.title.AddTitleState
 import ch.orellbuehler.acolyte.feature.title.BatchLine
+import ch.orellbuehler.acolyte.feature.title.PICK_SEASONS
 import ch.orellbuehler.acolyte.ui.components.ErrorBanner
 import ch.orellbuehler.acolyte.ui.components.StatusChip
 import ch.orellbuehler.acolyte.ui.components.errorText
+import ch.orellbuehler.acolyte.ui.requests.seasonName
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import ch.orellbuehler.acolyte.ui.theme.acolyte
 import ch.orellbuehler.acolyte.common.R as CommonR
@@ -196,16 +200,27 @@ fun AddTitleContent(
             ) { Text(stringResource(if (state.batchDone) R.string.title_done else R.string.common_cancel)) }
             if (!state.batchDone) {
                 Button(onClick = { viewModel.launch { presenter.submit() } }, enabled = state.canSubmit) {
-                    Text(
-                        stringResource(
-                            when {
-                                state.isBatch && state.manage -> R.string.title_add_all
-                                state.isBatch -> R.string.title_request_all
-                                state.choose -> R.string.title_add_and_choose
-                                else -> R.string.title_add_to_library
+                    if (state.picksSeasons) {
+                        val count = state.chosenSeasons.size
+                        Text(
+                            if (count == 0) {
+                                stringResource(R.string.title_add_seasons_pick_one)
+                            } else {
+                                pluralStringResource(R.plurals.title_add_seasons_picked, count, count)
                             },
-                        ),
-                    )
+                        )
+                    } else {
+                        Text(
+                            stringResource(
+                                when {
+                                    state.isBatch && state.manage -> R.string.title_add_all
+                                    state.isBatch -> R.string.title_request_all
+                                    state.choose -> R.string.title_add_and_choose
+                                    else -> R.string.title_add_to_library
+                                },
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -214,20 +229,22 @@ fun AddTitleContent(
 
 @Composable
 private fun ShowChoices(
-    state: ch.orellbuehler.acolyte.feature.title.AddTitleState,
+    state: AddTitleState,
     presenter: AddTitlePresenter,
 ) {
     Text(stringResource(R.string.title_add_seasons), style = MaterialTheme.typography.titleSmall)
     RadioList(
-        listOf(
+        listOfNotNull(
             Triple("all", R.string.title_add_seasons_all, R.string.title_add_seasons_all_hint),
             Triple("future", R.string.title_add_seasons_future, R.string.title_add_seasons_future_hint),
             Triple("latest", R.string.title_add_seasons_latest, R.string.title_add_seasons_latest_hint),
+            Triple(PICK_SEASONS, R.string.title_add_seasons_pick, R.string.title_add_seasons_pick_hint).takeIf { state.canPickSeasons },
             Triple("none", R.string.title_add_seasons_none, R.string.title_add_seasons_none_hint),
         ),
         state.seasons,
         presenter::setSeasons,
     )
+    if (state.picksSeasons) SeasonList(state, presenter)
     Text(stringResource(R.string.title_add_new_seasons), style = MaterialTheme.typography.titleSmall)
     SegmentRow(
         listOf("all" to stringResource(R.string.title_add_new_seasons_all), "none" to stringResource(R.string.title_add_new_seasons_none)),
@@ -270,6 +287,42 @@ private fun RadioList(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeasonList(
+    state: AddTitleState,
+    presenter: AddTitlePresenter,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
+        if (state.selectableSeasons.size > 1) {
+            TextButton(onClick = presenter::toggleAllSeasons) {
+                Text(
+                    stringResource(
+                        if (state.allSeasonsChosen) R.string.title_add_seasons_clear_all else R.string.title_add_seasons_select_all,
+                    ),
+                )
+            }
+        }
+        state.seasonRows.forEach { row ->
+            val episodes =
+                if (row.episodes >
+                    0
+                ) {
+                    pluralStringResource(R.plurals.title_add_season_episodes, row.episodes, row.episodes)
+                } else {
+                    null
+                }
+            val hint =
+                listOfNotNull(
+                    episodes,
+                    if (row.asked) stringResource(R.string.title_add_seasons_asked) else null,
+                ).joinToString(" · ")
+            SettingSwitch(seasonName(row.number), hint.ifEmpty { null }, row.number in state.chosenSeasons, enabled = !row.asked) {
+                presenter.toggleSeason(row.number, it)
             }
         }
     }

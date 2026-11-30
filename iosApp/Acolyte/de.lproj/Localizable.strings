@@ -6925,3 +6925,19 @@
 "tv.phone.what.other" = "Dieser Bildschirm";
 "tv.placeholder.body" = "%1$@ kommt bald auf Apple TV. Nutze vorerst die App auf deinem Telefon.";
 "tv.trailer.unavailable" = "Dieser Trailer kann auf Apple TV nicht abgespielt werden.";
+
+/* owned on a media server, season pick */
+"discover.mark.on.server" = "Auf %1$@";
+"title.pill.on.server" = "Auf %1$@";
+"title.card.on.server" = "Auf %1$@";
+"requests.error.on.server" = "Es ist schon auf %1$@.";
+"title.add.seasons.pick" = "Staffeln wählen";
+"title.add.seasons.pick.hint" = "Nur die Staffeln aktuell halten, die du einschaltest.";
+"title.add.seasons.select.all" = "Alle auswählen";
+"title.add.seasons.clear.all" = "Alle abwählen";
+"title.add.seasons.asked" = "Gewünscht";
+"title.add.seasons.pick.one" = "Staffel wählen";
+"title.add.seasons.picked.one" = "%d Staffel hinzufügen";
+"title.add.seasons.picked.other" = "%d Staffeln hinzufügen";
+"title.add.season.episodes.one" = "%d Folge";
+"title.add.season.episodes.other" = "%d Folgen";

@@ -328,6 +328,7 @@ enum class AskFailure {
     WEEKLY_LIMIT,
     NEVER_ADD,
     IN_LIBRARY,
+    ON_SERVER,
     AGE_LIMIT,
     NO_MUSIC,
     ALREADY_DECIDED,
@@ -342,6 +343,7 @@ fun askFailure(error: ApiError): AskFailure {
         error.code == ApiErrorCode.RATE_LIMITED -> AskFailure.WEEKLY_LIMIT
         error.code == ApiErrorCode.FORBIDDEN && text.contains("music") -> AskFailure.NO_MUSIC
         error.code == ApiErrorCode.FORBIDDEN && text.contains("rated") -> AskFailure.AGE_LIMIT
+        error.code == ApiErrorCode.CONFLICT && error.server.isNotEmpty() -> AskFailure.ON_SERVER
         error.code == ApiErrorCode.CONFLICT && text.contains("never-add") -> AskFailure.NEVER_ADD
         error.code == ApiErrorCode.CONFLICT && text.contains("already decided") -> AskFailure.ALREADY_DECIDED
         error.code == ApiErrorCode.CONFLICT && text.contains("asked for this") && text.contains("again") -> AskFailure.ASKED_AGAIN

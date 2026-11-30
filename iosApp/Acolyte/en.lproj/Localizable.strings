@@ -6925,3 +6925,19 @@
 "tv.phone.what.other" = "This screen";
 "tv.placeholder.body" = "%1$@ is coming to Apple TV soon. Use the app on your phone for now.";
 "tv.trailer.unavailable" = "This trailer cannot be played on Apple TV.";
+
+/* owned on a media server, season pick */
+"discover.mark.on.server" = "On %1$@";
+"title.pill.on.server" = "On %1$@";
+"title.card.on.server" = "On %1$@";
+"requests.error.on.server" = "It is already on %1$@.";
+"title.add.seasons.pick" = "Pick seasons";
+"title.add.seasons.pick.hint" = "Keep only the seasons you switch on up to date.";
+"title.add.seasons.select.all" = "Select all";
+"title.add.seasons.clear.all" = "Clear all";
+"title.add.seasons.asked" = "Requested";
+"title.add.seasons.pick.one" = "Pick a season";
+"title.add.seasons.picked.one" = "Add %d season";
+"title.add.seasons.picked.other" = "Add %d seasons";
+"title.add.season.episodes.one" = "%d episode";
+"title.add.season.episodes.other" = "%d episodes";

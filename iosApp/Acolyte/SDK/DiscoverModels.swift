@@ -25,6 +25,7 @@ enum MarkLabelID: String, Hashable, Sendable {
     case waitingForCopy = "waitingforcopy"
     case declined
     case hidden
+    case onServer = "onserver"
 }
 
 enum FreshKindID: String, Hashable, Sendable {
@@ -54,6 +55,7 @@ struct CardMarkInfo: Hashable, Sendable {
     let state: MarkStateID
     let label: MarkLabelID
     let percent: Int
+    var server: String = ""
 }
 
 struct CardFreshInfo: Hashable, Sendable {
