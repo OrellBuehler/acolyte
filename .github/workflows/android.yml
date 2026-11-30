@@ -219,6 +219,4 @@ jobs:
           RESULTS: ${{ toJSON(needs.*.result) }}
         run: |
           echo "$RESULTS"
-          if echo "$RESULTS" | grep -qE 'failure|cancelled'; then
-            exit 1
-          fi
+          echo "$RESULTS" | jq -e 'all(. == "success" or . == "skipped")' > /dev/null
