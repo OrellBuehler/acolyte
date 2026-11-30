@@ -21,6 +21,9 @@ import ch.orellbuehler.acolyte.api.model.PeopleInviteMade
 import ch.orellbuehler.acolyte.api.model.PeopleInvites
 import ch.orellbuehler.acolyte.api.model.PeopleMediaAccounts
 import ch.orellbuehler.acolyte.api.model.PeopleMediaLinkBody
+import ch.orellbuehler.acolyte.api.model.PeopleNewPeople
+import ch.orellbuehler.acolyte.api.model.PeopleNewPeopleApplied
+import ch.orellbuehler.acolyte.api.model.PeopleNewPeopleBody
 import ch.orellbuehler.acolyte.api.model.PeoplePassword
 import ch.orellbuehler.acolyte.api.model.PeopleSsoUnlink
 
@@ -29,6 +32,8 @@ internal data object PeopleEndpoints : EndpointGroup() {
     val makeInvite = post("/api/v1/users/invites", PeopleInviteBody.serializer(), PeopleInviteMade.serializer(), Need.USERS)
     val revokeInvite = delete("/api/v1/users/invites/{id}", NoContent, Need.USERS)
     val mediaAccounts = get("/api/v1/users/media-accounts", PeopleMediaAccounts.serializer(), Need.OWNER)
+    val newPeople = put("/api/v1/users/new-people", PeopleNewPeopleBody.serializer(), PeopleNewPeople.serializer(), Need.OWNER)
+    val applyNewPeople = post("/api/v1/users/new-people/apply", PeopleNewPeopleApplied.serializer(), Need.OWNER)
     val change = put("/api/v1/users/{id}", PeopleChange.serializer(), PeopleChanged.serializer(), Need.USERS)
     val remove = delete("/api/v1/users/{id}", NoContent, Need.USERS)
     val setPassword = post("/api/v1/users/{id}/password", PeoplePassword.serializer(), NoContent, Need.USERS)

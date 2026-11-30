@@ -5,6 +5,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +41,7 @@ import ch.orellbuehler.acolyte.feature.account.ACCOUNT_LANGUAGES
 import ch.orellbuehler.acolyte.feature.account.AccountProblem
 import ch.orellbuehler.acolyte.feature.account.AccountSaved
 import ch.orellbuehler.acolyte.image.ImageSize
+import ch.orellbuehler.acolyte.session.OpensOn
 import ch.orellbuehler.acolyte.ui.LocalSdk
 import ch.orellbuehler.acolyte.ui.components.ErrorBanner
 import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
@@ -48,6 +50,14 @@ import ch.orellbuehler.acolyte.ui.components.StatusContent
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import java.util.Locale
+
+private fun OpensOn.title(): Int =
+    when (this) {
+        OpensOn.HOME -> R.string.section_home
+        OpensOn.EXPLORE -> R.string.section_explore
+        OpensOn.POPULAR -> R.string.section_popular
+        OpensOn.LIBRARY -> R.string.section_library
+    }
 
 fun languageName(code: String): String =
     if (code.isEmpty()) "" else Locale.forLanguageTag(code).let { it.getDisplayName(it).replaceFirstChar { c -> c.uppercase() } }
@@ -63,6 +73,9 @@ fun ProfileScreen(onBack: () -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var picking by rememberSaveable { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val choices = account?.opensOnChoices ?: listOf(OpensOn.HOME)
+    val pick = OpensOn.of(state.profile.opensOn).takeIf { it in choices } ?: OpensOn.HOME
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) scope.launch { loadSquareJpeg(context, uri)?.let { vm.upload(it) } }
@@ -73,6 +86,7 @@ fun ProfileScreen(onBack: () -> Unit) {
             AccountSaved.PICTURE -> stringResource(R.string.myaccount_saved_picture)
             AccountSaved.PICTURE_REMOVED -> stringResource(R.string.myaccount_saved_picture_removed)
             AccountSaved.LANGUAGE -> stringResource(R.string.myaccount_saved_language)
+            AccountSaved.OPENS_ON -> stringResource(R.string.myaccount_saved_opens_on)
             else -> null
         }
     ToastOnce(savedText) { vm.consume() }
@@ -169,9 +183,43 @@ fun ProfileScreen(onBack: () -> Unit) {
                         stringResource(R.string.myaccount_language_hint),
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                     )
+                    HorizontalDivider()
+                    LabeledRow(stringResource(R.string.myaccount_opens_on), Modifier.clickable { choosing = true }) {
+                        Text(stringResource(pick.title()))
+                    }
+                    Text(
+                        stringResource(R.string.myaccount_opens_on_hint),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
         }
+    }
+
+    if (choosing) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.myaccount_opens_on)) },
+            text = {
+                Column {
+                    choices.forEach { choice ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    choosing = false
+                                    vm.saveOpensOn(choice)
+                                }.padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = pick == choice, onClick = null)
+                            Text(stringResource(choice.title()), modifier = Modifier.padding(start = Spacing.Medium))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
     }
 
     if (picking) {

@@ -68,6 +68,24 @@ internal data class PeopleChange(
 )
 
 @Serializable
+data class PeopleNewPeople(
+    val perms: List<String> = emptyList(),
+    val options: List<String> = emptyList(),
+    @SerialName("to_change") val toChange: Int = 0,
+)
+
+@Serializable
+internal data class PeopleNewPeopleBody(
+    val perms: List<String>,
+)
+
+@Serializable
+data class PeopleNewPeopleApplied(
+    val changed: Int = 0,
+    val perms: List<String> = emptyList(),
+)
+
+@Serializable
 data class PeopleChanged(
     val id: Long = 0,
     val role: String = "",

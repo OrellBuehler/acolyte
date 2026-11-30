@@ -7,7 +7,10 @@ struct MainTabs: View {
 
     init(account: AccountInfo) {
         self.account = account
-        _tabs = State(initialValue: TabSelection(account.tabs.first.map { TabID.section($0) } ?? .more))
+        let start = account.tabs.indices.contains(account.openingTab) ? TabID.section(account.tabs[account.openingTab]) : .more
+        let selection = TabSelection(start)
+        selection.pending = account.openingPushed
+        _tabs = State(initialValue: selection)
     }
 
     var body: some View {
