@@ -60,6 +60,7 @@ data class Me(
     @SerialName("setup_open") val setupOpen: Boolean = false,
     val views: JsonObject = JsonObject(emptyMap()),
     @SerialName("setup_skipped") val setupSkipped: Boolean = false,
+    @SerialName("opens_on") val opensOn: String = "",
 )
 
 @Serializable

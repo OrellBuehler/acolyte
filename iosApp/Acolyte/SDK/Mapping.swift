@@ -51,7 +51,11 @@ enum Mapping {
             setupOpen: a.setupOpen,
             setupSkipped: a.setupSkipped,
             aiAppsAvailable: a.aiAppsAvailable,
-            usesCookies: a.usesCookies
+            usesCookies: a.usesCookies,
+            opening: SectionID(rawValue: key(a.opening)) ?? .home,
+            openingTab: Int(a.openingTab),
+            openingPushed: a.openingPushed.flatMap { SectionID(rawValue: key($0)) },
+            opensOnChoices: a.opensOnChoices.compactMap { OpensOnKind(rawValue: key($0)) }
         )
     }
 

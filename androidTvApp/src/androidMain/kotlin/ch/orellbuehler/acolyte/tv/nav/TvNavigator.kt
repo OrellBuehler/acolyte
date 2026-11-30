@@ -14,8 +14,9 @@ import ch.orellbuehler.acolyte.session.Account
 
 class TvTabSelection(
     val tabs: List<Section>,
+    start: Section = Section.HOME,
 ) {
-    var index by mutableIntStateOf(0)
+    var index by mutableIntStateOf(tabs.indexOf(start).coerceAtLeast(0))
 
     val current: Section get() = tabs[index.coerceIn(tabs.indices)]
 

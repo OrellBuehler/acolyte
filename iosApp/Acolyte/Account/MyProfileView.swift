@@ -113,6 +113,7 @@ struct MyProfileView: View {
 }
 
 struct MyPreferencesView: View {
+    let account: AccountInfo
     @State private var store = MyProfileStore()
     @State private var query = ""
 
@@ -126,6 +127,7 @@ struct MyPreferencesView: View {
                     NoticeBanner(text: MyErrorText.text(error))
                         .listRowSeparator(.hidden)
                 }
+                opensOnSection(info)
                 Section {
                     if matches(code: "") {
                         languageRow(code: "", title: L10n.tr("myaccount.language.automatic"), detail: deviceLanguage, info: info)
@@ -146,6 +148,29 @@ struct MyPreferencesView: View {
         .noticeToast(store.notices)
         .task { await store.watch() }
         .task { await store.load() }
+    }
+
+    private func opensOnSection(_ info: MyProfileInfo) -> some View {
+        let pick = OpensOnKind(rawValue: info.opensOn).flatMap { account.opensOnChoices.contains($0) ? $0 : nil } ?? .home
+        return Section {
+            Picker(L10n.tr("myaccount.opens.on"), selection: Binding(get: { pick }, set: { store.saveOpensOn($0.rawValue) })) {
+                ForEach(account.opensOnChoices) { choice in
+                    Text(title(choice)).tag(choice)
+                }
+            }
+            .disabled(info.busy)
+        } footer: {
+            Text(L10n.tr("myaccount.opens.on.hint"))
+        }
+    }
+
+    private func title(_ choice: OpensOnKind) -> String {
+        switch choice {
+        case .home: SectionID.home.title
+        case .explore: SectionID.explore.title
+        case .popular: SectionID.popular.title
+        case .library: SectionID.library.title
+        }
     }
 
     private var codes: [String] {

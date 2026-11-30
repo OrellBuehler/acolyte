@@ -12,6 +12,7 @@ extension Mapping {
             displayName: s.profile.displayName,
             username: s.profile.username,
             language: s.profile.language,
+            opensOn: s.profile.opensOn,
             email: s.alerts.email,
             discordId: s.alerts.discordId,
             newEpisodes: s.newEpisodes,

@@ -5,9 +5,17 @@ import SwiftUI
 @Observable
 final class TabSelection {
     var value: TabID
+    var pending: SectionID?
 
     init(_ value: TabID) {
         self.value = value
+    }
+}
+
+extension TabSelection {
+    func takePending() -> SectionID? {
+        defer { pending = nil }
+        return pending
     }
 }
 

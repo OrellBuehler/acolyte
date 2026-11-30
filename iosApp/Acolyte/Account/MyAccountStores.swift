@@ -34,6 +34,11 @@ final class MyProfileStore {
         Task { await driver.saveLanguage(code) }
     }
 
+    func saveOpensOn(_ wire: String) {
+        let driver = self.driver
+        Task { await driver.saveOpensOn(wire) }
+    }
+
     func uploadPicture(_ data: Data) {
         let driver = self.driver
         Task { await driver.uploadPicture(data) }
@@ -67,6 +72,7 @@ final class MyProfileStore {
         case .picture: L10n.tr("myaccount.saved.picture")
         case .pictureRemoved: L10n.tr("myaccount.saved.picture.removed")
         case .language: L10n.tr("myaccount.saved.language")
+        case .opensOn: L10n.tr("myaccount.saved.opens.on")
         case .alerts: L10n.tr("myaccount.saved.alerts")
         case .unfollowed: L10n.tr("myaccount.saved.unfollowed")
         }

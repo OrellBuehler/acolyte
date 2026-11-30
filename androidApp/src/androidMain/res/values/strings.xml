@@ -4705,6 +4705,9 @@
     <string name="myaccount_language">Language</string>
     <string name="myaccount_language_auto">Automatic</string>
     <string name="myaccount_language_hint">Automatic follows your device. Saved on your account and used for titles and synopses.</string>
+    <string name="myaccount_opens_on">Opens on</string>
+    <string name="myaccount_opens_on_hint">The first page you see when you open the app.</string>
+    <string name="myaccount_saved_opens_on">Opening page saved</string>
     <string name="myaccount_alerts_hint">Requests always show under Requests. Add email or Discord too.</string>
     <string name="myaccount_alerts_saved">Alert settings saved</string>
     <string name="myaccount_email">Email</string>
