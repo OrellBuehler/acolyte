@@ -389,6 +389,7 @@ private fun madeText(made: String): String? =
         "translated_partial" -> stringResource(R.string.title_subtitles_made_partial)
         "ai_translated" -> stringResource(R.string.title_subtitles_made_ai)
         "machine_translated" -> stringResource(R.string.title_subtitles_made_machine)
+        "transcribed" -> stringResource(R.string.title_subtitles_made_transcribed)
         else -> null
     }
 

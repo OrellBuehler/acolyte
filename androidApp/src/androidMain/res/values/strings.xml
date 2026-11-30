@@ -1370,6 +1370,7 @@
     <string name="title_subtitles_machine_made">machine made</string>
     <string name="title_subtitles_made_ai">AI-translated</string>
     <string name="title_subtitles_made_machine">Machine-translated</string>
+    <string name="title_subtitles_made_transcribed">Transcribed from the audio</string>
     <string name="title_subtitles_made_partial">Partly translated</string>
     <string name="title_subtitles_made_translated">Translated</string>
     <string name="title_subtitles_next_try">next try %1$s</string>
