@@ -33,6 +33,15 @@ class PeopleViewModel(
         rating: String,
     ) = viewModelScope.launch { presenter.save(user, admin, perms, rating) }
 
+    fun toggleNewPeople(
+        perm: String,
+        on: Boolean,
+    ) = presenter.toggleNewPeople(perm, on)
+
+    fun saveNewPeople() = viewModelScope.launch { presenter.saveNewPeople() }
+
+    fun applyNewPeople() = viewModelScope.launch { presenter.applyNewPeople() }
+
     fun turnOff(user: TitleUser) = viewModelScope.launch { presenter.turnOff(user) }
 
     fun turnOn(user: TitleUser) = viewModelScope.launch { presenter.turnOn(user) }

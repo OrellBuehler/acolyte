@@ -291,6 +291,22 @@ final class PeopleDriver: @unchecked Sendable, ReauthHosting {
         } catch {}
     }
 
+    func toggleNewPeople(perm: String, on: Bool) {
+        presenter.toggleNewPeople(perm: perm, on: on)
+    }
+
+    func saveNewPeople() async {
+        do {
+            try await presenter.saveNewPeople()
+        } catch {}
+    }
+
+    func applyNewPeople() async {
+        do {
+            try await presenter.applyNewPeople()
+        } catch {}
+    }
+
     func turnOff(_ userId: Int64) async {
         guard let user = find(userId) else { return }
         do {

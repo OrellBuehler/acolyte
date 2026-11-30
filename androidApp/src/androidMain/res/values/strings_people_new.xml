@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_perm_save_files">Save files to their device</string>
+    <string name="people_new_title">New people</string>
+    <string name="people_new_about">What new members may do when they sign in with Plex, Jellyfin, Emby or single sign-on, are imported, or join with an invite that picks none. Kids stay ask-only.</string>
+    <string name="people_new_only_owner">Only the owner can change this.</string>
+    <string name="people_new_apply">Apply to current members (%1$d)</string>
+    <string name="people_new_apply_title">Apply to current members?</string>
+    <string name="people_new_apply_body">Everyone who is not a Kid, an admin or the owner gets: %1$s. What else they may do stays as it is.</string>
+    <string name="people_new_apply_confirm">Apply</string>
+    <string name="people_notice_new_saved">New people saved</string>
+    <plurals name="people_notice_new_applied">
+        <item quantity="one">Changed for %1$d member</item>
+        <item quantity="other">Changed for %1$d members</item>
+    </plurals>
+</resources>

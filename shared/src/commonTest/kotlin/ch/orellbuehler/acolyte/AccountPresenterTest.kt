@@ -384,7 +384,7 @@ class AccountPresenterTest {
                 listOf(PeopleInviteState.OPEN, PeopleInviteState.USED, PeopleInviteState.ENDED),
                 state.invites.map { it.state },
             )
-            assertEquals(6, state.grantable.size)
+            assertEquals(7, state.grantable.size)
             assertEquals("jellyfin", state.users[3].offReason)
 
             val admin = PeoplePresenter(server.api(), { account(role = "admin", perms = listOf("ask", "settings")) }, gate())
