@@ -53,11 +53,13 @@ final class FileSaveStore {
         }
         jobs[fileId] = SaveJob(phase: .running, fileName: request.fileName)
         FileSaveService.shared.start(request, fileId: fileId)
+        if #available(iOS 26.0, *) { SaveContinuedTasks.shared.begin(fileId: fileId, fileName: request.fileName) }
     }
 
     func cancel(fileId: Int64) {
         FileSaveService.shared.cancel(fileId: fileId)
         jobs[fileId] = nil
+        if #available(iOS 26.0, *) { SaveContinuedTasks.shared.finish(fileId: fileId, outcome: .cancelled) }
     }
 
     func restore() async {
@@ -68,14 +70,17 @@ final class FileSaveStore {
 
     func progress(_ key: SaveTaskKey, received: Int64, total: Int64) {
         jobs[key.fileId] = SaveJob(phase: .running, fileName: key.fileName, received: received, total: max(total, 0))
+        if #available(iOS 26.0, *) { SaveContinuedTasks.shared.update(fileId: key.fileId, received: received, total: max(total, 0)) }
     }
 
     func finished(_ key: SaveTaskKey) {
         jobs[key.fileId] = SaveJob(phase: .done, fileName: key.fileName)
+        if #available(iOS 26.0, *) { SaveContinuedTasks.shared.finish(fileId: key.fileId, outcome: .saved) }
     }
 
     func failed(_ key: SaveTaskKey, error: ErrorInfo) {
         jobs[key.fileId] = SaveJob(phase: .failed, fileName: key.fileName, error: error)
+        if #available(iOS 26.0, *) { SaveContinuedTasks.shared.finish(fileId: key.fileId, outcome: .failed) }
     }
 
     func keepBackgroundCompletion(_ handler: @escaping () -> Void) {

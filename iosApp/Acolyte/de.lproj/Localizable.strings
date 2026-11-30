@@ -1174,6 +1174,8 @@
 "title.runtime.hours.minutes" = "%1$d Std. %2$d Min.";
 "title.runtime.minutes" = "%1$d Min.";
 "title.save" = "Speichern";
+"title.save.activity.failed" = "Speichern fehlgeschlagen";
+"title.save.activity.saved" = "Gespeichert";
 "title.save.progress" = "Wird gespeichert: %1$@ von %2$@";
 "title.save.saved" = "Gespeichert in Dateien, im Ordner Acolyte: %1$@";
 "title.save.share" = "Teilen";
