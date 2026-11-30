@@ -1174,6 +1174,12 @@
 "title.runtime.hours.minutes" = "%1$d hr %2$d min";
 "title.runtime.minutes" = "%1$d min";
 "title.save" = "Save";
+"title.save.progress" = "Saving %1$@ of %2$@";
+"title.save.saved" = "Saved in Files, in the Acolyte folder: %1$@";
+"title.save.share" = "Share";
+"title.save.show.in.files" = "Show in Files";
+"title.save.starting" = "Starting the save";
+"title.save.to.device" = "Save to device";
 "title.score.rt.audience" = "Rotten Tomatoes audience";
 "title.score.rt.critics" = "Rotten Tomatoes critics";
 "title.search.again" = "Search again";

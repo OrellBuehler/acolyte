@@ -114,6 +114,36 @@ internal class ApiClient(
         vararg params: Pair<String, Any?>,
     ): ApiResult<TransferredFile> = capture { transfer(endpoint, fallbackName, params.toMap()) }
 
+    suspend fun probe(
+        endpoint: Endpoint<Unit, Unit>,
+        vararg params: Pair<String, Any?>,
+    ): ApiResult<Unit> =
+        capture {
+            val url = endpoint.url(baseUrl, params.toMap())
+            try {
+                http
+                    .prepareRequest(url) {
+                        method = endpoint.method
+                        accept(ContentType.Any)
+                        header(HttpHeaders.Range, "bytes=1-1")
+                        authenticate(false)
+                    }.execute { response ->
+                        val status = response.status.value
+                        if (status !in 200..299 &&
+                            status != RANGE_NOT_SATISFIABLE
+                        ) {
+                            throw failure(response, response.bodyAsText(), endpoint.path)
+                        }
+                    }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                throw e
+            } catch (e: Throwable) {
+                throw ApiException(errorForThrowable(e), e)
+            }
+        }
+
     suspend fun <R> upload(
         endpoint: Endpoint<Unit, R>,
         path: String,
@@ -414,6 +444,7 @@ internal class ApiClient(
         const val LIVE_IDLE_MILLIS = 45_000L
         const val TRANSFER_MILLIS = 6L * 60 * 60 * 1000
         const val UPLOAD_IDLE_MILLIS = 60_000L
+        const val RANGE_NOT_SATISFIABLE = 416
         const val COPY_BUFFER = 64 * 1024
         private const val BODY_LIMIT = 4_000
 

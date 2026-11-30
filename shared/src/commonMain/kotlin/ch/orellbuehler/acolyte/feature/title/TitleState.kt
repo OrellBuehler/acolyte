@@ -42,6 +42,7 @@ data class TitleAccess(
     val handsOff: Boolean = false,
     val isKid: Boolean = false,
     val settings: Boolean = false,
+    val saveFiles: Boolean = false,
 ) {
     internal companion object {
         fun of(
@@ -60,6 +61,7 @@ data class TitleAccess(
                 handsOff = account.handsOff,
                 isKid = account.isKid,
                 settings = account.can(Need.SETTINGS),
+                saveFiles = account.canSaveFiles,
             )
         }
     }

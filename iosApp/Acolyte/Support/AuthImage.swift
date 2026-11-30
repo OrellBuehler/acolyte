@@ -64,7 +64,7 @@ actor ImageLoader {
         return LoadedImage(image: image)
     }
 
-    private static func setCookies(_ response: HTTPURLResponse, url: URL) -> [String] {
+    static func setCookies(_ response: HTTPURLResponse, url: URL) -> [String] {
         guard let fields = response.allHeaderFields as? [String: String] else { return [] }
         return HTTPCookie.cookies(withResponseHeaderFields: fields, for: url).map { cookie in
             var header = "\(cookie.name)=\(cookie.value); Path=\(cookie.path)"

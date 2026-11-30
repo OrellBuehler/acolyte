@@ -192,7 +192,8 @@ extension Mapping {
                 subtitlesOn: access.subtitlesOn,
                 handsOff: access.handsOff,
                 isKid: access.isKid,
-                settings: access.settings
+                settings: access.settings,
+                saveFiles: access.saveFiles
             ),
             libraryStatus: status.map {
                 LibraryStatusInfo(

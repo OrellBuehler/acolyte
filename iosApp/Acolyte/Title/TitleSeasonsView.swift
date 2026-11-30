@@ -212,6 +212,9 @@ struct EpisodeRowView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            if info.access.saveFiles, let file = episode.file {
+                SaveRowButton(titleId: info.ownedId, fileId: file.id, fileName: file.fileName)
+            }
             if info.access.manage, let slotId = episode.slotId {
                 Menu {
                     Button(L10n.tr("title.look.for.episode")) {
@@ -308,6 +311,7 @@ struct EpisodeSheetView: View {
                         InfoLine(label: L10n.tr("title.subtitles"), value: file.subtitleLanguages.prefix(8).joined(separator: " "))
                     }
                     Text(file.fileName).font(.footnote).foregroundStyle(Theme.textMuted)
+                    if title.info.access.saveFiles { SaveToDeviceView(titleId: title.info.ownedId, fileId: file.id, fileName: file.fileName) }
                     if state.manage { PointsView(points: state.points) {} }
                 }
             }

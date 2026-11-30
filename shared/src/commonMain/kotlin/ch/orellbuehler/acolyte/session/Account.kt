@@ -146,6 +146,8 @@ data class Account(
     fun groupOf(section: Section): SectionGroup =
         if (section == Section.DOWNLOADS && can(Need.MANAGE_LIBRARY)) SectionGroup.ACTIVITY else section.group
 
+    val canSaveFiles: Boolean get() = !isKid && allows(Need.SAVE_FILES, Part.TITLE)
+
     val managesLibrary: Boolean get() = can(Need.MANAGE_LIBRARY) && !isKid && !mustSetUpTwoFactor
 
     val libraryTools: List<LibraryTool>
