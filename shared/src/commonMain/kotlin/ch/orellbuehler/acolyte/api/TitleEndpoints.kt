@@ -115,6 +115,7 @@ internal data object TitleEndpoints : EndpointGroup() {
             Need.MANAGE_LIBRARY,
             Part.TITLE,
         )
+    val saveFile = get("/api/v1/titles/{id}/files/{fid}/save", NoContent, Need.SAVE_FILES, Part.TITLE)
 
     val releases =
         get(

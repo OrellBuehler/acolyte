@@ -4,6 +4,7 @@ import UIKit
 struct PeopleView: View {
     @State private var store = PeopleStore()
     @State private var showInvite = false
+    @State private var confirmApply = false
 
     var body: some View {
         let info = store.info
@@ -29,6 +30,9 @@ struct PeopleView: View {
                 } header: {
                     Text(L10n.tr("people.list"))
                 }
+                if let card = info.newPeople {
+                    newPeopleSection(info, card)
+                }
                 invitesSection(info)
             }
             .refreshable { await store.refresh() }
@@ -46,6 +50,15 @@ struct PeopleView: View {
         }
         .noticeToast(store.notices)
         .reauthSheet(store.reauth, enabled: !showInvite && !store.detailOpen)
+        .confirmationDialog(
+            L10n.tr("people.new.apply.title"),
+            isPresented: $confirmApply,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.tr("people.new.apply.confirm")) { store.applyNewPeople() }
+        } message: {
+            Text(L10n.format("people.new.apply.body", applyList(info.newPeople)))
+        }
         .task { await store.watch() }
         .task { await store.load() }
     }
@@ -71,6 +84,37 @@ struct PeopleView: View {
             Text(L10n.tr("people.fresh.title"))
         } footer: {
             Text(L10n.tr(fresh.singleUse ? "people.fresh.single" : "people.fresh.multi"))
+        }
+    }
+
+    private func applyList(_ card: PeopleNewPeopleInfo?) -> String {
+        let saved = card?.saved ?? []
+        if saved.isEmpty { return L10n.tr("people.perms.nothing") }
+        return saved.map { PeopleText.permission($0) }.joined(separator: ", ")
+    }
+
+    private func newPeopleSection(_ info: PeopleListInfo, _ card: PeopleNewPeopleInfo) -> some View {
+        Section {
+            ForEach(card.options, id: \.self) { perm in
+                Toggle(
+                    PeopleText.permission(perm),
+                    isOn: Binding(
+                        get: { card.draft.contains(perm) },
+                        set: { store.toggleNewPeople(perm: perm, on: $0) }
+                    )
+                )
+                .disabled(!card.canEdit)
+            }
+            if card.canEdit {
+                Button(L10n.tr("myaccount.save")) { store.saveNewPeople() }
+                    .disabled(!card.dirty || info.busy)
+                Button(L10n.format("people.new.apply", card.toChange)) { confirmApply = true }
+                    .disabled(!card.canApply)
+            }
+        } header: {
+            Text(L10n.tr("people.new.title"))
+        } footer: {
+            Text(L10n.tr(card.canEdit ? "people.new.about" : "people.new.only.owner"))
         }
     }
 

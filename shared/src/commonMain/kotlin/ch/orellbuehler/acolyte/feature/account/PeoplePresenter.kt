@@ -12,6 +12,8 @@ import ch.orellbuehler.acolyte.api.model.PeopleInvite
 import ch.orellbuehler.acolyte.api.model.PeopleInviteBody
 import ch.orellbuehler.acolyte.api.model.PeopleMediaLinkBody
 import ch.orellbuehler.acolyte.api.model.PeopleMediaServer
+import ch.orellbuehler.acolyte.api.model.PeopleNewPeople
+import ch.orellbuehler.acolyte.api.model.PeopleNewPeopleBody
 import ch.orellbuehler.acolyte.api.model.PeoplePassword
 import ch.orellbuehler.acolyte.api.model.PeopleSsoUnlink
 import ch.orellbuehler.acolyte.api.model.TitleUser
@@ -32,7 +34,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-val PEOPLE_PERMS: List<String> = listOf("ask", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings")
+val PEOPLE_PERMS: List<String> = listOf("ask", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings", "save_files")
 
 val PEOPLE_RATINGS: List<String> = listOf("G", "PG", "PG-13", "R")
 
@@ -74,6 +76,8 @@ enum class PeopleNotice {
     SSO_UNLINKED,
     MEDIA_LINKED,
     MEDIA_UNLINKED,
+    NEW_PEOPLE_SAVED,
+    NEW_PEOPLE_APPLIED,
 }
 
 enum class PeopleProblem {
@@ -112,12 +116,23 @@ data class PeopleState(
     val fresh: PeopleFreshInvite? = null,
     val notice: PeopleNotice? = null,
     val noticeName: String = "",
+    val noticeCount: Int = 0,
     val problem: PeopleProblem? = null,
     val actionError: ApiError? = null,
     val noWayIn: PeopleSsoAsk? = null,
     val servers: List<PeopleMediaServer> = emptyList(),
     val minPasswordLength: Int = 8,
+    val newPeople: PeopleNewPeople = PeopleNewPeople(),
+    val newPeopleDraft: List<String> = emptyList(),
 ) {
+    val showNewPeople: Boolean get() = newPeople.options.isNotEmpty()
+
+    val canEditNewPeople: Boolean get() = viewerOwner
+
+    val newPeopleDirty: Boolean get() = newPeopleDraft.toSet() != newPeople.perms.toSet()
+
+    val canApplyNewPeople: Boolean get() = viewerOwner && !newPeopleDirty && newPeople.toChange > 0 && !busy
+
     val grantable: List<String> get() = if (viewerOwner) PEOPLE_PERMS else PEOPLE_PERMS.filter { it in viewerPerms }
 
     val canMakeAdmin: Boolean get() = viewerOwner
@@ -189,21 +204,22 @@ class PeoplePresenter internal constructor(
             }
             val me = account()
             mutableState.update {
-                it.copy(
-                    status = LoadStatus.ready,
-                    users = (users as ApiResult.Ok).value.users,
-                    invites = invites.valueOrNull()?.invites ?: it.invites,
-                    viewerId = me?.userId ?: 0,
-                    viewerOwner = me?.role == Role.OWNER,
-                    viewerPerms = me?.permissions.orEmpty(),
-                    minPasswordLength = minimum ?: it.minPasswordLength,
-                )
+                it
+                    .copy(
+                        status = LoadStatus.ready,
+                        users = (users as ApiResult.Ok).value.users,
+                        invites = invites.valueOrNull()?.invites ?: it.invites,
+                        viewerId = me?.userId ?: 0,
+                        viewerOwner = me?.role == Role.OWNER,
+                        viewerPerms = me?.permissions.orEmpty(),
+                        minPasswordLength = minimum ?: it.minPasswordLength,
+                    ).withNewPeople((users as ApiResult.Ok).value.newPeople, reset = true)
             }
         }
     }
 
     fun consume() {
-        mutableState.update { it.copy(notice = null, noticeName = "", problem = null, actionError = null) }
+        mutableState.update { it.copy(notice = null, noticeName = "", noticeCount = 0, problem = null, actionError = null) }
     }
 
     fun dismissInvite() {
@@ -265,6 +281,45 @@ class PeoplePresenter internal constructor(
                 ratingCountry = "US",
             )
         act(PeopleNotice.SAVED, user.name) { reauth.guard { api.result(PeopleEndpoints.change, body, "id" to user.id) } }
+    }
+
+    fun toggleNewPeople(
+        perm: String,
+        on: Boolean,
+    ) {
+        mutableState.update { state ->
+            if (!state.viewerOwner || perm !in state.newPeople.options) return@update state
+            var next = if (on) state.newPeopleDraft + perm else state.newPeopleDraft - perm
+            if (perm == "auto_approve" && !on) next = next - "auto_approve_four_k"
+            if (perm == "auto_approve_four_k" && on) next = next + "auto_approve"
+            state.copy(newPeopleDraft = state.newPeople.options.filter { it in next }, actionError = null)
+        }
+    }
+
+    suspend fun saveNewPeople() {
+        val state = mutableState.value
+        if (!state.viewerOwner || !state.newPeopleDirty || !begin()) return
+        val body = PeopleNewPeopleBody(state.newPeopleDraft)
+        when (val result = reauth.guard { api.result(PeopleEndpoints.newPeople, body) }) {
+            is ApiResult.Ok ->
+                mutableState.update {
+                    it.copy(busy = false, notice = PeopleNotice.NEW_PEOPLE_SAVED).withNewPeople(result.value, reset = true)
+                }
+            is ApiResult.Failed -> fail(result.error)
+        }
+    }
+
+    suspend fun applyNewPeople() {
+        if (!mutableState.value.canApplyNewPeople || !begin()) return
+        when (val result = reauth.guard { api.result(PeopleEndpoints.applyNewPeople) }) {
+            is ApiResult.Ok -> {
+                mutableState.update {
+                    it.copy(busy = false, notice = PeopleNotice.NEW_PEOPLE_APPLIED, noticeCount = result.value.changed)
+                }
+                reload()
+            }
+            is ApiResult.Failed -> fail(result.error)
+        }
     }
 
     suspend fun turnOff(user: TitleUser) {
@@ -353,10 +408,21 @@ class PeoplePresenter internal constructor(
 
     private suspend fun reload() {
         lock.withLock {
-            val users = api.result(TitleSupportEndpoints.users).valueOrNull()?.users
+            val list = api.result(TitleSupportEndpoints.users).valueOrNull()
             val invites = api.result(PeopleEndpoints.invites).valueOrNull()?.invites
-            mutableState.update { it.copy(users = users ?: it.users, invites = invites ?: it.invites) }
+            mutableState.update {
+                val next = it.copy(users = list?.users ?: it.users, invites = invites ?: it.invites)
+                if (list == null) next else next.withNewPeople(list.newPeople, reset = !it.newPeopleDirty)
+            }
         }
+    }
+
+    private fun PeopleState.withNewPeople(
+        fresh: PeopleNewPeople?,
+        reset: Boolean,
+    ): PeopleState {
+        if (fresh == null) return this
+        return copy(newPeople = fresh, newPeopleDraft = if (reset) fresh.perms else newPeopleDraft)
     }
 
     private fun problem(problem: PeopleProblem) {

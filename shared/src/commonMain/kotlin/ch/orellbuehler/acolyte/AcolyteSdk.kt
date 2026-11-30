@@ -104,6 +104,7 @@ import ch.orellbuehler.acolyte.feature.sources.SettingsBridgePresenter
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceCheckPresenter
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceHealthPresenter
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourcesPresenter
+import ch.orellbuehler.acolyte.feature.title.FileSaver
 import ch.orellbuehler.acolyte.feature.title.RemovePresenter
 import ch.orellbuehler.acolyte.feature.title.RenamePresenter
 import ch.orellbuehler.acolyte.feature.title.TitlePresenter
@@ -135,6 +136,8 @@ class AcolyteSdk internal constructor(
     val session: SessionManager = SessionManager(store, engineFactory, appVersion, scope)
 
     val images: Images = Images { session.client }
+
+    fun fileSaver(): FileSaver = FileSaver({ session.client }, images)
 
     fun signIn(): SignInFlow = SignInFlow(session)
 

@@ -1368,6 +1368,7 @@
     <string name="title_subtitles_machine_made">maschinell erstellt</string>
     <string name="title_subtitles_made_ai">KI-übersetzt</string>
     <string name="title_subtitles_made_machine">Maschinell übersetzt</string>
+    <string name="title_subtitles_made_transcribed">Aus dem Ton transkribiert</string>
     <string name="title_subtitles_made_partial">Teilweise übersetzt</string>
     <string name="title_subtitles_made_translated">Übersetzt</string>
     <string name="title_subtitles_next_try">nächster Versuch %1$s</string>
@@ -4701,6 +4702,9 @@
     <string name="myaccount_language">Sprache</string>
     <string name="myaccount_language_auto">Automatisch</string>
     <string name="myaccount_language_hint">Automatisch folgt deinem Gerät. Wird in deinem Konto gespeichert und für Titel und Beschreibungen verwendet.</string>
+    <string name="myaccount_opens_on">Öffnet mit</string>
+    <string name="myaccount_opens_on_hint">Die erste Seite, die du beim Öffnen der App siehst.</string>
+    <string name="myaccount_saved_opens_on">Startseite gespeichert</string>
     <string name="myaccount_alerts_hint">Anfragen erscheinen immer unter Anfragen. Füge E-Mail oder Discord hinzu.</string>
     <string name="myaccount_alerts_saved">Benachrichtigungen gespeichert</string>
     <string name="myaccount_email">E-Mail</string>

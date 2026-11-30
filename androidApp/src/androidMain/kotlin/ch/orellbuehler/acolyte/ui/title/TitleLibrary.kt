@@ -293,6 +293,7 @@ private fun SlotCardView(
                 )
             }
             Text(file.fileName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (state.access.saveFiles) SaveToDevice(state.ownedId, file)
             if (state.access.manage) {
                 PointsView(
                     state.points[card.slot.id],

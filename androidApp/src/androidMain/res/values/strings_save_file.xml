@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_save_to_device">Save to device</string>
+    <string name="title_save_started">Saving to Downloads: %1$s</string>
+    <string name="title_save_needs_storage">Allow access to storage to save files to Downloads.</string>
+</resources>

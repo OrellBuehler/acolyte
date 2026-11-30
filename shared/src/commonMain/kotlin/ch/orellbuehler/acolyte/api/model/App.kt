@@ -25,6 +25,7 @@ data class MyProfile(
     @SerialName("display_name") val displayName: String = "",
     val username: String = "",
     val language: String = "",
+    @SerialName("opens_on") val opensOn: String = "",
 )
 
 @Serializable

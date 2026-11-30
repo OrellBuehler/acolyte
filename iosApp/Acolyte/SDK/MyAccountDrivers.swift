@@ -43,6 +43,12 @@ final class MyProfileDriver: @unchecked Sendable {
         } catch {}
     }
 
+    func saveOpensOn(_ wire: String) async {
+        do {
+            try await presenter.saveOpensOn(wire: wire)
+        } catch {}
+    }
+
     func uploadPicture(_ data: Data) async {
         do {
             try await presenter.uploadPicture(bytes: Mapping.byteArray(data), type: "image/jpeg")
@@ -282,6 +288,22 @@ final class PeopleDriver: @unchecked Sendable, ReauthHosting {
         guard let user = find(userId) else { return }
         do {
             try await presenter.save(user: user, admin: admin, perms: perms, rating: rating)
+        } catch {}
+    }
+
+    func toggleNewPeople(perm: String, on: Bool) {
+        presenter.toggleNewPeople(perm: perm, on: on)
+    }
+
+    func saveNewPeople() async {
+        do {
+            try await presenter.saveNewPeople()
+        } catch {}
+    }
+
+    func applyNewPeople() async {
+        do {
+            try await presenter.applyNewPeople()
         } catch {}
     }
 

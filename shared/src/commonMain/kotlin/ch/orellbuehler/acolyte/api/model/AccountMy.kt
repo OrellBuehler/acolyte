@@ -15,6 +15,11 @@ internal data class AccountLanguageChange(
 )
 
 @Serializable
+internal data class AccountOpensOnChange(
+    @SerialName("opens_on") val opensOn: String,
+)
+
+@Serializable
 data class AccountAvatar(
     val avatar: String? = null,
 )

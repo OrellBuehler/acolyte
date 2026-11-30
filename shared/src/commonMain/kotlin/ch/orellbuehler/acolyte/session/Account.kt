@@ -60,6 +60,7 @@ data class Account(
     val setupOpen: Boolean = false,
     val setupSkipped: Boolean = false,
     val held: List<String> = emptyList(),
+    val opensOn: String = "",
 ) {
     fun isHeld(feature: String): Boolean = feature in held
 
@@ -113,6 +114,24 @@ data class Account(
             return content
         }
 
+    val opensOnChoices: List<OpensOn> get() = OpensOn.entries.filter { it == OpensOn.HOME || shows(it.section) }
+
+    val opensOnPick: OpensOn get() = OpensOn.of(opensOn).takeIf { it in opensOnChoices } ?: OpensOn.HOME
+
+    val opening: Section
+        get() {
+            val homeFirst =
+                setupOpen ||
+                    mustSetUpTwoFactor ||
+                    (role == Role.OWNER && setupSkipped) ||
+                    ((role == Role.MEMBER || role == Role.ADMIN) && savedViews["welcome.seen"] != "1")
+            return if (homeFirst) Section.HOME else opensOnPick.section
+        }
+
+    val openingTab: Int get() = tabs.indexOf(opening).coerceAtLeast(0)
+
+    val openingPushed: Section? get() = opening.takeIf { it != Section.HOME && it !in tabs }
+
     val moreTab: MoreTab get() = if (isManager) MoreTab.MANAGE else MoreTab.MORE
 
     val moreGroups: List<MoreGroup>
@@ -126,6 +145,8 @@ data class Account(
 
     fun groupOf(section: Section): SectionGroup =
         if (section == Section.DOWNLOADS && can(Need.MANAGE_LIBRARY)) SectionGroup.ACTIVITY else section.group
+
+    val canSaveFiles: Boolean get() = !isKid && allows(Need.SAVE_FILES, Part.TITLE)
 
     val managesLibrary: Boolean get() = can(Need.MANAGE_LIBRARY) && !isKid && !mustSetUpTwoFactor
 
@@ -183,6 +204,7 @@ data class Account(
                 setupOpen = me.setupOpen,
                 setupSkipped = me.setupSkipped,
                 held = me.held,
+                opensOn = me.opensOn,
                 savedViews = me.views.mapNotNull { (name, value) -> (value as? JsonPrimitive)?.contentOrNull?.let { name to it } }.toMap(),
             )
         }

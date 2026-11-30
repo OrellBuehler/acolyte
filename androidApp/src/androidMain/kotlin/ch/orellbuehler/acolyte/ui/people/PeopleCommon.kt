@@ -15,6 +15,7 @@ fun permLabel(perm: String): String =
             "auto_approve_four_k" -> R.string.people_perm_auto_4k
             "approve" -> R.string.people_perm_approve
             "manage_library" -> R.string.people_perm_library
+            "save_files" -> R.string.people_perm_save_files
             else -> R.string.people_perm_settings
         },
     )

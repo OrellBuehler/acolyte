@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_perm_save_files">Dateien auf dem eigenen Gerät speichern</string>
+    <string name="people_new_title">Neue Personen</string>
+    <string name="people_new_about">Was neue Mitglieder dürfen, wenn sie sich mit Plex, Jellyfin, Emby oder Single Sign-on anmelden, importiert werden oder mit einer Einladung ohne eigene Auswahl beitreten. Kinder dürfen weiterhin nur anfragen.</string>
+    <string name="people_new_only_owner">Nur der Besitzer kann das ändern.</string>
+    <string name="people_new_apply">Auf aktuelle Mitglieder anwenden (%1$d)</string>
+    <string name="people_new_apply_title">Auf aktuelle Mitglieder anwenden?</string>
+    <string name="people_new_apply_body">Alle, die weder Kind noch Admin noch Besitzer sind, bekommen: %1$s. Was sie sonst dürfen, bleibt wie es ist.</string>
+    <string name="people_new_apply_confirm">Anwenden</string>
+    <string name="people_notice_new_saved">Neue Personen gespeichert</string>
+    <plurals name="people_notice_new_applied">
+        <item quantity="one">Für %1$d Mitglied geändert</item>
+        <item quantity="other">Für %1$d Mitglieder geändert</item>
+    </plurals>
+</resources>

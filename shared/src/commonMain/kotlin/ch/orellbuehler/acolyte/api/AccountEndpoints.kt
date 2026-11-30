@@ -15,6 +15,7 @@ import ch.orellbuehler.acolyte.api.model.AccountMediaLink
 import ch.orellbuehler.acolyte.api.model.AccountMediaLinkBody
 import ch.orellbuehler.acolyte.api.model.AccountMediaLinks
 import ch.orellbuehler.acolyte.api.model.AccountNameChange
+import ch.orellbuehler.acolyte.api.model.AccountOpensOnChange
 import ch.orellbuehler.acolyte.api.model.AccountPasswordChange
 import ch.orellbuehler.acolyte.api.model.AccountPicture
 import ch.orellbuehler.acolyte.api.model.AccountPlexFinish
@@ -30,6 +31,7 @@ import ch.orellbuehler.acolyte.api.model.TitleMetaFollow
 internal data object AccountEndpoints : EndpointGroup() {
     val updateName = put("/api/v1/my/profile", AccountNameChange.serializer(), MyProfile.serializer(), Need.SIGNED_IN)
     val updateLanguage = put("/api/v1/my/language", AccountLanguageChange.serializer(), MyProfile.serializer(), Need.SIGNED_IN)
+    val updateOpensOn = put("/api/v1/my/opens-on", AccountOpensOnChange.serializer(), MyProfile.serializer(), Need.SIGNED_IN)
     val alerts = get("/api/v1/my/alerts", AccountAlerts.serializer(), Need.SIGNED_IN)
     val saveAlerts = put("/api/v1/my/alerts", AccountAlerts.serializer(), AccountAlerts.serializer(), Need.SIGNED_IN)
     val follows = get("/api/v1/my/follows", AccountFollows.serializer(), Need.SIGNED_IN, Part.WISHLIST)

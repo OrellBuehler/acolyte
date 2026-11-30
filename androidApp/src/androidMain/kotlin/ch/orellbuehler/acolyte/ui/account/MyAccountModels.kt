@@ -13,6 +13,7 @@ import ch.orellbuehler.acolyte.feature.account.AccountDevicesPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountProfilePresenter
 import ch.orellbuehler.acolyte.feature.account.AccountSecurityPresenter
 import ch.orellbuehler.acolyte.feature.account.AiConnectPresenter
+import ch.orellbuehler.acolyte.session.OpensOn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -31,6 +32,8 @@ class AccountProfileViewModel(
     fun saveName(name: String) = viewModelScope.launch { presenter.saveName(name) }
 
     fun saveLanguage(code: String) = viewModelScope.launch { presenter.saveLanguage(code) }
+
+    fun saveOpensOn(pick: OpensOn) = viewModelScope.launch { presenter.saveOpensOn(pick.wire) }
 
     fun upload(bytes: ByteArray) = viewModelScope.launch { presenter.uploadPicture(bytes, "image/jpeg") }
 

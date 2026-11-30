@@ -317,6 +317,7 @@ private fun EpisodeRow(
                 Text(status, style = MaterialTheme.typography.labelMedium)
             }
         }
+        if (state.access.saveFiles && file != null) SaveIconButton(state.ownedId, file.id, file.fileName)
         if (manage && slot != null) {
             IconButton(
                 onClick = {
@@ -425,6 +426,7 @@ fun EpisodeContent(
     viewModel: TitleViewModel,
 ) {
     val state by presenter.state.collectAsStateWithLifecycle()
+    val title by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(presenter) { presenter.load() }
     val e = state.episode
     val file = state.file
@@ -481,6 +483,7 @@ fun EpisodeContent(
                     )
                 }
                 Text(file.fileName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (title.access.saveFiles) SaveToDevice(title.ownedId, file)
                 if (state.manage) PointsView(state.points) {}
             }
         }

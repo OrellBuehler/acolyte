@@ -12,6 +12,7 @@ extension Mapping {
             displayName: s.profile.displayName,
             username: s.profile.username,
             language: s.profile.language,
+            opensOn: s.profile.opensOn,
             email: s.alerts.email,
             discordId: s.alerts.discordId,
             newEpisodes: s.newEpisodes,
@@ -149,11 +150,25 @@ extension Mapping {
             fresh: s.fresh.map { PeopleFreshInfo(url: $0.url, singleUse: $0.singleUse) },
             notice: s.notice.flatMap { PeopleNoticeKind(rawValue: key($0)) },
             noticeName: s.noticeName,
+            noticeCount: Int(s.noticeCount),
             problem: s.problem.flatMap { PeopleProblemKind(rawValue: key($0)) },
             actionError: error(s.actionError),
             noWayIn: noWayIn,
             servers: s.servers.map { peopleServer($0) },
-            minPasswordLength: Int(s.minPasswordLength)
+            minPasswordLength: Int(s.minPasswordLength),
+            newPeople: s.showNewPeople ? peopleNewPeople(s) : nil
+        )
+    }
+
+    static func peopleNewPeople(_ s: PeopleState) -> PeopleNewPeopleInfo {
+        PeopleNewPeopleInfo(
+            options: s.newPeople.options,
+            draft: s.newPeopleDraft,
+            toChange: Int(s.newPeople.toChange),
+            dirty: s.newPeopleDirty,
+            canEdit: s.canEditNewPeople,
+            canApply: s.canApplyNewPeople,
+            saved: s.newPeople.perms
         )
     }
 

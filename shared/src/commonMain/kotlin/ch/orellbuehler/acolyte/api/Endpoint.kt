@@ -20,6 +20,7 @@ enum class Need(
     APPROVE("approve"),
     MANAGE_LIBRARY("manage_library"),
     SETTINGS("settings"),
+    SAVE_FILES("save_files"),
 }
 
 enum class Part(

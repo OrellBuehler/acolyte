@@ -38,7 +38,7 @@ struct AccountView: View {
                     Label(L10n.tr("myaccount.profile"), systemImage: "person.text.rectangle")
                 }
                 NavigationLink {
-                    MyPreferencesView()
+                    MyPreferencesView(account: account)
                 } label: {
                     Label(L10n.tr("myaccount.preferences"), systemImage: "globe")
                 }

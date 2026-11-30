@@ -89,6 +89,19 @@ struct AccountInfo: Hashable, Sendable {
     let setupSkipped: Bool
     let aiAppsAvailable: Bool
     let usesCookies: Bool
+    let opening: SectionID
+    let openingTab: Int
+    let openingPushed: SectionID?
+    let opensOnChoices: [OpensOnKind]
+}
+
+enum OpensOnKind: String, CaseIterable, Hashable, Sendable, Identifiable {
+    case home
+    case explore
+    case popular
+    case library
+
+    var id: String { rawValue }
 }
 
 enum SessionSnapshot: Hashable, Sendable {

@@ -11,6 +11,7 @@ import ch.orellbuehler.acolyte.api.model.AccountAlerts
 import ch.orellbuehler.acolyte.api.model.AccountFollow
 import ch.orellbuehler.acolyte.api.model.AccountLanguageChange
 import ch.orellbuehler.acolyte.api.model.AccountNameChange
+import ch.orellbuehler.acolyte.api.model.AccountOpensOnChange
 import ch.orellbuehler.acolyte.api.model.AccountPicture
 import ch.orellbuehler.acolyte.api.model.MyProfile
 import ch.orellbuehler.acolyte.api.onFailure
@@ -20,6 +21,7 @@ import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.session.Account
 import ch.orellbuehler.acolyte.session.AccountRules
+import ch.orellbuehler.acolyte.session.OpensOn
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +44,7 @@ enum class AccountSaved {
     PICTURE,
     PICTURE_REMOVED,
     LANGUAGE,
+    OPENS_ON,
     ALERTS,
     UNFOLLOWED,
 }
@@ -128,6 +131,12 @@ class AccountProfilePresenter internal constructor(
         act(AccountSaved.LANGUAGE) { api.result(AccountEndpoints.updateLanguage, AccountLanguageChange(code)).onSuccess { setProfile(it) } }
     }
 
+    suspend fun saveOpensOn(wire: String) {
+        act(
+            AccountSaved.OPENS_ON,
+        ) { api.result(AccountEndpoints.updateOpensOn, AccountOpensOnChange(OpensOn.of(wire).wire)).onSuccess { setProfile(it) } }
+    }
+
     suspend fun uploadPicture(
         bytes: ByteArray,
         type: String,
@@ -199,6 +208,6 @@ class AccountProfilePresenter internal constructor(
         block()
             .onSuccess { mutableState.update { it.copy(busy = false, saved = saved) } }
             .onFailure { error -> mutableState.update { it.copy(busy = false, actionError = error) } }
-        if (saved == AccountSaved.NAME) refreshAccount()
+        if (saved == AccountSaved.NAME || saved == AccountSaved.OPENS_ON) refreshAccount()
     }
 }

@@ -64,6 +64,20 @@ final class PeopleStore {
         Task { await driver.save(userId: userId, admin: admin, perms: perms, rating: rating) }
     }
 
+    func toggleNewPeople(perm: String, on: Bool) {
+        driver.toggleNewPeople(perm: perm, on: on)
+    }
+
+    func saveNewPeople() {
+        let driver = self.driver
+        Task { await driver.saveNewPeople() }
+    }
+
+    func applyNewPeople() {
+        let driver = self.driver
+        Task { await driver.applyNewPeople() }
+    }
+
     func turnOff(_ userId: Int64) {
         let driver = self.driver
         Task { await driver.turnOff(userId) }
@@ -117,12 +131,12 @@ final class PeopleStore {
     private func apply(_ value: PeopleListInfo) {
         info = value
         guard let notice = value.notice else { return }
-        notices.show(Self.text(notice, name: value.noticeName))
+        notices.show(Self.text(notice, name: value.noticeName, count: value.noticeCount))
         successSerial += 1
         driver.consume()
     }
 
-    nonisolated static func text(_ notice: PeopleNoticeKind, name: String) -> String {
+    nonisolated static func text(_ notice: PeopleNoticeKind, name: String, count: Int) -> String {
         switch notice {
         case .inviteRevoked: L10n.tr("people.notice.invite.revoked")
         case .saved: L10n.format("people.notice.saved", name)
@@ -134,6 +148,8 @@ final class PeopleStore {
         case .ssoUnlinked: L10n.format("people.notice.sso.unlinked", name)
         case .mediaLinked: L10n.format("people.notice.media.linked", name)
         case .mediaUnlinked: L10n.format("people.notice.media.unlinked", name)
+        case .newPeopleSaved: L10n.tr("people.notice.new.saved")
+        case .newPeopleApplied: L10n.plural("people.notice.new.applied", count)
         }
     }
 
