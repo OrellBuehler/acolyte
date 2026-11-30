@@ -201,6 +201,15 @@ private struct PeopleInviteRow: View {
                 if !invite.maxRating.isEmpty {
                     StatusChip(text: L10n.format("people.chip.kid", invite.maxRating), tone: .info)
                 }
+                if invite.mediaServer != 0 {
+                    StatusChip(
+                        text: L10n.format(
+                            "people.media.chip",
+                            invite.mediaServerName.isEmpty ? L10n.tr("people.media.server.gone") : invite.mediaServerName
+                        ),
+                        tone: .idle
+                    )
+                }
             }
             if !invite.createdBy.isEmpty {
                 Text(madeBy)

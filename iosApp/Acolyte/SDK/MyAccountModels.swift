@@ -34,7 +34,9 @@ enum PeoplePresetKind: String, CaseIterable, Identifiable, Hashable, Sendable {
 }
 
 enum PeopleRules {
-    static let perms: [String] = ["ask", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings", "save_files"]
+    static let perms: [String] = [
+        "ask", "ask_four_k", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings", "save_files"
+    ]
     static let ratings: [String] = ["G", "PG", "PG-13", "R"]
 
     nonisolated static func ratingForShows(_ rating: String) -> String {
@@ -49,11 +51,23 @@ enum PeopleRules {
 
     nonisolated static func presetPerms(_ preset: PeoplePresetKind) -> [String] {
         switch preset {
-        case .admin: ["ask", "auto_approve", "approve", "manage_library", "settings"]
-        case .manager: ["ask", "auto_approve", "approve", "manage_library"]
+        case .admin: ["ask", "ask_four_k", "auto_approve", "approve", "manage_library", "settings"]
+        case .manager: ["ask", "ask_four_k", "auto_approve", "approve", "manage_library"]
         case .member, .kid: ["ask"]
         case .custom: []
         }
+    }
+
+    nonisolated static func tick(_ list: Set<String>, _ perm: String, on: Bool) -> Set<String> {
+        var next = list
+        if on {
+            next.insert(perm)
+        } else {
+            next.remove(perm)
+        }
+        if !on && (perm == "auto_approve" || perm == "ask_four_k") { next.remove("auto_approve_four_k") }
+        if on && perm == "auto_approve_four_k" { next.formUnion(["auto_approve", "ask_four_k"]) }
+        return next
     }
 
     nonisolated static func presetRating(_ preset: PeoplePresetKind) -> String {
@@ -302,6 +316,8 @@ struct PeopleInviteInfo: Identifiable, Hashable, Sendable {
     let uses: Int
     let joined: [String]
     let neverExpires: Bool
+    let mediaServer: Int64
+    let mediaServerName: String
     let state: PeopleInviteStateKind
 }
 
@@ -331,6 +347,18 @@ struct PeopleServerInfo: Identifiable, Hashable, Sendable {
     let failed: Bool
 }
 
+struct PeopleInviteLibraryInfo: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+}
+
+struct PeopleInviteServerInfo: Identifiable, Hashable, Sendable {
+    let id: Int64
+    let name: String
+    let libraries: [PeopleInviteLibraryInfo]
+    let failed: Bool
+}
+
 struct PeopleInviteDraftInfo: Hashable, Sendable {
     let admin: Bool
     let perms: [String]
@@ -338,6 +366,8 @@ struct PeopleInviteDraftInfo: Hashable, Sendable {
     let note: String
     let days: Int
     let maxUses: Int
+    let mediaServer: Int64
+    let mediaLibraries: [String]
 }
 
 struct PeopleNewPeopleInfo: Hashable, Sendable {
@@ -366,6 +396,7 @@ struct PeopleListInfo: Hashable, Sendable {
     let actionError: ErrorInfo?
     let noWayIn: PeopleNoWayInInfo?
     let servers: [PeopleServerInfo]
+    let inviteServers: [PeopleInviteServerInfo]
     let minPasswordLength: Int
     let newPeople: PeopleNewPeopleInfo?
 
@@ -385,6 +416,7 @@ struct PeopleListInfo: Hashable, Sendable {
         actionError: nil,
         noWayIn: nil,
         servers: [],
+        inviteServers: [],
         minPasswordLength: 8,
         newPeople: nil
     )
