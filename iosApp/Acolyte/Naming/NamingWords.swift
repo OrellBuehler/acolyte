@@ -59,6 +59,16 @@ enum NamingText {
     static let multiOptions = ["range", "short_range", "each", "each_dash"]
     static let dateOptions = ["dash", "dot", "space"]
     static let digitOptions = ["2", "3", "4"]
+    static let idFilesOptions = ["off", "plex", "nfo", "both"]
+
+    static func idFilesLabel(_ value: String) -> String {
+        switch value {
+        case "plex": L10n.tr("settings.naming.id.files.plex")
+        case "nfo": L10n.tr("settings.naming.id.files.nfo")
+        case "both": L10n.tr("settings.naming.id.files.both")
+        default: L10n.tr("settings.naming.id.files.off")
+        }
+    }
 
     static func colonLabel(_ value: String) -> String {
         switch value {

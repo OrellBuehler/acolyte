@@ -166,6 +166,22 @@ final class SettingsMediaServersDriver: @unchecked Sendable, ReauthHosting {
         do { try await presenter.saveTracks() } catch {}
     }
 
+    func openOwned(_ id: Int64) async {
+        do { try await presenter.openOwned(id: id) } catch {}
+    }
+
+    func closeOwned() {
+        presenter.closeOwned()
+    }
+
+    func setOwnedLibrary(_ key: String, _ on: Bool) {
+        presenter.setOwnedLibrary(key: key, on: on)
+    }
+
+    func saveOwned() async {
+        do { try await presenter.saveOwned() } catch {}
+    }
+
     func dismissNotice(_ id: Int64) {
         presenter.dismissNotice(id: id)
     }

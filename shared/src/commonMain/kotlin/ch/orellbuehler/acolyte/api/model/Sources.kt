@@ -36,6 +36,9 @@ data class SettingsSourceSummary(
     @SerialName("calls_24h") val calls24h: Int = 0,
     @SerialName("failures_24h") val failures24h: Int = 0,
     @SerialName("avg_ms_24h") val avgMs24h: Int = 0,
+    @SerialName("last_result") val lastResult: String? = null,
+    @SerialName("last_grab") val lastGrab: String? = null,
+    @SerialName("grabs_30d") val grabs30d: Int = 0,
 )
 
 @Serializable

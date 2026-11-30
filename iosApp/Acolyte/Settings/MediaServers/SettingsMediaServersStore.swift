@@ -120,5 +120,19 @@ final class SettingsMediaServersStore {
         Task { await driver.saveTracks() }
     }
 
+    func openOwned(_ id: Int64) {
+        let driver = self.driver
+        Task { await driver.openOwned(id) }
+    }
+
+    func closeOwned() { driver.closeOwned() }
+
+    func setOwnedLibrary(_ key: String, _ on: Bool) { driver.setOwnedLibrary(key, on) }
+
+    func saveOwned() {
+        let driver = self.driver
+        Task { await driver.saveOwned() }
+    }
+
     func dismissNotice(_ id: Int64) { driver.dismissNotice(id) }
 }

@@ -157,6 +157,7 @@ class SettingsMediaServersLogicTest {
                 pathTo = "/media",
                 lastOkAt = "2026-01-02T03:04:05Z",
                 lastError = "",
+                countsOwned = true,
                 tag = null,
                 testing = false,
                 busy = false,
@@ -164,6 +165,7 @@ class SettingsMediaServersLogicTest {
         assertTrue(base.showsLastChecked)
         assertFalse(base.showsLastError)
         assertTrue(base.hasPathMap)
+        assertTrue(base.canCountOwned)
         assertFalse(base.toldNothing)
         assertTrue(base.copy(lastError = "boom").showsLastError)
         assertFalse(base.copy(lastError = "boom").showsLastChecked)

@@ -30,6 +30,8 @@ fun mediaServersNoticeText(notice: SettingsMediaServersNotice): String {
             SettingsMediaServersNoticeKind.TRACKS_SAVED -> stringResource(R.string.settings_mediaservers_tracks_saved)
             SettingsMediaServersNoticeKind.TRACKS_SAVED_ON -> stringResource(R.string.settings_mediaservers_tracks_saved_on)
             SettingsMediaServersNoticeKind.TRACKS_FAILED -> stringResource(R.string.settings_mediaservers_tracks_failed)
+            SettingsMediaServersNoticeKind.OWNED_SAVED -> stringResource(R.string.settings_mediaservers_owned_saved)
+            SettingsMediaServersNoticeKind.OWNED_SAVED_READING -> stringResource(R.string.settings_mediaservers_owned_saved_reading)
         }
     val error = notice.error ?: return head
     return listOf(head, errorText(error), notice.detail).filter { it.isNotEmpty() }.joinToString("\n")

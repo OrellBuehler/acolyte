@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_naming_id_files">ID files for media servers</string>
+    <string name="settings_naming_id_files_hint">Writes each show\'s and movie\'s ids into its folder, so Plex, Jellyfin and Emby match it by id. An old .plexmatch is replaced unless it has the line # holyarrs: off; an NFO HolyArrs did not write is never replaced.</string>
+    <string name="settings_naming_id_files_off">Off</string>
+    <string name="settings_naming_id_files_plex">Plex (.plexmatch)</string>
+    <string name="settings_naming_id_files_nfo">Jellyfin, Emby and Kodi (NFO)</string>
+    <string name="settings_naming_id_files_both">Both</string>
+    <string name="settings_sources_picked">picked</string>
+    <string name="settings_sources_last_result">Last result</string>
+    <string name="settings_sources_last_pick">Last pick %1$s</string>
+    <string name="settings_sources_no_pick">Nothing picked yet</string>
+    <string name="settings_mediaservers_owned_title">Count libraries as owned</string>
+    <string name="settings_mediaservers_owned_hint">Every movie and show in a library switched on here counts as owned on Explore, title pages, search and Requests, and is not requested again. HolyArrs does not need the files, so this suits debrid, .strm and remote libraries.</string>
+    <string name="settings_mediaservers_owned_none">This server has no movie or TV libraries.</string>
+    <string name="settings_mediaservers_owned_not_read">Not read yet</string>
+    <string name="settings_mediaservers_owned_saved">Saved</string>
+    <string name="settings_mediaservers_owned_saved_reading">Saved. Reading the libraries now</string>
+    <plurals name="settings_mediaservers_owned_movies">
+        <item quantity="one">%1$d movie</item>
+        <item quantity="other">%1$d movies</item>
+    </plurals>
+    <plurals name="settings_mediaservers_owned_shows">
+        <item quantity="one">%1$d show</item>
+        <item quantity="other">%1$d shows</item>
+    </plurals>
+</resources>

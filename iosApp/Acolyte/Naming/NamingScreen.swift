@@ -201,6 +201,7 @@ struct NamingScreen: View {
             number(.holdingDays, L10n.tr("acq.nm.holding.days"), L10n.tr("acq.nm.holding.days.hint"))
             toggle("unkeep_deleted_movies", L10n.tr("acq.nm.unkeep.movies"), hint: L10n.tr("acq.nm.unkeep.hint"))
             toggle("unkeep_deleted_episodes", L10n.tr("acq.nm.unkeep.episodes"), hint: L10n.tr("acq.nm.unkeep.hint"))
+            choice("id_files", L10n.tr("settings.naming.id.files"), L10n.tr("settings.naming.id.files.hint"), NamingText.idFilesOptions) { NamingText.idFilesLabel($0) }
             DisclosureGroup(L10n.tr("acq.nm.advanced"), isExpanded: $whereAdvanced) {
                 number(.adoptScanLimit, L10n.tr("acq.nm.scan.limit"), L10n.tr("acq.nm.scan.limit.hint"))
                 number(.musicAdoptScanLimit, L10n.tr("acq.nm.music.scan.limit"), L10n.tr("acq.nm.music.scan.limit.hint"))

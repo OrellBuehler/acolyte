@@ -11,6 +11,7 @@ import ch.orellbuehler.acolyte.api.SettingsMediaServersEndpoints
 import ch.orellbuehler.acolyte.api.deviceLanguage
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersItem
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersLabels
+import ch.orellbuehler.acolyte.api.model.SettingsMediaServersOwnedBody
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersPlexItem
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersTested
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersTracks
@@ -133,6 +134,7 @@ class SettingsMediaServersPresenter internal constructor(
                     pathTo = item.pathTo,
                     lastOkAt = item.lastOkAt,
                     lastError = item.lastError,
+                    countsOwned = item.token.isNotEmpty(),
                     tag = results[item.id],
                     testing = item.id in testing,
                     busy = item.id in removing,
@@ -606,6 +608,78 @@ class SettingsMediaServersPresenter internal constructor(
             }
         }
     }
+
+    suspend fun openOwned(id: Long) {
+        val item = items.firstOrNull { it.id == id } ?: return
+        if (!SettingsMediaServersLogic.ownsKind(item.kind)) return
+        mutableState.update { it.copy(owned = SettingsMediaServersOwned(id = id, name = item.name)) }
+        when (val result = api.result(SettingsMediaServersEndpoints.libraries, "id" to id)) {
+            is ApiResult.Ok -> {
+                val libraries =
+                    SettingsMediaServersLogic.ownableLibraries(result.value.libraries).map {
+                        SettingsMediaServersOwnedLibrary(it.key, it.title, it.owned, it.owned)
+                    }
+                updateOwned(id) {
+                    it.copy(
+                        loading = false,
+                        libraries = libraries,
+                        movies = result.value.owned.movies,
+                        shows = result.value.owned.shows,
+                        readAt = result.value.owned.readAt,
+                    )
+                }
+            }
+            is ApiResult.Failed -> updateOwned(id) { it.copy(loading = false, error = result.error) }
+        }
+    }
+
+    fun closeOwned() = mutableState.update { it.copy(owned = null) }
+
+    fun setOwnedLibrary(
+        key: String,
+        on: Boolean,
+    ) = mutableState.update { s ->
+        val owned = s.owned ?: return@update s
+        if (owned.saving) return@update s
+        s.copy(owned = owned.copy(libraries = owned.libraries.map { if (it.key == key) it.copy(on = on) else it }))
+    }
+
+    suspend fun saveOwned() {
+        val owned = mutableState.value.owned ?: return
+        if (!owned.canSave) return
+        val body = SettingsMediaServersOwnedBody(owned.libraries.filter { it.on }.map { it.key })
+        reauth.guardError(onFailure = { error -> updateOwned(owned.id) { it.copy(saveError = error) } }) {
+            updateOwned(owned.id) { it.copy(saving = true, saveError = null) }
+            when (val result = api.result(SettingsMediaServersEndpoints.pickOwned, body, "id" to owned.id)) {
+                is ApiResult.Ok -> {
+                    mutableState.update {
+                        it.copy(
+                            owned = null,
+                            notice =
+                                makeNotice(
+                                    if (result.value.reading) {
+                                        SettingsMediaServersNoticeKind.OWNED_SAVED_READING
+                                    } else {
+                                        SettingsMediaServersNoticeKind.OWNED_SAVED
+                                    },
+                                    owned.name,
+                                ),
+                        )
+                    }
+                    null
+                }
+                is ApiResult.Failed -> {
+                    updateOwned(owned.id) { it.copy(saving = false) }
+                    result.error
+                }
+            }
+        }
+    }
+
+    private fun updateOwned(
+        id: Long,
+        transform: (SettingsMediaServersOwned) -> SettingsMediaServersOwned,
+    ) = mutableState.update { s -> s.owned?.takeIf { it.id == id }?.let { s.copy(owned = transform(it)) } ?: s }
 
     fun dismissNotice(id: Long) {
         mutableState.update { if (it.notice?.id == id) it.copy(notice = null) else it }

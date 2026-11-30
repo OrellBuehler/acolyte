@@ -52,7 +52,8 @@ class SettingsSourcesPresenterTest {
         "use_for":{"feed":true,"auto_search":true,"hand_search":false},"kinds":["movie","tv"],"categories":null,"min_seeders":1,
         "limits":{"searches_per_window":0,"window_seconds":3600,"gap_ms":0,"timeout_ms":30000},"priority":25,"state":"$state",
         "health":$health,"allow_local_network":false,"proxy":"","proxy_password":"","proxy_allow_local_network":false,
-        "summary":{"last_success":"2026-01-01T10:00:00Z","last_failure":null,"calls_24h":4,"failures_24h":1,"avg_ms_24h":840},
+        "summary":{"last_success":"2026-01-01T10:00:00Z","last_failure":null,"calls_24h":4,"failures_24h":1,"avg_ms_24h":840,
+        "last_result":"2026-01-01T09:00:00Z","last_grab":null,"grabs_30d":3},
         "tags":[],"multi_languages":[],"no_language_languages":[],"downloader_id":0$extra}"""
 
     private fun listJson(vararg rows: String) = """{"sources":[${rows.joinToString(",")}]}"""
@@ -97,6 +98,9 @@ class SettingsSourcesPresenterTest {
             assertFalse(working.showDot)
             assertFalse(working.showNote)
             assertTrue(working.showAvg)
+            assertEquals("2026-01-01T09:00:00Z", working.lastResult)
+            assertEquals("", working.lastGrab)
+            assertEquals(3, working.grabs30d)
             assertEquals(SettingsSourceWord.DOWN, paused.word)
             assertEquals(Tone.FAIL, paused.tone)
             assertTrue(paused.canTryNow)

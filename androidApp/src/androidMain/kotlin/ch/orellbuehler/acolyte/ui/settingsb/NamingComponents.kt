@@ -141,6 +141,13 @@ fun namingChoiceLabel(
                     else -> R.string.acq_nm_digits_3
                 }
             SettingsNamingChoice.TITLE_LANGUAGE -> R.string.acq_nm_title_language_default
+            SettingsNamingChoice.ID_FILES ->
+                when (value) {
+                    "plex" -> R.string.settings_naming_id_files_plex
+                    "nfo" -> R.string.settings_naming_id_files_nfo
+                    "both" -> R.string.settings_naming_id_files_both
+                    else -> R.string.settings_naming_id_files_off
+                }
         },
     )
 

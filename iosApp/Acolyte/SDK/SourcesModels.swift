@@ -135,6 +135,9 @@ struct SourceRowInfo: Hashable, Sendable, Identifiable {
     let failures24h: Int
     let lastSuccess: String
     let lastFailure: String
+    let lastResult: String
+    let lastGrab: String
+    let grabs30d: Int
     let feed: Bool
     let autoSearch: Bool
     let handSearch: Bool

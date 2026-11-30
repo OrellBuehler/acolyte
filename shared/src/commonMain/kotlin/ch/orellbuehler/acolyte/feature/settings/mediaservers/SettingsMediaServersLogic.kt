@@ -1,6 +1,7 @@
 package ch.orellbuehler.acolyte.feature.settings.mediaservers
 
 import ch.orellbuehler.acolyte.api.ApiError
+import ch.orellbuehler.acolyte.api.model.SettingsMediaServersLibrary
 
 internal object SettingsMediaServersLogic {
     const val MAX_TRACK_LANGUAGES = 5
@@ -113,6 +114,11 @@ internal object SettingsMediaServersLogic {
     }
 
     fun serverText(error: ApiError?): String = if (error != null && error.status > 0) plainMessage(error.message) else ""
+
+    fun ownsKind(kind: String): Boolean = kind == "plex" || kind == "jellyfin" || kind == "emby"
+
+    fun ownableLibraries(libraries: List<SettingsMediaServersLibrary>): List<SettingsMediaServersLibrary> =
+        libraries.filter { it.kind == "movie" || it.kind == "show" }
 
     fun detail(error: ApiError?): String = if (error != null && error.status in detailStatuses) plainMessage(error.message) else ""
 
