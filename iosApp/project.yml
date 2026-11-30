@@ -57,6 +57,11 @@ targets:
         # Saved Library files land in the app's Documents folder; these two keys show it in the Files app.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        # iOS 26: a Save to device shows its progress as a system Live Activity (BGContinuedProcessingTask).
+        UIBackgroundModes:
+          - processing
+        BGTaskSchedulerPermittedIdentifiers:
+          - ch.orellbuehler.acolyte.save.*
     dependencies:
       - framework: '../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)/shared.framework'
         embed: false
