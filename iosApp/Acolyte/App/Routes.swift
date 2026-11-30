@@ -82,12 +82,14 @@ extension EnvironmentValues {
 
 struct RoutedStack<Root: View>: View {
     let account: AccountInfo
+    private let tabs: TabSelection
     @ViewBuilder var root: () -> Root
     @State private var router: Router
     @State private var navigator: Navigator
 
     init(account: AccountInfo, tabs: TabSelection, @ViewBuilder root: @escaping () -> Root) {
         self.account = account
+        self.tabs = tabs
         self.root = root
         let router = Router()
         _router = State(initialValue: router)
@@ -104,6 +106,9 @@ struct RoutedStack<Root: View>: View {
         }
         .environment(\.openRoute, open)
         .environment(navigator)
+        .task {
+            if let section = tabs.takePending() { navigator.open(section) }
+        }
         #if DEBUG
         .task { ScreenshotLaunch.open(navigator) }
         #endif

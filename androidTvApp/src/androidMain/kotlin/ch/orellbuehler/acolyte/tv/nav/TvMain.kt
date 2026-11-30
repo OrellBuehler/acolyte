@@ -68,7 +68,7 @@ fun TvMain(
 ) {
     val nav = rememberNavController()
     val tabs = TvSections.tabs(account)
-    val selection = remember(tabs) { TvTabSelection(tabs) }
+    val selection = remember(tabs) { TvTabSelection(tabs, account.opening) }
     val navigator = remember(account, nav, selection) { TvNavigator(account, nav, selection) }
     CompositionLocalProvider(LocalTvNavigator provides navigator, LocalTvSignOut provides onSignOut) {
         TvScreenshotLaunch.Navigate()
