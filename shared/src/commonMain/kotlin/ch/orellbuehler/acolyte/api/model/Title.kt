@@ -284,6 +284,7 @@ data class TitleOutcomeSource(
 data class TitleUsers(
     val users: List<TitleUser> = emptyList(),
     val perms: List<String> = emptyList(),
+    @SerialName("new_people") val newPeople: PeopleNewPeople? = null,
 )
 
 @Serializable

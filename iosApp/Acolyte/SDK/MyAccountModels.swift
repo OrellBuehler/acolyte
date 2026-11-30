@@ -34,7 +34,7 @@ enum PeoplePresetKind: String, CaseIterable, Identifiable, Hashable, Sendable {
 }
 
 enum PeopleRules {
-    static let perms: [String] = ["ask", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings"]
+    static let perms: [String] = ["ask", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings", "save_files"]
     static let ratings: [String] = ["G", "PG", "PG-13", "R"]
 
     nonisolated static func ratingForShows(_ rating: String) -> String {
@@ -239,6 +239,8 @@ enum PeopleNoticeKind: String, Hashable, Sendable {
     case ssoUnlinked = "ssounlinked"
     case mediaLinked = "medialinked"
     case mediaUnlinked = "mediaunlinked"
+    case newPeopleSaved = "newpeoplesaved"
+    case newPeopleApplied = "newpeopleapplied"
 }
 
 enum PeopleProblemKind: String, Hashable, Sendable {
@@ -335,6 +337,16 @@ struct PeopleInviteDraftInfo: Hashable, Sendable {
     let maxUses: Int
 }
 
+struct PeopleNewPeopleInfo: Hashable, Sendable {
+    let options: [String]
+    let draft: [String]
+    let toChange: Int
+    let dirty: Bool
+    let canEdit: Bool
+    let canApply: Bool
+    let saved: [String]
+}
+
 struct PeopleListInfo: Hashable, Sendable {
     let load: LoadInfo
     let users: [PeopleUserInfo]
@@ -346,11 +358,13 @@ struct PeopleListInfo: Hashable, Sendable {
     let fresh: PeopleFreshInfo?
     let notice: PeopleNoticeKind?
     let noticeName: String
+    let noticeCount: Int
     let problem: PeopleProblemKind?
     let actionError: ErrorInfo?
     let noWayIn: PeopleNoWayInInfo?
     let servers: [PeopleServerInfo]
     let minPasswordLength: Int
+    let newPeople: PeopleNewPeopleInfo?
 
     static let initial = PeopleListInfo(
         load: .loading,
@@ -363,11 +377,13 @@ struct PeopleListInfo: Hashable, Sendable {
         fresh: nil,
         notice: nil,
         noticeName: "",
+        noticeCount: 0,
         problem: nil,
         actionError: nil,
         noWayIn: nil,
         servers: [],
-        minPasswordLength: 8
+        minPasswordLength: 8,
+        newPeople: nil
     )
 
     func user(_ id: Int64) -> PeopleUserInfo? {

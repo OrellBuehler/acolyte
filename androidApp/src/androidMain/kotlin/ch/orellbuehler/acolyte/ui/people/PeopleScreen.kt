@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,6 +80,7 @@ import ch.orellbuehler.acolyte.ui.theme.Spacing
 fun noticeText(
     notice: PeopleNotice?,
     name: String,
+    count: Int = 0,
 ): String? =
     when (notice) {
         PeopleNotice.INVITE_REVOKED -> stringResource(R.string.people_notice_revoked)
@@ -90,6 +93,8 @@ fun noticeText(
         PeopleNotice.SSO_UNLINKED -> stringResource(R.string.people_notice_sso, name)
         PeopleNotice.MEDIA_LINKED -> stringResource(R.string.people_notice_media_linked, name)
         PeopleNotice.MEDIA_UNLINKED -> stringResource(R.string.people_notice_media_unlinked, name)
+        PeopleNotice.NEW_PEOPLE_SAVED -> stringResource(R.string.people_notice_new_saved)
+        PeopleNotice.NEW_PEOPLE_APPLIED -> pluralStringResource(R.plurals.people_notice_new_applied, count, count)
         null -> null
     }
 
@@ -107,7 +112,7 @@ fun PeopleScreen(
         if (vm.state.value.status.phase == ch.orellbuehler.acolyte.feature.Phase.READY) vm.refresh()
         onPauseOrDispose {}
     }
-    ToastOnce(noticeText(state.notice, state.noticeName)) { vm.consume() }
+    ToastOnce(noticeText(state.notice, state.noticeName, state.noticeCount)) { vm.consume() }
     ScreenScaffold(
         title = stringResource(R.string.section_people),
         onBack = onBack,
@@ -133,6 +138,7 @@ fun PeopleScreen(
                         PersonRow(user, state) { onOpen(PeopleDetailRoute(user.id)) }
                     }
                 }
+                if (state.showNewPeople) NewPeopleCard(state, vm)
                 FormCard(stringResource(R.string.people_invites)) {
                     if (state.invites.isEmpty()) {
                         Text(
@@ -152,6 +158,68 @@ fun PeopleScreen(
         }
     }
     ReauthSheet(vm.presenter.reauth)
+}
+
+@Composable
+private fun NewPeopleCard(
+    state: PeopleState,
+    vm: PeopleViewModel,
+) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    FormCard(stringResource(R.string.people_new_title)) {
+        Text(
+            stringResource(R.string.people_new_about),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        state.newPeople.options.forEach { perm ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = state.canEditNewPeople) { vm.toggleNewPeople(perm, perm !in state.newPeopleDraft) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = perm in state.newPeopleDraft, onCheckedChange = null, enabled = state.canEditNewPeople)
+                Text(permLabel(perm), modifier = Modifier.padding(start = Spacing.Small))
+            }
+        }
+        if (state.canEditNewPeople) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                Button(onClick = { vm.saveNewPeople() }, enabled = state.newPeopleDirty && !state.busy) {
+                    Text(stringResource(R.string.myaccount_save))
+                }
+                OutlinedButton(onClick = { confirming = true }, enabled = state.canApplyNewPeople) {
+                    Text(stringResource(R.string.people_new_apply, state.newPeople.toChange))
+                }
+            }
+        } else {
+            Text(stringResource(R.string.people_new_only_owner), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.people_new_apply_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.people_new_apply_body,
+                        state.newPeople.perms
+                            .map { permLabel(it) }
+                            .joinToString(", ")
+                            .ifEmpty { stringResource(R.string.people_can_nothing) },
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = false
+                    vm.applyNewPeople()
+                }) { Text(stringResource(R.string.people_new_apply_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
 }
 
 @Composable

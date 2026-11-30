@@ -167,6 +167,7 @@ enum PeopleText {
         case "approve": L10n.tr("people.perm.approve")
         case "manage_library": L10n.tr("people.perm.manage.library")
         case "settings": L10n.tr("people.perm.settings")
+        case "save_files": L10n.tr("people.perm.save.files")
         default: perm
         }
     }
@@ -179,6 +180,7 @@ enum PeopleText {
         case "approve": L10n.tr("people.word.approve")
         case "manage_library": L10n.tr("people.word.manage.library")
         case "settings": L10n.tr("people.word.settings")
+        case "save_files": L10n.tr("people.word.save.files")
         default: perm
         }
     }
