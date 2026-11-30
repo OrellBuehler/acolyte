@@ -292,6 +292,7 @@ struct SubtitlesView: View {
         case "translated_partial": L10n.tr("title.subtitles.made.partial")
         case "ai_translated": L10n.tr("title.subtitles.made.ai")
         case "machine_translated": L10n.tr("title.subtitles.made.machine")
+        case "transcribed": L10n.tr("title.subtitles.made.transcribed")
         default: nil
         }
     }

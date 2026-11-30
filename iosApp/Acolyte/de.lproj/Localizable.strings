@@ -1277,6 +1277,7 @@
 "title.subtitles.machine.made" = "maschinell erstellt";
 "title.subtitles.made.ai" = "KI-übersetzt";
 "title.subtitles.made.machine" = "Maschinell übersetzt";
+"title.subtitles.made.transcribed" = "Aus dem Ton transkribiert";
 "title.subtitles.made.partial" = "Teilweise übersetzt";
 "title.subtitles.made.translated" = "Übersetzt";
 "title.subtitles.next.try" = "nächster Versuch %1$@";

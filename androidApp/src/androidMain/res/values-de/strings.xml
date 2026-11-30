@@ -1368,6 +1368,7 @@
     <string name="title_subtitles_machine_made">maschinell erstellt</string>
     <string name="title_subtitles_made_ai">KI-übersetzt</string>
     <string name="title_subtitles_made_machine">Maschinell übersetzt</string>
+    <string name="title_subtitles_made_transcribed">Aus dem Ton transkribiert</string>
     <string name="title_subtitles_made_partial">Teilweise übersetzt</string>
     <string name="title_subtitles_made_translated">Übersetzt</string>
     <string name="title_subtitles_next_try">nächster Versuch %1$s</string>
