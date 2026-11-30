@@ -6173,6 +6173,9 @@
 "myaccount.language" = "Sprache";
 "myaccount.language.automatic" = "Automatisch";
 "myaccount.language.hint" = "Automatisch folgt deinem Gerät. Wird in deinem Konto gespeichert. %1$d Sprachen.";
+"myaccount.opens.on" = "Öffnet mit";
+"myaccount.opens.on.hint" = "Die erste Seite, die du beim Öffnen der App siehst.";
+"myaccount.saved.opens.on" = "Startseite gespeichert";
 "myaccount.alerts.email" = "E-Mail";
 "myaccount.alerts.discord" = "Discord-Benutzer-ID";
 "myaccount.alerts.episodes" = "Neue Folgen";

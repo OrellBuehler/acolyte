@@ -75,6 +75,7 @@ enum MyProfileSavedKind: String, Hashable, Sendable {
     case picture
     case pictureRemoved = "pictureremoved"
     case language
+    case opensOn = "openson"
     case alerts
     case unfollowed
 }
@@ -98,6 +99,7 @@ struct MyProfileInfo: Hashable, Sendable {
     let displayName: String
     let username: String
     let language: String
+    let opensOn: String
     let email: String
     let discordId: String
     let newEpisodes: Bool
@@ -113,6 +115,7 @@ struct MyProfileInfo: Hashable, Sendable {
         displayName: "",
         username: "",
         language: "",
+        opensOn: "",
         email: "",
         discordId: "",
         newEpisodes: true,

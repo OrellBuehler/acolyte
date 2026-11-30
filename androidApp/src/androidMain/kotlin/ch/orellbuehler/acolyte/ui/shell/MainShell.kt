@@ -17,6 +17,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -54,9 +56,17 @@ fun MainShell(
     val requestsTab = Section.REQUESTS in account.tabs
     key(tabs.map { it.route }) {
         val nav = rememberNavController()
+        val opening = remember { account }
+        var applied by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (!applied) {
+                applied = true
+                opening.openingPushed?.let { nav.navigate(it.destination.route) }
+            }
+        }
         ScreenshotLaunch.Navigate(nav, tabs.map { it.route })
         val entry by nav.currentBackStackEntryAsState()
-        var selected by rememberSaveable { mutableIntStateOf(0) }
+        var selected by rememberSaveable { mutableIntStateOf(opening.openingTab) }
         val current = tabs.indexOfFirst { tab -> entry?.destination?.hasRoute(tab.route::class) == true }
         LaunchedEffect(current) { if (current >= 0) selected = current }
         Scaffold(
@@ -92,7 +102,7 @@ fun MainShell(
             },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
-                AppNavHost(nav, account, start = tabs.first().route, onSignOut = session::signOut)
+                AppNavHost(nav, account, start = tabs[opening.openingTab].route, onSignOut = session::signOut)
             }
         }
     }

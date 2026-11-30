@@ -43,6 +43,12 @@ final class MyProfileDriver: @unchecked Sendable {
         } catch {}
     }
 
+    func saveOpensOn(_ wire: String) async {
+        do {
+            try await presenter.saveOpensOn(wire: wire)
+        } catch {}
+    }
+
     func uploadPicture(_ data: Data) async {
         do {
             try await presenter.uploadPicture(bytes: Mapping.byteArray(data), type: "image/jpeg")
