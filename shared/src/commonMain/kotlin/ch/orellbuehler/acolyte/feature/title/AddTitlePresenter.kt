@@ -19,6 +19,7 @@ import ch.orellbuehler.acolyte.api.model.SearchBody
 import ch.orellbuehler.acolyte.api.model.TitleAddDefaults
 import ch.orellbuehler.acolyte.api.model.TitleCard
 import ch.orellbuehler.acolyte.api.model.TitleRelease
+import ch.orellbuehler.acolyte.api.model.TitleSeasonBrief
 import ch.orellbuehler.acolyte.api.model.VersionInput
 import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
@@ -64,6 +65,8 @@ data class AddTitleState(
     val secondFolderId: Long = 0,
     val follow: Boolean = true,
     val seasons: String = "all",
+    val seasonRows: List<SeasonRow> = emptyList(),
+    val chosenSeasons: List<Int> = emptyList(),
     val newSeasons: String = "all",
     val order: String = "aired",
     val source: String = "tmdb",
@@ -88,12 +91,23 @@ data class AddTitleState(
             !submitting &&
                 status.phase == ch.orellbuehler.acolyte.feature.Phase.READY &&
                 (!manage || !noFolder) &&
-                secondProblem == null
+                secondProblem == null &&
+                (!picksSeasons || chosenSeasons.isNotEmpty())
 
     val sameFolder: Boolean get() = secondOn && secondFolderId == folderId
 
     val newSeasonsLocked: Boolean get() = seasons == "future"
+
+    val canPickSeasons: Boolean get() = isShow && !isBatch && seasonRows.isNotEmpty()
+
+    val picksSeasons: Boolean get() = isShow && !isBatch && seasons == PICK_SEASONS
+
+    val selectableSeasons: List<Int> get() = AddSeasons.selectAll(seasonRows)
+
+    val allSeasonsChosen: Boolean get() = selectableSeasons.isNotEmpty() && selectableSeasons.all { it in chosenSeasons }
 }
+
+const val PICK_SEASONS = "pick"
 
 class AddTitlePresenter internal constructor(
     private val api: Api,
@@ -107,6 +121,7 @@ class AddTitlePresenter internal constructor(
     batch: List<TitleCard>,
     private val checkId: Long,
     private val release: TitleRelease?,
+    seasonBriefs: List<TitleSeasonBrief> = emptyList(),
     private val onAdded: suspend (Long) -> Unit,
 ) {
     private val mutableState =
@@ -120,6 +135,7 @@ class AddTitlePresenter internal constructor(
                 searchOnAdd = kind != "show",
                 batch = batch.map { BatchItem(it) },
                 status = if (manage) LoadStatus() else LoadStatus.ready,
+                seasonRows = if (kind == "show") AddSeasons.rows(show, seasonBriefs) else emptyList(),
             ),
         )
     private val feedback = FeedbackCounter()
@@ -203,6 +219,19 @@ class AddTitlePresenter internal constructor(
 
     fun setSeasons(choice: String) =
         mutableState.update { it.copy(seasons = choice, newSeasons = if (choice == "future") "all" else it.newSeasons) }
+
+    fun toggleSeason(
+        number: Int,
+        on: Boolean,
+    ) = mutableState.update {
+        if (it.seasonRows.none { row -> row.number == number && !row.asked }) {
+            it
+        } else {
+            it.copy(chosenSeasons = (if (on) it.chosenSeasons + number else it.chosenSeasons - number).distinct().sorted())
+        }
+    }
+
+    fun toggleAllSeasons() = mutableState.update { it.copy(chosenSeasons = if (it.allSeasonsChosen) emptyList() else it.selectableSeasons) }
 
     fun setNewSeasons(choice: String) = mutableState.update { it.copy(newSeasons = choice) }
 
@@ -291,7 +320,8 @@ class AddTitlePresenter internal constructor(
                         pickRulesId = s.rulesId,
                         keepUpToDate = s.keepUpToDate,
                         searchOnAdd = s.searchOnAdd,
-                        seasons = s.seasons,
+                        seasons = if (s.picksSeasons) null else s.seasons,
+                        seasonNumbers = if (s.picksSeasons) s.chosenSeasons else null,
                         newSeasons = if (s.seasons == "future") "all" else s.newSeasons,
                         episodeOrder = s.order,
                         detailsSource = s.source,
@@ -341,7 +371,8 @@ class AddTitlePresenter internal constructor(
                 } else {
                     when (val result = api.result(RequestsEndpoints.make, NewAsk(id = id, kind = "movie"))) {
                         is ApiResult.Ok -> (if (result.value.already) BatchLine.ALREADY else BatchLine.DONE) to null
-                        is ApiResult.Failed -> BatchLine.FAILED to result.error
+                        is ApiResult.Failed ->
+                            (if (result.error.server.isNotEmpty()) BatchLine.ALREADY else BatchLine.FAILED) to result.error
                     }
                 }
             mutableState.update { st ->

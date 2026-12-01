@@ -16,11 +16,12 @@ enum TitleText {
         }
     }
 
-    static func pill(_ pill: HeroPillKind, mine: Bool) -> String? {
+    static func pill(_ pill: HeroPillKind, mine: Bool, server: String = "") -> String? {
         let base: String
         switch pill {
         case HeroPillKind.none: return nil
         case .hidden: return L10n.tr("title.pill.hidden")
+        case .onserver: return L10n.format("title.pill.on.server", server)
         case .neveradd: return L10n.tr("title.pill.never.add")
         case .asked: base = L10n.tr("title.pill.asked")
         case .approved: base = L10n.tr("title.pill.approved")

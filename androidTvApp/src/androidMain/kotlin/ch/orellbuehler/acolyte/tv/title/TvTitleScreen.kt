@@ -221,12 +221,12 @@ private fun TitleHero(
 @Composable
 private fun TitleChips(state: TitleState) {
     val status = state.libraryStatus
-    val pill = tvPillText(state.pill, state.askIsMine)
+    val pill = tvPillText(state.pill, state.askIsMine, state.ownedOn)
     if (status == null && pill == null) return
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (status != null) TvStatusChip(tvLibraryLabel(status), status.tone)
         if (pill != null) {
-            val ok = state.pill == HeroPill.APPROVED || state.pill == HeroPill.AVAILABLE
+            val ok = state.pill == HeroPill.APPROVED || state.pill == HeroPill.AVAILABLE || state.pill == HeroPill.ON_SERVER
             TvStatusChip(pill, if (ok) Tone.OK else Tone.IDLE)
         }
     }

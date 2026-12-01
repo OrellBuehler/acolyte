@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.title.AskOffer
+import ch.orellbuehler.acolyte.feature.title.HeroPill
 import ch.orellbuehler.acolyte.feature.title.LibraryKind
 import ch.orellbuehler.acolyte.feature.title.ReleaseScope
 import ch.orellbuehler.acolyte.feature.title.ReleaseScopeKind
@@ -128,8 +129,9 @@ fun TitleHero(
                 )
             }
             MetaLine(state)
-            pillText(state.pill, state.askIsMine)?.let { text ->
-                StatusChip(text, if (state.pill == ch.orellbuehler.acolyte.feature.title.HeroPill.APPROVED) Tone.OK else Tone.IDLE)
+            pillText(state.pill, state.askIsMine, state.ownedOn)?.let { text ->
+                val ok = state.pill == HeroPill.APPROVED || state.pill == HeroPill.ON_SERVER
+                StatusChip(text, if (ok) Tone.OK else Tone.IDLE)
             }
             OwnedByline(state)
             FlowRow(

@@ -34,6 +34,7 @@ fun markText(mark: CardMark): String =
         MarkLabel.WAITING_FOR_COPY -> stringResource(R.string.discover_mark_waiting)
         MarkLabel.DECLINED -> stringResource(R.string.discover_mark_declined)
         MarkLabel.HIDDEN -> stringResource(R.string.discover_mark_hidden)
+        MarkLabel.ON_SERVER -> stringResource(R.string.discover_mark_on_server, mark.server)
     }
 
 @Composable

@@ -88,6 +88,7 @@ enum AskFailureKind: String, Hashable, Sendable {
     case weeklyLimit = "weeklylimit"
     case neverAdd = "neveradd"
     case inLibrary = "inlibrary"
+    case onServer = "onserver"
     case ageLimit = "agelimit"
     case noMusic = "nomusic"
     case alreadyDecided = "alreadydecided"
@@ -123,6 +124,7 @@ struct LimitLineInfo: Hashable, Sendable, Identifiable {
 struct RequestErrorInfo: Hashable, Sendable {
     let error: ErrorInfo
     let failure: AskFailureKind
+    var server: String = ""
 }
 
 struct AskPersonInfo: Hashable, Sendable, Identifiable {

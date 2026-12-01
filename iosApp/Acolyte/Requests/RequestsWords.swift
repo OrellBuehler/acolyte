@@ -190,6 +190,7 @@ enum RequestsWords {
             return L10n.tr("requests.error.limit")
         case .neverAdd: return L10n.tr("requests.error.never.add")
         case .inLibrary: return L10n.tr("requests.error.in.library")
+        case .onServer: return L10n.format("requests.error.on.server", e.server)
         case .ageLimit: return L10n.tr("requests.error.age")
         case .noMusic: return L10n.tr("requests.error.no.music")
         case .alreadyDecided: return L10n.tr("requests.error.decided")

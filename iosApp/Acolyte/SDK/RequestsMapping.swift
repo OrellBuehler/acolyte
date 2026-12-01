@@ -4,7 +4,7 @@ import Foundation
 extension Mapping {
     static func requestError(_ e: ApiError?) -> RequestErrorInfo? {
         guard let e, let info = error(e) else { return nil }
-        return RequestErrorInfo(error: info, failure: AskFailureKind(rawValue: key(e.failureKind)) ?? .other)
+        return RequestErrorInfo(error: info, failure: AskFailureKind(rawValue: key(e.failureKind)) ?? .other, server: e.server)
     }
 
     static func ask(_ a: Ask) -> AskInfo {

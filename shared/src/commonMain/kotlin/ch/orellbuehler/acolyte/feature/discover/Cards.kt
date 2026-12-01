@@ -42,12 +42,14 @@ enum class MarkLabel {
     WAITING_FOR_COPY,
     DECLINED,
     HIDDEN,
+    ON_SERVER,
 }
 
 data class CardMark(
     val state: MarkState,
     val label: MarkLabel,
     val percent: Int = -1,
+    val server: String = "",
 )
 
 enum class FreshKind(
@@ -219,9 +221,11 @@ internal fun plainMark(
     ask: TitleAsk?,
     hidden: Boolean,
     staff: Boolean,
+    server: String = "",
 ): CardMark? =
     when {
         inLibrary -> CardMark(MarkState.AVAILABLE, MarkLabel.IN_LIBRARY)
+        server.isNotEmpty() -> CardMark(MarkState.AVAILABLE, MarkLabel.ON_SERVER, server = server)
         ask?.state == "asked" -> CardMark(MarkState.REQUESTED, MarkLabel.REQUESTED)
         ask?.state == "approved" -> CardMark(MarkState.REQUESTED, MarkLabel.APPROVED_WAITING)
         ask?.state == "available" -> CardMark(MarkState.AVAILABLE, MarkLabel.IN_LIBRARY)
@@ -240,10 +244,12 @@ internal fun cardAction(
     rules: CardRules,
 ): CardAction? {
     if (kind == CardKind.ARTIST || tmdb.isEmpty() || titleId > 0 || neverAdd) return null
-    if (mark?.state == MarkState.AVAILABLE || mark?.state == MarkState.PARTIAL || mark?.state == MarkState.DOWNLOADING) return null
+    val onServer = mark?.label == MarkLabel.ON_SERVER
+    val had = mark?.state == MarkState.AVAILABLE || mark?.state == MarkState.PARTIAL || mark?.state == MarkState.DOWNLOADING
+    if (had && !onServer) return null
     return when {
         rules.canManage -> CardAction.ADD
-        rules.canAsk && !mine -> CardAction.ASK
+        rules.canAsk && !mine && !onServer -> CardAction.ASK
         else -> null
     }
 }
@@ -286,7 +292,14 @@ internal fun DiscoverItem.card(
     val ownedItem = owned.find(kind, tmdbId)
     val visibleAsk = ask?.takeUnless { it.state == "turned_down" && !rules.staff }
     val id = if (inLibrary && titleId > 0) titleId else ownedItem?.id ?: 0
-    val mark = if (ownedItem != null) ownedMark(ownedItem, ask, rules.staff) else plainMark(inLibrary, ask, false, rules.staff)
+    val mark =
+        if (ownedItem !=
+            null
+        ) {
+            ownedMark(ownedItem, ask, rules.staff)
+        } else {
+            plainMark(inLibrary, ask, false, rules.staff, ownedOn.firstOrNull().orEmpty())
+        }
     val mine = visibleAsk?.mine == true
     val picture = backdrop ?: cardArt?.takeUnless { artHasTitle }
     return DiscoverCard(

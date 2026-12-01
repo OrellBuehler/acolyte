@@ -132,10 +132,14 @@ struct AddTitleView: View {
                 option("all", L10n.tr("title.add.seasons.all"), L10n.tr("title.add.seasons.all.hint"))
                 option("future", L10n.tr("title.add.seasons.future"), L10n.tr("title.add.seasons.future.hint"))
                 option("latest", L10n.tr("title.add.seasons.latest"), L10n.tr("title.add.seasons.latest.hint"))
+                if info.canPickSeasons {
+                    option("pick", L10n.tr("title.add.seasons.pick"), L10n.tr("title.add.seasons.pick.hint"))
+                }
                 option("none", L10n.tr("title.add.seasons.none"), L10n.tr("title.add.seasons.none.hint"))
             }
             .pickerStyle(.inline)
             .labelsHidden()
+            if info.picksSeasons { seasonList(info) }
         }
         Section(L10n.tr("title.add.new.seasons")) {
             Picker(L10n.tr("title.add.new.seasons"), selection: Binding(get: { info.newSeasons }, set: { store.driver.setNewSeasons($0) })) {
@@ -167,6 +171,29 @@ struct AddTitleView: View {
         }
     }
 
+    @ViewBuilder
+    private func seasonList(_ info: AddTitleInfo) -> some View {
+        if info.selectableSeasons > 1 {
+            Button(info.allSeasonsChosen ? L10n.tr("title.add.seasons.clear.all") : L10n.tr("title.add.seasons.select.all")) {
+                store.driver.toggleAllSeasons()
+            }
+        }
+        ForEach(info.seasonRows) { row in
+            Toggle(isOn: Binding(get: { info.chosenSeasons.contains(row.number) }, set: { store.driver.toggleSeason(row.number, $0) })) {
+                labelled(RequestsWords.seasonName(row.number), seasonHint(row))
+            }
+            .tint(Theme.accent)
+            .disabled(row.asked)
+        }
+    }
+
+    private func seasonHint(_ row: SeasonRowInfo) -> String {
+        var parts: [String] = []
+        if row.episodes > 0 { parts.append(L10n.plural("title.add.season.episodes", row.episodes)) }
+        if row.asked { parts.append(L10n.tr("title.add.seasons.asked")) }
+        return parts.joined(separator: " · ")
+    }
+
     private func option(_ value: String, _ label: String, _ hint: String) -> some View {
         labelled(label, hint).tag(value)
     }
@@ -194,6 +221,9 @@ struct AddTitleView: View {
 
     private func submitText(_ info: AddTitleInfo) -> String {
         if info.isBatch { return info.manage ? L10n.tr("title.add.all") : L10n.tr("title.request.all") }
+        if info.picksSeasons {
+            return info.chosenSeasons.isEmpty ? L10n.tr("title.add.seasons.pick.one") : L10n.plural("title.add.seasons.picked", info.chosenSeasons.count)
+        }
         return info.choose ? L10n.tr("title.add.and.choose") : L10n.tr("title.add.to.library")
     }
 }

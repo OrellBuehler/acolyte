@@ -22,6 +22,7 @@ enum AskOfferKind: String, Hashable, Sendable {
 enum HeroPillKind: String, Hashable, Sendable {
     case none
     case hidden
+    case onserver
     case neveradd
     case asked
     case approved
@@ -225,6 +226,7 @@ struct TitleCardInfo: Identifiable, Hashable, Sendable {
     let titleId: Int64
     let inLibrary: Bool
     let asked: Bool
+    var ownedOn: String = ""
 }
 
 struct TitleFactInfo: Identifiable, Hashable, Sendable {
@@ -498,6 +500,7 @@ struct TitleInfo: Hashable, Sendable {
     let hides: [HideInfo]
     let busy: String
     let feedback: FeedbackInfo?
+    var ownedOn: String = ""
 
     static func initial(kind: String, tmdb: String) -> TitleInfo {
         TitleInfo(
@@ -748,6 +751,19 @@ struct AddTitleInfo: Hashable, Sendable {
     let sameFolder: Bool
     let newSeasonsLocked: Bool
     let feedback: FeedbackInfo?
+    var seasonRows: [SeasonRowInfo] = []
+    var chosenSeasons: [Int] = []
+    var canPickSeasons = false
+    var picksSeasons = false
+    var allSeasonsChosen = false
+    var selectableSeasons = 0
+}
+
+struct SeasonRowInfo: Identifiable, Hashable, Sendable {
+    var id: Int { number }
+    let number: Int
+    let asked: Bool
+    let episodes: Int
 }
 
 enum SubtitleModeKind: String, Hashable, Sendable {

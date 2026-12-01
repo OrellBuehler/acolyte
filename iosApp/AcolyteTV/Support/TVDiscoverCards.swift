@@ -92,6 +92,7 @@ struct TVTitleCard: View {
 
     private var subtitle: String? {
         if card.inLibrary || card.titleId > 0 { return manage ? L10n.tr("title.card.in.library") : L10n.tr("title.card.ready") }
+        if !card.ownedOn.isEmpty { return L10n.format("title.card.on.server", card.ownedOn) }
         if card.asked { return L10n.tr("title.card.requested") }
         return card.year > 0 ? String(card.year) : nil
     }

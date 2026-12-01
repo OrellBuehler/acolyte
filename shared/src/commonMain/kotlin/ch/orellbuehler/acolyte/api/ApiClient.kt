@@ -418,7 +418,18 @@ internal class ApiClient(
         val message = field("error").ifEmpty { text.take(200) }
         if (status == 401 && credentials.isSignedIn && !isQuiet401(path)) onUnauthorized()
         val retryAfter = response.headers[HttpHeaders.RetryAfter]?.trim()?.toIntOrNull()
-        return ApiException(errorForStatus(status, message, retryAfter, field("code"), field("part"), field("text"), text.take(BODY_LIMIT)))
+        return ApiException(
+            errorForStatus(
+                status,
+                message,
+                retryAfter,
+                field("code"),
+                field("part"),
+                field("text"),
+                text.take(BODY_LIMIT),
+                field("server"),
+            ),
+        )
     }
 
     @Suppress("UNCHECKED_CAST")

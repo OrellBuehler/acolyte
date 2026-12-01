@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -250,6 +251,52 @@ class TvScreensTest {
         compose.waitForIdle()
         compose.onNodeWithText("Cast and crew").assertIsDisplayed()
         shoot("title-shelves")
+    }
+
+    @Test
+    fun titleOnAMediaServerReadsOnItAndOffersNoRequest() {
+        val similar =
+            (1..6).map {
+                TitleCard(
+                    tmdbId = "s$it",
+                    kind = "movie",
+                    name = "Similar $it",
+                    year = 2020 + it,
+                    ownedOn =
+                        if (it ==
+                            1
+                        ) {
+                            listOf("Debrid Plex")
+                        } else {
+                            emptyList()
+                        },
+                )
+            }
+        val details =
+            TitleDetails(
+                tmdbId = "1",
+                kind = "movie",
+                name = "The Quiet Harbour",
+                year = 2024,
+                overview = "A retired lighthouse keeper finds a message in a bottle and follows it across three coasts.",
+                genres = listOf("Drama", "Thriller"),
+                runtimeMinutes = 118,
+                ownedOn = listOf("Debrid Plex"),
+                similar = similar,
+            )
+        val state =
+            TitleState(
+                kind = "movie",
+                tmdb = "1",
+                libraryId = 0,
+                access = TitleAccess(mayAsk = true, followOn = true),
+                status = LoadStatus(Phase.READY),
+                details = details,
+            )
+        show { TvTitleContent(state, trailerLoading = false, onRefresh = {}, onTrailer = {}, onFollow = {}, episodes = null) }
+        compose.onAllNodesWithText("On Debrid Plex").onFirst().assertIsDisplayed()
+        compose.onAllNodesWithText("Request").assertCountEquals(0)
+        shoot("title-on-server")
     }
 
     @Test

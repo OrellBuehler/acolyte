@@ -89,6 +89,7 @@ enum class AskOffer {
 enum class HeroPill {
     NONE,
     HIDDEN,
+    ON_SERVER,
     NEVER_ADD,
     ASKED,
     APPROVED,
@@ -270,6 +271,13 @@ data class TitleState(
 
     val ask: TitleAsk? get() = movie?.ask ?: show?.ask ?: details?.ask
 
+    val ownedOn: String
+        get() {
+            if (owned != null) return ""
+            val lists = listOf(details?.ownedOn, movie?.ownedOn, show?.ownedOn)
+            return lists.firstOrNull { !it.isNullOrEmpty() }?.first().orEmpty()
+        }
+
     val hidden: Boolean get() = (details?.hidden ?: false) || (movie?.hidden ?: false) || (show?.hidden ?: false)
 
     val hides: List<TitleHide> get() = details?.hides.orEmpty()
@@ -282,6 +290,7 @@ data class TitleState(
         get() =
             when {
                 hidden && access.mayHide -> HeroPill.HIDDEN
+                ownedOn.isNotEmpty() -> HeroPill.ON_SERVER
                 neverAdd -> HeroPill.NEVER_ADD
                 else ->
                     when (ask?.state) {
@@ -304,6 +313,7 @@ data class TitleState(
             if (!access.mayAsk || neverAdd || !ready) return null
             val o = owned
             if (o == null) {
+                if (!isShow && ownedOn.isNotEmpty()) return null
                 return when {
                     ask == null -> AskOffer.ASK
                     !isShow && ask?.mine == true -> AskOffer.ASKED
@@ -396,6 +406,12 @@ data class TitleState(
             ?.parts
             .orEmpty()
             .filter { it.tmdbId != tmdb }
+
+    val requestableParts: List<TitleCard>
+        get() =
+            collectionParts.filter {
+                it.titleId == 0L && !it.inLibrary && (access.manage || (it.ask == null && it.ownedOn.isEmpty()))
+            }
 
     val similar: List<TitleCard>
         get() {

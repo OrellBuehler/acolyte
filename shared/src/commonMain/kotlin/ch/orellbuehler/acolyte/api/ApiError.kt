@@ -27,6 +27,7 @@ data class ApiError(
     val part: String = "",
     val text: String = "",
     val body: String = "",
+    val server: String = "",
 )
 
 internal class ApiException(
@@ -64,6 +65,7 @@ internal fun errorForStatus(
     part: String = "",
     text: String = "",
     body: String = "",
+    server: String = "",
 ): ApiError {
     val code =
         when {
@@ -79,7 +81,7 @@ internal fun errorForStatus(
             status >= 500 -> ApiErrorCode.SERVER
             else -> ApiErrorCode.UNKNOWN
         }
-    return ApiError(code, status, message, retryAfter, serverCode, part, text, body)
+    return ApiError(code, status, message, retryAfter, serverCode, part, text, body, server)
 }
 
 internal fun errorForThrowable(e: Throwable): ApiError {

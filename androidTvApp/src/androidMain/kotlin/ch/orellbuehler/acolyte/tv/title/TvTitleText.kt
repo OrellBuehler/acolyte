@@ -34,11 +34,13 @@ fun tvLibraryLabel(status: LibraryStatus): String =
 fun tvPillText(
     pill: HeroPill,
     mine: Boolean,
+    server: String = "",
 ): String? {
     val base =
         when (pill) {
             HeroPill.NONE -> return null
             HeroPill.HIDDEN -> return stringResource(R.string.tv_title_pill_hidden)
+            HeroPill.ON_SERVER -> return stringResource(R.string.tv_title_pill_on_server, server)
             HeroPill.NEVER_ADD -> return stringResource(R.string.tv_title_pill_never_add)
             HeroPill.ASKED -> stringResource(R.string.tv_title_pill_asked)
             HeroPill.APPROVED -> stringResource(R.string.tv_title_pill_approved)
