@@ -93,3 +93,37 @@ data class SettingsMediaServersTracks(
     val audio: List<String> = emptyList(),
     val subtitles: List<String> = emptyList(),
 )
+
+@Serializable
+internal data class SettingsMediaServersLibraryList(
+    val libraries: List<SettingsMediaServersLibrary> = emptyList(),
+    val owned: SettingsMediaServersOwnedSummary = SettingsMediaServersOwnedSummary(),
+)
+
+@Serializable
+internal data class SettingsMediaServersLibrary(
+    val key: String = "",
+    val title: String = "",
+    val kind: String = "",
+    val on: Boolean = false,
+    val owned: Boolean = false,
+    val paths: List<String> = emptyList(),
+)
+
+@Serializable
+internal data class SettingsMediaServersOwnedSummary(
+    val movies: Int = 0,
+    val shows: Int = 0,
+    @SerialName("read_at") val readAt: String = "",
+)
+
+@Serializable
+internal data class SettingsMediaServersOwnedBody(
+    val keys: List<String> = emptyList(),
+)
+
+@Serializable
+internal data class SettingsMediaServersOwnedSaved(
+    val keys: List<String> = emptyList(),
+    val reading: Boolean = false,
+)

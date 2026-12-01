@@ -184,7 +184,7 @@ fun validAddress(raw: String): Boolean {
 
 fun isAbsolutePath(raw: String): Boolean {
     val p = raw.trim()
-    return p.startsWith("/") || (p.length >= 3 && p[1] == ':' && (p[2] == '\\' || p[2] == '/'))
+    return p.startsWith("/") || p.startsWith("\\\\") || (p.length >= 3 && p[1] == ':' && (p[2] == '\\' || p[2] == '/'))
 }
 
 fun samePathPair(pair: SettingsDownloaderPath): Boolean {

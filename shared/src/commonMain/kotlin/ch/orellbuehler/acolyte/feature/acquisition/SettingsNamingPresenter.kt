@@ -123,6 +123,7 @@ data class SettingsNamingState(
             SettingsNamingChoice.AIR_DATE -> draft.airDateStyle
             SettingsNamingChoice.ABSOLUTE_DIGITS -> draft.absoluteDigits.toString()
             SettingsNamingChoice.TITLE_LANGUAGE -> draft.titleLanguage
+            SettingsNamingChoice.ID_FILES -> files.idFiles
         }
 
     fun choice(wire: String): String = SettingsNamingChoice.of(wire)?.let { choice(it) }.orEmpty()
@@ -352,18 +353,27 @@ class SettingsNamingPresenter internal constructor(
     fun setChoice(
         field: SettingsNamingChoice,
         value: String,
-    ) = edit {
-        when (field) {
-            SettingsNamingChoice.COLON -> it.copy(colon = value)
-            SettingsNamingChoice.ILLEGAL -> it.copy(illegal = value)
-            SettingsNamingChoice.SHOW_COLON -> it.copy(showColon = value)
-            SettingsNamingChoice.SHOW_ILLEGAL -> it.copy(showIllegal = value)
-            SettingsNamingChoice.MUSIC_COLON -> it.copy(musicColon = value)
-            SettingsNamingChoice.MUSIC_ILLEGAL -> it.copy(musicIllegal = value)
-            SettingsNamingChoice.MULTI_EPISODE -> it.copy(multiEpisodeStyle = value)
-            SettingsNamingChoice.AIR_DATE -> it.copy(airDateStyle = value)
-            SettingsNamingChoice.ABSOLUTE_DIGITS -> it.copy(absoluteDigits = value.toIntOrNull() ?: it.absoluteDigits)
-            SettingsNamingChoice.TITLE_LANGUAGE -> it.copy(titleLanguage = value)
+    ) {
+        if (field == SettingsNamingChoice.ID_FILES) {
+            mutableState.update { s ->
+                if (value in field.options) s.copy(files = s.files.copy(idFiles = value), saveError = null) else s
+            }
+            return
+        }
+        edit {
+            when (field) {
+                SettingsNamingChoice.COLON -> it.copy(colon = value)
+                SettingsNamingChoice.ILLEGAL -> it.copy(illegal = value)
+                SettingsNamingChoice.SHOW_COLON -> it.copy(showColon = value)
+                SettingsNamingChoice.SHOW_ILLEGAL -> it.copy(showIllegal = value)
+                SettingsNamingChoice.MUSIC_COLON -> it.copy(musicColon = value)
+                SettingsNamingChoice.MUSIC_ILLEGAL -> it.copy(musicIllegal = value)
+                SettingsNamingChoice.MULTI_EPISODE -> it.copy(multiEpisodeStyle = value)
+                SettingsNamingChoice.AIR_DATE -> it.copy(airDateStyle = value)
+                SettingsNamingChoice.ABSOLUTE_DIGITS -> it.copy(absoluteDigits = value.toIntOrNull() ?: it.absoluteDigits)
+                SettingsNamingChoice.TITLE_LANGUAGE -> it.copy(titleLanguage = value)
+                SettingsNamingChoice.ID_FILES -> it
+            }
         }
     }
 

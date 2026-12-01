@@ -110,6 +110,14 @@ struct SettingsSourceHealthView: View {
             }
             GridRow {
                 tile(
+                    L10n.tr("settings.sources.last.result"),
+                    SourcesWords.ago(row.lastResult) ?? L10n.tr("acq.src.health.never")
+                ) {
+                    Text(SourcesWords.ago(row.lastGrab).map { L10n.format("settings.sources.last.pick", $0) } ?? L10n.tr("settings.sources.no.pick"))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textMuted)
+                }
+                tile(
                     L10n.tr("acq.src.health.today"),
                     row.avgMs > 0 ? SourcesWords.duration(row.avgMs) : L10n.tr("acq.src.health.no.times")
                 ) {
@@ -117,6 +125,8 @@ struct SettingsSourceHealthView: View {
                         Text(L10n.tr("acq.src.health.average")).font(.caption).foregroundStyle(Theme.textMuted)
                     }
                 }
+            }
+            GridRow {
                 tile(L10n.format("acq.src.health.last.days", info.days), L10n.format("acq.src.health.calls", info.totalCalls)) {
                     Text(L10n.format("acq.src.health.failed.picked", info.totalFailures, info.totalGrabs))
                         .font(.caption)

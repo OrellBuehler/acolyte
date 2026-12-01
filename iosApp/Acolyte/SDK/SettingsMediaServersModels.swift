@@ -28,6 +28,7 @@ struct SettingsMediaServersRowInfo: Hashable, Sendable, Identifiable {
     let showsLastChecked: Bool
     let lastError: String
     let lastOkAt: Date?
+    let canCountOwned: Bool
     let tag: SettingsMediaServersTagInfo?
     let testing: Bool
     let busy: Bool
@@ -124,6 +125,8 @@ enum SettingsMediaServersNoticeKindInfo: String, Hashable, Sendable {
     case tracksSaved = "trackssaved"
     case tracksSavedOn = "trackssavedon"
     case tracksFailed = "tracksfailed"
+    case ownedSaved = "ownedsaved"
+    case ownedSavedReading = "ownedsavedreading"
 }
 
 struct SettingsMediaServersNoticeInfo: Hashable, Sendable {
@@ -132,6 +135,30 @@ struct SettingsMediaServersNoticeInfo: Hashable, Sendable {
     let name: String
     let error: ErrorInfo?
     let detail: String
+}
+
+struct SettingsMediaServersOwnedLibraryInfo: Hashable, Sendable, Identifiable {
+    let key: String
+    let title: String
+    let on: Bool
+
+    var id: String { key }
+}
+
+struct SettingsMediaServersOwnedInfo: Hashable, Sendable {
+    let id: Int64
+    let name: String
+    let loading: Bool
+    let error: ErrorInfo?
+    let saveError: ErrorInfo?
+    let detail: String
+    let libraries: [SettingsMediaServersOwnedLibraryInfo]
+    let movies: Int
+    let shows: Int
+    let readAt: Date?
+    let wasRead: Bool
+    let saving: Bool
+    let canSave: Bool
 }
 
 struct SettingsMediaServersInfo: Hashable, Sendable {
@@ -166,6 +193,7 @@ struct SettingsMediaServersInfo: Hashable, Sendable {
     let canAddSubtitle: Bool
     let tracksCanSave: Bool
     let cardsRevision: Int
+    let owned: SettingsMediaServersOwnedInfo?
     let notice: SettingsMediaServersNoticeInfo?
 
     static let initial = SettingsMediaServersInfo(
@@ -173,6 +201,6 @@ struct SettingsMediaServersInfo: Hashable, Sendable {
         formDetail: "", canSave: false, saving: false, plex: .initial, showsPlexPicker: false, showWatch: false, watchOn: false,
         watchBusy: false, showLabels: false, labelsEnabled: false, labelsText: "", labelsAskers: false, labelsSavedOn: false,
         labelsCanSave: false, labelsCanRun: false, showTracks: false, tracksEnabled: false, audioRows: [], subtitleRows: [],
-        canAddAudio: false, canAddSubtitle: false, tracksCanSave: false, cardsRevision: 0, notice: nil
+        canAddAudio: false, canAddSubtitle: false, tracksCanSave: false, cardsRevision: 0, owned: nil, notice: nil
     )
 }

@@ -73,6 +73,7 @@ enum class SettingsNamingChoice(
     AIR_DATE("air_date_style", listOf("dash", "dot", "space")),
     ABSOLUTE_DIGITS("absolute_digits", listOf("2", "3", "4")),
     TITLE_LANGUAGE("title_language", listOf("") + SETTINGS_NAMING_LANGUAGES.map { it.code }),
+    ID_FILES("id_files", listOf("off", "plex", "nfo", "both")),
     ;
 
     companion object {

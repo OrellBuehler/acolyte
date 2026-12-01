@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_naming_id_files">ID-Dateien für Medienserver</string>
+    <string name="settings_naming_id_files_hint">Schreibt die IDs jeder Serie und jedes Films in den zugehörigen Ordner, damit Plex, Jellyfin und Emby sie per ID zuordnen. Eine alte .plexmatch wird ersetzt, ausser sie enthält die Zeile # holyarrs: off; eine NFO, die HolyArrs nicht geschrieben hat, wird nie ersetzt.</string>
+    <string name="settings_naming_id_files_off">Aus</string>
+    <string name="settings_naming_id_files_plex">Plex (.plexmatch)</string>
+    <string name="settings_naming_id_files_nfo">Jellyfin, Emby und Kodi (NFO)</string>
+    <string name="settings_naming_id_files_both">Beides</string>
+    <string name="settings_sources_picked">gewählt</string>
+    <string name="settings_sources_last_result">Letztes Ergebnis</string>
+    <string name="settings_sources_last_pick">Zuletzt gewählt %1$s</string>
+    <string name="settings_sources_no_pick">Noch nichts gewählt</string>
+    <string name="settings_mediaservers_owned_title">Bibliotheken als vorhanden zählen</string>
+    <string name="settings_mediaservers_owned_hint">Jeder Film und jede Serie in einer hier eingeschalteten Bibliothek gilt in Entdecken, auf Titelseiten, in der Suche und in Anfragen als vorhanden und wird nicht erneut angefragt. HolyArrs braucht die Dateien nicht, daher passt das für Debrid-, .strm- und entfernte Bibliotheken.</string>
+    <string name="settings_mediaservers_owned_none">Dieser Server hat keine Film- oder Serienbibliotheken.</string>
+    <string name="settings_mediaservers_owned_not_read">Noch nicht gelesen</string>
+    <string name="settings_mediaservers_owned_saved">Gespeichert</string>
+    <string name="settings_mediaservers_owned_saved_reading">Gespeichert. Die Bibliotheken werden jetzt gelesen</string>
+    <plurals name="settings_mediaservers_owned_movies">
+        <item quantity="one">Filme: %1$d</item>
+        <item quantity="other">Filme: %1$d</item>
+    </plurals>
+    <plurals name="settings_mediaservers_owned_shows">
+        <item quantity="one">Serien: %1$d</item>
+        <item quantity="other">Serien: %1$d</item>
+    </plurals>
+</resources>

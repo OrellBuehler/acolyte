@@ -148,6 +148,13 @@ fun NamingWhereCard(
             vm,
             stringResource(R.string.acq_nm_unkeep_hint),
         )
+        ChoiceField(
+            SettingsNamingChoice.ID_FILES,
+            stringResource(R.string.settings_naming_id_files),
+            stringResource(R.string.settings_naming_id_files_hint),
+            state,
+            vm,
+        )
         AdvancedToggle(advanced) { advanced = !advanced }
         if (advanced) {
             NamingNumberField(
