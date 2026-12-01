@@ -77,7 +77,7 @@ struct PeopleAccessEditor: View {
         Binding(
             get: { perms.contains(perm) },
             set: { on in
-                if on { perms.insert(perm) } else { perms.remove(perm) }
+                perms = PeopleRules.tick(perms, perm, on: on)
             }
         )
     }
@@ -93,6 +93,8 @@ struct PeopleInviteSheet: View {
     @State private var days = 7
     @State private var maxUses = 1
     @State private var seeded = false
+    @State private var mediaServer: Int64 = 0
+    @State private var mediaLibraries: Set<String> = []
 
     var body: some View {
         let info = store.info
@@ -100,6 +102,8 @@ struct PeopleInviteSheet: View {
         let daysRange = (unlimited ? 0 : 1)...30
         let usesLower = unlimited ? 0 : 1
         let usesValid = admin || (usesLower...1000).contains(maxUses)
+        let mediaChosen = mediaServerInfo(info)
+        let mediaBlocked = mediaChosen != nil && mediaLibraries.isEmpty
         NavigationStack {
             Form {
                 if let error = info.actionError {
@@ -146,6 +150,9 @@ struct PeopleInviteSheet: View {
                             } else if unlimited && maxUses == 0 {
                                 FormHint(text: L10n.tr("people.invite.days.zero"))
                             }
+                            if info.viewerOwner && !info.inviteServers.isEmpty {
+                                mediaPicker(info, chosen: mediaChosen)
+                            }
                         }
                     }
                 } footer: {
@@ -165,7 +172,7 @@ struct PeopleInviteSheet: View {
                             }
                         }
                     }
-                    .disabled(info.busy || !usesValid)
+                    .disabled(info.busy || !usesValid || mediaBlocked)
                 }
             }
             .navigationTitle(L10n.tr("people.invite.someone"))
@@ -176,6 +183,7 @@ struct PeopleInviteSheet: View {
                 }
             }
             .onAppear { seed(info) }
+            .task { await store.loadInviteMedia() }
             .onChange(of: admin) { _, value in
                 if value {
                     days = max(days, 1)
@@ -190,6 +198,51 @@ struct PeopleInviteSheet: View {
         .presentationDetents([.large])
     }
 
+    private func mediaServerInfo(_ info: PeopleListInfo) -> PeopleInviteServerInfo? {
+        guard info.viewerOwner, !admin else { return nil }
+        return info.inviteServers.first { $0.id == mediaServer }
+    }
+
+    @ViewBuilder
+    private func mediaPicker(_ info: PeopleListInfo, chosen: PeopleInviteServerInfo?) -> some View {
+        Picker(L10n.tr("people.media.account"), selection: serverBinding(info)) {
+            Text(L10n.tr("people.media.none")).tag(Int64(0))
+            ForEach(info.inviteServers) { server in
+                Text(server.name).tag(server.id).disabled(server.failed)
+            }
+        }
+        if let chosen {
+            FormHint(text: L10n.format("people.media.account.hint", chosen.name))
+            Text(L10n.tr("people.media.libraries"))
+                .font(.subheadline)
+            ForEach(chosen.libraries) { library in
+                Toggle(
+                    library.name,
+                    isOn: Binding(
+                        get: { mediaLibraries.contains(library.id) },
+                        set: { on in
+                            if on { mediaLibraries.insert(library.id) } else { mediaLibraries.remove(library.id) }
+                        }
+                    )
+                )
+            }
+            if mediaLibraries.isEmpty {
+                FormHint(text: L10n.tr("people.media.pick.library"), failed: true)
+            }
+        }
+    }
+
+    private func serverBinding(_ info: PeopleListInfo) -> Binding<Int64> {
+        Binding(
+            get: { mediaServer },
+            set: { id in
+                mediaServer = id
+                let libraries = info.inviteServers.first { $0.id == id }?.libraries ?? []
+                mediaLibraries = Set(libraries.map(\.id))
+            }
+        )
+    }
+
     private func seed(_ info: PeopleListInfo) {
         guard !seeded else { return }
         seeded = true
@@ -200,13 +253,17 @@ struct PeopleInviteSheet: View {
     private func make() {
         let info = store.info
         let ordered = PeopleRules.perms.filter { perms.contains($0) }
+        let libraries = info.inviteServers.first { $0.id == mediaServer }?.libraries ?? []
+        let pickedLibraries = libraries.map(\.id).filter { mediaLibraries.contains($0) }
         let draft = PeopleInviteDraftInfo(
             admin: admin && info.viewerOwner,
             perms: ordered,
             rating: admin ? "" : rating,
             note: note.trimmingCharacters(in: .whitespaces),
             days: days,
-            maxUses: admin ? 1 : maxUses
+            maxUses: admin ? 1 : maxUses,
+            mediaServer: mediaServer,
+            mediaLibraries: pickedLibraries
         )
         store.makeInvite(draft)
     }

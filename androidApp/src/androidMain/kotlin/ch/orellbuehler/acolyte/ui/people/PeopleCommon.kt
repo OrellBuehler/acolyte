@@ -11,6 +11,7 @@ fun permLabel(perm: String): String =
     stringResource(
         when (perm) {
             "ask" -> R.string.people_perm_ask
+            "ask_four_k" -> R.string.people_perm_ask_4k
             "auto_approve" -> R.string.people_perm_auto
             "auto_approve_four_k" -> R.string.people_perm_auto_4k
             "approve" -> R.string.people_perm_approve

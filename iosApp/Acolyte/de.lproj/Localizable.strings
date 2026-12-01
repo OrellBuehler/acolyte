@@ -6315,6 +6315,15 @@
 "people.word.manage.library" = "Bibliothek";
 "people.word.settings" = "Einstellungen";
 "people.word.save.files" = "Dateien speichern";
+"people.perm.ask.four.k" = "4K anfragen";
+"people.word.ask.four.k" = "4K anfragen";
+"people.media.account" = "Medienserver-Konto erstellen";
+"people.media.account.hint" = "Wer mit Name und Passwort beitritt, erhält auf %@ denselben Namen und dasselbe Passwort.";
+"people.media.none" = "Keines";
+"people.media.libraries" = "Bibliotheken, die das Konto sieht";
+"people.media.chip" = "Erstellt ein %@-Konto";
+"people.media.server.gone" = "ein entfernter Server";
+"people.media.pick.library" = "Wähle mindestens eine Bibliothek.";
 "people.perms.everything" = "Darf alles";
 "people.perms.nothing" = "Noch nichts";
 "people.seen" = "zuletzt gesehen %1$@";

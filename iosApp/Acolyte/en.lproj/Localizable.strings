@@ -6315,6 +6315,15 @@
 "people.word.manage.library" = "Library";
 "people.word.settings" = "Settings";
 "people.word.save.files" = "Save files";
+"people.perm.ask.four.k" = "Request 4K";
+"people.word.ask.four.k" = "Request 4K";
+"people.media.account" = "Make a media server account";
+"people.media.account.hint" = "Whoever joins with a name and password gets the same name and password on %@.";
+"people.media.none" = "None";
+"people.media.libraries" = "Libraries the account can see";
+"people.media.chip" = "Makes a %@ account";
+"people.media.server.gone" = "a removed server";
+"people.media.pick.library" = "Pick at least one library.";
 "people.perms.everything" = "Can do everything";
 "people.perms.nothing" = "Nothing yet";
 "people.seen" = "seen %1$@";

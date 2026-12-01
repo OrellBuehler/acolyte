@@ -62,6 +62,8 @@ class PeopleViewModel(
 
     fun confirmNoWayIn() = viewModelScope.launch { presenter.confirmNoWayIn() }
 
+    fun loadInviteMedia() = viewModelScope.launch { presenter.loadInviteMedia() }
+
     fun loadServers() = viewModelScope.launch { presenter.loadServers() }
 
     fun linkMedia(

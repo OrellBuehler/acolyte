@@ -353,8 +353,8 @@ class AccountPresenterTest {
             {"id":3,"name":"kid","role":"member","state":"active","perms":["ask"],"max_rating":"PG",
              "links":[{"provider":"plex","name":"k"}]},
             {"id":4,"name":"bob","role":"member","state":"disabled","off_reason":"jellyfin",
-             "perms":["ask","auto_approve","approve","manage_library"]}
-        ],"perms":["ask","auto_approve","auto_approve_four_k","approve","manage_library","settings"]}"""
+             "perms":["ask","ask_four_k","auto_approve","approve","manage_library"]}
+        ],"perms":["ask","ask_four_k","auto_approve","auto_approve_four_k","approve","manage_library","settings"]}"""
 
     @Test
     fun peopleRulesFollowTheRole() =
@@ -379,12 +379,12 @@ class AccountPresenterTest {
             assertTrue(state.isKid(state.users[2]))
             assertEquals(PeoplePreset.KID, state.presetOf(state.users[2]))
             assertEquals(PeoplePreset.MANAGER, state.presetOf(state.users[3]))
-            assertEquals(PeoplePreset.MANAGER, peoplePreset(listOf("ask", "auto_approve", "approve", "manage_library"), ""))
+            assertEquals(PeoplePreset.MANAGER, peoplePreset(listOf("ask", "ask_four_k", "auto_approve", "approve", "manage_library"), ""))
             assertEquals(
                 listOf(PeopleInviteState.OPEN, PeopleInviteState.USED, PeopleInviteState.ENDED),
                 state.invites.map { it.state },
             )
-            assertEquals(7, state.grantable.size)
+            assertEquals(8, state.grantable.size)
             assertEquals("jellyfin", state.users[3].offReason)
 
             val admin = PeoplePresenter(server.api(), { account(role = "admin", perms = listOf("ask", "settings")) }, gate())
