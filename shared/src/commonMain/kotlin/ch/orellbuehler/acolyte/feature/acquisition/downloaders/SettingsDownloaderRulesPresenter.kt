@@ -53,7 +53,7 @@ enum class SettingsDownloaderRulesIssue {
     HOURS_RANGE,
 }
 
-private const val STALLED_AFTER_MIN = 1.0
+private const val STALLED_AFTER_MIN = 0.1
 private const val STALLED_AFTER_MAX = 168.0
 private const val ACT_MAX = 720.0
 private const val SPACING_MAX = 60.0

@@ -64,6 +64,7 @@ import ch.orellbuehler.acolyte.ui.requests.Hint
 import ch.orellbuehler.acolyte.ui.requests.NotAllowed
 import ch.orellbuehler.acolyte.ui.settings.mediaservers.DefaultTracksCard
 import ch.orellbuehler.acolyte.ui.settings.mediaservers.MediaServerFormSheet
+import ch.orellbuehler.acolyte.ui.settings.mediaservers.OwnedLibrariesSheet
 import ch.orellbuehler.acolyte.ui.settings.mediaservers.PlexLabelsCard
 import ch.orellbuehler.acolyte.ui.settings.mediaservers.SettingsMediaServersViewModel
 import ch.orellbuehler.acolyte.ui.settings.mediaservers.WatchHistoryCard
@@ -127,6 +128,7 @@ fun SettingsMediaServersScreen(
                                 onTest = { viewModel.test(row.id) },
                                 onChange = { viewModel.startChange(row.id) },
                                 onRemove = { removeId = row.id },
+                                onOwned = { viewModel.openOwned(row.id) },
                             )
                         }
                         if (state.showWatch) {
@@ -148,6 +150,7 @@ fun SettingsMediaServersScreen(
             onOpen(SettingsSignInRoute)
         })
     }
+    state.owned?.let { OwnedLibrariesSheet(it, viewModel) }
     removeId?.let { id ->
         val row = state.servers.firstOrNull { it.id == id }
         ConfirmDialog(
@@ -186,6 +189,7 @@ private fun ServerCard(
     onTest: () -> Unit,
     onChange: () -> Unit,
     onRemove: () -> Unit,
+    onOwned: () -> Unit,
 ) {
     val uri = LocalUriHandler.current
     val tag = row.tag
@@ -237,6 +241,9 @@ private fun ServerCard(
                 }
                 OutlinedButton(onClick = onChange, enabled = !row.busy) { Text(stringResource(R.string.settings_mediaservers_change)) }
                 TextButton(onClick = onRemove, enabled = !row.busy) { Text(stringResource(R.string.settings_mediaservers_remove)) }
+            }
+            if (row.canCountOwned) {
+                TextButton(onClick = onOwned, enabled = !row.busy) { Text(stringResource(R.string.settings_mediaservers_owned_title)) }
             }
         }
     }

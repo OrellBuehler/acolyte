@@ -203,6 +203,10 @@ struct SourceRowView: View {
                         Text(L10n.tr("acq.src.avg")).font(.caption2).foregroundStyle(Theme.textMuted)
                     }
                 }
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(String(row.grabs30d)).font(.subheadline.weight(.semibold))
+                    Text(L10n.tr("settings.sources.picked")).font(.caption2).foregroundStyle(Theme.textMuted)
+                }
             }
             StatusChip(text: SourcesWords.word(row), tone: row.tone)
             notes

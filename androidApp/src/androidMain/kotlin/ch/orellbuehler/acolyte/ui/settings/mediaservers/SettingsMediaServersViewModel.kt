@@ -120,5 +120,20 @@ class SettingsMediaServersViewModel(
         viewModelScope.launch { presenter.saveTracks() }
     }
 
+    fun openOwned(id: Long) {
+        viewModelScope.launch { presenter.openOwned(id) }
+    }
+
+    fun closeOwned() = presenter.closeOwned()
+
+    fun setOwnedLibrary(
+        key: String,
+        on: Boolean,
+    ) = presenter.setOwnedLibrary(key, on)
+
+    fun saveOwned() {
+        viewModelScope.launch { presenter.saveOwned() }
+    }
+
     fun dismissNotice(id: Long) = presenter.dismissNotice(id)
 }

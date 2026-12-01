@@ -270,6 +270,14 @@ private fun SourceRowCard(
                         )
                     }
                 }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(row.grabs30d.toString(), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.settings_sources_picked),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             StatusChip(sourceWordText(row), row.tone)
             SourceNotes(row, onBridge)

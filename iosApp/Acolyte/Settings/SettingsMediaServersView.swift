@@ -31,7 +31,10 @@ struct SettingsMediaServersView: View {
         .sheet(isPresented: Binding(get: { info.form != nil }, set: { if !$0 { store.cancelForm() } })) {
             SettingsMediaServersFormSheet(store: store)
         }
-        .reauthSheet(store.reauth, enabled: info.form == nil)
+        .sheet(isPresented: Binding(get: { info.owned != nil }, set: { if !$0 { store.closeOwned() } })) {
+            SettingsMediaServersOwnedSheet(store: store)
+        }
+        .reauthSheet(store.reauth, enabled: info.form == nil && info.owned == nil)
         .alert(
             L10n.format("settings.mediaservers.remove.title", removing?.name ?? ""),
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
@@ -146,6 +149,11 @@ struct SettingsMediaServersView: View {
                     .disabled(row.busy)
             }
             .buttonStyle(.bordered)
+            if row.canCountOwned {
+                Button(L10n.tr("settings.mediaservers.owned.title")) { store.openOwned(row.id) }
+                    .buttonStyle(.bordered)
+                    .disabled(row.busy)
+            }
         }
         .padding(.vertical, Theme.Spacing.xSmall)
     }

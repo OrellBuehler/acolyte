@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -185,12 +186,27 @@ private fun HealthTiles(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
             Tile(
+                stringResource(R.string.settings_sources_last_result),
+                row.lastResult.takeIf { it.isNotEmpty() }?.let { relativeTime(it) } ?: never,
+                Modifier.weight(1f),
+            ) {
+                Hint(
+                    row.lastGrab
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { relativeTime(it) }
+                        ?.let { stringResource(R.string.settings_sources_last_pick, it) }
+                        ?: stringResource(R.string.settings_sources_no_pick),
+                )
+            }
+            Tile(
                 stringResource(R.string.acq_src_health_today),
                 if (row.avgMs > 0) sourceDurationText(row.avgMs) else stringResource(R.string.acq_src_health_no_times),
                 Modifier.weight(1f),
             ) {
                 if (row.avgMs > 0) Hint(stringResource(R.string.acq_src_health_average))
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
             Tile(
                 stringResource(R.string.acq_src_health_last_days, state.days),
                 stringResource(R.string.acq_src_health_calls, state.totalCalls),
@@ -198,6 +214,7 @@ private fun HealthTiles(
             ) {
                 Hint(stringResource(R.string.acq_src_health_failed_picked, state.totalFailures, state.totalGrabs))
             }
+            Spacer(Modifier.weight(1f))
         }
     }
 }

@@ -60,6 +60,7 @@ data class SettingsMediaServersRow(
     val pathTo: String,
     val lastOkAt: String,
     val lastError: String,
+    val countsOwned: Boolean,
     val tag: SettingsMediaServersTag?,
     val testing: Boolean,
     val busy: Boolean,
@@ -73,6 +74,39 @@ data class SettingsMediaServersRow(
     val showsLastError: Boolean get() = !showsFailure && lastError.isNotEmpty()
 
     val showsLastChecked: Boolean get() = !showsFailure && lastError.isEmpty() && lastOkAt.isNotEmpty()
+
+    val canCountOwned: Boolean
+        get() = SettingsMediaServersLogic.ownsKind(kind) && countsOwned
+}
+
+data class SettingsMediaServersOwnedLibrary(
+    val key: String,
+    val title: String,
+    val on: Boolean,
+    val wasOn: Boolean,
+)
+
+data class SettingsMediaServersOwned(
+    val id: Long,
+    val name: String,
+    val loading: Boolean = true,
+    val error: ApiError? = null,
+    val libraries: List<SettingsMediaServersOwnedLibrary> = emptyList(),
+    val movies: Int = 0,
+    val shows: Int = 0,
+    val readAt: String = "",
+    val saving: Boolean = false,
+    val saveError: ApiError? = null,
+) {
+    val hasLibraries: Boolean get() = libraries.isNotEmpty()
+
+    val wasRead: Boolean get() = readAt.isNotEmpty()
+
+    val changed: Boolean get() = libraries.any { it.on != it.wasOn }
+
+    val canSave: Boolean get() = !loading && !saving && libraries.isNotEmpty()
+
+    val detail: String get() = SettingsMediaServersLogic.detail(error ?: saveError)
 }
 
 data class SettingsMediaServersForm(
@@ -176,6 +210,8 @@ enum class SettingsMediaServersNoticeKind {
     TRACKS_SAVED,
     TRACKS_SAVED_ON,
     TRACKS_FAILED,
+    OWNED_SAVED,
+    OWNED_SAVED_READING,
 }
 
 data class SettingsMediaServersNotice(
@@ -212,6 +248,7 @@ data class SettingsMediaServersState(
     val trackDraft: SettingsMediaServersTracks = SettingsMediaServersTracks(),
     val trackBusy: Boolean = false,
     val languages: List<SubtitleLanguage> = emptyList(),
+    val owned: SettingsMediaServersOwned? = null,
     val notice: SettingsMediaServersNotice? = null,
 ) {
     val isEmpty: Boolean get() = status.phase == Phase.READY && servers.isEmpty()

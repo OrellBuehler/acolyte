@@ -3810,7 +3810,7 @@
     <string name="acq_dl_issue_folder">aria2 keeps each category in a folder, so the category must be a plain folder name.</string>
     <string name="acq_dl_issue_after_same">The category after import must differ from the Downloader\'s own categories.</string>
     <string name="acq_dl_issue_priority">Priority must be 1 to 50 (1 is used first).</string>
-    <string name="acq_dl_issue_path">Each path pair needs both paths, each starting with / or a drive letter.</string>
+    <string name="acq_dl_issue_path">Each path pair needs both paths, each starting with /, a drive letter or \\\\server\\share.</string>
     <string name="acq_dl_issue_ratio">The ratio goal must be above 0 and at most 1000.</string>
     <string name="acq_dl_issue_hours">The seed time goal must be above 0 and at most 8760 hours.</string>
     <string name="acq_dl_issue_secret">This Downloader needs its API key or password here.</string>
@@ -3849,7 +3849,7 @@
     <string name="acq_dl_spacing">Wait between sends (seconds)</string>
     <string name="acq_dl_rules_saved">Downloader settings saved</string>
     <string name="acq_dl_rules_issue_number">Type a number in every field.</string>
-    <string name="acq_dl_rules_issue_after">Stalled after is 1 to 168 hours.</string>
+    <string name="acq_dl_rules_issue_after">Stalled after is 0.1 to 168 hours.</string>
     <string name="acq_dl_rules_issue_sooner">Act on a stalled download no sooner than it counts as stalled.</string>
     <string name="acq_dl_rules_issue_act">Try the next Release after at most 720 hours.</string>
     <string name="acq_dl_rules_issue_spacing">The wait between sends is 0 to 60 seconds.</string>

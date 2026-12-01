@@ -54,6 +54,10 @@ final class PeopleStore {
         Task { await driver.makeInvite(draft) }
     }
 
+    func loadInviteMedia() async {
+        await driver.loadInviteMedia()
+    }
+
     func revokeInvite(_ id: String) {
         let driver = self.driver
         Task { await driver.revokeInvite(id) }

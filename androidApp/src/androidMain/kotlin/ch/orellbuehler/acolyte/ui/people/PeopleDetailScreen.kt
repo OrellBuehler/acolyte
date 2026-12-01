@@ -33,6 +33,7 @@ import ch.orellbuehler.acolyte.feature.account.PeopleNotice
 import ch.orellbuehler.acolyte.feature.account.PeoplePreset
 import ch.orellbuehler.acolyte.feature.account.PeopleProblem
 import ch.orellbuehler.acolyte.feature.account.peoplePreset
+import ch.orellbuehler.acolyte.feature.account.tickPerm
 import ch.orellbuehler.acolyte.session.Account
 import ch.orellbuehler.acolyte.ui.LocalSdk
 import ch.orellbuehler.acolyte.ui.account.FormCard
@@ -336,7 +337,7 @@ private fun ChangeDialog(
                 }
                 grantable.forEach { perm ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { perms = if (perm in perms) perms - perm else perms + perm },
+                        Modifier.fillMaxWidth().clickable { perms = tickPerm(perms, perm, perm !in perms) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = perm in perms, onCheckedChange = null)

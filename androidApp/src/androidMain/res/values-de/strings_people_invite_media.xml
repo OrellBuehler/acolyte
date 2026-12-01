@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_perm_ask_4k">4K anfragen</string>
+    <string name="people_media_account">Medienserver-Konto erstellen</string>
+    <string name="people_media_account_hint">Wer mit Name und Passwort beitritt, erhält auf %1$s denselben Namen und dasselbe Passwort.</string>
+    <string name="people_media_none">Keines</string>
+    <string name="people_media_libraries">Bibliotheken, die das Konto sieht</string>
+    <string name="people_media_chip">Erstellt ein %1$s-Konto</string>
+    <string name="people_media_server_gone">ein entfernter Server</string>
+    <string name="people_media_pick_library">Wähle mindestens eine Bibliothek.</string>
+</resources>

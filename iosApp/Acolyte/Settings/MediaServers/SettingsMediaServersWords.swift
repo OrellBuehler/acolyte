@@ -24,6 +24,8 @@ enum SettingsMediaServersWords {
         case .tracksSaved: head = L10n.tr("settings.mediaservers.tracks.saved")
         case .tracksSavedOn: head = L10n.tr("settings.mediaservers.tracks.saved.on")
         case .tracksFailed: head = L10n.tr("settings.mediaservers.tracks.failed")
+        case .ownedSaved: head = L10n.tr("settings.mediaservers.owned.saved")
+        case .ownedSavedReading: head = L10n.tr("settings.mediaservers.owned.saved.reading")
         }
         guard let error = note.error else { return head }
         return [head, error.localized, note.detail].filter { !$0.isEmpty }.joined(separator: "\n")
@@ -44,6 +46,13 @@ enum SettingsMediaServersWords {
             text += " · " + L10n.format("settings.mediaservers.path.map", row.pathFrom, row.pathTo)
         }
         return text
+    }
+
+    static func ownedSummary(_ owned: SettingsMediaServersOwnedInfo) -> String {
+        guard owned.wasRead else { return L10n.tr("settings.mediaservers.owned.not.read") }
+        let what = L10n.plural("settings.mediaservers.owned.movies", owned.movies) + ", " + L10n.plural("settings.mediaservers.owned.shows", owned.shows)
+        guard let at = owned.readAt else { return what }
+        return what + " · " + Format.relative(at)
     }
 
     static func place(_ place: String) -> String {

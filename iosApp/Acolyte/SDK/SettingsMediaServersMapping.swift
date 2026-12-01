@@ -35,6 +35,7 @@ extension Mapping {
             canAddSubtitle: s.canAddSubtitle,
             tracksCanSave: s.tracksCanSave,
             cardsRevision: Int(s.cardsRevision),
+            owned: s.owned.map { mediaServerOwned($0) },
             notice: s.notice.map { mediaServerNotice($0) }
         )
     }
@@ -75,6 +76,7 @@ extension Mapping {
             showsLastChecked: r.showsLastChecked,
             lastError: r.lastError,
             lastOkAt: Format.date(iso: r.lastOkAt),
+            canCountOwned: r.canCountOwned,
             tag: r.tag.map { mediaServerTag($0) },
             testing: r.testing,
             busy: r.busy
@@ -137,6 +139,24 @@ extension Mapping {
             options: r.options.map { SettingsMediaServersLanguageInfo(code: $0.code, name: $0.name) },
             canUp: r.canUp,
             canDown: r.canDown
+        )
+    }
+
+    private static func mediaServerOwned(_ o: SettingsMediaServersOwned) -> SettingsMediaServersOwnedInfo {
+        SettingsMediaServersOwnedInfo(
+            id: o.id,
+            name: o.name,
+            loading: o.loading,
+            error: error(o.error),
+            saveError: error(o.saveError),
+            detail: o.detail,
+            libraries: o.libraries.map { SettingsMediaServersOwnedLibraryInfo(key: $0.key, title: $0.title, on: $0.on) },
+            movies: Int(o.movies),
+            shows: Int(o.shows),
+            readAt: Format.date(iso: o.readAt),
+            wasRead: o.wasRead,
+            saving: o.saving,
+            canSave: o.canSave
         )
     }
 

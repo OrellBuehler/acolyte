@@ -55,6 +55,7 @@ data class FileSettings(
     @SerialName("skip_free_space_check") val skipFreeSpaceCheck: Boolean = false,
     @SerialName("unkeep_deleted_movies") val unkeepDeletedMovies: Boolean = false,
     @SerialName("unkeep_deleted_episodes") val unkeepDeletedEpisodes: Boolean = false,
+    @SerialName("id_files") val idFiles: String = "off",
 )
 
 @Serializable

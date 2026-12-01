@@ -46,7 +46,7 @@ class SettingsNamingTest {
         "example_music":{"artist_folder":"The Lab Lanterns","album_folder":"Small Hours (2021)","track":"03 - Glow","multi_disc":"2-03 - Glow",
         "various":"v"}}"""
     private val files =
-        """{"holding_days":7,"min_free_mb":100,"skip_free_space_check":false,"unkeep_deleted_movies":false,"unkeep_deleted_episodes":true}"""
+        """{"holding_days":7,"min_free_mb":100,"skip_free_space_check":false,"unkeep_deleted_movies":false,"unkeep_deleted_episodes":true,"id_files":"off"}"""
     private val example = """{"example":"E1","example_folder":"F1","example_episodes":{"episode":"ep"},"example_music":{"track":"tr"}}"""
 
     private fun server(): FakeServer {
@@ -211,6 +211,25 @@ class SettingsNamingTest {
         assertEquals("", SettingsNamingChoice.TITLE_LANGUAGE.options.first())
         assertEquals(s.languages.size + 1, SettingsNamingChoice.TITLE_LANGUAGE.options.size)
     }
+
+    @Test
+    fun theIdFilesChoiceTravelsWithTheFileSettings() =
+        runTest {
+            val server = server()
+            val p = presenter(server)
+            p.load()
+            assertEquals("off", p.state.value.choice("id_files"))
+            p.setChoice("id_files", "bogus")
+            assertFalse(p.state.value.dirty)
+            p.setChoice("id_files", "both")
+            assertEquals("both", p.state.value.choice("id_files"))
+            assertTrue(p.state.value.canSave)
+            p.save()
+            val sent = server.requests.filter { it.method == "PUT" }
+            assertTrue(sent[1].body.orEmpty().contains(""""id_files":"both""""))
+            assertEquals("both", p.state.value.savedFiles.idFiles)
+            assertFalse(p.state.value.dirty)
+        }
 
     @Test
     fun saveSendsNamingThenFilesAndGoesClean() =

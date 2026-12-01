@@ -270,10 +270,18 @@ final class PeopleDriver: @unchecked Sendable, ReauthHosting {
             rating: draft.rating,
             note: draft.note,
             days: Int32(draft.days),
-            maxUses: Int32(draft.maxUses)
+            maxUses: Int32(draft.maxUses),
+            mediaServer: draft.mediaServer,
+            mediaLibraries: draft.mediaLibraries
         )
         do {
             try await presenter.makeInvite(draft: kotlinDraft)
+        } catch {}
+    }
+
+    func loadInviteMedia() async {
+        do {
+            try await presenter.loadInviteMedia()
         } catch {}
     }
 

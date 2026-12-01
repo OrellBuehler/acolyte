@@ -119,6 +119,8 @@ extension Mapping {
             uses: uses,
             joined: i.joined,
             neverExpires: i.neverExpires,
+            mediaServer: i.mediaServer,
+            mediaServerName: i.mediaServerName,
             state: state
         )
     }
@@ -131,6 +133,15 @@ extension Mapping {
             accounts: s.accounts.map {
                 PeopleServerAccountInfo(id: $0.id, name: $0.name, takenBy: $0.takenBy, takenName: $0.takenName)
             },
+            failed: !s.error.isEmpty
+        )
+    }
+
+    static func peopleInviteServer(_ s: PeopleInviteServer) -> PeopleInviteServerInfo {
+        PeopleInviteServerInfo(
+            id: s.id,
+            name: s.name,
+            libraries: s.libraries.map { PeopleInviteLibraryInfo(id: $0.id, name: $0.name) },
             failed: !s.error.isEmpty
         )
     }
@@ -155,6 +166,7 @@ extension Mapping {
             actionError: error(s.actionError),
             noWayIn: noWayIn,
             servers: s.servers.map { peopleServer($0) },
+            inviteServers: s.inviteServers.map { peopleInviteServer($0) },
             minPasswordLength: Int(s.minPasswordLength),
             newPeople: s.showNewPeople ? peopleNewPeople(s) : nil
         )
