@@ -162,6 +162,7 @@ enum PeopleText {
     nonisolated static func permission(_ perm: String) -> String {
         switch perm {
         case "ask": L10n.tr("people.perm.ask")
+        case "ask_four_k": L10n.tr("people.perm.ask.four.k")
         case "auto_approve": L10n.tr("people.perm.auto.approve")
         case "auto_approve_four_k": L10n.tr("people.perm.auto.approve.four.k")
         case "approve": L10n.tr("people.perm.approve")
@@ -175,6 +176,7 @@ enum PeopleText {
     nonisolated static func permissionWord(_ perm: String) -> String {
         switch perm {
         case "ask": L10n.tr("people.word.ask")
+        case "ask_four_k": L10n.tr("people.word.ask.four.k")
         case "auto_approve": L10n.tr("people.word.auto.approve")
         case "auto_approve_four_k": L10n.tr("people.word.auto.approve.four.k")
         case "approve": L10n.tr("people.word.approve")

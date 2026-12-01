@@ -18,6 +18,7 @@ import ch.orellbuehler.acolyte.api.model.PeopleChange
 import ch.orellbuehler.acolyte.api.model.PeopleChanged
 import ch.orellbuehler.acolyte.api.model.PeopleInviteBody
 import ch.orellbuehler.acolyte.api.model.PeopleInviteMade
+import ch.orellbuehler.acolyte.api.model.PeopleInviteMedia
 import ch.orellbuehler.acolyte.api.model.PeopleInvites
 import ch.orellbuehler.acolyte.api.model.PeopleMediaAccounts
 import ch.orellbuehler.acolyte.api.model.PeopleMediaLinkBody
@@ -30,6 +31,7 @@ import ch.orellbuehler.acolyte.api.model.PeopleSsoUnlink
 internal data object PeopleEndpoints : EndpointGroup() {
     val invites = get("/api/v1/users/invites", PeopleInvites.serializer(), Need.USERS)
     val makeInvite = post("/api/v1/users/invites", PeopleInviteBody.serializer(), PeopleInviteMade.serializer(), Need.USERS)
+    val inviteMedia = get("/api/v1/users/invite-media", PeopleInviteMedia.serializer(), Need.OWNER)
     val revokeInvite = delete("/api/v1/users/invites/{id}", NoContent, Need.USERS)
     val mediaAccounts = get("/api/v1/users/media-accounts", PeopleMediaAccounts.serializer(), Need.OWNER)
     val newPeople = put("/api/v1/users/new-people", PeopleNewPeopleBody.serializer(), PeopleNewPeople.serializer(), Need.OWNER)

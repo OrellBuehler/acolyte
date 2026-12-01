@@ -10,6 +10,7 @@ import ch.orellbuehler.acolyte.api.model.AccountSsoLink
 import ch.orellbuehler.acolyte.api.model.PeopleChange
 import ch.orellbuehler.acolyte.api.model.PeopleInvite
 import ch.orellbuehler.acolyte.api.model.PeopleInviteBody
+import ch.orellbuehler.acolyte.api.model.PeopleInviteServer
 import ch.orellbuehler.acolyte.api.model.PeopleMediaLinkBody
 import ch.orellbuehler.acolyte.api.model.PeopleMediaServer
 import ch.orellbuehler.acolyte.api.model.PeopleNewPeople
@@ -34,7 +35,19 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-val PEOPLE_PERMS: List<String> = listOf("ask", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings", "save_files")
+val PEOPLE_PERMS: List<String> =
+    listOf("ask", "ask_four_k", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings", "save_files")
+
+fun tickPerm(
+    list: List<String>,
+    perm: String,
+    on: Boolean,
+): List<String> {
+    var next = if (on) (list + perm).distinct() else list - perm
+    if (!on && (perm == "auto_approve" || perm == "ask_four_k")) next = next - "auto_approve_four_k"
+    if (on && perm == "auto_approve_four_k") next = (next + "auto_approve" + "ask_four_k").distinct()
+    return next
+}
 
 val PEOPLE_RATINGS: List<String> = listOf("G", "PG", "PG-13", "R")
 
@@ -42,8 +55,8 @@ enum class PeoplePreset(
     val perms: List<String>,
     val rating: String,
 ) {
-    ADMIN(listOf("ask", "auto_approve", "approve", "manage_library", "settings"), ""),
-    MANAGER(listOf("ask", "auto_approve", "approve", "manage_library"), ""),
+    ADMIN(listOf("ask", "ask_four_k", "auto_approve", "approve", "manage_library", "settings"), ""),
+    MANAGER(listOf("ask", "ask_four_k", "auto_approve", "approve", "manage_library"), ""),
     MEMBER(listOf("ask"), ""),
     KID(listOf("ask"), "PG"),
     CUSTOM(emptyList(), ""),
@@ -93,7 +106,28 @@ data class PeopleInviteDraft(
     val note: String = "",
     val days: Int = 7,
     val maxUses: Int = 1,
-)
+    val mediaServer: Long = 0,
+    val mediaLibraries: List<String> = emptyList(),
+) {
+    fun withMediaServer(
+        servers: List<PeopleInviteServer>,
+        id: Long,
+    ): PeopleInviteDraft =
+        copy(
+            mediaServer = id,
+            mediaLibraries =
+                servers
+                    .firstOrNull { it.id == id }
+                    ?.libraries
+                    .orEmpty()
+                    .map { it.id },
+        )
+
+    fun withMediaLibrary(
+        id: String,
+        on: Boolean,
+    ): PeopleInviteDraft = copy(mediaLibraries = if (on) (mediaLibraries + id).distinct() else mediaLibraries - id)
+}
 
 data class PeopleFreshInvite(
     val url: String,
@@ -121,6 +155,7 @@ data class PeopleState(
     val actionError: ApiError? = null,
     val noWayIn: PeopleSsoAsk? = null,
     val servers: List<PeopleMediaServer> = emptyList(),
+    val inviteServers: List<PeopleInviteServer> = emptyList(),
     val minPasswordLength: Int = 8,
     val newPeople: PeopleNewPeople = PeopleNewPeople(),
     val newPeopleDraft: List<String> = emptyList(),
@@ -136,6 +171,11 @@ data class PeopleState(
     val grantable: List<String> get() = if (viewerOwner) PEOPLE_PERMS else PEOPLE_PERMS.filter { it in viewerPerms }
 
     val canMakeAdmin: Boolean get() = viewerOwner
+
+    fun inviteServer(draft: PeopleInviteDraft): PeopleInviteServer? =
+        if (viewerOwner && !draft.admin) inviteServers.firstOrNull { it.id == draft.mediaServer } else null
+
+    fun inviteMediaBlocked(draft: PeopleInviteDraft): Boolean = inviteServer(draft) != null && draft.mediaLibraries.isEmpty()
 
     fun mayChange(user: TitleUser): Boolean = user.role != "owner" && user.id != viewerId && (viewerOwner || user.role == "member")
 
@@ -239,6 +279,8 @@ class PeoplePresenter internal constructor(
         if (days !in (if (unlimitedOk) 0 else 1)..30) return problem(PeopleProblem.INVALID_DAYS)
         if (uses !in (if (unlimitedOk) 0 else 1)..1000) return problem(PeopleProblem.INVALID_USES)
         val kid = !admin && draft.rating.isNotEmpty()
+        val media = mutableState.value.inviteServer(draft.copy(admin = admin))
+        if (media != null && draft.mediaLibraries.isEmpty()) return
         val body =
             PeopleInviteBody(
                 role = if (admin) "admin" else "member",
@@ -248,6 +290,8 @@ class PeoplePresenter internal constructor(
                 maxUses = uses,
                 maxRating = if (kid) draft.rating else "",
                 ratingCountry = "US",
+                mediaServer = media?.id,
+                mediaLibraries = media?.let { m -> draft.mediaLibraries.takeIf { it.size < m.libraries.size } },
             )
         if (!begin()) return
         when (val result = reauth.guard { api.result(PeopleEndpoints.makeInvite, body) }) {
@@ -289,9 +333,7 @@ class PeoplePresenter internal constructor(
     ) {
         mutableState.update { state ->
             if (!state.viewerOwner || perm !in state.newPeople.options) return@update state
-            var next = if (on) state.newPeopleDraft + perm else state.newPeopleDraft - perm
-            if (perm == "auto_approve" && !on) next = next - "auto_approve_four_k"
-            if (perm == "auto_approve_four_k" && on) next = next + "auto_approve"
+            val next = tickPerm(state.newPeopleDraft, perm, on)
             state.copy(newPeopleDraft = state.newPeople.options.filter { it in next }, actionError = null)
         }
     }
@@ -386,6 +428,17 @@ class PeoplePresenter internal constructor(
             is ApiResult.Ok -> mutableState.update { it.copy(servers = result.value.servers) }
             is ApiResult.Failed -> mutableState.update { it.copy(actionError = result.error) }
         }
+    }
+
+    suspend fun loadInviteMedia() {
+        if (!mutableState.value.viewerOwner) return
+        val servers =
+            api
+                .result(PeopleEndpoints.inviteMedia)
+                .valueOrNull()
+                ?.servers
+                .orEmpty()
+        mutableState.update { it.copy(inviteServers = servers) }
     }
 
     suspend fun linkMedia(

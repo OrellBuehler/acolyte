@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_perm_ask_4k">Request 4K</string>
+    <string name="people_media_account">Make a media server account</string>
+    <string name="people_media_account_hint">Whoever joins with a name and password gets the same name and password on %1$s.</string>
+    <string name="people_media_none">None</string>
+    <string name="people_media_libraries">Libraries the account can see</string>
+    <string name="people_media_chip">Makes a %1$s account</string>
+    <string name="people_media_server_gone">a removed server</string>
+    <string name="people_media_pick_library">Pick at least one library.</string>
+</resources>

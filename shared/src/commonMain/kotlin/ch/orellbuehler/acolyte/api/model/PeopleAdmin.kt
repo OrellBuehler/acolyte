@@ -26,6 +26,8 @@ data class PeopleInvite(
     val uses: Int = 0,
     val joined: List<String> = emptyList(),
     @SerialName("never_expires") val neverExpires: Boolean = false,
+    @SerialName("media_server") val mediaServer: Long = 0,
+    @SerialName("media_server_name") val mediaServerName: String = "",
 )
 
 @Serializable
@@ -42,6 +44,8 @@ internal data class PeopleInviteBody(
     @SerialName("max_uses") val maxUses: Int,
     @SerialName("max_rating") val maxRating: String,
     @SerialName("rating_country") val ratingCountry: String,
+    @SerialName("media_server") val mediaServer: Long? = null,
+    @SerialName("media_libraries") val mediaLibraries: List<String>? = null,
 )
 
 @Serializable
@@ -56,6 +60,27 @@ data class PeopleInviteMade(
     val note: String = "",
     @SerialName("max_rating") val maxRating: String = "",
     @SerialName("rating_country") val ratingCountry: String = "",
+    @SerialName("media_server") val mediaServer: Long = 0,
+)
+
+@Serializable
+data class PeopleInviteLibrary(
+    val id: String = "",
+    val name: String = "",
+)
+
+@Serializable
+data class PeopleInviteServer(
+    val id: Long = 0,
+    val name: String = "",
+    val kind: String = "",
+    val libraries: List<PeopleInviteLibrary> = emptyList(),
+    val error: String = "",
+)
+
+@Serializable
+data class PeopleInviteMedia(
+    val servers: List<PeopleInviteServer> = emptyList(),
 )
 
 @Serializable

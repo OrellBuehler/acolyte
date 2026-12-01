@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.api.model.PeopleInvite
+import ch.orellbuehler.acolyte.api.model.PeopleInviteServer
 import ch.orellbuehler.acolyte.api.model.TitleUser
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.account.PEOPLE_RATINGS
@@ -61,6 +63,7 @@ import ch.orellbuehler.acolyte.feature.account.PeopleState
 import ch.orellbuehler.acolyte.feature.account.isOpen
 import ch.orellbuehler.acolyte.feature.account.peopleRatingForShows
 import ch.orellbuehler.acolyte.feature.account.state
+import ch.orellbuehler.acolyte.feature.account.tickPerm
 import ch.orellbuehler.acolyte.image.ImageSize
 import ch.orellbuehler.acolyte.session.Account
 import ch.orellbuehler.acolyte.ui.LocalSdk
@@ -152,7 +155,7 @@ fun PeopleScreen(
         }
     }
     if (inviting) {
-        InviteSheet(state, onDismiss = { inviting = false }) { draft ->
+        InviteSheet(state, onDismiss = { inviting = false }, onOpen = { vm.loadInviteMedia() }) { draft ->
             vm.makeInvite(draft)
             inviting = false
         }
@@ -344,6 +347,14 @@ private fun InviteRow(
                     status,
                     if (invite.maxRating.isNotEmpty()) stringResource(R.string.people_kid_up_to, invite.maxRating) else null,
                     if (invite.joined.isNotEmpty()) stringResource(R.string.people_invite_joined, invite.joined.size) else null,
+                    if (invite.mediaServer != 0L) {
+                        stringResource(
+                            R.string.people_media_chip,
+                            invite.mediaServerName.ifEmpty { stringResource(R.string.people_media_server_gone) },
+                        )
+                    } else {
+                        null
+                    },
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -358,8 +369,12 @@ private fun InviteRow(
 private fun InviteSheet(
     state: PeopleState,
     onDismiss: () -> Unit,
+    onOpen: () -> Unit,
     onMake: (PeopleInviteDraft) -> Unit,
 ) {
+    LaunchedEffect(Unit) { onOpen() }
+    var mediaServer by rememberSaveable { mutableStateOf(0L) }
+    var mediaLibs by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var preset by rememberSaveable { mutableStateOf(PeoplePreset.MEMBER) }
     var perms by rememberSaveable { mutableStateOf(PeoplePreset.MEMBER.perms) }
     var rating by rememberSaveable { mutableStateOf("") }
@@ -368,6 +383,9 @@ private fun InviteSheet(
     var uses by rememberSaveable { mutableStateOf("1") }
     var more by rememberSaveable { mutableStateOf(false) }
     val presets = PeoplePreset.entries.filter { it != PeoplePreset.ADMIN || state.canMakeAdmin }
+    val admin = preset == PeoplePreset.ADMIN
+    val mediaDraft = PeopleInviteDraft(admin = admin, mediaServer = mediaServer, mediaLibraries = mediaLibs)
+    val mediaBlocked = state.inviteMediaBlocked(mediaDraft)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.padding(horizontal = Spacing.Screen).padding(bottom = Spacing.XLarge).verticalScroll(rememberScrollState()),
@@ -398,7 +416,7 @@ private fun InviteSheet(
             Text(stringResource(R.string.people_may), style = MaterialTheme.typography.titleSmall)
             state.grantable.forEach { perm ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { perms = if (perm in perms) perms - perm else perms + perm },
+                    Modifier.fillMaxWidth().clickable { perms = tickPerm(perms, perm, perm !in perms) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(checked = perm in perms, onCheckedChange = null)
@@ -433,6 +451,12 @@ private fun InviteSheet(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (state.viewerOwner && !admin) {
+                    InviteMediaPicker(state.inviteServers, mediaServer, mediaLibs) { server, libs ->
+                        mediaServer = server
+                        mediaLibs = libs
+                    }
+                }
             }
             state.problem?.let {
                 Text(
@@ -442,20 +466,81 @@ private fun InviteSheet(
             }
             Button(
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !state.busy,
+                enabled = !state.busy && !mediaBlocked,
                 onClick = {
                     onMake(
                         PeopleInviteDraft(
-                            admin = preset == PeoplePreset.ADMIN,
+                            admin = admin,
                             perms = perms,
                             rating = if (preset == PeoplePreset.KID) rating.ifEmpty { "PG" } else "",
                             note = note,
                             days = days.toIntOrNull() ?: 7,
                             maxUses = uses.toIntOrNull() ?: 1,
+                            mediaServer = mediaServer,
+                            mediaLibraries = mediaLibs,
                         ),
                     )
                 },
             ) { Text(stringResource(R.string.people_make_invite)) }
+        }
+    }
+}
+
+@Composable
+private fun InviteMediaPicker(
+    servers: List<PeopleInviteServer>,
+    server: Long,
+    libraries: List<String>,
+    onPick: (Long, List<String>) -> Unit,
+) {
+    if (servers.isEmpty()) return
+    val chosen = servers.firstOrNull { it.id == server }
+    val base = PeopleInviteDraft()
+    Text(stringResource(R.string.people_media_account), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+        FilterChip(
+            selected = chosen == null,
+            onClick = { onPick(0, emptyList()) },
+            label = { Text(stringResource(R.string.people_media_none)) },
+        )
+        servers.forEach { option ->
+            FilterChip(
+                selected = chosen?.id == option.id,
+                enabled = option.error.isEmpty(),
+                onClick = {
+                    val next = base.withMediaServer(servers, option.id)
+                    onPick(next.mediaServer, next.mediaLibraries)
+                },
+                label = { Text(option.name) },
+            )
+        }
+    }
+    if (chosen != null) {
+        Text(
+            stringResource(R.string.people_media_account_hint, chosen.name),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(stringResource(R.string.people_media_libraries), style = MaterialTheme.typography.titleSmall)
+        chosen.libraries.forEach { library ->
+            val on = library.id in libraries
+            Row(
+                Modifier.fillMaxWidth().clickable {
+                    val next = PeopleInviteDraft(mediaServer = server, mediaLibraries = libraries).withMediaLibrary(library.id, !on)
+                    onPick(server, next.mediaLibraries)
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = on, onCheckedChange = null)
+                Text(library.name, modifier = Modifier.padding(start = Spacing.Small))
+            }
+        }
+        if (libraries.isEmpty()) {
+            Text(
+                stringResource(R.string.people_media_pick_library),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }
