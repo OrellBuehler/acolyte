@@ -19,6 +19,17 @@ internal object ServerAddress {
         return raw.mapNotNull { normalize(it) }.distinct()
     }
 
+    fun keepKnownScheme(
+        candidates: List<String>,
+        known: String?,
+    ): List<String> {
+        if (known == null || candidates.size < 2) return candidates
+        val knownUrl = normalize(known) ?: return candidates
+        if (!knownUrl.startsWith("https://", ignoreCase = true)) return candidates
+        val match = candidates.firstOrNull { it.equals(knownUrl, ignoreCase = true) } ?: return candidates
+        return listOf(match)
+    }
+
     fun normalize(text: String): String? {
         val url =
             try {

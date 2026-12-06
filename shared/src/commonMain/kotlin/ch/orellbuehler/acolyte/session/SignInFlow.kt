@@ -124,7 +124,7 @@ class SignInFlow internal constructor(
 
     suspend fun connect(address: String) {
         attempt {
-            val candidates = ServerAddress.candidates(address)
+            val candidates = ServerAddress.keepKnownScheme(ServerAddress.candidates(address), sessions.knownServer())
             if (candidates.isEmpty()) {
                 fail(SignInError(SignInErrorCode.INVALID_ADDRESS))
                 return@attempt
@@ -176,7 +176,14 @@ class SignInFlow internal constructor(
                             }
                         }
                     }
-                    is ApiResult.Failed -> best = better(best, result.error)
+                    is ApiResult.Failed -> {
+                        best = better(best, result.error)
+                        if (result.error.certificate != null) {
+                            probe.close()
+                            fail(serverError(result.error), result.error.certificate)
+                            return@attempt
+                        }
+                    }
                 }
                 probe.close()
             }
@@ -184,16 +191,25 @@ class SignInFlow internal constructor(
         }
     }
 
-    suspend fun trustCertificate() {
+    suspend fun trustCertificate(sha256: String) {
         val info = mutableState.value.certificate ?: return
+        if (info.sha256 != sha256 || !info.canTrust) return
         sessions.trustForSignIn(info)
         mutableState.update { it.copy(certificate = null, error = null) }
         connect(mutableState.value.serverInput)
     }
 
-    fun declineCertificate() {
+    fun declineCertificate(sha256: String) {
+        if (mutableState.value.certificate?.sha256 != sha256) return
         sessions.trustForSignIn(null)
         mutableState.update { it.copy(certificate = null) }
+    }
+
+    suspend fun forgetServer() {
+        val info = mutableState.value.certificate ?: return
+        sessions.forgetOrigin(info.host, info.port)
+        replaceClient(null)
+        mutableState.update { it.copy(certificate = null, error = null, step = SignInStep.SERVER) }
     }
 
     suspend fun signIn(
@@ -449,7 +465,7 @@ class SignInFlow internal constructor(
                     ticket = null
                     mutableState.update { it.copy(step = SignInStep.CREDENTIALS) }
                 }
-                fail(code?.let { SignInError(it, error.message, error.retryAfterSeconds) } ?: serverError(error))
+                fail(code?.let { SignInError(it, error.message, error.retryAfterSeconds) } ?: serverError(error), error.certificate)
             }
         }
     }

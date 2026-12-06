@@ -17,21 +17,24 @@ import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509ExtendedTrustManager
 import javax.net.ssl.X509TrustManager
 
-class ServerTls internal constructor(
+internal class ServerTls(
     trust: TlsTrust,
 ) {
-    val trustManager: X509TrustManager = PinningTrustManager(platformTrustManager(), trust)
+    private val trustManager: X509TrustManager = PinningTrustManager(platformTrustManager(), trust)
 
-    val socketFactory: SSLSocketFactory =
+    private val socketFactory: SSLSocketFactory =
         SSLContext
             .getInstance("TLS")
             .apply { init(null, arrayOf(trustManager), null) }
             .socketFactory
 
-    val hostnameVerifier: HostnameVerifier = PinningHostnameVerifier(OkHttpClient.Builder().build().hostnameVerifier, trust)
+    private val hostnameVerifier: HostnameVerifier = PinningHostnameVerifier(OkHttpClient.Builder().build().hostnameVerifier, trust)
+
+    fun applyTo(builder: OkHttpClient.Builder): OkHttpClient.Builder =
+        builder.sslSocketFactory(socketFactory, trustManager).hostnameVerifier(hostnameVerifier)
 }
 
-fun AcolyteSdk.serverTls(): ServerTls = ServerTls(trust)
+fun OkHttpClient.Builder.honoringServerTrust(sdk: AcolyteSdk): OkHttpClient.Builder = ServerTls(sdk.trust).applyTo(this)
 
 private fun platformTrustManager(): X509TrustManager {
     val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
@@ -96,7 +99,7 @@ internal class PinningTrustManager(
         val session = (socket as? SSLSocket)?.handshakeSession ?: engine?.handshakeSession
         val host = session?.peerHost ?: engine?.peerHost
         val port = session?.peerPort?.takeIf { it > 0 } ?: engine?.peerPort?.takeIf { it > 0 } ?: socket?.port ?: -1
-        if (trust.evaluate(host, port, leaf.encoded, deviceTrusted = rejection == null)) return
+        if (trust.evaluate(host, port, leaf.encoded, deviceTrusted = rejection == null, nameChecked = false)) return
         throw rejection ?: CertificateException("The certificate is not the one trusted for this server")
     }
 
@@ -122,14 +125,19 @@ internal class PinningHostnameVerifier(
         hostname: String,
         session: SSLSession,
     ): Boolean {
-        val pin = trust.pinFor(hostname, session.peerPort)
-        if (pin == null) return default.verify(hostname, session)
+        val port = session.peerPort
         val leaf =
             try {
                 session.peerCertificates.firstOrNull() as? X509Certificate
             } catch (e: SSLPeerUnverifiedException) {
                 null
-            }
-        return leaf != null && Sha256.fingerprint(leaf.encoded) == pin.sha256
+            } ?: return false
+        val pin = trust.pinFor(hostname, port)
+        if (pin != null) return Sha256.fingerprint(leaf.encoded) == pin.sha256
+        if (default.verify(hostname, session)) {
+            trust.nameVerified(hostname, port)
+            return true
+        }
+        return trust.evaluate(hostname, port, leaf.encoded, deviceTrusted = false)
     }
 }

@@ -31,7 +31,11 @@ struct RootView: View {
         .animation(.smooth(duration: 0.3), value: model.session)
         .tint(Theme.accent)
         .sheet(item: Binding(get: { signedIn ? model.certificate : nil }, set: { _ in })) { certificate in
-            CertificateView(info: certificate, trust: model.trustCertificate, decline: model.dismissCertificate)
+            CertificateView(
+                info: certificate,
+                trust: { model.trustCertificate(certificate.sha256) },
+                decline: { model.dismissCertificate(certificate.sha256) },
+                forget: model.forgetServer)
         }
         .task {
             await model.start()

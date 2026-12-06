@@ -69,7 +69,12 @@ fun TvSignInScreen(expired: Boolean) {
         }
     }
     state.certificate?.let {
-        TvCertificateDialog(it, onTrust = viewModel::trustCertificate, onDecline = viewModel::declineCertificate)
+        TvCertificateDialog(
+            it,
+            onTrust = { viewModel.trustCertificate(it.sha256) },
+            onDecline = { viewModel.declineCertificate(it.sha256) },
+            onForget = viewModel::forgetServer,
+        )
     }
 }
 

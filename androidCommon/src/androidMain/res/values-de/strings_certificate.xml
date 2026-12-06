@@ -4,7 +4,9 @@
     <string name="cert_title_changed">Das Zertifikat des Servers hat sich geändert</string>
     <string name="cert_message_new">%1$s hat ein Zertifikat gesendet, das dieses Gerät nicht prüfen kann. Fahre nur fort, wenn du den Fingerabdruck erkennst, zum Beispiel durch Vergleich mit dem auf deinem Server. Danach wird für diesen Server nur genau dieses Zertifikat akzeptiert.</string>
     <string name="cert_message_changed">%1$s sendet nicht mehr das Zertifikat, dem du vertraut hast. Das ist normal, wenn du es erneuert oder ersetzt hast. Falls nicht, fängt jemand möglicherweise die Verbindung ab. Der Server bleibt gesperrt, bis du entscheidest.</string>
-    <string name="cert_message_changed_trusted">%1$s sendet jetzt ein Zertifikat, dem dieses Gerät von sich aus vertraut, aber es ist nicht das angeheftete. Wenn du es verwendest, wird die Anheftung für diesen Server entfernt.</string>
+    <string name="cert_message_changed_trusted">%1$s sendet jetzt ein Zertifikat, dem dieses Gerät von sich aus vertraut, aber es ist nicht das angeheftete. Das ist normal, wenn du den Server auf ein Zertifikat einer Zertifizierungsstelle umgestellt hast. Falls nicht, fängt jemand möglicherweise die Verbindung ab. Wenn du es verwendest, wird die Anheftung für diesen Server entfernt.</string>
+    <string name="cert_title_blocked">Diese Verbindung wird möglicherweise abgefangen</string>
+    <string name="cert_message_blocked">%1$s hat ein Zertifikat gesendet, das dieses Gerät nicht prüfen kann, obwohl das Zertifikat dieses Servers zuvor gültig war. Das ist nicht normal: Jemand im Netzwerk fängt die Verbindung möglicherweise ab. Fahre in einem Netzwerk, dem du nicht vertraust, nicht fort. Falls du das Zertifikat des Servers wirklich geändert hast, vergiss diesen Server und verbinde dich erneut, um das neue Zertifikat zu prüfen.</string>
     <string name="cert_warning_expired">Dieses Zertifikat ist am %1$s abgelaufen.</string>
     <string name="cert_warning_not_yet_valid">Dieses Zertifikat ist erst ab %1$s gültig.</string>
     <string name="cert_warning_name">Dieses Zertifikat wurde nicht für %1$s ausgestellt.</string>
@@ -21,6 +23,8 @@
     <string name="cert_action_replace">Dem neuen Zertifikat vertrauen</string>
     <string name="cert_action_use">Dieses Zertifikat verwenden</string>
     <string name="cert_action_cancel">Abbrechen</string>
+    <string name="cert_action_close">Schliessen</string>
+    <string name="cert_action_forget">Diesen Server vergessen</string>
     <string name="cert_action_keep_blocked">Gesperrt lassen</string>
     <string name="cert_settings_title">Vertrautes Zertifikat</string>
     <string name="cert_settings_summary">Für %1$s wird nur dieses Zertifikat akzeptiert.</string>

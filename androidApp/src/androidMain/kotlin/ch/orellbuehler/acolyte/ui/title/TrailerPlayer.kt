@@ -40,10 +40,9 @@ import androidx.media3.ui.PlayerView
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.title.TrailerSource
 import ch.orellbuehler.acolyte.ui.LocalSdk
-import ch.orellbuehler.acolyte.ui.honoringServerTrust
+import ch.orellbuehler.acolyte.ui.ServerCalls
 import ch.orellbuehler.acolyte.ui.theme.Palette
 import ch.orellbuehler.acolyte.ui.theme.acolyte
-import okhttp3.OkHttpClient
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -77,7 +76,7 @@ fun TrailerPlayer(
     var index by remember(source) { mutableIntStateOf(0) }
     val player =
         remember(source) {
-            val http = OkHttpDataSource.Factory(OkHttpClient.Builder().honoringServerTrust(sdk).build())
+            val http = OkHttpDataSource.Factory(ServerCalls.forSdk(sdk))
             val signed =
                 ResolvingDataSource.Factory(http) { spec ->
                     val headers = viewModel.mediaHeaders(spec.uri.toString())

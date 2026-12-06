@@ -36,7 +36,11 @@ struct ConnectView: View {
             .frame(maxWidth: .infinity)
             .plexBrowser(url: store.info.plexURL)
             .sheet(item: Binding(get: { store.info.certificate }, set: { _ in })) { certificate in
-                CertificateView(info: certificate, trust: store.trustCertificate, decline: store.declineCertificate)
+                CertificateView(
+                    info: certificate,
+                    trust: { store.trustCertificate(certificate.sha256) },
+                    decline: { store.declineCertificate(certificate.sha256) },
+                    forget: store.forgetServer)
             }
         }
         .scrollDismissesKeyboard(.interactively)

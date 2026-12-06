@@ -9,9 +9,7 @@ import java.util.Locale
 internal actual fun platformEngine(trust: TlsTrust): HttpClientEngine =
     OkHttp.create {
         config {
-            val tls = ServerTls(trust)
-            sslSocketFactory(tls.socketFactory, tls.trustManager)
-            hostnameVerifier(tls.hostnameVerifier)
+            ServerTls(trust).applyTo(this)
         }
     }
 

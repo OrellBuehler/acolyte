@@ -244,6 +244,7 @@ struct CertificateDetails: Hashable, Sendable, Identifiable {
     let deviceTrusted: Bool
     let changed: Bool
     let previousSha256: String
+    let previouslyValid: Bool
 
     var id: String { sha256 }
     var origin: String { port == 443 ? host : "\(host):\(port)" }

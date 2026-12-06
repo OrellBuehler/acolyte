@@ -20,8 +20,10 @@ class CertificateText(
     val message: String,
     val warnings: List<String>,
     val rows: List<CertificateRow>,
-    val trust: String,
+    val trust: String?,
     val decline: String,
+    val forget: String? = null,
+    val declineFirst: Boolean = false,
 )
 
 private const val PAIRS_PER_LINE = 8
@@ -76,6 +78,17 @@ fun certificateText(info: CertificateInfo): CertificateText {
             }
         }
     return when {
+        info.previouslyValid ->
+            CertificateText(
+                stringResource(R.string.cert_title_blocked),
+                stringResource(R.string.cert_message_blocked, origin),
+                warnings,
+                rows,
+                null,
+                stringResource(R.string.cert_action_close),
+                stringResource(R.string.cert_action_forget),
+                declineFirst = true,
+            )
         info.changed && info.deviceTrusted ->
             CertificateText(
                 stringResource(R.string.cert_title_changed),
@@ -84,6 +97,7 @@ fun certificateText(info: CertificateInfo): CertificateText {
                 rows,
                 stringResource(R.string.cert_action_use),
                 stringResource(R.string.cert_action_keep_blocked),
+                declineFirst = true,
             )
         info.changed ->
             CertificateText(
@@ -93,6 +107,7 @@ fun certificateText(info: CertificateInfo): CertificateText {
                 rows,
                 stringResource(R.string.cert_action_replace),
                 stringResource(R.string.cert_action_keep_blocked),
+                declineFirst = true,
             )
         else ->
             CertificateText(

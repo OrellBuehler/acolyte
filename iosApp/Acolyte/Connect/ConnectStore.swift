@@ -38,13 +38,18 @@ final class ConnectStore {
         Task { await driver.verify(code) }
     }
 
-    func trustCertificate() {
+    func trustCertificate(_ sha256: String) {
         let driver = self.driver
-        Task { await driver.trustCertificate() }
+        Task { await driver.trustCertificate(sha256: sha256) }
     }
 
-    func declineCertificate() {
-        driver.declineCertificate()
+    func declineCertificate(_ sha256: String) {
+        driver.declineCertificate(sha256: sha256)
+    }
+
+    func forgetServer() {
+        let driver = self.driver
+        Task { await driver.forgetServer() }
     }
 
     func signInWithPlex() {

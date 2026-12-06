@@ -42,6 +42,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 sealed class SessionState {
     data object Restoring : SessionState()
@@ -67,13 +69,15 @@ internal data class StoredConnection(
     val csrf: String? = null,
     val account: AccountSnapshot? = null,
     val pin: CertificateInfo? = null,
+    val validated: Boolean = false,
 ) {
     val hasCredentials: Boolean get() = apiKey != null || cookies.any { it.name.startsWith(SessionCookies.SESSION_COOKIE) }
 
-    fun signedOut(): StoredConnection = StoredConnection(baseUrl = baseUrl, userName = userName, method = method, pin = pin)
+    fun signedOut(): StoredConnection =
+        StoredConnection(baseUrl = baseUrl, userName = userName, method = method, pin = pin, validated = validated)
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalAtomicApi::class)
 class SessionManager internal constructor(
     private val store: SecureStore,
     private val engineFactory: () -> HttpClientEngine,
@@ -86,7 +90,18 @@ class SessionManager internal constructor(
         connection: StoredConnection,
         val live: LiveUpdates,
     ) {
-        var connection: StoredConnection = connection
+        private val stored = AtomicReference(connection)
+
+        var connection: StoredConnection
+            get() = stored.load()
+            set(value) = stored.store(value)
+
+        inline fun change(block: (StoredConnection) -> StoredConnection) {
+            while (true) {
+                val current = stored.load()
+                if (stored.compareAndSet(current, block(current))) return
+            }
+        }
     }
 
     private val mutableState = MutableStateFlow<SessionState>(SessionState.Restoring)
@@ -96,7 +111,7 @@ class SessionManager internal constructor(
     private val mutablePin = MutableStateFlow<CertificateInfo?>(null)
 
     @Volatile
-    private var dismissed: Set<String> = emptySet()
+    private var dismissed: List<String> = emptyList()
 
     val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
@@ -121,7 +136,7 @@ class SessionManager internal constructor(
         lock.withLock {
             if (mutableState.value !is SessionState.Restoring) return
             val stored = load()
-            applyPin(stored?.pin)
+            applyStored(stored)
             if (stored == null || !stored.hasCredentials) {
                 mutableState.value = SessionState.SignedOut(stored?.baseUrl, stored?.userName, expired = false)
                 return
@@ -150,7 +165,7 @@ class SessionManager internal constructor(
                     ) {
                         current.client.credentials.csrf = result.snapshot.me.csrf
                     }
-                    current.connection = current.connection.copy(account = result.snapshot)
+                    current.change { it.copy(account = result.snapshot) }
                     persist(current)
                     mutableState.value =
                         SessionState.SignedIn(Account.from(current.connection.baseUrl, current.connection.method, result.snapshot))
@@ -178,24 +193,31 @@ class SessionManager internal constructor(
         }
     }
 
-    suspend fun trustCertificate() {
-        val info = mutableCertificate.value ?: return
+    suspend fun trustCertificate(sha256: String): Boolean {
         lock.withLock {
-            val current = active.value ?: return
-            if (TlsTrust.originOf(current.connection.baseUrl) != info.host to info.port) return
-            val pin = if (info.deviceTrusted) null else info.asPin()
+            val info = mutableCertificate.value ?: return false
+            if (info.sha256 != sha256 || !info.canTrust) return false
+            val current = active.value ?: return false
+            if (TlsTrust.originOf(current.connection.baseUrl) != info.host to info.port) {
+                mutableCertificate.value = null
+                return false
+            }
+            val pin = info.pinToStore()
             applyPin(pin)
-            current.connection = current.connection.copy(pin = pin)
+            current.change { it.copy(pin = pin) }
             persist(current)
-            dismissed = emptySet()
+            dismissed = emptyList()
             mutableCertificate.value = null
+            reconnect(current)
         }
         refresh()
+        return true
     }
 
-    fun dismissCertificate() {
+    fun dismissCertificate(sha256: String) {
         val info = mutableCertificate.value ?: return
-        dismissed = dismissed + info.sha256
+        if (info.sha256 != sha256) return
+        dismissed = (dismissed + info.sha256).takeLast(MAX_DISMISSED)
         mutableCertificate.value = null
     }
 
@@ -203,17 +225,42 @@ class SessionManager internal constructor(
         lock.withLock {
             val current = active.value
             applyPin(null)
-            dismissed = emptySet()
+            dismissed = emptyList()
             if (current != null) {
-                current.connection = current.connection.copy(pin = null)
+                current.change { it.copy(pin = null) }
                 persist(current)
-                end(current)
-                activate(current.connection)
+                reconnect(current)
             } else {
                 load()?.let { save(it.copy(pin = null)) }
             }
         }
         refresh()
+    }
+
+    suspend fun forgetServer() {
+        val connection = active.value?.connection ?: load()
+        val (host, port) = connection?.let { TlsTrust.originOf(it.baseUrl) } ?: return
+        forgetOrigin(host, port)
+    }
+
+    internal suspend fun forgetOrigin(
+        host: String,
+        port: Int,
+    ) {
+        lock.withLock {
+            trust.forget(host, port)
+            trust.setPendingPin(null)
+            val current = active.value
+            val connection = current?.connection ?: load()
+            if (connection?.let { TlsTrust.originOf(it.baseUrl) } == TlsTrust.normalizeHost(host) to port) {
+                end(current)
+                applyPin(null)
+                dismissed = emptyList()
+                store.remove(KEY)
+                mutableState.value = SessionState.SignedOut(null, null, expired = false)
+            }
+            mutableCertificate.value = null
+        }
     }
 
     suspend fun signOut() {
@@ -234,7 +281,20 @@ class SessionManager internal constructor(
         credentials: Credentials,
     ): ApiClient = ApiClient(baseUrl, credentials, engineFactory(), appVersion, trust = trust)
 
-    internal fun trustForSignIn(pin: CertificateInfo?) = trust.setPendingPin(pin)
+    internal fun trustForSignIn(info: CertificateInfo?) {
+        if (info == null) {
+            trust.setPendingPin(null)
+            return
+        }
+        val pin = info.pinToStore()
+        if (pin != null) {
+            trust.setPendingPin(pin)
+            return
+        }
+        trust.clearPin(info.host, info.port)
+        trust.setPendingPin(null)
+        if (mutablePin.value?.let { it.host == info.host && it.port == info.port } == true) mutablePin.value = null
+    }
 
     internal suspend fun establish(
         client: ApiClient,
@@ -255,22 +315,25 @@ class SessionManager internal constructor(
                     csrf = client.credentials.csrf,
                     account = snapshot,
                     pin = pin,
+                    validated = trust.isValidatedUrl(connection.baseUrl),
                 )
             val next = Active(client, stored, LiveUpdates(client, scope))
             wire(next)
             active.value = next
             applyPin(pin)
             trust.setPendingPin(null)
-            dismissed = emptySet()
+            dismissed = emptyList()
             save(stored)
             mutableState.value = SessionState.SignedIn(Account.from(stored.baseUrl, stored.method, snapshot))
         }
         return null
     }
 
+    internal fun knownServer(): String? = active.value?.connection?.baseUrl ?: load()?.baseUrl
+
     internal fun lastConnection(): Pair<String?, String?> {
         val stored = load()
-        if (active.value == null) applyPin(stored?.pin)
+        if (active.value == null) applyStored(stored)
         return stored?.baseUrl to stored?.userName
     }
 
@@ -293,12 +356,22 @@ class SessionManager internal constructor(
         info: CertificateInfo,
     ) {
         if (active.value !== target || info.sha256 in dismissed) return
-        mutableCertificate.value = info
+        mutableCertificate.compareAndSet(null, info)
     }
 
     private fun applyPin(pin: CertificateInfo?) {
         trust.setServerPin(pin)
         mutablePin.value = pin
+    }
+
+    private fun applyStored(stored: StoredConnection?) {
+        applyPin(stored?.pin)
+        trust.setValidated(stored?.let { TlsTrust.originOf(it.baseUrl) }, stored?.validated == true)
+    }
+
+    private fun reconnect(current: Active) {
+        end(current)
+        activate(current.connection)
     }
 
     private suspend fun expire(target: Active) {
@@ -323,9 +396,18 @@ class SessionManager internal constructor(
     private fun persist(target: Active) {
         if (active.value !== target && mutableState.value !is SessionState.Restoring) return
         val credentials = target.client.credentials
-        val next = target.connection.copy(cookies = credentials.cookies.snapshot(), csrf = credentials.csrf)
-        target.connection = next
-        save(next)
+        target.change {
+            it.copy(
+                cookies = credentials.cookies.snapshot(),
+                csrf = credentials.csrf,
+                validated = it.validated || trust.isValidatedUrl(it.baseUrl),
+            )
+        }
+        while (true) {
+            val snapshot = target.connection
+            save(snapshot)
+            if (target.connection === snapshot) return
+        }
     }
 
     private fun load(): StoredConnection? =
@@ -369,5 +451,6 @@ class SessionManager internal constructor(
 
     private companion object {
         const val KEY = "connection"
+        const val MAX_DISMISSED = 16
     }
 }

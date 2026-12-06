@@ -4,6 +4,7 @@ struct CertificateView: View {
     let info: CertificateDetails
     let trust: () -> Void
     let decline: () -> Void
+    let forget: () -> Void
 
     var body: some View {
         let text = CertificateText(info)
@@ -26,10 +27,7 @@ struct CertificateView: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    FormPrimaryButton(title: text.trust, busy: false, enabled: true, action: trust)
-                    Button(text.decline, action: decline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.bottom, Theme.Spacing.large)
+                    actions(text)
                 }
                 .padding(Theme.Spacing.xLarge)
             }
@@ -38,5 +36,28 @@ struct CertificateView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .interactiveDismissDisabled()
+    }
+}
+
+extension CertificateView {
+    @ViewBuilder
+    fileprivate func actions(_ text: CertificateText) -> some View {
+        if text.declineFirst {
+            FormPrimaryButton(title: text.decline, busy: false, enabled: true, action: decline)
+            if let title = text.forget {
+                Button(title, role: .destructive, action: forget)
+                    .frame(maxWidth: .infinity)
+            }
+            if let title = text.trust {
+                Button(title, action: trust)
+                    .frame(maxWidth: .infinity)
+            }
+        } else {
+            if let title = text.trust {
+                FormPrimaryButton(title: title, busy: false, enabled: true, action: trust)
+            }
+            Button(text.decline, action: decline)
+                .frame(maxWidth: .infinity)
+        }
     }
 }

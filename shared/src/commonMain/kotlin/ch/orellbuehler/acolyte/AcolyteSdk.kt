@@ -147,6 +147,8 @@ class AcolyteSdk internal constructor(
         deviceTrusted: Boolean,
     ): Boolean = trust.evaluate(host, port, certificate, deviceTrusted)
 
+    val trustEpoch: Long get() = trust.epoch()
+
     val images: Images = Images { session.client }
 
     fun fileSaver(): FileSaver = FileSaver({ session.client }, images)

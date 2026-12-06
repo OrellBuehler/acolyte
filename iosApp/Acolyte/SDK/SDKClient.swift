@@ -39,14 +39,20 @@ final class SDKClient: @unchecked Sendable {
         }
     }
 
-    func trustCertificate() async {
+    func trustCertificate(sha256: String) async {
         do {
-            try await sdk.session.trustCertificate()
+            _ = try await sdk.session.trustCertificate(sha256: sha256)
         } catch {}
     }
 
-    func dismissCertificate() {
-        sdk.session.dismissCertificate()
+    func dismissCertificate(sha256: String) {
+        sdk.session.dismissCertificate(sha256: sha256)
+    }
+
+    func forgetServer() async {
+        do {
+            try await sdk.session.forgetServer()
+        } catch {}
     }
 
     func removeCertificateTrust() async {

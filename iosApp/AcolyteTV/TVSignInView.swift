@@ -29,8 +29,14 @@ struct TVSignInView: View {
             .padding(60)
             .frame(maxWidth: .infinity)
         }
-        .fullScreenCover(item: Binding(get: { store.info.certificate }, set: { if $0 == nil { store.declineCertificate() } })) { certificate in
-            TVCertificateView(info: certificate, trust: store.trustCertificate, decline: store.declineCertificate)
+        .fullScreenCover(item: Binding(get: { store.info.certificate }, set: { _ in })) { certificate in
+            TVCertificateView(
+                info: certificate,
+                trust: { store.trustCertificate(certificate.sha256) },
+                decline: { store.declineCertificate(certificate.sha256) },
+                forget: store.forgetServer
+            )
+            .onDisappear { store.declineCertificate(certificate.sha256) }
         }
         .task { await store.watch() }
         .onDisappear { store.close() }

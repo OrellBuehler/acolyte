@@ -100,7 +100,12 @@ fun ConnectScreen(expired: Boolean) {
         state.error?.let { ErrorLine(signInErrorText(it)) }
     }
     state.certificate?.let {
-        CertificateDialog(it, onTrust = viewModel::trustCertificate, onDecline = viewModel::declineCertificate)
+        CertificateDialog(
+            it,
+            onTrust = { viewModel.trustCertificate(it.sha256) },
+            onDecline = { viewModel.declineCertificate(it.sha256) },
+            onForget = viewModel::forgetServer,
+        )
     }
 }
 

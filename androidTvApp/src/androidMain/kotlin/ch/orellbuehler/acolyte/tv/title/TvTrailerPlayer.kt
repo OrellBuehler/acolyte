@@ -47,8 +47,7 @@ import ch.orellbuehler.acolyte.tv.components.requestFocusSafely
 import ch.orellbuehler.acolyte.tv.theme.TvColors
 import ch.orellbuehler.acolyte.tv.theme.TvType
 import ch.orellbuehler.acolyte.ui.LocalSdk
-import ch.orellbuehler.acolyte.ui.honoringServerTrust
-import okhttp3.OkHttpClient
+import ch.orellbuehler.acolyte.ui.ServerCalls
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -74,7 +73,7 @@ fun TvTrailerPlayer(
     var index by remember(source) { mutableIntStateOf(0) }
     val player =
         remember(source) {
-            val http = OkHttpDataSource.Factory(OkHttpClient.Builder().honoringServerTrust(sdk).build())
+            val http = OkHttpDataSource.Factory(ServerCalls.forSdk(sdk))
             val signed =
                 ResolvingDataSource.Factory(http) { spec ->
                     val headers = mediaHeaders(spec.uri.toString())

@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -29,20 +32,27 @@ fun TvCertificateDialog(
     info: CertificateInfo,
     onTrust: () -> Unit,
     onDecline: () -> Unit,
+    onForget: () -> Unit,
 ) {
     val text = certificateText(info)
+    val forget = text.forget
+    val trust = text.trust
     val focus = remember { FocusRequester() }
     Dialog(onDismissRequest = onDecline, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         LaunchedEffect(Unit) { focus.requestFocusSafely() }
         Column(
             Modifier
                 .width(840.dp)
+                .heightIn(max = MAX_HEIGHT)
                 .background(TvColors.surfaceRaised, RoundedCornerShape(16.dp))
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(text.title, style = TvType.title3, color = TvColors.text)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Row(
+                Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(text.message, style = TvType.footnote, color = TvColors.textMuted)
                     text.warnings.forEach { Text(it, style = TvType.footnote, color = TvColors.status.failText) }
@@ -62,9 +72,12 @@ fun TvCertificateDialog(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvActionButton(text.decline, onDecline, Modifier.focusRequester(focus))
-                TvActionButton(text.trust, onTrust, prominent = true)
+                TvActionButton(text.decline, onDecline, Modifier.focusRequester(focus), prominent = text.declineFirst)
+                forget?.let { TvActionButton(it, onForget) }
+                trust?.let { TvActionButton(it, onTrust, prominent = !text.declineFirst) }
             }
         }
     }
 }
+
+private val MAX_HEIGHT = 480.dp

@@ -42,7 +42,12 @@ fun TvApp(
                 }
                 val pending = certificate
                 if (pending != null && state is SessionState.SignedIn) {
-                    TvCertificateDialog(pending, onTrust = session::trustCertificate, onDecline = session::dismissCertificate)
+                    TvCertificateDialog(
+                        pending,
+                        onTrust = { session.trustCertificate(pending.sha256) },
+                        onDecline = { session.dismissCertificate(pending.sha256) },
+                        onForget = session::forgetServer,
+                    )
                 }
             }
         }

@@ -6976,7 +6976,9 @@
 "cert.title.changed" = "The server's certificate has changed";
 "cert.message.new" = "%@ presented a certificate this device can't check. Only continue if you recognise the fingerprint, for example by comparing it with the one on your server. From then on only this exact certificate is accepted for this server.";
 "cert.message.changed" = "%@ no longer presents the certificate you trusted. That is expected if you renewed or replaced it. If you did not, someone may be intercepting the connection. The server stays blocked until you decide.";
-"cert.message.changed.trusted" = "%@ now presents a certificate this device trusts on its own, but it is not the one you pinned. Using it removes the pin for this server.";
+"cert.message.changed.trusted" = "%@ now presents a certificate this device trusts on its own, but it is not the one you pinned. That is expected if you moved the server to a certificate from an authority. If you did not, someone may be intercepting the connection. Using it removes the pin for this server.";
+"cert.title.blocked" = "This connection may be intercepted";
+"cert.message.blocked" = "%@ presented a certificate this device can't check, although this server's certificate was valid before. That is not normal: someone on the network may be intercepting the connection. Don't continue on a network you don't trust. If you really changed the server's certificate, forget this server and connect again to review the new one.";
 "cert.warning.expired" = "This certificate expired on %@.";
 "cert.warning.not.yet.valid" = "This certificate is not valid before %@.";
 "cert.warning.name" = "This certificate was not issued for %@.";
@@ -6993,6 +6995,8 @@
 "cert.action.replace" = "Trust the new certificate";
 "cert.action.use" = "Use this certificate";
 "cert.action.cancel" = "Cancel";
+"cert.action.close" = "Close";
+"cert.action.forget" = "Forget this server";
 "cert.action.keep.blocked" = "Keep blocked";
 "cert.settings.title" = "Trusted certificate";
 "cert.settings.summary" = "Only this certificate is accepted for %@.";

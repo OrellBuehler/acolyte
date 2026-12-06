@@ -28,20 +28,13 @@ internal object X509 {
         host: String,
         summary: X509Summary,
     ): Boolean {
-        val ip = parseIp(host)
+        val ip = IpText.parse(host)
         if (ip != null) return summary.ipAddresses.any { it.contentEquals(ip) }
         val name = host.lowercase().trimEnd('.')
         return summary.dnsNames.any { dnsMatches(it.lowercase().trimEnd('.'), name) }
     }
 
-    fun ipText(bytes: ByteArray): String =
-        if (bytes.size == IPV4) {
-            bytes.joinToString(".") { (it.toInt() and 0xff).toString() }
-        } else {
-            (0 until bytes.size / 2).joinToString(":") { i ->
-                (((bytes[i * 2].toInt() and 0xff) shl 8) or (bytes[i * 2 + 1].toInt() and 0xff)).toString(16)
-            }
-        }
+    fun ipText(bytes: ByteArray): String = IpText.format(bytes)
 
     private fun dnsMatches(
         pattern: String,
@@ -55,46 +48,6 @@ internal object X509 {
         return dot > 0 && host.substring(dot + 1) == rest
     }
 
-    private fun parseIp(host: String): ByteArray? {
-        val text = host.trim('[', ']')
-        if (text.contains(':')) return parseIpv6(text)
-        val parts = text.split('.')
-        if (parts.size != IPV4) return null
-        val bytes = ByteArray(IPV4)
-        for ((i, part) in parts.withIndex()) {
-            val value = part.takeIf { it.isNotEmpty() && it.length <= 3 && it.all { c -> c in '0'..'9' } }?.toInt() ?: return null
-            if (value > 255) return null
-            bytes[i] = value.toByte()
-        }
-        return bytes
-    }
-
-    private fun parseIpv6(text: String): ByteArray? {
-        val halves = text.split("::")
-        if (halves.size > 2) return null
-
-        fun groups(part: String): List<Int>? {
-            if (part.isEmpty()) return emptyList()
-            return part.split(':').map { group ->
-                if (group.isEmpty() || group.length > 4) return null
-                group.toIntOrNull(16) ?: return null
-            }
-        }
-        val head = groups(halves[0]) ?: return null
-        val tail = if (halves.size == 2) (groups(halves[1]) ?: return null) else emptyList()
-        val missing = IPV6_GROUPS - head.size - tail.size
-        if (halves.size == 1 && missing != 0) return null
-        if (halves.size == 2 && missing < 1) return null
-        val all = head + List(if (halves.size == 2) missing else 0) { 0 } + tail
-        if (all.size != IPV6_GROUPS) return null
-        val bytes = ByteArray(IPV6_GROUPS * 2)
-        for ((i, group) in all.withIndex()) {
-            bytes[i * 2] = (group shr 8).toByte()
-            bytes[i * 2 + 1] = group.toByte()
-        }
-        return bytes
-    }
-
     private class Tlv(
         val tag: Int,
         val start: Int,
@@ -106,18 +59,18 @@ internal object X509 {
         at: Int,
         limit: Int,
     ): Tlv {
-        require(at + 2 <= limit) { "truncated" }
+        require(at >= 0 && limit - at >= 2) { "truncated" }
         val tag = der[at].toInt() and 0xff
         require(tag and 0x1f != 0x1f) { "long tags are not used in certificates" }
         var pos = at + 1
         var length = der[pos++].toInt() and 0xff
         if (length and 0x80 != 0) {
             val count = length and 0x7f
-            require(count in 1..4 && pos + count <= limit) { "bad length" }
+            require(count in 1..4 && count <= limit - pos) { "bad length" }
             length = 0
             repeat(count) { length = (length shl 8) or (der[pos++].toInt() and 0xff) }
         }
-        require(length >= 0 && pos + length <= limit) { "length past end" }
+        require(length >= 0 && length <= limit - pos) { "length past end" }
         return Tlv(tag, pos, pos + length)
     }
 
@@ -281,8 +234,6 @@ internal object X509 {
     private const val OID_SAN = "2.5.29.17"
     private const val TBS_FIXED_FIELDS = 6
     private const val SECONDS_PER_DAY = 86_400L
-    private const val IPV4 = 4
-    private const val IPV6_GROUPS = 8
 
     private val OID_NAMES =
         mapOf(

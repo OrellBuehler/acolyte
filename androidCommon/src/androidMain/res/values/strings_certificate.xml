@@ -4,7 +4,9 @@
     <string name="cert_title_changed">The server\'s certificate has changed</string>
     <string name="cert_message_new">%1$s presented a certificate this device can\'t check. Only continue if you recognise the fingerprint, for example by comparing it with the one on your server. From then on only this exact certificate is accepted for this server.</string>
     <string name="cert_message_changed">%1$s no longer presents the certificate you trusted. That is expected if you renewed or replaced it. If you did not, someone may be intercepting the connection. The server stays blocked until you decide.</string>
-    <string name="cert_message_changed_trusted">%1$s now presents a certificate this device trusts on its own, but it is not the one you pinned. Using it removes the pin for this server.</string>
+    <string name="cert_message_changed_trusted">%1$s now presents a certificate this device trusts on its own, but it is not the one you pinned. That is expected if you moved the server to a certificate from an authority. If you did not, someone may be intercepting the connection. Using it removes the pin for this server.</string>
+    <string name="cert_title_blocked">This connection may be intercepted</string>
+    <string name="cert_message_blocked">%1$s presented a certificate this device can\'t check, although this server\'s certificate was valid before. That is not normal: someone on the network may be intercepting the connection. Don\'t continue on a network you don\'t trust. If you really changed the server\'s certificate, forget this server and connect again to review the new one.</string>
     <string name="cert_warning_expired">This certificate expired on %1$s.</string>
     <string name="cert_warning_not_yet_valid">This certificate is not valid before %1$s.</string>
     <string name="cert_warning_name">This certificate was not issued for %1$s.</string>
@@ -21,6 +23,8 @@
     <string name="cert_action_replace">Trust the new certificate</string>
     <string name="cert_action_use">Use this certificate</string>
     <string name="cert_action_cancel">Cancel</string>
+    <string name="cert_action_close">Close</string>
+    <string name="cert_action_forget">Forget this server</string>
     <string name="cert_action_keep_blocked">Keep blocked</string>
     <string name="cert_settings_title">Trusted certificate</string>
     <string name="cert_settings_summary">Only this certificate is accepted for %1$s.</string>

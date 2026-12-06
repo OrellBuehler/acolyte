@@ -6976,7 +6976,9 @@
 "cert.title.changed" = "Das Zertifikat des Servers hat sich geändert";
 "cert.message.new" = "%@ hat ein Zertifikat gesendet, das dieses Gerät nicht prüfen kann. Fahre nur fort, wenn du den Fingerabdruck erkennst, zum Beispiel durch Vergleich mit dem auf deinem Server. Danach wird für diesen Server nur genau dieses Zertifikat akzeptiert.";
 "cert.message.changed" = "%@ sendet nicht mehr das Zertifikat, dem du vertraut hast. Das ist normal, wenn du es erneuert oder ersetzt hast. Falls nicht, fängt jemand möglicherweise die Verbindung ab. Der Server bleibt gesperrt, bis du entscheidest.";
-"cert.message.changed.trusted" = "%@ sendet jetzt ein Zertifikat, dem dieses Gerät von sich aus vertraut, aber es ist nicht das angeheftete. Wenn du es verwendest, wird die Anheftung für diesen Server entfernt.";
+"cert.message.changed.trusted" = "%@ sendet jetzt ein Zertifikat, dem dieses Gerät von sich aus vertraut, aber es ist nicht das angeheftete. Das ist normal, wenn du den Server auf ein Zertifikat einer Zertifizierungsstelle umgestellt hast. Falls nicht, fängt jemand möglicherweise die Verbindung ab. Wenn du es verwendest, wird die Anheftung für diesen Server entfernt.";
+"cert.title.blocked" = "Diese Verbindung wird möglicherweise abgefangen";
+"cert.message.blocked" = "%@ hat ein Zertifikat gesendet, das dieses Gerät nicht prüfen kann, obwohl das Zertifikat dieses Servers zuvor gültig war. Das ist nicht normal: Jemand im Netzwerk fängt die Verbindung möglicherweise ab. Fahre in einem Netzwerk, dem du nicht vertraust, nicht fort. Falls du das Zertifikat des Servers wirklich geändert hast, vergiss diesen Server und verbinde dich erneut, um das neue Zertifikat zu prüfen.";
 "cert.warning.expired" = "Dieses Zertifikat ist am %@ abgelaufen.";
 "cert.warning.not.yet.valid" = "Dieses Zertifikat ist erst ab %@ gültig.";
 "cert.warning.name" = "Dieses Zertifikat wurde nicht für %@ ausgestellt.";
@@ -6993,6 +6995,8 @@
 "cert.action.replace" = "Dem neuen Zertifikat vertrauen";
 "cert.action.use" = "Dieses Zertifikat verwenden";
 "cert.action.cancel" = "Abbrechen";
+"cert.action.close" = "Schliessen";
+"cert.action.forget" = "Diesen Server vergessen";
 "cert.action.keep.blocked" = "Gesperrt lassen";
 "cert.settings.title" = "Vertrautes Zertifikat";
 "cert.settings.summary" = "Für %@ wird nur dieses Zertifikat akzeptiert.";

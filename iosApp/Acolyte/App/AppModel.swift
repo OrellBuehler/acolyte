@@ -39,6 +39,8 @@ final class AppModel {
             group.addTask {
                 await client.watchTrustedCertificate { [weak self] value in
                     self?.trustedCertificate = value
+                    Task { await ImageLoader.shared.resetConnections() }
+                    FileSaveService.shared.resetConnections()
                 }
             }
             group.addTask {
@@ -71,13 +73,18 @@ final class AppModel {
         Task { await inboxDriver.refresh() }
     }
 
-    func trustCertificate() {
+    func trustCertificate(_ sha256: String) {
         let client = self.client
-        Task { await client.trustCertificate() }
+        Task { await client.trustCertificate(sha256: sha256) }
     }
 
-    func dismissCertificate() {
-        client.dismissCertificate()
+    func dismissCertificate(_ sha256: String) {
+        client.dismissCertificate(sha256: sha256)
+    }
+
+    func forgetServer() {
+        let client = self.client
+        Task { await client.forgetServer() }
     }
 
     func removeCertificateTrust() {

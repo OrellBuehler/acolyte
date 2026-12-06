@@ -19,7 +19,18 @@ internal class TlsTrust(
         val pendingPin: CertificateInfo? = null,
         val rejections: List<Rejection> = emptyList(),
         val seq: Long = 0,
-    )
+        val validated: List<String> = emptyList(),
+        val epoch: Long = 0,
+    ) {
+        fun with(
+            serverPin: CertificateInfo? = this.serverPin,
+            pendingPin: CertificateInfo? = this.pendingPin,
+            rejections: List<Rejection> = this.rejections,
+            seq: Long = this.seq,
+            validated: List<String> = this.validated,
+            epoch: Long = this.epoch,
+        ) = State(serverPin, pendingPin, rejections, seq, validated, epoch)
+    }
 
     private val state = AtomicReference(State())
 
@@ -30,11 +41,33 @@ internal class TlsTrust(
         }
     }
 
-    fun setServerPin(pin: CertificateInfo?) = update { State(pin?.asPin(), it.pendingPin, it.rejections, it.seq) }
+    fun setServerPin(pin: CertificateInfo?) = update { it.with(serverPin = pin?.stored(), epoch = it.epoch + 1) }
 
-    fun setPendingPin(pin: CertificateInfo?) = update { State(it.serverPin, pin?.asPin(), it.rejections, it.seq) }
+    fun setPendingPin(pin: CertificateInfo?) =
+        update {
+            val next = pin?.stored()
+            if (it.pendingPin?.sha256 == next?.sha256) it.with(pendingPin = next) else it.with(pendingPin = next, epoch = it.epoch + 1)
+        }
+
+    fun clearPin(
+        host: String,
+        port: Int,
+    ) {
+        val name = normalizeHost(host)
+        update {
+            it.with(
+                serverPin = it.serverPin?.takeUnless { pin -> pin.host == name && pin.port == port },
+                pendingPin = it.pendingPin?.takeUnless { pin -> pin.host == name && pin.port == port },
+                epoch = it.epoch + 1,
+            )
+        }
+    }
+
+    private fun CertificateInfo.stored(): CertificateInfo = asPin().let { it.copy(host = normalizeHost(it.host)) }
 
     fun serverPin(): CertificateInfo? = state.load().serverPin
+
+    fun epoch(): Long = state.load().epoch
 
     fun pinFor(
         host: String,
@@ -43,6 +76,49 @@ internal class TlsTrust(
         val current = state.load()
         val name = normalizeHost(host)
         return listOfNotNull(current.pendingPin, current.serverPin).firstOrNull { it.host == name && it.port == port }
+    }
+
+    fun isValidated(
+        host: String,
+        port: Int,
+    ): Boolean = key(normalizeHost(host), port) in state.load().validated
+
+    fun setValidated(
+        origin: Pair<String, Int>?,
+        value: Boolean,
+    ) {
+        origin ?: return
+        if (value) markValidated(origin.first, origin.second) else forgetValidated(origin.first, origin.second)
+    }
+
+    fun nameVerified(
+        host: String,
+        port: Int,
+    ) = markValidated(normalizeHost(host), port)
+
+    fun forget(
+        host: String,
+        port: Int,
+    ) {
+        clearPin(host, port)
+        forgetValidated(normalizeHost(host), port)
+    }
+
+    private fun markValidated(
+        name: String,
+        port: Int,
+    ) {
+        val entry = key(name, port)
+        if (entry in state.load().validated) return
+        update { it.with(validated = (it.validated - entry + entry).takeLast(MAX_VALIDATED)) }
+    }
+
+    private fun forgetValidated(
+        name: String,
+        port: Int,
+    ) {
+        val entry = key(name, port)
+        update { it.with(validated = it.validated - entry, epoch = it.epoch + 1) }
     }
 
     fun mark(): Long = state.load().seq
@@ -65,10 +141,14 @@ internal class TlsTrust(
         port: Int,
         certificate: ByteArray,
         deviceTrusted: Boolean,
+        nameChecked: Boolean = true,
     ): Boolean {
         val name = host?.let { normalizeHost(it) }?.takeIf { it.isNotEmpty() } ?: return deviceTrusted
         val pin = pinFor(name, port)
-        if (pin == null && deviceTrusted) return true
+        if (pin == null && deviceTrusted) {
+            if (nameChecked) markValidated(name, port)
+            return true
+        }
         val fingerprint = Sha256.fingerprint(certificate)
         if (pin != null && pin.sha256 == fingerprint) return true
         reject(describe(name, port, certificate, fingerprint, deviceTrusted, pin))
@@ -89,11 +169,17 @@ internal class TlsTrust(
             host = host,
             port = port,
             sha256 = fingerprint,
-            subject = summary?.subject.orEmpty(),
-            issuer = summary?.issuer.orEmpty(),
+            subject = DisplayText.clean(summary?.subject.orEmpty()),
+            issuer = DisplayText.clean(summary?.issuer.orEmpty()),
             notBeforeMillis = summary?.notBeforeMillis ?: 0,
             notAfterMillis = summary?.notAfterMillis ?: 0,
-            names = summary?.names.orEmpty(),
+            names =
+                summary
+                    ?.names
+                    .orEmpty()
+                    .take(DisplayText.MAX_NAMES)
+                    .map { DisplayText.clean(it) }
+                    .filter { it.isNotEmpty() },
             selfSigned = summary?.selfSigned ?: false,
             expired = summary != null && now > summary.notAfterMillis,
             notYetValid = summary != null && now < summary.notBeforeMillis,
@@ -101,32 +187,38 @@ internal class TlsTrust(
             deviceTrusted = deviceTrusted,
             changed = pin != null,
             previousSha256 = pin?.sha256.orEmpty(),
+            previouslyValid = pin == null && isValidated(host, port),
         )
     }
 
     private fun reject(info: CertificateInfo) =
         update {
             val seq = it.seq + 1
-            State(it.serverPin, it.pendingPin, (it.rejections + Rejection(seq, info)).takeLast(MAX_REJECTIONS), seq)
+            it.with(rejections = (it.rejections + Rejection(seq, info)).takeLast(MAX_REJECTIONS), seq = seq)
         }
 
     fun pinForUrl(baseUrl: String): CertificateInfo? = originOf(baseUrl)?.let { (host, port) -> pinFor(host, port) }
 
+    fun isValidatedUrl(baseUrl: String): Boolean = originOf(baseUrl)?.let { (host, port) -> isValidated(host, port) } ?: false
+
     companion object {
         private const val MAX_REJECTIONS = 8
+        private const val MAX_VALIDATED = 16
+
+        private fun key(
+            host: String,
+            port: Int,
+        ) = "$host:$port"
 
         fun originOf(baseUrl: String): Pair<String, Int>? =
             try {
-                Url(baseUrl).let { normalizeHost(it.host) to it.port }
+                Url(baseUrl).let { normalizeHost(it.host).takeIf { host -> host.isNotEmpty() }?.let { host -> host to it.port } }
             } catch (e: IllegalArgumentException) {
+                null
+            } catch (e: IllegalStateException) {
                 null
             }
 
-        fun normalizeHost(host: String): String =
-            host
-                .trim()
-                .trim('[', ']')
-                .trimEnd('.')
-                .lowercase()
+        fun normalizeHost(host: String): String = HostName.normalize(host)
     }
 }

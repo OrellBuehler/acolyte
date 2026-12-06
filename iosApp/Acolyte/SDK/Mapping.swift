@@ -118,7 +118,8 @@ enum Mapping {
             nameMismatch: c.nameMismatch,
             deviceTrusted: c.deviceTrusted,
             changed: c.changed,
-            previousSha256: c.previousSha256
+            previousSha256: c.previousSha256,
+            previouslyValid: c.previouslyValid
         )
     }
 

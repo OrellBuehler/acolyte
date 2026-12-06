@@ -12,8 +12,10 @@ struct CertificateText: Sendable {
     let message: String
     let warnings: [String]
     let rows: [CertificateRowText]
-    let trust: String
+    let trust: String?
     let decline: String
+    let forget: String?
+    let declineFirst: Bool
 
     init(_ info: CertificateDetails) {
         let unknown = L10n.tr("cert.unknown")
@@ -53,21 +55,34 @@ struct CertificateText: Sendable {
         }
         self.warnings = warnings
         self.rows = rows
-        if info.changed && info.deviceTrusted {
+        if info.previouslyValid {
+            title = L10n.tr("cert.title.blocked")
+            message = L10n.format("cert.message.blocked", info.origin)
+            trust = nil
+            decline = L10n.tr("cert.action.close")
+            forget = L10n.tr("cert.action.forget")
+            declineFirst = true
+        } else if info.changed && info.deviceTrusted {
             title = L10n.tr("cert.title.changed")
             message = L10n.format("cert.message.changed.trusted", info.origin)
             trust = L10n.tr("cert.action.use")
             decline = L10n.tr("cert.action.keep.blocked")
+            forget = nil
+            declineFirst = true
         } else if info.changed {
             title = L10n.tr("cert.title.changed")
             message = L10n.format("cert.message.changed", info.origin)
             trust = L10n.tr("cert.action.replace")
             decline = L10n.tr("cert.action.keep.blocked")
+            forget = nil
+            declineFirst = true
         } else {
             title = L10n.tr("cert.title.new")
             message = L10n.format("cert.message.new", info.origin)
             trust = L10n.tr("cert.action.trust")
             decline = L10n.tr("cert.action.cancel")
+            forget = nil
+            declineFirst = false
         }
     }
 

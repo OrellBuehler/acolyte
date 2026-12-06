@@ -20,8 +20,17 @@ fun CertificateDialog(
     info: CertificateInfo,
     onTrust: () -> Unit,
     onDecline: () -> Unit,
+    onForget: () -> Unit,
 ) {
     val text = certificateText(info)
+    val forget = text.forget
+    val trust = text.trust
+    val other: Pair<String, () -> Unit>? =
+        when {
+            forget != null -> forget to onForget
+            trust != null -> trust to onTrust
+            else -> null
+        }
     AlertDialog(
         onDismissRequest = onDecline,
         title = { Text(text.title) },
@@ -43,7 +52,19 @@ fun CertificateDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onTrust) { Text(text.trust) } },
-        dismissButton = { TextButton(onClick = onDecline) { Text(text.decline) } },
+        confirmButton = {
+            if (text.declineFirst) {
+                TextButton(onClick = onDecline) { Text(text.decline) }
+            } else {
+                other?.let { (label, action) -> TextButton(onClick = action) { Text(label) } }
+            }
+        },
+        dismissButton = {
+            if (text.declineFirst) {
+                other?.let { (label, action) -> TextButton(onClick = action) { Text(label) } }
+            } else {
+                TextButton(onClick = onDecline) { Text(text.decline) }
+            }
+        },
     )
 }

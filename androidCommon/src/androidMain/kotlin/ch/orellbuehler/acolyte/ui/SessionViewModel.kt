@@ -33,11 +33,15 @@ class SessionViewModel(
         viewModelScope.launch { sdk.session.refresh() }
     }
 
-    fun trustCertificate() {
-        viewModelScope.launch { sdk.session.trustCertificate() }
+    fun trustCertificate(sha256: String) {
+        viewModelScope.launch { sdk.session.trustCertificate(sha256) }
     }
 
-    fun dismissCertificate() = sdk.session.dismissCertificate()
+    fun dismissCertificate(sha256: String) = sdk.session.dismissCertificate(sha256)
+
+    fun forgetServer() {
+        viewModelScope.launch { sdk.session.forgetServer() }
+    }
 
     fun signOut() {
         viewModelScope.launch { sdk.session.signOut() }
