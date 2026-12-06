@@ -51,6 +51,10 @@ class ConnectViewModel(
 
     fun useApiKey(key: String) = run { useApiKey(key) }
 
+    fun trustCertificate() = run { trustCertificate() }
+
+    fun declineCertificate() = flow.value.declineCertificate()
+
     fun verify(code: String) = run { verify(code) }
 
     fun createOwner(

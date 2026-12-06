@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.live.LiveStatus
 import ch.orellbuehler.acolyte.session.SessionState
+import ch.orellbuehler.acolyte.tls.CertificateInfo
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -17,6 +18,7 @@ class SessionViewModel(
 ) : ViewModel() {
     val state: StateFlow<SessionState> = sdk.session.state
     val live: StateFlow<LiveStatus> = sdk.session.liveStatus
+    val certificate: StateFlow<CertificateInfo?> = sdk.session.certificate
 
     private var lastRefresh: Instant = clock.now()
 
@@ -30,6 +32,12 @@ class SessionViewModel(
         lastRefresh = now
         viewModelScope.launch { sdk.session.refresh() }
     }
+
+    fun trustCertificate() {
+        viewModelScope.launch { sdk.session.trustCertificate() }
+    }
+
+    fun dismissCertificate() = sdk.session.dismissCertificate()
 
     fun signOut() {
         viewModelScope.launch { sdk.session.signOut() }

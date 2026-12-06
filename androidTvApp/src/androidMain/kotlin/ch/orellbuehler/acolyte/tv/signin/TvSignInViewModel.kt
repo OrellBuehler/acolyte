@@ -40,6 +40,10 @@ class TvSignInViewModel(
 
     fun verify(code: String) = run { verify(code) }
 
+    fun trustCertificate() = run { trustCertificate() }
+
+    fun declineCertificate() = flow.value.declineCertificate()
+
     fun back() = flow.value.back()
 
     private fun run(block: suspend SignInFlow.() -> Unit) {

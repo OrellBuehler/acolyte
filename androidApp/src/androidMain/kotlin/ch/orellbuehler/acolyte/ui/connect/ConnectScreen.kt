@@ -61,6 +61,7 @@ import ch.orellbuehler.acolyte.session.SignInState
 import ch.orellbuehler.acolyte.session.SignInStep
 import ch.orellbuehler.acolyte.session.SignInWay
 import ch.orellbuehler.acolyte.ui.LocalSdk
+import ch.orellbuehler.acolyte.ui.components.CertificateDialog
 import ch.orellbuehler.acolyte.ui.components.NoticeBanner
 import ch.orellbuehler.acolyte.ui.components.OpenInBrowserOnce
 import ch.orellbuehler.acolyte.ui.components.PlexWaitingPanel
@@ -97,6 +98,9 @@ fun ConnectScreen(expired: Boolean) {
             SignInStep.RESET_PASSWORD -> ResetPasswordStep(state, viewModel, resetCode)
         }
         state.error?.let { ErrorLine(signInErrorText(it)) }
+    }
+    state.certificate?.let {
+        CertificateDialog(it, onTrust = viewModel::trustCertificate, onDecline = viewModel::declineCertificate)
     }
 }
 

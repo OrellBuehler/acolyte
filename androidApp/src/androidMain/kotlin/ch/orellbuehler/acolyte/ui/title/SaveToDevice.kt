@@ -80,14 +80,17 @@ fun rememberSaveAction(
     var busy by remember { mutableStateOf(false) }
     var started by remember { mutableStateOf<String?>(null) }
     var denied by remember { mutableStateOf(false) }
+    var pinned by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<ApiError?>(null) }
 
     fun start() {
         scope.launch {
-            busy = true
             started = null
             denied = false
             error = null
+            pinned = sdk.session.trustedCertificate.value != null
+            if (pinned) return@launch
+            busy = true
             val result = sdk.fileSaver().prepare(titleId, fileId, fileName)
             val request = result.request
             if (request != null) {
@@ -106,7 +109,13 @@ fun rememberSaveAction(
         }
     val note =
         started?.let { stringResource(R.string.title_save_started, it) }
-            ?: if (denied) stringResource(R.string.title_save_needs_storage) else null
+            ?: if (denied) {
+                stringResource(R.string.title_save_needs_storage)
+            } else if (pinned) {
+                stringResource(R.string.title_save_pinned)
+            } else {
+                null
+            }
     return SaveAction(busy, note, error) {
         if (needsStoragePermission(context)) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else start()
     }

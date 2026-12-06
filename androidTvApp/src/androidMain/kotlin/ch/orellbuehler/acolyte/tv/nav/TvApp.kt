@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.session.SessionState
+import ch.orellbuehler.acolyte.tv.components.TvCertificateDialog
 import ch.orellbuehler.acolyte.tv.signin.TvSignInScreen
 import ch.orellbuehler.acolyte.tv.theme.TvColors
 import ch.orellbuehler.acolyte.tv.theme.TvTheme
@@ -30,6 +31,7 @@ fun TvApp(
     session: SessionViewModel,
 ) {
     val state by session.state.collectAsStateWithLifecycle()
+    val certificate by session.certificate.collectAsStateWithLifecycle()
     TvTheme {
         CompositionLocalProvider(LocalSdk provides sdk) {
             Box(Modifier.fillMaxSize().background(TvColors.background)) {
@@ -37,6 +39,10 @@ fun TvApp(
                     SessionState.Restoring -> TvSplash()
                     is SessionState.SignedOut -> TvSignInScreen(expired = current.expired)
                     is SessionState.SignedIn -> TvMain(current.account, onSignOut = session::signOut)
+                }
+                val pending = certificate
+                if (pending != null && state is SessionState.SignedIn) {
+                    TvCertificateDialog(pending, onTrust = session::trustCertificate, onDecline = session::dismissCertificate)
                 }
             }
         }

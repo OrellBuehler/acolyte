@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cert_title_new">Trust this server\'s certificate?</string>
+    <string name="cert_title_changed">The server\'s certificate has changed</string>
+    <string name="cert_message_new">%1$s presented a certificate this device can\'t check. Only continue if you recognise the fingerprint, for example by comparing it with the one on your server. From then on only this exact certificate is accepted for this server.</string>
+    <string name="cert_message_changed">%1$s no longer presents the certificate you trusted. That is expected if you renewed or replaced it. If you did not, someone may be intercepting the connection. The server stays blocked until you decide.</string>
+    <string name="cert_message_changed_trusted">%1$s now presents a certificate this device trusts on its own, but it is not the one you pinned. Using it removes the pin for this server.</string>
+    <string name="cert_warning_expired">This certificate expired on %1$s.</string>
+    <string name="cert_warning_not_yet_valid">This certificate is not valid before %1$s.</string>
+    <string name="cert_warning_name">This certificate was not issued for %1$s.</string>
+    <string name="cert_warning_self_signed">The certificate is self-signed, so no authority has checked it.</string>
+    <string name="cert_label_server">Server</string>
+    <string name="cert_label_subject">Subject</string>
+    <string name="cert_label_issuer">Issuer</string>
+    <string name="cert_label_valid_from">Valid from</string>
+    <string name="cert_label_valid_until">Valid until</string>
+    <string name="cert_label_fingerprint">SHA-256 fingerprint</string>
+    <string name="cert_label_previous">Trusted before</string>
+    <string name="cert_unknown">Unknown</string>
+    <string name="cert_action_trust">Trust this certificate</string>
+    <string name="cert_action_replace">Trust the new certificate</string>
+    <string name="cert_action_use">Use this certificate</string>
+    <string name="cert_action_cancel">Cancel</string>
+    <string name="cert_action_keep_blocked">Keep blocked</string>
+    <string name="cert_settings_title">Trusted certificate</string>
+    <string name="cert_settings_summary">Only this certificate is accepted for %1$s.</string>
+    <string name="cert_settings_fingerprint">SHA-256 %1$s</string>
+    <string name="cert_remove">Remove trust</string>
+    <string name="cert_remove_title">Remove trust?</string>
+    <string name="cert_remove_message">%1$s is checked normally again. With a self-signed certificate you will be asked to trust it again.</string>
+    <string name="cert_remove_confirm">Remove</string>
+</resources>

@@ -16,6 +16,7 @@ object ServerImageLoader {
         val client =
             OkHttpClient
                 .Builder()
+                .honoringServerTrust(sdk)
                 .addInterceptor { chain ->
                     val request = chain.request()
                     val url = request.url.toString()

@@ -33,6 +33,7 @@ import ch.orellbuehler.acolyte.session.SignInStep
 import ch.orellbuehler.acolyte.session.SignInWay
 import ch.orellbuehler.acolyte.tv.R
 import ch.orellbuehler.acolyte.tv.components.TvActionButton
+import ch.orellbuehler.acolyte.tv.components.TvCertificateDialog
 import ch.orellbuehler.acolyte.tv.components.TvTextField
 import ch.orellbuehler.acolyte.tv.components.requestFocusSafely
 import ch.orellbuehler.acolyte.tv.nav.TvBrandMark
@@ -66,6 +67,9 @@ fun TvSignInScreen(expired: Boolean) {
                 Text(signInErrorText(it), style = TvType.footnote, color = TvColors.status.failText, textAlign = TextAlign.Center)
             }
         }
+    }
+    state.certificate?.let {
+        TvCertificateDialog(it, onTrust = viewModel::trustCertificate, onDecline = viewModel::declineCertificate)
     }
 }
 

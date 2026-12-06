@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.session.Role
 import ch.orellbuehler.acolyte.session.SessionState
+import ch.orellbuehler.acolyte.ui.components.CertificateDialog
 import ch.orellbuehler.acolyte.ui.connect.ConnectScreen
 import ch.orellbuehler.acolyte.ui.shell.MainShell
 import ch.orellbuehler.acolyte.ui.theme.AcolyteTheme
@@ -38,6 +39,7 @@ fun AcolyteApp(
     session: SessionViewModel,
 ) {
     val state by session.state.collectAsStateWithLifecycle()
+    val certificate by session.certificate.collectAsStateWithLifecycle()
     AcolyteTheme {
         SystemBarsEffect()
         CompositionLocalProvider(LocalSdk provides sdk) {
@@ -51,6 +53,10 @@ fun AcolyteApp(
                         } else {
                             MainShell(current.account, session)
                         }
+                }
+                val pending = certificate
+                if (pending != null && state is SessionState.SignedIn) {
+                    CertificateDialog(pending, onTrust = session::trustCertificate, onDecline = session::dismissCertificate)
                 }
             }
         }

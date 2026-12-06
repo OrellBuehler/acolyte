@@ -3,4 +3,5 @@
     <string name="title_save_to_device">Save to device</string>
     <string name="title_save_started">Saving to Downloads: %1$s</string>
     <string name="title_save_needs_storage">Allow access to storage to save files to Downloads.</string>
+    <string name="title_save_pinned">Saving to the device does not work with a trusted self-signed certificate. Download the file from the server in a browser instead.</string>
 </resources>
