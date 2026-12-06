@@ -34,6 +34,7 @@ import ch.orellbuehler.acolyte.session.SignInWay
 import ch.orellbuehler.acolyte.tv.R
 import ch.orellbuehler.acolyte.tv.components.TvActionButton
 import ch.orellbuehler.acolyte.tv.components.TvCertificateDialog
+import ch.orellbuehler.acolyte.tv.components.TvNoticeBanner
 import ch.orellbuehler.acolyte.tv.components.TvTextField
 import ch.orellbuehler.acolyte.tv.components.requestFocusSafely
 import ch.orellbuehler.acolyte.tv.nav.TvBrandMark
@@ -130,6 +131,7 @@ private fun CredentialsStep(
     val way = if (SignInWay.PASSWORD in ways) SignInWay.PASSWORD else ways.firstOrNull() ?: SignInWay.PASSWORD
     val submit = { if (name.isNotEmpty() && password.isNotEmpty()) viewModel.signIn(name, password, way) }
     Heading(stringResource(R.string.tv_signin_title), state.serverName)
+    if (state.plainHttp) TvNoticeBanner(stringResource(R.string.tv_signin_plain_http))
     TvTextField(name, { name = it }, stringResource(R.string.tv_signin_name))
     TvTextField(
         value = password,

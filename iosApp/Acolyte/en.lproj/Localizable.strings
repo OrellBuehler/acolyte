@@ -101,6 +101,7 @@
 "signin.password" = "Password";
 "signin.submit" = "Sign in";
 "signin.title" = "Sign in";
+"signin.plain.http" = "This address is not encrypted (http://). Your password is sent as plain text. Use the https address if your server has one.";
 "signin.way.emby" = "Emby account";
 "signin.way.jellyfin" = "Jellyfin account";
 "signin.way.password" = "HolyArrs account";
@@ -6974,11 +6975,11 @@
 /* Server certificate trust */
 "cert.title.new" = "Trust this server's certificate?";
 "cert.title.changed" = "The server's certificate has changed";
-"cert.message.new" = "%@ presented a certificate this device can't check. Only continue if you recognise the fingerprint, for example by comparing it with the one on your server. From then on only this exact certificate is accepted for this server.";
+"cert.message.new" = "%@ presented a certificate this device does not accept on its own (self-signed, from an authority it does not know, or issued for another name). Only continue if you recognise the fingerprint, for example by comparing it with the one on your server. From then on only this exact certificate is accepted for this server.";
 "cert.message.changed" = "%@ no longer presents the certificate you trusted. That is expected if you renewed or replaced it. If you did not, someone may be intercepting the connection. The server stays blocked until you decide.";
 "cert.message.changed.trusted" = "%@ now presents a certificate this device trusts on its own, but it is not the one you pinned. That is expected if you moved the server to a certificate from an authority. If you did not, someone may be intercepting the connection. Using it removes the pin for this server.";
 "cert.title.blocked" = "This connection may be intercepted";
-"cert.message.blocked" = "%@ presented a certificate this device can't check, although this server's certificate was valid before. That is not normal: someone on the network may be intercepting the connection. Don't continue on a network you don't trust. If you really changed the server's certificate, forget this server and connect again to review the new one.";
+"cert.message.blocked" = "%@ presented a certificate this device does not accept, although this server's certificate was valid before. That is not normal: someone on the network may be intercepting the connection. Don't continue on a network you don't trust. If you really changed the server's certificate, forget this server and connect again to review the new one.";
 "cert.warning.expired" = "This certificate expired on %@.";
 "cert.warning.not.yet.valid" = "This certificate is not valid before %@.";
 "cert.warning.name" = "This certificate was not issued for %@.";
@@ -6997,6 +6998,9 @@
 "cert.action.cancel" = "Cancel";
 "cert.action.close" = "Close";
 "cert.action.forget" = "Forget this server";
+"cert.forget.title" = "Forget this server?";
+"cert.forget.message" = "This removes the saved sign-in and the certificate trust for %@ from this device. Your account on the server is not changed. When you connect again, the app shows the server's current certificate as if it were new, so only continue if you recognise the fingerprint.";
+"cert.forget.confirm" = "Forget";
 "cert.action.keep.blocked" = "Keep blocked";
 "cert.settings.title" = "Trusted certificate";
 "cert.settings.summary" = "Only this certificate is accepted for %@.";

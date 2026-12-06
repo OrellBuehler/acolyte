@@ -5,6 +5,7 @@ struct TVCertificateView: View {
     let trust: () -> Void
     let decline: () -> Void
     let forget: () -> Void
+    @State private var confirmingForget = false
 
     var body: some View {
         let text = CertificateText(info)
@@ -44,7 +45,7 @@ struct TVCertificateView: View {
             HStack(spacing: 24) {
                 TVActionButton(title: text.decline, prominent: text.declineFirst, action: decline)
                 if let title = text.forget {
-                    TVActionButton(title: title, action: forget)
+                    TVActionButton(title: title) { confirmingForget = true }
                 }
                 if let title = text.trust {
                     TVActionButton(title: title, prominent: !text.declineFirst, action: trust)
@@ -53,5 +54,11 @@ struct TVCertificateView: View {
         }
         .padding(60)
         .background(Theme.background)
+        .alert(text.forgetPrompt?.title ?? "", isPresented: $confirmingForget, presenting: text.forgetPrompt) { prompt in
+            Button(prompt.cancel, role: .cancel) {}
+            Button(prompt.confirm, role: .destructive, action: forget)
+        } message: { prompt in
+            Text(prompt.message)
+        }
     }
 }

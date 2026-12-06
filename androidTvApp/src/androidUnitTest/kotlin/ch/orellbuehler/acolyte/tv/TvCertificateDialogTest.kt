@@ -142,8 +142,34 @@ class TvCertificateDialogTest {
         compose.waitForIdle()
         compose.onNodeWithText("Forget this server").assertIsFocused()
         compose.onNodeWithText("Forget this server").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        assertEquals(0, forgotten)
+        compose.onNodeWithText("Forget this server?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").assertIsFocused()
+        shoot("certificate-forget-confirm")
+
+        compose.onNodeWithText("Cancel").performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Forget").assertIsFocused()
+        compose.onNodeWithText("Forget").performKeyInput { pressKey(Key.DirectionCenter) }
         assertEquals(1, forgotten)
         assertEquals(0, trusted)
+        assertEquals(0, declined)
+    }
+
+    @Test
+    fun cancellingTheForgetConfirmationChangesNothing() {
+        var forgotten = 0
+        var declined = 0
+        show(first.copy(previouslyValid = true), onDecline = { declined++ }, onForget = { forgotten++ })
+        compose.onNodeWithText("Close").performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Forget this server").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancel").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        compose.onNodeWithText("This connection may be intercepted").assertIsDisplayed()
+        assertEquals(0, forgotten)
         assertEquals(0, declined)
     }
 

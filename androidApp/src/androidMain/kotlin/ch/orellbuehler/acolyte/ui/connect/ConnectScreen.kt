@@ -237,6 +237,7 @@ private fun CredentialsStep(
         )
         TextButton(onClick = viewModel::back, enabled = !state.busy) { Text(stringResource(R.string.connect_change_server)) }
     }
+    if (state.plainHttp) NoticeBanner(stringResource(R.string.signin_plain_http))
     if (plexWaiting) {
         PlexWaitingPanel(onCancel = viewModel::cancelPlex)
         return

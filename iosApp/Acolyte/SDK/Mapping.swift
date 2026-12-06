@@ -99,7 +99,8 @@ enum Mapping {
             plexURL: browserURL(s.plexUrl),
             busy: s.busy,
             error: s.error.map { signInError($0) },
-            certificate: s.certificate.map { certificate($0) }
+            certificate: s.certificate.map { certificate($0) },
+            plainHttp: s.plainHttp
         )
     }
 

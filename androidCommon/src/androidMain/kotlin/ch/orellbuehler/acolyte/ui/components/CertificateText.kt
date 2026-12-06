@@ -24,6 +24,14 @@ class CertificateText(
     val decline: String,
     val forget: String? = null,
     val declineFirst: Boolean = false,
+    val confirmForget: ForgetPrompt? = null,
+)
+
+class ForgetPrompt(
+    val title: String,
+    val message: String,
+    val confirm: String,
+    val cancel: String,
 )
 
 private const val PAIRS_PER_LINE = 8
@@ -88,6 +96,13 @@ fun certificateText(info: CertificateInfo): CertificateText {
                 stringResource(R.string.cert_action_close),
                 stringResource(R.string.cert_action_forget),
                 declineFirst = true,
+                confirmForget =
+                    ForgetPrompt(
+                        stringResource(R.string.cert_forget_title),
+                        stringResource(R.string.cert_forget_message, origin),
+                        stringResource(R.string.cert_forget_confirm),
+                        stringResource(R.string.cert_action_cancel),
+                    ),
             )
         info.changed && info.deviceTrusted ->
             CertificateText(

@@ -46,6 +46,7 @@
     <string name="connect_expired">Deine Sitzung ist abgelaufen. Melde dich erneut an.</string>
 
     <string name="signin_title">Anmelden</string>
+    <string name="signin_plain_http">Diese Adresse ist nicht verschlüsselt (http://). Dein Passwort wird im Klartext gesendet. Nimm die https-Adresse, falls dein Server eine hat.</string>
     <string name="signin_name">Name</string>
     <string name="signin_password">Passwort</string>
     <string name="signin_submit">Anmelden</string>

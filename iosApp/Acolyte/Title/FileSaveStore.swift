@@ -121,12 +121,8 @@ final class FileSaveService: NSObject, URLSessionDownloadDelegate, @unchecked Se
     func resetConnections() {
         let current = lock.withLock { created }
         guard let current else { return }
-        current.getAllTasks { [weak self] tasks in
-            guard tasks.isEmpty, let self else { return }
-            self.lock.withLock {
-                if self.created === current { self.created = nil }
-            }
-            current.finishTasksAndInvalidate()
+        current.getAllTasks { tasks in
+            if tasks.isEmpty { current.reset {} }
         }
     }
 

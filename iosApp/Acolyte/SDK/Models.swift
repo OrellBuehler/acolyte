@@ -268,6 +268,7 @@ struct SignInInfo: Hashable, Sendable {
     let busy: Bool
     let error: SignInErrorInfo?
     let certificate: CertificateDetails?
+    let plainHttp: Bool
 
     static let initial = SignInInfo(
         step: .server,
@@ -286,6 +287,7 @@ struct SignInInfo: Hashable, Sendable {
         plexURL: nil,
         busy: false,
         error: nil,
-        certificate: nil
+        certificate: nil,
+        plainHttp: false
     )
 }

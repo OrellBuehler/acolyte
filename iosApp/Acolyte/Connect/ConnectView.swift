@@ -148,6 +148,9 @@ private struct CredentialsStep: View {
                 Button(L10n.tr("connect.change.server")) { store.back() }
                     .disabled(info.busy)
             }
+            if info.plainHttp {
+                NoticeBanner(text: L10n.tr("signin.plain.http"))
+            }
             if store.plexWaiting {
                 PlexWaitingPanel { store.cancelPlex() }
             } else {

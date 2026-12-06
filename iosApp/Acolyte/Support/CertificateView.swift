@@ -5,6 +5,7 @@ struct CertificateView: View {
     let trust: () -> Void
     let decline: () -> Void
     let forget: () -> Void
+    @State private var confirmingForget = false
 
     var body: some View {
         let text = CertificateText(info)
@@ -36,6 +37,12 @@ struct CertificateView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .interactiveDismissDisabled()
+        .alert(text.forgetPrompt?.title ?? "", isPresented: $confirmingForget, presenting: text.forgetPrompt) { prompt in
+            Button(prompt.confirm, role: .destructive, action: forget)
+            Button(prompt.cancel, role: .cancel) {}
+        } message: { prompt in
+            Text(prompt.message)
+        }
     }
 }
 
@@ -45,7 +52,7 @@ extension CertificateView {
         if text.declineFirst {
             FormPrimaryButton(title: text.decline, busy: false, enabled: true, action: decline)
             if let title = text.forget {
-                Button(title, role: .destructive, action: forget)
+                Button(title, role: .destructive) { confirmingForget = true }
                     .frame(maxWidth: .infinity)
             }
             if let title = text.trust {

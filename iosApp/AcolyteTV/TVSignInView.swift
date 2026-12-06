@@ -101,6 +101,9 @@ private struct TVCredentialsStep: View {
 
     var body: some View {
         TVHeading(title: L10n.tr("signin.title"), subtitle: info.serverName)
+        if info.plainHttp {
+            TVNoticeBanner(text: L10n.tr("signin.plain.http"))
+        }
         TextField(L10n.tr("signin.name"), text: $name)
             .textContentType(.username)
             .textInputAutocapitalization(.never)

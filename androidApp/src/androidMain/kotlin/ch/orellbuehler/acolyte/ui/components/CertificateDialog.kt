@@ -9,6 +9,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import ch.orellbuehler.acolyte.tls.CertificateInfo
@@ -25,12 +29,30 @@ fun CertificateDialog(
     val text = certificateText(info)
     val forget = text.forget
     val trust = text.trust
+    val prompt = text.confirmForget
+    var confirming by rememberSaveable(info.sha256) { mutableStateOf(false) }
     val other: Pair<String, () -> Unit>? =
         when {
-            forget != null -> forget to onForget
+            forget != null -> forget to { if (prompt != null) confirming = true else onForget() }
             trust != null -> trust to onTrust
             else -> null
         }
+    if (confirming && prompt != null) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(prompt.title) },
+            text = { Text(prompt.message, style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirming = false
+                        onForget()
+                    },
+                ) { Text(prompt.confirm, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(prompt.cancel) } },
+        )
+    }
     AlertDialog(
         onDismissRequest = onDecline,
         title = { Text(text.title) },

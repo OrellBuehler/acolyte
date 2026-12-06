@@ -7,6 +7,13 @@ struct CertificateRowText: Identifiable, Sendable {
     let monospaced: Bool
 }
 
+struct ForgetPromptText: Sendable {
+    let title: String
+    let message: String
+    let confirm: String
+    let cancel: String
+}
+
 struct CertificateText: Sendable {
     let title: String
     let message: String
@@ -15,6 +22,7 @@ struct CertificateText: Sendable {
     let trust: String?
     let decline: String
     let forget: String?
+    let forgetPrompt: ForgetPromptText?
     let declineFirst: Bool
 
     init(_ info: CertificateDetails) {
@@ -61,6 +69,11 @@ struct CertificateText: Sendable {
             trust = nil
             decline = L10n.tr("cert.action.close")
             forget = L10n.tr("cert.action.forget")
+            forgetPrompt = ForgetPromptText(
+                title: L10n.tr("cert.forget.title"),
+                message: L10n.format("cert.forget.message", info.origin),
+                confirm: L10n.tr("cert.forget.confirm"),
+                cancel: L10n.tr("cert.action.cancel"))
             declineFirst = true
         } else if info.changed && info.deviceTrusted {
             title = L10n.tr("cert.title.changed")
@@ -68,6 +81,7 @@ struct CertificateText: Sendable {
             trust = L10n.tr("cert.action.use")
             decline = L10n.tr("cert.action.keep.blocked")
             forget = nil
+            forgetPrompt = nil
             declineFirst = true
         } else if info.changed {
             title = L10n.tr("cert.title.changed")
@@ -75,6 +89,7 @@ struct CertificateText: Sendable {
             trust = L10n.tr("cert.action.replace")
             decline = L10n.tr("cert.action.keep.blocked")
             forget = nil
+            forgetPrompt = nil
             declineFirst = true
         } else {
             title = L10n.tr("cert.title.new")
@@ -82,6 +97,7 @@ struct CertificateText: Sendable {
             trust = L10n.tr("cert.action.trust")
             decline = L10n.tr("cert.action.cancel")
             forget = nil
+            forgetPrompt = nil
             declineFirst = false
         }
     }

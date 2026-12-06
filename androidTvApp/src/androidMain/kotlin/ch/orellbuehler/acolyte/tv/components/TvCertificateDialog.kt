@@ -13,7 +13,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -37,9 +40,43 @@ fun TvCertificateDialog(
     val text = certificateText(info)
     val forget = text.forget
     val trust = text.trust
+    val prompt = text.confirmForget
     val focus = remember { FocusRequester() }
-    Dialog(onDismissRequest = onDecline, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        LaunchedEffect(Unit) { focus.requestFocusSafely() }
+    var confirming by remember(info.sha256) { mutableStateOf(false) }
+    Dialog(
+        onDismissRequest = { if (confirming) confirming = false else onDecline() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        LaunchedEffect(confirming) { focus.requestFocusSafely() }
+        if (confirming && prompt != null) {
+            Column(
+                Modifier
+                    .width(840.dp)
+                    .heightIn(max = MAX_HEIGHT)
+                    .background(TvColors.surfaceRaised, RoundedCornerShape(16.dp))
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(prompt.title, style = TvType.title3, color = TvColors.text)
+                Text(
+                    prompt.message,
+                    style = TvType.footnote,
+                    color = TvColors.textMuted,
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                )
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TvActionButton(prompt.cancel, { confirming = false }, Modifier.focusRequester(focus), prominent = true)
+                    TvActionButton(
+                        prompt.confirm,
+                        {
+                            confirming = false
+                            onForget()
+                        },
+                    )
+                }
+            }
+            return@Dialog
+        }
         Column(
             Modifier
                 .width(840.dp)
@@ -73,7 +110,7 @@ fun TvCertificateDialog(
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TvActionButton(text.decline, onDecline, Modifier.focusRequester(focus), prominent = text.declineFirst)
-                forget?.let { TvActionButton(it, onForget) }
+                forget?.let { TvActionButton(it, { if (prompt != null) confirming = true else onForget() }) }
                 trust?.let { TvActionButton(it, onTrust, prominent = !text.declineFirst) }
             }
         }

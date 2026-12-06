@@ -36,23 +36,20 @@ struct LoadedImage: @unchecked Sendable {
 actor ImageLoader {
     static let shared = ImageLoader()
 
-    nonisolated(unsafe) private static let urlCache = URLCache(memoryCapacity: 16 << 20, diskCapacity: 200 << 20)
-
     private let cache = NSCache<NSURL, UIImage>()
-    private var session = ImageLoader.makeSession()
+    private let session: URLSession
 
-    func resetConnections() {
-        session.finishTasksAndInvalidate()
-        session = ImageLoader.makeSession()
-    }
-
-    private static func makeSession() -> URLSession {
+    init() {
         let configuration = URLSessionConfiguration.default
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
-        configuration.urlCache = urlCache
-        return URLSession(configuration: configuration, delegate: ServerTrustDelegate(), delegateQueue: nil)
+        configuration.urlCache = URLCache(memoryCapacity: 16 << 20, diskCapacity: 200 << 20)
+        session = URLSession(configuration: configuration, delegate: ServerTrustDelegate(), delegateQueue: nil)
+    }
+
+    func resetConnections() {
+        session.reset {}
     }
 
     func load(_ request: ImageRequestInfo) async -> LoadedImage? {
