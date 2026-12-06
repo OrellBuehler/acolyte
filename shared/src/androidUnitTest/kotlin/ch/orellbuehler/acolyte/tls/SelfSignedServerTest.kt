@@ -17,13 +17,16 @@ import okhttp3.Request
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.Socket
 import java.nio.file.Files
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.X509Certificate
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLException
+import javax.net.ssl.X509ExtendedTrustManager
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,6 +45,9 @@ class SelfSignedServerTest {
     private val directory = Files.createTempDirectory("acolyte-tls").toFile()
     private var server: HttpsServer? = null
     private var extra: HttpsServer? = null
+
+    @Volatile
+    private var redirectTo = ""
 
     @AfterTest
     fun cleanUp() {
@@ -132,6 +138,10 @@ class SelfSignedServerTest {
                 "GET /api/v1/parts" -> 200 to PARTS_JSON
                 "GET /api/v1/my/profile" -> 200 to """{"display_name":"The Admin","username":"admin"}"""
                 "GET /api/v1/app/about" -> 200 to """{"version":"1.3.0","go":"go1.26"}"""
+                "GET /redirect" -> {
+                    exchange.responseHeaders.add("Location", redirectTo)
+                    302 to ""
+                }
                 else -> 404 to """{"error":"not found"}"""
             }
         val bytes = body.toByteArray()
@@ -153,7 +163,7 @@ class SelfSignedServerTest {
             flow.state.value.error
                 ?.code,
         )
-        flow.trustCertificate()
+        flow.trustCertificate(assertNotNull(flow.state.value.certificate).sha256)
         assertEquals(SignInStep.CREDENTIALS, flow.state.value.step)
         flow.signIn("admin", "secret")
         assertIs<SessionState.SignedIn>(sdk.session.state.value)
@@ -192,7 +202,7 @@ class SelfSignedServerTest {
             val sdk = AcolyteSdk(MemoryStore(), "test")
             val flow = sdk.signIn()
             flow.connect("https://127.0.0.1:$port/holyarrs")
-            flow.declineCertificate()
+            flow.declineCertificate(assertNotNull(flow.state.value.certificate).sha256)
             flow.connect("https://127.0.0.1:$port/holyarrs")
             assertEquals(
                 SignInErrorCode.TLS,
@@ -237,12 +247,10 @@ class SelfSignedServerTest {
             val sdk = AcolyteSdk(MemoryStore(), "test")
             signIn(sdk, "https://127.0.0.1:$port/holyarrs")
 
-            val tls = sdk.serverTls()
             val client =
                 OkHttpClient
                     .Builder()
-                    .sslSocketFactory(tls.socketFactory, tls.trustManager)
-                    .hostnameVerifier(tls.hostnameVerifier)
+                    .honoringServerTrust(sdk)
                     .dns { name -> listOf(InetAddress.getByAddress(name, InetAddress.getLoopbackAddress().address)) }
                     .build()
             val pinned = Request.Builder().url("https://127.0.0.1:$port/holyarrs/api/v1/auth/state").build()
@@ -277,7 +285,7 @@ class SelfSignedServerTest {
             )
             assertIs<SessionState.SignedIn>(sdk.session.state.value)
 
-            sdk.session.trustCertificate()
+            assertTrue(sdk.session.trustCertificate(alert.sha256))
             assertNull(sdk.session.certificate.value)
             assertEquals(
                 replacement.fingerprint,
@@ -324,6 +332,155 @@ class SelfSignedServerTest {
                     ?.sha256,
             )
         }
+
+    @Test
+    fun aPinnedHostRedirectingElsewhereGetsNoRelaxedVerification() =
+        runBlocking<Unit> {
+            val port = serve(home)
+            val sdk = AcolyteSdk(MemoryStore(), "test")
+            signIn(sdk, "https://127.0.0.1:$port/holyarrs")
+
+            val otherPort = serveAlso(home)
+            redirectTo = "https://localhost:$otherPort/holyarrs/api/v1/auth/state"
+            val client = loopbackClient(sdk)
+            val direct = Request.Builder().url("https://127.0.0.1:$port/holyarrs/api/v1/auth/state").build()
+            client.newCall(direct).execute().use { assertEquals(200, it.code) }
+
+            val redirected = Request.Builder().url("https://127.0.0.1:$port/redirect").build()
+            val failure = runCatching { client.newCall(redirected).execute().close() }.exceptionOrNull()
+            assertIs<SSLException>(failure, "the redirect target must not inherit the pin, got $failure")
+        }
+
+    @Test
+    fun aPinnedHostRedirectingToAnotherPortOfTheSameNameGetsNoRelaxedVerification() =
+        runBlocking<Unit> {
+            val port = serve(home)
+            val sdk = AcolyteSdk(MemoryStore(), "test")
+            signIn(sdk, "https://127.0.0.1:$port/holyarrs")
+
+            val otherPort = serveAlso(home)
+            redirectTo = "https://127.0.0.1:$otherPort/holyarrs/api/v1/auth/state"
+            val redirected = Request.Builder().url("https://127.0.0.1:$port/redirect").build()
+            val failure = runCatching { loopbackClient(sdk).newCall(redirected).execute().close() }.exceptionOrNull()
+            assertIs<SSLException>(failure, "another port is another origin, got $failure")
+        }
+
+    private val acceptsEveryChain =
+        object : X509ExtendedTrustManager() {
+            override fun checkClientTrusted(
+                chain: Array<X509Certificate>,
+                authType: String,
+            ) = Unit
+
+            override fun checkClientTrusted(
+                chain: Array<X509Certificate>,
+                authType: String,
+                socket: Socket?,
+            ) = Unit
+
+            override fun checkClientTrusted(
+                chain: Array<X509Certificate>,
+                authType: String,
+                engine: SSLEngine?,
+            ) = Unit
+
+            override fun checkServerTrusted(
+                chain: Array<X509Certificate>,
+                authType: String,
+            ) = Unit
+
+            override fun checkServerTrusted(
+                chain: Array<X509Certificate>,
+                authType: String,
+                socket: Socket?,
+            ) = Unit
+
+            override fun checkServerTrusted(
+                chain: Array<X509Certificate>,
+                authType: String,
+                engine: SSLEngine?,
+            ) = Unit
+
+            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+        }
+
+    private fun deviceValidatedClient(
+        trust: TlsTrust,
+        nameMatches: Boolean,
+    ): OkHttpClient {
+        val manager = PinningTrustManager(acceptsEveryChain, trust)
+        val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(manager), null) }
+        return OkHttpClient
+            .Builder()
+            .sslSocketFactory(context.socketFactory, manager)
+            .hostnameVerifier(PinningHostnameVerifier({ _, _ -> nameMatches }, trust))
+            .dns { name -> listOf(InetAddress.getByAddress(name, InetAddress.getLoopbackAddress().address)) }
+            .build()
+    }
+
+    @Test
+    fun aChainTheDeviceTrustsWithTheRightNameIsAcceptedAndRemembered() =
+        runBlocking<Unit> {
+            val port = serve(home)
+            val trust = TlsTrust()
+            val request = Request.Builder().url("https://127.0.0.1:$port/holyarrs/api/v1/auth/state").build()
+            assertFalse(trust.isValidated("127.0.0.1", port))
+            deviceValidatedClient(trust, nameMatches = true).newCall(request).execute().use { assertEquals(200, it.code) }
+            assertTrue(trust.isValidated("127.0.0.1", port))
+            assertNull(trust.rejectionSince(0, "127.0.0.1", port))
+        }
+
+    @Test
+    fun aChainTheDeviceTrustsWithTheWrongNameIsRefusedAndOffered() =
+        runBlocking<Unit> {
+            val port = serve(home)
+            val trust = TlsTrust()
+            val request = Request.Builder().url("https://127.0.0.1:$port/holyarrs/api/v1/auth/state").build()
+            val failure =
+                runCatching {
+                    deviceValidatedClient(
+                        trust,
+                        nameMatches = false,
+                    ).newCall(request).execute().close()
+                }.exceptionOrNull()
+            assertIs<SSLException>(failure, "the wrong name must fail, got $failure")
+
+            val offered = assertNotNull(trust.rejectionSince(0, "127.0.0.1", port))
+            assertEquals(home.fingerprint, offered.sha256)
+            assertTrue(offered.nameMismatch)
+            assertFalse(offered.previouslyValid)
+            assertFalse(trust.isValidated("127.0.0.1", port))
+        }
+
+    @Test
+    fun aWrongNameOnAServerThatValidatedBeforeIsMarkedPreviouslyValid() =
+        runBlocking<Unit> {
+            val port = serve(home)
+            val trust = TlsTrust()
+            val request = Request.Builder().url("https://127.0.0.1:$port/holyarrs/api/v1/auth/state").build()
+            deviceValidatedClient(trust, nameMatches = true).newCall(request).execute().close()
+
+            val failure =
+                runCatching {
+                    deviceValidatedClient(
+                        trust,
+                        nameMatches = false,
+                    ).newCall(request).execute().close()
+                }.exceptionOrNull()
+            assertIs<SSLException>(failure)
+            val offered = assertNotNull(trust.rejectionSince(0, "127.0.0.1", port))
+            assertTrue(offered.previouslyValid)
+            assertFalse(offered.canTrust)
+        }
+
+    private fun loopbackClient(sdk: AcolyteSdk): OkHttpClient =
+        OkHttpClient
+            .Builder()
+            .honoringServerTrust(sdk)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .dns { name -> listOf(InetAddress.getByAddress(name, InetAddress.getLoopbackAddress().address)) }
+            .build()
 
     private companion object {
         const val PASSWORD = "changeit"

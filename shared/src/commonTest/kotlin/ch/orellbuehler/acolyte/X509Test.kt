@@ -64,4 +64,50 @@ class X509Test {
         assertNull(X509.parse(TestCertificates.selfSigned.copyOf(120)))
         assertNull(X509.parse("not a certificate".encodeToByteArray()))
     }
+
+    private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
+
+    @Test
+    fun rejectsLengthsThatDoNotFit() {
+        assertNull(X509.parse(bytes(0x30, 0x84, 0xff, 0xff, 0xff, 0xff)))
+        assertNull(X509.parse(bytes(0x30, 0x84, 0x7f, 0xff, 0xff, 0xff, 0x30, 0x00)))
+        assertNull(X509.parse(bytes(0x30, 0x84, 0x80, 0x00, 0x00, 0x00)))
+        assertNull(X509.parse(bytes(0x30, 0x84, 0x00, 0x00, 0x00)))
+        assertNull(X509.parse(bytes(0x30, 0x85, 0x01, 0x00, 0x00, 0x00, 0x00)))
+        assertNull(X509.parse(bytes(0x30, 0x80, 0x00, 0x00)))
+        assertNull(X509.parse(bytes(0x30, 0x81)))
+        assertNull(X509.parse(bytes(0x30, 0x81, 0x05, 0x01)))
+        assertNull(X509.parse(bytes(0x30, 0x02, 0x30, 0x7f)))
+    }
+
+    @Test
+    fun rejectsTagsAndStructuresACertificateDoesNotUse() {
+        assertNull(X509.parse(bytes(0x1f, 0x81, 0x01, 0x00)))
+        assertNull(X509.parse(bytes(0x31, 0x00)))
+        assertNull(X509.parse(bytes(0x30, 0x03, 0x31, 0x01, 0x00)))
+        assertNull(X509.parse(bytes(0x30, 0x02, 0x30, 0x00)))
+    }
+
+    @Test
+    fun aCertificateCutAtAnyLengthNeverThrows() {
+        for (length in TestCertificates.selfSigned.indices) {
+            assertNull(X509.parse(TestCertificates.selfSigned.copyOf(length)), "length $length")
+        }
+        for (length in TestCertificates.caLeaf.indices) {
+            assertNull(X509.parse(TestCertificates.caLeaf.copyOf(length)), "length $length")
+        }
+    }
+
+    @Test
+    fun aCertificateWithAnyOneByteChangedNeverThrows() {
+        for (source in listOf(TestCertificates.selfSigned, TestCertificates.caLeaf)) {
+            for (at in source.indices) {
+                for (value in listOf(0x00, 0x7f, 0x80, 0x81, 0x84, 0xff)) {
+                    val mutated = source.copyOf()
+                    mutated[at] = value.toByte()
+                    X509.parse(mutated)
+                }
+            }
+        }
+    }
 }

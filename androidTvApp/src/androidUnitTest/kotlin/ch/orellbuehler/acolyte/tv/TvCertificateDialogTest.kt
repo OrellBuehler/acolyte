@@ -61,8 +61,9 @@ class TvCertificateDialogTest {
         info: CertificateInfo,
         onTrust: () -> Unit = {},
         onDecline: () -> Unit = {},
+        onForget: () -> Unit = {},
     ) {
-        compose.setContent { TvTheme { TvCertificateDialog(info, onTrust, onDecline) } }
+        compose.setContent { TvTheme { TvCertificateDialog(info, onTrust, onDecline, onForget) } }
         compose.waitForIdle()
     }
 
@@ -117,5 +118,65 @@ class TvCertificateDialogTest {
         compose.onNodeWithText("B7:E7:10:C8:30:B4:9A:8E", substring = true).assertIsDisplayed()
         compose.onNodeWithText("88:35:27:BD:7A:40:96:1B", substring = true).assertIsDisplayed()
         shoot("certificate-changed")
+    }
+
+    @Test
+    fun aServerThatWasValidBeforeCannotBeTrustedOnlyForgotten() {
+        var trusted = 0
+        var declined = 0
+        var forgotten = 0
+        show(
+            first.copy(previouslyValid = true),
+            onTrust = { trusted++ },
+            onDecline = { declined++ },
+            onForget = { forgotten++ },
+        )
+        compose.onNodeWithText("This connection may be intercepted").assertIsDisplayed()
+        compose.onAllNodesWithText("Trust this certificate").assertCountEquals(0)
+        compose.onAllNodesWithText("Cancel").assertCountEquals(0)
+        compose.onNodeWithText("Close").assertIsFocused()
+        compose.onNodeWithText("Forget this server").assertIsDisplayed()
+        shoot("certificate-blocked")
+
+        compose.onNodeWithText("Close").performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Forget this server").assertIsFocused()
+        compose.onNodeWithText("Forget this server").performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals(1, forgotten)
+        assertEquals(0, trusted)
+        assertEquals(0, declined)
+    }
+
+    @Test
+    fun theOrdinaryPromptsHaveNoForgetButton() {
+        show(first)
+        compose.onAllNodesWithText("Forget this server").assertCountEquals(0)
+        compose.onNodeWithText("Cancel").assertIsFocused()
+    }
+
+    @Test
+    fun veryLongCertificateTextScrollsAndTheButtonsStayReachable() {
+        val long = "x".repeat(900)
+        val info =
+            first.copy(
+                subject = "CN=$long",
+                issuer = "CN=$long",
+                names = List(8) { "$it.$long" },
+                changed = true,
+                previousSha256 = fingerprint,
+                expired = true,
+                notYetValid = true,
+            )
+        var trusted = 0
+        var declined = 0
+        show(info, onTrust = { trusted++ }, onDecline = { declined++ })
+        compose.onNodeWithText("Keep blocked").assertIsDisplayed().assertIsFocused()
+        compose.onNodeWithText("Trust the new certificate").assertIsDisplayed()
+        compose.onNodeWithText("Keep blocked").performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Trust the new certificate").performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals(1, trusted)
+        assertEquals(0, declined)
+        shoot("certificate-long")
     }
 }
