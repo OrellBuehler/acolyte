@@ -41,10 +41,12 @@ class SelfSignedServerTest {
 
     private val directory = Files.createTempDirectory("acolyte-tls").toFile()
     private var server: HttpsServer? = null
+    private var extra: HttpsServer? = null
 
     @AfterTest
     fun cleanUp() {
         server?.stop(0)
+        extra?.stop(0)
         directory.deleteRecursively()
     }
 
@@ -104,6 +106,16 @@ class SelfSignedServerTest {
         https.createContext("/") { exchange -> answer(exchange) }
         https.start()
         server = https
+        return https.address.port
+    }
+
+    private fun serveAlso(identity: Identity): Int {
+        extra?.stop(0)
+        val https = HttpsServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        https.httpsConfigurator = HttpsConfigurator(identity.context)
+        https.createContext("/") { exchange -> answer(exchange) }
+        https.start()
+        extra = https
         return https.address.port
     }
 
@@ -191,7 +203,7 @@ class SelfSignedServerTest {
         }
 
     @Test
-    fun trustingTheCertificatePinsItForThatHostOnly() =
+    fun trustingTheCertificatePinsItForThatHostAndPortOnly() =
         runBlocking<Unit> {
             val port = serve(home)
             val store = MemoryStore()
@@ -203,17 +215,18 @@ class SelfSignedServerTest {
             assertTrue(store.read("connection")!!.contains(home.fingerprint))
             assertNull(sdk.session.refresh())
 
+            val otherPort = serveAlso(home)
             val other = sdk.signIn()
-            other.connect("https://localhost:$port/holyarrs")
+            other.connect("https://127.0.0.1:$otherPort/holyarrs")
             assertEquals(
                 SignInErrorCode.TLS,
                 other.state.value.error
                     ?.code,
             )
             assertEquals(
-                "localhost",
+                otherPort,
                 other.state.value.certificate
-                    ?.host,
+                    ?.port,
             )
         }
 
@@ -230,13 +243,14 @@ class SelfSignedServerTest {
                     .Builder()
                     .sslSocketFactory(tls.socketFactory, tls.trustManager)
                     .hostnameVerifier(tls.hostnameVerifier)
+                    .dns { name -> listOf(InetAddress.getByAddress(name, InetAddress.getLoopbackAddress().address)) }
                     .build()
             val pinned = Request.Builder().url("https://127.0.0.1:$port/holyarrs/api/v1/auth/state").build()
             client.newCall(pinned).execute().use { assertEquals(200, it.code) }
 
             val unpinned = Request.Builder().url("https://localhost:$port/holyarrs/api/v1/auth/state").build()
             val failure = runCatching { client.newCall(unpinned).execute().close() }.exceptionOrNull()
-            assertIs<SSLException>(failure)
+            assertIs<SSLException>(failure, "the unpinned host must fail the handshake, got $failure")
         }
 
     @Test
