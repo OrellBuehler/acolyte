@@ -58,4 +58,19 @@ class DisplayTextTest {
         assertEquals("", DisplayText.clean(""))
         assertEquals("", DisplayText.clean(" \n\t "))
     }
+
+    @Test
+    fun invisibleCharactersOutsideTheBasicPlaneAreDropped() {
+        assertEquals("abc", DisplayText.clean("a\uDB40\uDC41b\uDB40\uDC7Fc"))
+        assertEquals("ab", DisplayText.clean("a\uD82F\uDCA0b"))
+        assertEquals("ab", DisplayText.clean("a\uD834\uDD73b"))
+        assertEquals("ab", DisplayText.clean("a\uDB80\uDC00b"))
+    }
+
+    @Test
+    fun loneSurrogatesAreDroppedAndRealPairsKept() {
+        assertEquals("ab", DisplayText.clean("a\uD800b\uDC00"))
+        assertEquals("a\uD83D\uDCA9b", DisplayText.clean("a\uD83D\uDCA9b"))
+        assertEquals("a b", DisplayText.clean("a\uD83D \uDCA9b"))
+    }
 }

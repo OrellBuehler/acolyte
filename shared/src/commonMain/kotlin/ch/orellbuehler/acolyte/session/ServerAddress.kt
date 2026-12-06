@@ -1,5 +1,6 @@
 package ch.orellbuehler.acolyte.session
 
+import ch.orellbuehler.acolyte.tls.HostName
 import io.ktor.http.URLBuilder
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
@@ -24,11 +25,39 @@ internal object ServerAddress {
         known: String?,
     ): List<String> {
         if (known == null || candidates.size < 2) return candidates
-        val knownUrl = normalize(known) ?: return candidates
-        if (!knownUrl.startsWith("https://", ignoreCase = true)) return candidates
-        val match = candidates.firstOrNull { it.equals(knownUrl, ignoreCase = true) } ?: return candidates
+        val knownUrl = parse(known)?.takeIf { it.protocol == URLProtocol.HTTPS } ?: return candidates
+        val match =
+            candidates.firstOrNull { candidate ->
+                parse(candidate)?.let { it.protocol == URLProtocol.HTTPS && sameServer(it, knownUrl) } == true
+            } ?: return candidates
         return listOf(match)
     }
+
+    fun upgradeToKnown(
+        address: String,
+        known: String?,
+    ): String {
+        val url = parse(address)?.takeIf { it.protocol == URLProtocol.HTTP } ?: return address
+        val knownUrl = parse(known.orEmpty())?.takeIf { it.protocol == URLProtocol.HTTPS } ?: return address
+        return if (sameServer(url, knownUrl)) normalize(known.orEmpty()) ?: address else address
+    }
+
+    private fun parse(text: String): Url? =
+        try {
+            Url(text)
+        } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: IllegalStateException) {
+            null
+        }
+
+    private fun sameServer(
+        first: Url,
+        second: Url,
+    ): Boolean =
+        HostName.normalize(first.host) == HostName.normalize(second.host) &&
+            first.encodedPath.trimEnd('/') == second.encodedPath.trimEnd('/') &&
+            (if (first.protocol == second.protocol) first.port == second.port else first.specifiedPort == second.specifiedPort)
 
     fun normalize(text: String): String? {
         val url =

@@ -252,12 +252,12 @@ class SessionManager internal constructor(
             trust.setPendingPin(null)
             val current = active.value
             val connection = current?.connection ?: load()
-            if (connection?.let { TlsTrust.originOf(it.baseUrl) } == TlsTrust.normalizeHost(host) to port) {
+            if (connection != null && TlsTrust.originOf(connection.baseUrl) == TlsTrust.normalizeHost(host) to port) {
                 end(current)
                 applyPin(null)
                 dismissed = emptyList()
-                store.remove(KEY)
-                mutableState.value = SessionState.SignedOut(null, null, expired = false)
+                save(StoredConnection(baseUrl = connection.baseUrl, userName = connection.userName, method = connection.method))
+                mutableState.value = SessionState.SignedOut(connection.baseUrl, connection.userName, expired = false)
             }
             mutableCertificate.value = null
         }
@@ -321,6 +321,7 @@ class SessionManager internal constructor(
             wire(next)
             active.value = next
             applyPin(pin)
+            trust.setAnchor(TlsTrust.originOf(stored.baseUrl))
             trust.setPendingPin(null)
             dismissed = emptyList()
             save(stored)
@@ -366,7 +367,9 @@ class SessionManager internal constructor(
 
     private fun applyStored(stored: StoredConnection?) {
         applyPin(stored?.pin)
-        trust.setValidated(stored?.let { TlsTrust.originOf(it.baseUrl) }, stored?.validated == true)
+        val origin = stored?.let { TlsTrust.originOf(it.baseUrl) }
+        trust.setAnchor(origin)
+        trust.setValidated(origin, stored?.validated == true)
     }
 
     private fun reconnect(current: Active) {

@@ -236,12 +236,7 @@ internal class ApiClient(
         mark: Long,
     ): ApiException {
         val error = errorForThrowable(e)
-        val rejected =
-            if (error.code == ApiErrorCode.TLS || error.code == ApiErrorCode.OFFLINE) {
-                origin?.let { (host, port) -> trust?.rejectionSince(mark, host, port) }
-            } else {
-                null
-            }
+        val rejected = origin?.let { (host, port) -> trust?.rejectionSince(mark, host, port) }
         if (rejected == null) return ApiException(error, e)
         onCertificate(rejected)
         return ApiException(error.copy(code = ApiErrorCode.TLS, certificate = rejected), e)

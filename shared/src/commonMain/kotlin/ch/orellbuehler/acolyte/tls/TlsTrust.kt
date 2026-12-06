@@ -21,6 +21,7 @@ internal class TlsTrust(
         val seq: Long = 0,
         val validated: List<String> = emptyList(),
         val epoch: Long = 0,
+        val anchor: String? = null,
     ) {
         fun with(
             serverPin: CertificateInfo? = this.serverPin,
@@ -29,7 +30,8 @@ internal class TlsTrust(
             seq: Long = this.seq,
             validated: List<String> = this.validated,
             epoch: Long = this.epoch,
-        ) = State(serverPin, pendingPin, rejections, seq, validated, epoch)
+            anchor: String? = this.anchor,
+        ) = State(serverPin, pendingPin, rejections, seq, validated, epoch, anchor)
     }
 
     private val state = AtomicReference(State())
@@ -83,12 +85,14 @@ internal class TlsTrust(
         port: Int,
     ): Boolean = key(normalizeHost(host), port) in state.load().validated
 
+    fun setAnchor(origin: Pair<String, Int>?) = update { it.with(anchor = origin?.let { (host, port) -> key(host, port) }) }
+
     fun setValidated(
         origin: Pair<String, Int>?,
         value: Boolean,
     ) {
         origin ?: return
-        if (value) markValidated(origin.first, origin.second) else forgetValidated(origin.first, origin.second)
+        if (value) markValidated(origin.first, origin.second)
     }
 
     fun nameVerified(
@@ -109,8 +113,21 @@ internal class TlsTrust(
         port: Int,
     ) {
         val entry = key(name, port)
-        if (entry in state.load().validated) return
-        update { it.with(validated = (it.validated - entry + entry).takeLast(MAX_VALIDATED)) }
+        if (state.load().validated.lastOrNull() == entry) return
+        update { it.with(validated = bounded(it.validated - entry + entry, it.anchor)) }
+    }
+
+    private fun bounded(
+        entries: List<String>,
+        anchor: String?,
+    ): List<String> {
+        val kept = entries.toMutableList()
+        while (kept.size > MAX_VALIDATED) {
+            val oldest = kept.indexOfFirst { it != anchor }
+            if (oldest < 0) break
+            kept.removeAt(oldest)
+        }
+        return kept
     }
 
     private fun forgetValidated(

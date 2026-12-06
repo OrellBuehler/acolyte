@@ -1,6 +1,7 @@
 package ch.orellbuehler.acolyte
 
 import ch.orellbuehler.acolyte.api.ApiErrorCode
+import ch.orellbuehler.acolyte.session.InviteTarget
 import ch.orellbuehler.acolyte.session.MemoryStore
 import ch.orellbuehler.acolyte.session.SessionState
 import ch.orellbuehler.acolyte.session.SignInErrorCode
@@ -19,7 +20,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TlsSessionTest {
-    private class HandshakeFailed : Exception("TLS handshake failed")
+    private class HandshakeFailed(
+        message: String,
+    ) : Exception(message)
 
     private class Refused : Exception("Connection refused")
 
@@ -27,6 +30,7 @@ class TlsSessionTest {
     private var presented: ByteArray = TestCertificates.selfSigned
     private var deviceTrusts = false
     private var httpsRefused = false
+    private var handshakeMessage = "TLS handshake failed"
     private val schemes = mutableListOf<String>()
 
     private fun FakeServer.serve() {
@@ -46,7 +50,7 @@ class TlsSessionTest {
             schemes += it.url.protocol.name
             if (it.url.protocol == URLProtocol.HTTPS) {
                 if (httpsRefused) throw Refused()
-                if (!sdk.trust.evaluate(it.url.host, it.url.port, presented, deviceTrusts)) throw HandshakeFailed()
+                if (!sdk.trust.evaluate(it.url.host, it.url.port, presented, deviceTrusts)) throw HandshakeFailed(handshakeMessage)
             }
         }
     }
@@ -563,7 +567,10 @@ class TlsSessionTest {
             sdk.session.forgetServer()
             assertIs<SessionState.SignedOut>(sdk.session.state.value)
             assertNull(sdk.session.certificate.value)
-            assertNull(store.read("connection"))
+            val kept = assertNotNull(store.read("connection"))
+            assertTrue(kept.contains(BASE))
+            assertFalse(kept.contains("\"validated\":true"))
+            assertFalse(kept.contains("holyarrs_session"))
 
             val flow = sdk.signIn()
             flow.connect(BASE)
@@ -598,11 +605,126 @@ class TlsSessionTest {
 
             flow.forgetServer()
             assertNull(flow.state.value.certificate)
-            assertNull(store.read("connection"))
+            val kept = assertNotNull(store.read("connection"))
+            assertTrue(kept.contains(BASE))
+            assertFalse(kept.contains("\"validated\":true"))
 
             flow.connect(BASE)
             val prompt = assertNotNull(flow.state.value.certificate)
             assertFalse(prompt.previouslyValid)
+        }
+
+    @Test
+    fun theBlockOfTheStoredServerSurvivesManyOtherValidatedOrigins() =
+        runTest {
+            val server = FakeServer()
+            val sdk = server.sdk(backgroundScope)
+            signedInWithTheDeviceTrust(server, sdk)
+            repeat(40) { assertTrue(sdk.trust.evaluate("cdn$it.example.net", 443, TestCertificates.caLeaf, deviceTrusted = true)) }
+
+            presented = TestCertificates.selfSigned
+            deviceTrusts = false
+            sdk.session.refresh()
+            val alert = assertNotNull(sdk.session.certificate.value)
+            assertTrue(alert.previouslyValid)
+            assertFalse(alert.canTrust)
+        }
+
+    @Test
+    fun forgettingTheServerKeepsItsAddressSoASchemeLessRetypeStaysOnHttps() =
+        runTest {
+            val server = FakeServer()
+            val store = MemoryStore()
+            val sdk = server.sdk(backgroundScope, store)
+            signedInWithTheDeviceTrust(server, sdk)
+            presented = TestCertificates.selfSigned
+            deviceTrusts = false
+            sdk.session.refresh()
+            sdk.session.forgetServer()
+            schemes.clear()
+
+            httpsRefused = true
+            val flow = sdk.signIn()
+            flow.connect("media.example.com/holyarrs")
+            assertEquals(SignInStep.SERVER, flow.state.value.step)
+            assertEquals(listOf("https"), schemes.distinct())
+        }
+
+    @Test
+    fun trustingThePromptedCertificateRetriesOnlyThatHttpsAddress() =
+        runTest {
+            val server = FakeServer()
+            server.serve()
+            val sdk = server.sdk(backgroundScope)
+            server.handshakes(sdk)
+            val flow = sdk.signIn()
+            flow.connect("media.example.com/holyarrs")
+            assertNotNull(flow.state.value.certificate)
+            schemes.clear()
+
+            httpsRefused = true
+            flow.trustShown()
+
+            assertEquals(SignInStep.SERVER, flow.state.value.step)
+            assertFalse(flow.state.value.plainHttp)
+            assertEquals(listOf("https"), schemes.distinct())
+        }
+
+    @Test
+    fun theCredentialsStepSaysWhenTheAddressIsNotEncrypted() =
+        runTest {
+            val server = FakeServer()
+            server.serve()
+            val sdk = server.sdk(backgroundScope)
+            server.handshakes(sdk)
+            httpsRefused = true
+            val flow = sdk.signIn()
+            flow.connect("media.example.com/holyarrs")
+            assertEquals(SignInStep.CREDENTIALS, flow.state.value.step)
+            assertTrue(flow.state.value.plainHttp)
+
+            httpsRefused = false
+            presented = TestCertificates.caLeaf
+            deviceTrusts = true
+            val secure = sdk.signIn()
+            secure.connect("media.example.com/holyarrs")
+            assertEquals(SignInStep.CREDENTIALS, secure.state.value.step)
+            assertFalse(secure.state.value.plainHttp)
+        }
+
+    @Test
+    fun aHandshakeFailureWordedLikeATimeoutStillOffersTheCertificate() =
+        runTest {
+            val server = FakeServer()
+            server.serve()
+            val sdk = server.sdk(backgroundScope)
+            server.handshakes(sdk)
+            handshakeMessage = "timeout verifying the certificate for media.example.com: CN=media.example.com, SAN=[a, b]"
+            val flow = sdk.signIn()
+            flow.connect(BASE)
+
+            assertEquals(
+                SignInErrorCode.TLS,
+                flow.state.value.error
+                    ?.code,
+            )
+            assertEquals(TestCertificates.SELF_SIGNED_SHA256, assertNotNull(flow.state.value.certificate).sha256)
+        }
+
+    @Test
+    fun anInviteLinkToAKnownHttpsServerNeverGoesOverHttp() =
+        runTest {
+            val server = FakeServer()
+            val sdk = server.sdk(backgroundScope)
+            signedIn(server, sdk)
+            server.on("POST", "/api/v1/auth/logout") { respondJson("", 204) }
+            sdk.session.signOut()
+            server.json("GET", "/api/v1/auth/invites/tok", """{"role":"member","note":"","max_rating":"","rating_country":""}""")
+            schemes.clear()
+
+            sdk.invite(InviteTarget("http://Media.Example.com/holyarrs/", "tok")).load()
+
+            assertEquals(listOf("https"), schemes.distinct())
         }
 
     @Test

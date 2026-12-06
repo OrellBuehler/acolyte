@@ -63,8 +63,10 @@ data class InviteState(
 
 class InviteFlow internal constructor(
     private val sessions: SessionManager,
-    private val target: InviteTarget,
+    invite: InviteTarget,
 ) {
+    private val target = invite.copy(baseUrl = ServerAddress.upgradeToKnown(invite.baseUrl, sessions.knownServer()))
+
     private val lock = Mutex()
     private var client: ApiClient? = null
 

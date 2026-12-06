@@ -20,7 +20,9 @@ import javax.net.ssl.X509TrustManager
 internal class ServerTls(
     trust: TlsTrust,
 ) {
-    private val trustManager: X509TrustManager = PinningTrustManager(platformTrustManager(), trust)
+    private val platform: X509TrustManager = platformTrustManager()
+
+    private val trustManager: X509TrustManager = PinningTrustManager(platform, trust)
 
     private val socketFactory: SSLSocketFactory =
         SSLContext
@@ -28,7 +30,8 @@ internal class ServerTls(
             .apply { init(null, arrayOf(trustManager), null) }
             .socketFactory
 
-    private val hostnameVerifier: HostnameVerifier = PinningHostnameVerifier(OkHttpClient.Builder().build().hostnameVerifier, trust)
+    private val hostnameVerifier: HostnameVerifier =
+        PinningHostnameVerifier(OkHttpClient.Builder().build().hostnameVerifier, trust, platform)
 
     fun applyTo(builder: OkHttpClient.Builder): OkHttpClient.Builder =
         builder.sslSocketFactory(socketFactory, trustManager).hostnameVerifier(hostnameVerifier)
@@ -120,24 +123,43 @@ internal class PinningTrustManager(
 internal class PinningHostnameVerifier(
     private val default: HostnameVerifier,
     private val trust: TlsTrust,
+    private val platform: X509TrustManager,
 ) : HostnameVerifier {
     override fun verify(
         hostname: String,
         session: SSLSession,
     ): Boolean {
         val port = session.peerPort
-        val leaf =
+        val chain =
             try {
-                session.peerCertificates.firstOrNull() as? X509Certificate
+                session.peerCertificates.filterIsInstance<X509Certificate>()
             } catch (e: SSLPeerUnverifiedException) {
-                null
-            } ?: return false
+                emptyList()
+            }
+        val leaf = chain.firstOrNull() ?: return false
         val pin = trust.pinFor(hostname, port)
         if (pin != null) return Sha256.fingerprint(leaf.encoded) == pin.sha256
-        if (default.verify(hostname, session)) {
+        if (default.verify(hostname, session) && validatedByDevice(chain)) {
             trust.nameVerified(hostname, port)
             return true
         }
         return trust.evaluate(hostname, port, leaf.encoded, deviceTrusted = false)
     }
+
+    private fun validatedByDevice(chain: List<X509Certificate>): Boolean =
+        try {
+            platform.checkServerTrusted(
+                chain.toTypedArray(),
+                if (chain.first().publicKey.algorithm ==
+                    "RSA"
+                ) {
+                    "ECDHE_RSA"
+                } else {
+                    "ECDHE_ECDSA"
+                },
+            )
+            true
+        } catch (e: CertificateException) {
+            false
+        }
 }

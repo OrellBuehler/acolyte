@@ -21,12 +21,14 @@ import java.net.Socket
 import java.nio.file.Files
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLException
 import javax.net.ssl.X509ExtendedTrustManager
+import javax.net.ssl.X509TrustManager
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -413,7 +415,7 @@ class SelfSignedServerTest {
         return OkHttpClient
             .Builder()
             .sslSocketFactory(context.socketFactory, manager)
-            .hostnameVerifier(PinningHostnameVerifier({ _, _ -> nameMatches }, trust))
+            .hostnameVerifier(PinningHostnameVerifier({ _, _ -> nameMatches }, trust, acceptsEveryChain))
             .dns { name -> listOf(InetAddress.getByAddress(name, InetAddress.getLoopbackAddress().address)) }
             .build()
     }
@@ -471,6 +473,43 @@ class SelfSignedServerTest {
             val offered = assertNotNull(trust.rejectionSince(0, "127.0.0.1", port))
             assertTrue(offered.previouslyValid)
             assertFalse(offered.canTrust)
+        }
+
+    private val rejectsEveryChain =
+        object : X509TrustManager {
+            override fun checkClientTrusted(
+                chain: Array<X509Certificate>,
+                authType: String,
+            ) = Unit
+
+            override fun checkServerTrusted(
+                chain: Array<X509Certificate>,
+                authType: String,
+            ): Unit = throw CertificateException("not trusted by this device")
+
+            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+        }
+
+    @Test
+    fun aResumedChainTheDeviceDoesNotValidateIsNeitherAcceptedNorMarkedValid() =
+        runBlocking<Unit> {
+            val port = serve(home)
+            val trust = TlsTrust()
+            val request = Request.Builder().url("https://127.0.0.1:$port/holyarrs/api/v1/auth/state").build()
+            val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(acceptsEveryChain), null) }
+            val skippingTheTrustManager =
+                OkHttpClient
+                    .Builder()
+                    .sslSocketFactory(context.socketFactory, acceptsEveryChain)
+                    .hostnameVerifier(PinningHostnameVerifier({ _, _ -> true }, trust, rejectsEveryChain))
+                    .dns { name -> listOf(InetAddress.getByAddress(name, InetAddress.getLoopbackAddress().address)) }
+                    .build()
+
+            val failure = runCatching { skippingTheTrustManager.newCall(request).execute().close() }.exceptionOrNull()
+
+            assertIs<SSLException>(failure, "a chain nobody validated must fail, got $failure")
+            assertFalse(trust.isValidated("127.0.0.1", port))
+            assertEquals(home.fingerprint, assertNotNull(trust.rejectionSince(0, "127.0.0.1", port)).sha256)
         }
 
     private fun loopbackClient(sdk: AcolyteSdk): OkHttpClient =
