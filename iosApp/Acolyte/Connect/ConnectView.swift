@@ -35,6 +35,9 @@ struct ConnectView: View {
             .padding(Theme.Spacing.xLarge)
             .frame(maxWidth: .infinity)
             .plexBrowser(url: store.info.plexURL)
+            .sheet(item: Binding(get: { store.info.certificate }, set: { _ in })) { certificate in
+                CertificateView(info: certificate, trust: store.trustCertificate, decline: store.declineCertificate)
+            }
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background)

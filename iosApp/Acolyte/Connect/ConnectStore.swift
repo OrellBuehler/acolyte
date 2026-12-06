@@ -38,6 +38,15 @@ final class ConnectStore {
         Task { await driver.verify(code) }
     }
 
+    func trustCertificate() {
+        let driver = self.driver
+        Task { await driver.trustCertificate() }
+    }
+
+    func declineCertificate() {
+        driver.declineCertificate()
+    }
+
     func signInWithPlex() {
         guard plexTask == nil else { return }
         let driver = self.driver

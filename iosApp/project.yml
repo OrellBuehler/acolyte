@@ -81,6 +81,8 @@ targets:
           - Support/Format.swift
           - Support/ErrorText.swift
           - Support/AuthImage.swift
+          - Support/CertificateText.swift
+          - Support/ServerTrust.swift
           - Support/SectionText.swift
           - Connect/ConnectStore.swift
           - Discover/DiscoverStores.swift

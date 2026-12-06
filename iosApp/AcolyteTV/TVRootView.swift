@@ -4,6 +4,11 @@ struct TVRootView: View {
     @Environment(TVAppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
 
+    private var signedIn: Bool {
+        if case .signedIn = model.session { return true }
+        return false
+    }
+
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
@@ -21,6 +26,9 @@ struct TVRootView: View {
         .animation(.smooth(duration: 0.3), value: model.session)
         .tint(Theme.accent)
         .preferredColorScheme(.dark)
+        .fullScreenCover(item: Binding(get: { signedIn ? model.certificate : nil }, set: { _ in })) { certificate in
+            TVCertificateView(info: certificate, trust: model.trustCertificate, decline: model.dismissCertificate)
+        }
         .task {
             await model.start()
         }

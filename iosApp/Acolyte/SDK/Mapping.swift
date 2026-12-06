@@ -98,7 +98,27 @@ enum Mapping {
             resetName: s.resetName,
             plexURL: browserURL(s.plexUrl),
             busy: s.busy,
-            error: s.error.map { signInError($0) }
+            error: s.error.map { signInError($0) },
+            certificate: s.certificate.map { certificate($0) }
+        )
+    }
+
+    static func certificate(_ c: CertificateInfo) -> CertificateDetails {
+        CertificateDetails(
+            host: c.host,
+            port: Int(c.port),
+            sha256: c.sha256,
+            subject: c.subject,
+            issuer: c.issuer,
+            notBefore: c.notBeforeMillis == 0 ? nil : Date(timeIntervalSince1970: Double(c.notBeforeMillis) / 1000),
+            notAfter: c.notAfterMillis == 0 ? nil : Date(timeIntervalSince1970: Double(c.notAfterMillis) / 1000),
+            selfSigned: c.selfSigned,
+            expired: c.expired,
+            notYetValid: c.notYetValid,
+            nameMismatch: c.nameMismatch,
+            deviceTrusted: c.deviceTrusted,
+            changed: c.changed,
+            previousSha256: c.previousSha256
         )
     }
 

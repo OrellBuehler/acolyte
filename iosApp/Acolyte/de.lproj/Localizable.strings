@@ -90,7 +90,7 @@
 "signin.error.rate.limited" = "Zu viele Versuche. Versuche es in %1$d s erneut.";
 "signin.error.server" = "Auf dem Server ist ein Fehler aufgetreten. Versuche es später erneut.";
 "signin.error.sign.in.ended" = "Diese Anmeldung ist abgelaufen. Beginne von vorn.";
-"signin.error.tls" = "Dem Zertifikat des Servers wird nicht vertraut. Installiere bei einem selbst signierten Zertifikat die Zertifizierungsstelle auf diesem Gerät.";
+"signin.error.tls" = "Dem Zertifikat des Servers wird nicht vertraut. Verbinde dich erneut, um es zu prüfen, oder installiere die Zertifizierungsstelle auf diesem Gerät.";
 "signin.error.unreachable" = "Unter dieser Adresse antwortet kein Server.";
 "signin.error.way.off" = "Diese Anmeldeart ist auf dem Server ausgeschaltet.";
 "signin.error.wrong.code" = "Falscher Code.";
@@ -6970,3 +6970,33 @@
 "settings.mediaservers.owned.movies.other" = "Filme: %1$d";
 "settings.mediaservers.owned.shows.one" = "Serien: %1$d";
 "settings.mediaservers.owned.shows.other" = "Serien: %1$d";
+
+/* Server certificate trust */
+"cert.title.new" = "Dem Zertifikat dieses Servers vertrauen?";
+"cert.title.changed" = "Das Zertifikat des Servers hat sich geändert";
+"cert.message.new" = "%@ hat ein Zertifikat gesendet, das dieses Gerät nicht prüfen kann. Fahre nur fort, wenn du den Fingerabdruck erkennst, zum Beispiel durch Vergleich mit dem auf deinem Server. Danach wird für diesen Server nur genau dieses Zertifikat akzeptiert.";
+"cert.message.changed" = "%@ sendet nicht mehr das Zertifikat, dem du vertraut hast. Das ist normal, wenn du es erneuert oder ersetzt hast. Falls nicht, fängt jemand möglicherweise die Verbindung ab. Der Server bleibt gesperrt, bis du entscheidest.";
+"cert.message.changed.trusted" = "%@ sendet jetzt ein Zertifikat, dem dieses Gerät von sich aus vertraut, aber es ist nicht das angeheftete. Wenn du es verwendest, wird die Anheftung für diesen Server entfernt.";
+"cert.warning.expired" = "Dieses Zertifikat ist am %@ abgelaufen.";
+"cert.warning.not.yet.valid" = "Dieses Zertifikat ist erst ab %@ gültig.";
+"cert.warning.name" = "Dieses Zertifikat wurde nicht für %@ ausgestellt.";
+"cert.warning.self.signed" = "Das Zertifikat ist selbst signiert, keine Zertifizierungsstelle hat es geprüft.";
+"cert.label.server" = "Server";
+"cert.label.subject" = "Inhaber";
+"cert.label.issuer" = "Aussteller";
+"cert.label.valid.from" = "Gültig ab";
+"cert.label.valid.until" = "Gültig bis";
+"cert.label.fingerprint" = "SHA-256-Fingerabdruck";
+"cert.label.previous" = "Zuvor vertraut";
+"cert.unknown" = "Unbekannt";
+"cert.action.trust" = "Diesem Zertifikat vertrauen";
+"cert.action.replace" = "Dem neuen Zertifikat vertrauen";
+"cert.action.use" = "Dieses Zertifikat verwenden";
+"cert.action.cancel" = "Abbrechen";
+"cert.action.keep.blocked" = "Gesperrt lassen";
+"cert.settings.title" = "Vertrautes Zertifikat";
+"cert.settings.summary" = "Für %@ wird nur dieses Zertifikat akzeptiert.";
+"cert.remove" = "Vertrauen entfernen";
+"cert.remove.title" = "Vertrauen entfernen?";
+"cert.remove.message" = "%@ wird wieder normal geprüft. Bei einem selbst signierten Zertifikat wirst du erneut gefragt, ob du ihm vertraust.";
+"cert.remove.confirm" = "Entfernen";

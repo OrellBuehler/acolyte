@@ -45,7 +45,7 @@ actor ImageLoader {
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
         configuration.urlCache = URLCache(memoryCapacity: 16 << 20, diskCapacity: 200 << 20)
-        session = URLSession(configuration: configuration)
+        session = URLSession(configuration: configuration, delegate: ServerTrustDelegate(), delegateQueue: nil)
     }
 
     func load(_ request: ImageRequestInfo) async -> LoadedImage? {
