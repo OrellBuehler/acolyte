@@ -57,10 +57,13 @@ internal class FakeServer {
 
     var dispatcher: CoroutineDispatcher? = null
 
+    var beforeRequest: (HttpRequestData) -> Unit = {}
+
     fun engine(): MockEngine {
         val config = MockEngineConfig()
         dispatcher?.let { config.dispatcher = it }
         config.addHandler { request ->
+            beforeRequest(request)
             val path = request.url.encodedPath.removePrefix("/holyarrs")
             val recorded =
                 Recorded(

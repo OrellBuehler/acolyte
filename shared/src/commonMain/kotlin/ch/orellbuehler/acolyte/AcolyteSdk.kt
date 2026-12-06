@@ -115,6 +115,7 @@ import ch.orellbuehler.acolyte.session.InviteTarget
 import ch.orellbuehler.acolyte.session.SecureStore
 import ch.orellbuehler.acolyte.session.SessionManager
 import ch.orellbuehler.acolyte.session.SignInFlow
+import ch.orellbuehler.acolyte.tls.TlsTrust
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -125,15 +126,26 @@ class AcolyteSdk internal constructor(
     appVersion: String,
     engineFactory: () -> HttpClientEngine,
     scope: CoroutineScope,
+    internal val trust: TlsTrust = TlsTrust(),
 ) {
-    constructor(store: SecureStore, appVersion: String) : this(
+    constructor(store: SecureStore, appVersion: String) : this(store, appVersion, TlsTrust())
+
+    private constructor(store: SecureStore, appVersion: String, trust: TlsTrust) : this(
         store,
         appVersion,
-        ::platformEngine,
+        { platformEngine(trust) },
         CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        trust,
     )
 
-    val session: SessionManager = SessionManager(store, engineFactory, appVersion, scope)
+    val session: SessionManager = SessionManager(store, engineFactory, appVersion, scope, trust)
+
+    fun acceptsCertificate(
+        host: String,
+        port: Int,
+        certificate: ByteArray,
+        deviceTrusted: Boolean,
+    ): Boolean = trust.evaluate(host, port, certificate, deviceTrusted)
 
     val images: Images = Images { session.client }
 

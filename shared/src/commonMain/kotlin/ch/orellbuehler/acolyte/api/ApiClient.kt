@@ -1,5 +1,7 @@
 package ch.orellbuehler.acolyte.api
 
+import ch.orellbuehler.acolyte.tls.CertificateInfo
+import ch.orellbuehler.acolyte.tls.TlsTrust
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
@@ -66,9 +68,15 @@ internal class ApiClient(
     appVersion: String = "dev",
     private val json: Json = ApiJson.lenient,
     private val language: () -> String = ::deviceLanguage,
+    private val trust: TlsTrust? = null,
 ) {
     @Volatile
     var onUnauthorized: () -> Unit = {}
+
+    @Volatile
+    var onCertificate: (CertificateInfo) -> Unit = {}
+
+    private val origin: Pair<String, Int>? = TlsTrust.originOf(baseUrl)
 
     private val http =
         HttpClient(engine) {
@@ -120,6 +128,7 @@ internal class ApiClient(
     ): ApiResult<Unit> =
         capture {
             val url = endpoint.url(baseUrl, params.toMap())
+            val mark = tlsMark()
             try {
                 http
                     .prepareRequest(url) {
@@ -140,7 +149,7 @@ internal class ApiClient(
             } catch (e: ApiException) {
                 throw e
             } catch (e: Throwable) {
-                throw ApiException(errorForThrowable(e), e)
+                throw transportFailure(e, mark)
             }
         }
 
@@ -158,6 +167,7 @@ internal class ApiClient(
             val url = endpoint.url(baseUrl, params.toMap())
             val response: HttpResponse
             val text: String
+            val mark = tlsMark()
             try {
                 response =
                     http.request(url) {
@@ -169,7 +179,7 @@ internal class ApiClient(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                throw ApiException(errorForThrowable(e), e)
+                throw transportFailure(e, mark)
             }
             if (response.status.value !in 200..299) throw failure(response, text, endpoint.path)
             text
@@ -185,6 +195,7 @@ internal class ApiClient(
         onOpen: () -> Unit,
         onLine: suspend (String) -> Unit,
     ) {
+        val mark = tlsMark()
         try {
             http
                 .prepareGet(baseUrl.trimEnd('/') + LIVE_PATH) {
@@ -209,13 +220,31 @@ internal class ApiClient(
         } catch (e: ApiException) {
             throw e
         } catch (e: Throwable) {
-            throw ApiException(errorForThrowable(e), e)
+            throw transportFailure(e, mark)
         }
     }
 
     fun close() {
         http.close()
         engine.close()
+    }
+
+    private fun tlsMark(): Long = trust?.mark() ?: 0L
+
+    private fun transportFailure(
+        e: Throwable,
+        mark: Long,
+    ): ApiException {
+        val error = errorForThrowable(e)
+        val rejected =
+            if (error.code == ApiErrorCode.TLS || error.code == ApiErrorCode.OFFLINE) {
+                origin?.let { (host, port) -> trust?.rejectionSince(mark, host, port) }
+            } else {
+                null
+            }
+        if (rejected == null) return ApiException(error, e)
+        onCertificate(rejected)
+        return ApiException(error.copy(code = ApiErrorCode.TLS, certificate = rejected), e)
     }
 
     private suspend fun <T> capture(block: suspend () -> T): ApiResult<T> =
@@ -237,6 +266,7 @@ internal class ApiClient(
         val bodySerializer = endpoint.body
         val response: HttpResponse
         val text: String
+        val mark = tlsMark()
         try {
             response =
                 http.request(url) {
@@ -263,7 +293,7 @@ internal class ApiClient(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            throw ApiException(errorForThrowable(e), e)
+            throw transportFailure(e, mark)
         }
         val status = response.status.value
         if (status in 200..299) return decode(endpoint, text, status)
@@ -283,6 +313,7 @@ internal class ApiClient(
         retried: Boolean = false,
     ): TransferredFile {
         val url = endpoint.url(baseUrl, params)
+        val mark = tlsMark()
         try {
             return http
                 .prepareRequest(url) {
@@ -317,7 +348,7 @@ internal class ApiClient(
             }
             throw e
         } catch (e: Throwable) {
-            throw ApiException(errorForThrowable(e), e)
+            throw transportFailure(e, mark)
         }
     }
 
@@ -330,6 +361,7 @@ internal class ApiClient(
         val size = fileSize(path)
         val response: HttpResponse
         val text: String
+        val mark = tlsMark()
         try {
             response =
                 http.request(url) {
@@ -362,7 +394,7 @@ internal class ApiClient(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            throw ApiException(errorForThrowable(e), e)
+            throw transportFailure(e, mark)
         }
         val status = response.status.value
         if (status in 200..299) return decode(endpoint, text, status)

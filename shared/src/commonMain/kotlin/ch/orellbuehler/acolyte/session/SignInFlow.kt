@@ -17,6 +17,7 @@ import ch.orellbuehler.acolyte.api.model.AccountSetupOwner
 import ch.orellbuehler.acolyte.api.model.PasswordSignIn
 import ch.orellbuehler.acolyte.api.model.SignInAnswer
 import ch.orellbuehler.acolyte.api.model.TwoFactorSignIn
+import ch.orellbuehler.acolyte.tls.CertificateInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -95,6 +96,7 @@ data class SignInState(
     val plexUrl: String? = null,
     val busy: Boolean = false,
     val error: SignInError? = null,
+    val certificate: CertificateInfo? = null,
 )
 
 class SignInFlow internal constructor(
@@ -178,8 +180,20 @@ class SignInFlow internal constructor(
                 }
                 probe.close()
             }
-            fail(serverError(best))
+            fail(serverError(best), best?.certificate)
         }
+    }
+
+    suspend fun trustCertificate() {
+        val info = mutableState.value.certificate ?: return
+        sessions.trustForSignIn(info)
+        mutableState.update { it.copy(certificate = null, error = null) }
+        connect(mutableState.value.serverInput)
+    }
+
+    fun declineCertificate() {
+        sessions.trustForSignIn(null)
+        mutableState.update { it.copy(certificate = null) }
     }
 
     suspend fun signIn(
@@ -377,7 +391,7 @@ class SignInFlow internal constructor(
     private suspend inline fun attempt(crossinline block: suspend () -> Unit) {
         if (!lock.tryLock()) return
         try {
-            mutableState.update { it.copy(busy = true, error = null) }
+            mutableState.update { it.copy(busy = true, error = null, certificate = null) }
             block()
         } finally {
             mutableState.update { it.copy(busy = false) }
@@ -453,13 +467,17 @@ class SignInFlow internal constructor(
             else -> serverError(error)
         }
 
-    private fun fail(error: SignInError) {
-        mutableState.update { it.copy(error = error) }
+    private fun fail(
+        error: SignInError,
+        certificate: CertificateInfo? = null,
+    ) {
+        mutableState.update { it.copy(error = error, certificate = certificate) }
     }
 
     private fun replaceClient(next: ApiClient?) {
         val previous = client
         client = next
+        if (next == null) sessions.trustForSignIn(null)
         if (previous != null && previous !== next) previous.close()
     }
 
