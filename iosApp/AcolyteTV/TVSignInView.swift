@@ -29,7 +29,7 @@ struct TVSignInView: View {
             .padding(60)
             .frame(maxWidth: .infinity)
         }
-        .fullScreenCover(item: Binding(get: { store.info.certificate }, set: { _ in })) { certificate in
+        .fullScreenCover(item: Binding(get: { store.info.certificate }, set: { if $0 == nil { store.declineCertificate() } })) { certificate in
             TVCertificateView(info: certificate, trust: store.trustCertificate, decline: store.declineCertificate)
         }
         .task { await store.watch() }

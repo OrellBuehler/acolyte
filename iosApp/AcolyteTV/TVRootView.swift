@@ -26,7 +26,7 @@ struct TVRootView: View {
         .animation(.smooth(duration: 0.3), value: model.session)
         .tint(Theme.accent)
         .preferredColorScheme(.dark)
-        .fullScreenCover(item: Binding(get: { signedIn ? model.certificate : nil }, set: { _ in })) { certificate in
+        .fullScreenCover(item: Binding(get: { signedIn ? model.certificate : nil }, set: { if $0 == nil { model.dismissCertificate() } })) { certificate in
             TVCertificateView(info: certificate, trust: model.trustCertificate, decline: model.dismissCertificate)
         }
         .task {
