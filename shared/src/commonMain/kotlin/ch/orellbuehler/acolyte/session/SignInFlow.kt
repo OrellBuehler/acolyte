@@ -98,7 +98,8 @@ data class SignInState(
     val error: SignInError? = null,
     val certificate: CertificateInfo? = null,
 ) {
-    val plainHttp: Boolean get() = serverUrl.startsWith("http://", ignoreCase = true)
+    val plainHttp: Boolean
+        get() = step != SignInStep.SERVER && step != SignInStep.DONE && serverUrl.startsWith("http://", ignoreCase = true)
 }
 
 class SignInFlow internal constructor(
@@ -214,12 +215,14 @@ class SignInFlow internal constructor(
 
     fun declineCertificate(sha256: String) {
         if (mutableState.value.certificate?.sha256 != sha256) return
+        promptedUrl = null
         sessions.trustForSignIn(null)
         mutableState.update { it.copy(certificate = null) }
     }
 
     suspend fun forgetServer() {
         val info = mutableState.value.certificate ?: return
+        promptedUrl = null
         sessions.forgetOrigin(info.host, info.port)
         replaceClient(null)
         mutableState.update { it.copy(certificate = null, error = null, step = SignInStep.SERVER) }
@@ -420,6 +423,7 @@ class SignInFlow internal constructor(
     private suspend inline fun attempt(crossinline block: suspend () -> Unit) {
         if (!lock.tryLock()) return
         try {
+            promptedUrl = null
             mutableState.update { it.copy(busy = true, error = null, certificate = null) }
             block()
         } finally {

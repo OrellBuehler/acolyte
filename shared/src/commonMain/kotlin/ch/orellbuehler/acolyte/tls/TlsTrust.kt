@@ -87,12 +87,9 @@ internal class TlsTrust(
 
     fun setAnchor(origin: Pair<String, Int>?) = update { it.with(anchor = origin?.let { (host, port) -> key(host, port) }) }
 
-    fun setValidated(
-        origin: Pair<String, Int>?,
-        value: Boolean,
-    ) {
+    fun rememberValidated(origin: Pair<String, Int>?) {
         origin ?: return
-        if (value) markValidated(origin.first, origin.second)
+        markValidated(origin.first, origin.second)
     }
 
     fun nameVerified(
@@ -146,11 +143,19 @@ internal class TlsTrust(
         port: Int,
     ): CertificateInfo? {
         val name = normalizeHost(host)
-        return state
-            .load()
-            .rejections
-            .lastOrNull { it.seq > mark && it.info.host == name && it.info.port == port }
-            ?.info
+        val info =
+            state
+                .load()
+                .rejections
+                .lastOrNull { it.seq > mark && it.info.host == name && it.info.port == port }
+                ?.info ?: return null
+        val pin = pinFor(name, port)
+        if (pin?.sha256 == info.sha256) return null
+        return info.copy(
+            changed = pin != null,
+            previousSha256 = pin?.sha256.orEmpty(),
+            previouslyValid = pin == null && isValidated(name, port),
+        )
     }
 
     fun evaluate(

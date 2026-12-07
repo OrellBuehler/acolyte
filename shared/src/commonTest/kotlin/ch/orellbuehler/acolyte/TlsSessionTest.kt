@@ -671,6 +671,52 @@ class TlsSessionTest {
         }
 
     @Test
+    fun aCertificateThatRotatesBetweenThePromptAndTheRetryIsPromptedAgain() =
+        runTest {
+            val server = FakeServer()
+            server.serve()
+            val sdk = server.sdk(backgroundScope)
+            server.handshakes(sdk)
+            val flow = sdk.signIn()
+            flow.connect("media.example.com/holyarrs")
+            assertEquals(TestCertificates.SELF_SIGNED_SHA256, assertNotNull(flow.state.value.certificate).sha256)
+
+            val rotated = changedCertificate()
+            presented = rotated
+            flow.trustShown()
+
+            val second = assertNotNull(flow.state.value.certificate)
+            assertEquals(Sha256.fingerprint(rotated), second.sha256)
+            assertTrue(second.changed)
+            assertEquals(TestCertificates.SELF_SIGNED_SHA256, second.previousSha256)
+            assertEquals(SignInStep.SERVER, flow.state.value.step)
+            assertNull(sdk.session.trustedCertificate.value)
+
+            flow.trustShown()
+            assertEquals(SignInStep.CREDENTIALS, flow.state.value.step)
+            assertEquals("https://media.example.com/holyarrs", flow.state.value.serverUrl)
+        }
+
+    @Test
+    fun decliningThePromptLeavesNothingToTrustLater() =
+        runTest {
+            val server = FakeServer()
+            server.serve()
+            val sdk = server.sdk(backgroundScope)
+            server.handshakes(sdk)
+            val flow = sdk.signIn()
+            flow.connect("media.example.com/holyarrs")
+            val shown = assertNotNull(flow.state.value.certificate)
+            flow.declineCertificate(shown.sha256)
+            schemes.clear()
+
+            flow.trustCertificate(shown.sha256)
+
+            assertEquals(SignInStep.SERVER, flow.state.value.step)
+            assertTrue(schemes.isEmpty())
+        }
+
+    @Test
     fun theCredentialsStepSaysWhenTheAddressIsNotEncrypted() =
         runTest {
             val server = FakeServer()

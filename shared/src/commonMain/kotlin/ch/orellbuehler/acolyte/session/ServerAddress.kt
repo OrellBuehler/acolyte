@@ -8,6 +8,7 @@ import io.ktor.http.encodedPath
 
 internal object ServerAddress {
     private val TRAILING = listOf("/api/v1", "/login", "/welcome", "/live")
+    private const val HTTP_PREFIX = "http://"
 
     fun candidates(input: String): List<String> {
         val text = input.trim()
@@ -25,11 +26,8 @@ internal object ServerAddress {
         known: String?,
     ): List<String> {
         if (known == null || candidates.size < 2) return candidates
-        val knownUrl = parse(known)?.takeIf { it.protocol == URLProtocol.HTTPS } ?: return candidates
-        val match =
-            candidates.firstOrNull { candidate ->
-                parse(candidate)?.let { it.protocol == URLProtocol.HTTPS && sameServer(it, knownUrl) } == true
-            } ?: return candidates
+        val knownOrigin = httpsOrigin(known) ?: return candidates
+        val match = candidates.firstOrNull { httpsOrigin(it) == knownOrigin } ?: return candidates
         return listOf(match)
     }
 
@@ -38,8 +36,15 @@ internal object ServerAddress {
         known: String?,
     ): String {
         val url = parse(address)?.takeIf { it.protocol == URLProtocol.HTTP } ?: return address
-        val knownUrl = parse(known.orEmpty())?.takeIf { it.protocol == URLProtocol.HTTPS } ?: return address
-        return if (sameServer(url, knownUrl)) normalize(known.orEmpty()) ?: address else address
+        val knownOrigin = known?.let { httpsOrigin(it) } ?: return address
+        val typedOrigin = HostName.normalize(url.host) to (url.specifiedPort.takeIf { it != 0 } ?: URLProtocol.HTTPS.defaultPort)
+        if (typedOrigin != knownOrigin) return address
+        return normalize("https://" + address.trim().substring(HTTP_PREFIX.length)) ?: address
+    }
+
+    private fun httpsOrigin(text: String): Pair<String, Int>? {
+        val url = parse(text)?.takeIf { it.protocol == URLProtocol.HTTPS } ?: return null
+        return HostName.normalize(url.host) to url.port
     }
 
     private fun parse(text: String): Url? =
@@ -50,14 +55,6 @@ internal object ServerAddress {
         } catch (e: IllegalStateException) {
             null
         }
-
-    private fun sameServer(
-        first: Url,
-        second: Url,
-    ): Boolean =
-        HostName.normalize(first.host) == HostName.normalize(second.host) &&
-            first.encodedPath.trimEnd('/') == second.encodedPath.trimEnd('/') &&
-            (if (first.protocol == second.protocol) first.port == second.port else first.specifiedPort == second.specifiedPort)
 
     fun normalize(text: String): String? {
         val url =

@@ -240,16 +240,16 @@ class TlsTrustTest {
     @Test
     fun theStoredFlagIsApplied() {
         val origin = TlsTrust.originOf("https://nas.example/holyarrs")
-        trust.setValidated(origin, true)
+        trust.rememberValidated(origin)
         assertTrue(trust.isValidatedUrl("https://nas.example/holyarrs"))
-        trust.setValidated(null, true)
+        trust.rememberValidated(null)
     }
 
     @Test
     fun theStoredServersFlagSurvivesAnyNumberOfOtherValidatedOrigins() {
         val origin = TlsTrust.originOf("https://nas.example/holyarrs")
         trust.setAnchor(origin)
-        trust.setValidated(origin, true)
+        trust.rememberValidated(origin)
         repeat(100) { trust.evaluate("host$it.example", 443, other, deviceTrusted = true) }
         assertTrue(trust.isValidatedUrl("https://nas.example/holyarrs"))
         assertFalse(trust.isValidated("host0.example", 443))
@@ -277,23 +277,59 @@ class TlsTrustTest {
         val first = TlsTrust.originOf("https://first.example")
         val second = TlsTrust.originOf("https://second.example")
         trust.setAnchor(first)
-        trust.setValidated(first, true)
+        trust.rememberValidated(first)
         trust.setAnchor(second)
-        trust.setValidated(second, true)
+        trust.rememberValidated(second)
         repeat(10) { trust.evaluate("host$it.example", 443, other, deviceTrusted = true) }
         assertTrue(trust.isValidated("first.example", 443))
         trust.setAnchor(first)
-        trust.setValidated(first, true)
+        trust.rememberValidated(first)
         repeat(40) { trust.evaluate("later$it.example", 443, other, deviceTrusted = true) }
         assertTrue(trust.isValidated("first.example", 443))
         assertFalse(trust.isValidated("second.example", 443))
     }
 
     @Test
+    fun aRejectionIsDescribedAgainWhenItIsAskedFor() {
+        val mark = trust.mark()
+        assertFalse(trust.evaluate("nas.example", 443, cert, deviceTrusted = false))
+        assertFalse(assertNotNull(trust.rejectionSince(mark, "nas.example", 443)).previouslyValid)
+
+        trust.evaluate("nas.example", 443, other, deviceTrusted = true)
+        val validated = assertNotNull(trust.rejectionSince(mark, "nas.example", 443))
+        assertTrue(validated.previouslyValid)
+        assertFalse(validated.canTrust)
+
+        trust.forget("nas.example", 443)
+        val forgotten = assertNotNull(trust.rejectionSince(mark, "nas.example", 443))
+        assertFalse(forgotten.previouslyValid)
+        assertTrue(forgotten.canTrust)
+    }
+
+    @Test
+    fun aRejectionTurnsIntoAChangeWhenAPinWasSetMeanwhile() {
+        val mark = trust.mark()
+        assertFalse(trust.evaluate("nas.example", 443, cert, deviceTrusted = false))
+        trust.setServerPin(pinFor("nas.example", sha256 = TestCertificates.CA_LEAF_SHA256))
+        val info = assertNotNull(trust.rejectionSince(mark, "nas.example", 443))
+        assertTrue(info.changed)
+        assertEquals(TestCertificates.CA_LEAF_SHA256, info.previousSha256)
+        assertFalse(info.previouslyValid)
+    }
+
+    @Test
+    fun aRejectionOfACertificateTrustedMeanwhileIsNotOfferedAgain() {
+        val mark = trust.mark()
+        assertFalse(trust.evaluate("nas.example", 443, cert, deviceTrusted = false))
+        trust.setServerPin(pinFor("nas.example"))
+        assertNull(trust.rejectionSince(mark, "nas.example", 443))
+    }
+
+    @Test
     fun aReleasedAnchorIsEvictedLikeAnyOtherOrigin() {
         val origin = TlsTrust.originOf("https://nas.example")
         trust.setAnchor(origin)
-        trust.setValidated(origin, true)
+        trust.rememberValidated(origin)
         trust.setAnchor(null)
         repeat(40) { trust.evaluate("host$it.example", 443, other, deviceTrusted = true) }
         assertFalse(trust.isValidated("nas.example", 443))

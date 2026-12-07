@@ -369,7 +369,7 @@ class SessionManager internal constructor(
         applyPin(stored?.pin)
         val origin = stored?.let { TlsTrust.originOf(it.baseUrl) }
         trust.setAnchor(origin)
-        trust.setValidated(origin, stored?.validated == true)
+        if (stored?.validated == true) trust.rememberValidated(origin)
     }
 
     private fun reconnect(current: Active) {

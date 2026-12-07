@@ -59,6 +59,7 @@ data class InviteState(
     val plexUrl: String? = null,
     val busy: Boolean = false,
     val error: SignInError? = null,
+    val plainHttp: Boolean = false,
 )
 
 class InviteFlow internal constructor(
@@ -70,7 +71,13 @@ class InviteFlow internal constructor(
     private val lock = Mutex()
     private var client: ApiClient? = null
 
-    private val mutableState = MutableStateFlow(InviteState(serverName = ServerAddress.displayName(target.baseUrl)))
+    private val mutableState =
+        MutableStateFlow(
+            InviteState(
+                serverName = ServerAddress.displayName(target.baseUrl),
+                plainHttp = target.baseUrl.startsWith("http://", ignoreCase = true),
+            ),
+        )
 
     val state: StateFlow<InviteState> = mutableState.asStateFlow()
 

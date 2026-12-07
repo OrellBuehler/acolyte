@@ -21,14 +21,12 @@ import java.net.Socket
 import java.nio.file.Files
 import java.security.KeyStore
 import java.security.MessageDigest
-import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLException
 import javax.net.ssl.X509ExtendedTrustManager
-import javax.net.ssl.X509TrustManager
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -415,7 +413,7 @@ class SelfSignedServerTest {
         return OkHttpClient
             .Builder()
             .sslSocketFactory(context.socketFactory, manager)
-            .hostnameVerifier(PinningHostnameVerifier({ _, _ -> nameMatches }, trust, acceptsEveryChain))
+            .hostnameVerifier(PinningHostnameVerifier({ _, _ -> nameMatches }, trust) { _, _, _ -> true })
             .dns { name -> listOf(InetAddress.getByAddress(name, InetAddress.getLoopbackAddress().address)) }
             .build()
     }
@@ -475,41 +473,55 @@ class SelfSignedServerTest {
             assertFalse(offered.canTrust)
         }
 
-    private val rejectsEveryChain =
-        object : X509TrustManager {
-            override fun checkClientTrusted(
-                chain: Array<X509Certificate>,
-                authType: String,
-            ) = Unit
-
-            override fun checkServerTrusted(
-                chain: Array<X509Certificate>,
-                authType: String,
-            ): Unit = throw CertificateException("not trusted by this device")
-
-            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-        }
+    private fun clientSkippingTheTrustManager(
+        trust: TlsTrust,
+        validator: ChainValidator,
+    ): OkHttpClient {
+        val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(acceptsEveryChain), null) }
+        return OkHttpClient
+            .Builder()
+            .sslSocketFactory(context.socketFactory, acceptsEveryChain)
+            .hostnameVerifier(PinningHostnameVerifier({ _, _ -> true }, trust, validator))
+            .dns { name -> listOf(InetAddress.getByAddress(name, InetAddress.getLoopbackAddress().address)) }
+            .build()
+    }
 
     @Test
-    fun aResumedChainTheDeviceDoesNotValidateIsNeitherAcceptedNorMarkedValid() =
+    fun aChainNobodyValidatedIsRefusedWhenTheTrustManagerWasSkipped() =
         runBlocking<Unit> {
             val port = serve(home)
             val trust = TlsTrust()
             val request = Request.Builder().url("https://127.0.0.1:$port/holyarrs/api/v1/auth/state").build()
-            val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(acceptsEveryChain), null) }
-            val skippingTheTrustManager =
-                OkHttpClient
-                    .Builder()
-                    .sslSocketFactory(context.socketFactory, acceptsEveryChain)
-                    .hostnameVerifier(PinningHostnameVerifier({ _, _ -> true }, trust, rejectsEveryChain))
-                    .dns { name -> listOf(InetAddress.getByAddress(name, InetAddress.getLoopbackAddress().address)) }
-                    .build()
 
-            val failure = runCatching { skippingTheTrustManager.newCall(request).execute().close() }.exceptionOrNull()
+            val failure =
+                runCatching {
+                    clientSkippingTheTrustManager(
+                        trust,
+                    ) { _, _, _ -> false }.newCall(request).execute().close()
+                }.exceptionOrNull()
 
             assertIs<SSLException>(failure, "a chain nobody validated must fail, got $failure")
             assertFalse(trust.isValidated("127.0.0.1", port))
             assertEquals(home.fingerprint, assertNotNull(trust.rejectionSince(0, "127.0.0.1", port)).sha256)
+        }
+
+    @Test
+    fun theChainIsValidatedForTheNameThatWasRequested() =
+        runBlocking<Unit> {
+            val port = serve(home)
+            val trust = TlsTrust()
+            val seen = mutableListOf<String>()
+            val request = Request.Builder().url("https://127.0.0.1:$port/holyarrs/api/v1/auth/state").build()
+            val client =
+                clientSkippingTheTrustManager(trust) { chain, _, host ->
+                    seen += host
+                    chain.isNotEmpty()
+                }
+
+            client.newCall(request).execute().use { assertEquals(200, it.code) }
+
+            assertEquals(listOf("127.0.0.1"), seen)
+            assertTrue(trust.isValidated("127.0.0.1", port))
         }
 
     private fun loopbackClient(sdk: AcolyteSdk): OkHttpClient =

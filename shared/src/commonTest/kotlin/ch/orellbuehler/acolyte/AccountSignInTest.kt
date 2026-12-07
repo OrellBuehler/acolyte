@@ -12,6 +12,7 @@ import ch.orellbuehler.acolyte.session.SignInWay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -215,6 +216,25 @@ class AccountSignInTest {
             assertEquals(InvitePhase.DONE, flow.state.value.phase)
             assertEquals("""{"name":"mum","password":"longenough"}""", server.request("POST", "/api/v1/auth/invites/tok").body)
             assertIs<SessionState.SignedIn>(sdk.session.state.value)
+        }
+
+    @Test
+    fun anInviteOverPlainHttpIsFlaggedAndOneOverHttpsIsNot() =
+        runTest {
+            val server = FakeServer()
+            server.json("GET", "/api/v1/auth/state", """{"needs_setup":false,"ways":["password"],"min_password_length":8}""")
+            server.json("GET", "/api/v1/auth/invites/tok", """{"role":"member","note":"","max_rating":"","rating_country":""}""")
+            val sdk = server.sdk(backgroundScope)
+
+            val plain = sdk.invite(InviteTarget("http://nas.local:6262", "tok"))
+            assertTrue(plain.state.value.plainHttp)
+            plain.load()
+            assertEquals(InvitePhase.OPEN, plain.state.value.phase)
+            assertTrue(plain.state.value.plainHttp)
+
+            val secure = sdk.invite(InviteTarget(BASE, "tok"))
+            secure.load()
+            assertFalse(secure.state.value.plainHttp)
         }
 
     @Test
