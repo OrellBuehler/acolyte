@@ -6,7 +6,7 @@ An unofficial app for [HolyArrs](https://github.com/HolyArrs/HolyArrs), the self
 
 Acolyte talks to your own HolyArrs server over its `/api/v1` JSON API: there is no backend of ours in between, no account with us, no analytics and no ads. It is a separate project and is not affiliated with or endorsed by HolyArrs. The logic is Kotlin Multiplatform and shared by all four apps; the screens are native on each platform (Compose, SwiftUI).
 
-[Website](https://orellbuehler.github.io/acolyte/) · [iPhone beta on TestFlight](https://testflight.apple.com/join/v9FwyTym) · [Privacy policy](https://orellbuehler.github.io/acolyte/privacy/) · [Support](https://orellbuehler.github.io/acolyte/support/) · [Releases](https://github.com/OrellBuehler/acolyte/releases)
+[Website](https://orellbuehler.github.io/acolyte/) · [Privacy policy](https://orellbuehler.github.io/acolyte/privacy/) · [Support](https://orellbuehler.github.io/acolyte/support/) · [Releases](https://github.com/OrellBuehler/acolyte/releases)
 
 ## Screenshots
 
@@ -46,9 +46,9 @@ Acolyte is in testing, so there are no store pages yet.
 
 | Platform | How |
 |---|---|
-| iPhone | [Join the public beta on TestFlight](https://testflight.apple.com/join/v9FwyTym). The link opens once Apple has reviewed the first build, which is in their queue. Needs iOS 18. |
+| iPhone | Not publicly available for now: Apple has not approved the TestFlight beta. You can build the app from source with Xcode (see Build). Needs iOS 18. |
 | Android | Download `acolyte-<version>.apk` from the [latest release](https://github.com/OrellBuehler/acolyte/releases/latest), open it on the phone and allow installs from that source when asked. Needs Android 8.0. Or use the closed beta on Google Play: join the [acolyte-test group](https://groups.google.com/g/acolyte-test), then [become a tester](https://play.google.com/apps/testing/ch.orellbuehler.acolyte) and install from Play. |
-| Apple TV | In internal testing on TestFlight. It will join the same public beta link as the iPhone version. Needs tvOS 18. |
+| Apple TV | Not publicly available for now, for the same reason as the iPhone app. You can build it from source with Xcode (see Build). Needs tvOS 18. |
 | Android TV, Google TV | Sideload `acolyte-tv-<version>.apk` from the latest release (steps below). Google Play for TV is prepared but not live. Needs Android 8.0. |
 
 Sideloading on Android TV or Google TV, either way:
@@ -60,7 +60,7 @@ Acolyte then shows up with the other apps on the TV home screen. The phone and T
 
 ## Status
 
-In testing. Signed builds of every [release](https://github.com/OrellBuehler/acolyte/releases) go to the Google Play internal testing track and to TestFlight, and the phone and Android TV APKs are attached to each release; the apps are not in the stores yet. The Apple TV app ships to TestFlight with the release builds once the tvOS profile secret exists (see Release), and Android TV to Google Play once the form factor is enabled. Nothing has been tested on a physical TV yet: both TV apps have only run on the Apple TV simulator and an Android TV emulator.
+In testing. Signed builds of every [release](https://github.com/OrellBuehler/acolyte/releases) go to the Google Play internal testing track and to TestFlight (internal testing only: Apple has not approved the public beta, so the iPhone and Apple TV apps are not publicly available for now), and the phone and Android TV APKs are attached to each release; the apps are not in the stores yet. The Apple TV app ships to TestFlight with the release builds once the tvOS profile secret exists (see Release), and Android TV to Google Play once the form factor is enabled. Nothing has been tested on a physical TV yet: both TV apps have only run on the Apple TV simulator and an Android TV emulator.
 
 ## How it fits together
 
