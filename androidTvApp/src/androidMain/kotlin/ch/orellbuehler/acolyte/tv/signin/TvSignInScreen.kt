@@ -58,6 +58,7 @@ fun TvSignInScreen(expired: Boolean) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TvBrandMark(size = 88)
+            if (state.plainHttp) TvNoticeBanner(stringResource(R.string.tv_signin_plain_http))
             when (state.step) {
                 SignInStep.SERVER, SignInStep.DONE -> ServerStep(state, expired, viewModel)
                 SignInStep.CREDENTIALS -> CredentialsStep(state, viewModel)
@@ -131,7 +132,6 @@ private fun CredentialsStep(
     val way = if (SignInWay.PASSWORD in ways) SignInWay.PASSWORD else ways.firstOrNull() ?: SignInWay.PASSWORD
     val submit = { if (name.isNotEmpty() && password.isNotEmpty()) viewModel.signIn(name, password, way) }
     Heading(stringResource(R.string.tv_signin_title), state.serverName)
-    if (state.plainHttp) TvNoticeBanner(stringResource(R.string.tv_signin_plain_http))
     TvTextField(name, { name = it }, stringResource(R.string.tv_signin_name))
     TvTextField(
         value = password,

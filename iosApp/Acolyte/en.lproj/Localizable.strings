@@ -101,7 +101,7 @@
 "signin.password" = "Password";
 "signin.submit" = "Sign in";
 "signin.title" = "Sign in";
-"signin.plain.http" = "This address is not encrypted (http://). Your password is sent as plain text. Use the https address if your server has one.";
+"signin.plain.http" = "This address is not encrypted (http://). Your password and sign-in codes are sent as plain text. Use the https address if your server has one.";
 "signin.way.emby" = "Emby account";
 "signin.way.jellyfin" = "Jellyfin account";
 "signin.way.password" = "HolyArrs account";

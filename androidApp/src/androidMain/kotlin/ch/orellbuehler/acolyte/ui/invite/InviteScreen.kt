@@ -78,6 +78,7 @@ fun InviteScreen(
                 OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.invite_to_sign_in)) }
             }
             else -> {
+                if (state.plainHttp) NoticeBanner(stringResource(R.string.signin_plain_http))
                 OpenInvite(state, viewModel, onClose)
                 error?.let { ErrorLine(signInErrorText(it)) }
             }

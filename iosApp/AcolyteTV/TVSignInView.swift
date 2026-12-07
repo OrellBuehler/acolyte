@@ -8,6 +8,9 @@ struct TVSignInView: View {
         ScrollView {
             VStack(spacing: 40) {
                 TVBrandMark(size: 140)
+                if store.info.plainHttp {
+                    TVNoticeBanner(text: L10n.tr("signin.plain.http"))
+                }
                 switch store.info.step {
                 case .server, .done:
                     TVServerStep(info: store.info, expired: expired, store: store)
@@ -101,9 +104,6 @@ private struct TVCredentialsStep: View {
 
     var body: some View {
         TVHeading(title: L10n.tr("signin.title"), subtitle: info.serverName)
-        if info.plainHttp {
-            TVNoticeBanner(text: L10n.tr("signin.plain.http"))
-        }
         TextField(L10n.tr("signin.name"), text: $name)
             .textContentType(.username)
             .textInputAutocapitalization(.never)

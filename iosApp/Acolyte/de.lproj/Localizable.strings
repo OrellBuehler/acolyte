@@ -101,7 +101,7 @@
 "signin.password" = "Passwort";
 "signin.submit" = "Anmelden";
 "signin.title" = "Anmelden";
-"signin.plain.http" = "Diese Adresse ist nicht verschlüsselt (http://). Dein Passwort wird im Klartext gesendet. Nimm die https-Adresse, falls dein Server eine hat.";
+"signin.plain.http" = "Diese Adresse ist nicht verschlüsselt (http://). Dein Passwort und deine Anmeldecodes werden im Klartext gesendet. Nimm die https-Adresse, falls dein Server eine hat.";
 "signin.way.emby" = "Emby-Konto";
 "signin.way.jellyfin" = "Jellyfin-Konto";
 "signin.way.password" = "HolyArrs-Konto";

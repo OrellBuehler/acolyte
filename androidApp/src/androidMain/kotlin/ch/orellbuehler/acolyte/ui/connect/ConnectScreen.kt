@@ -89,6 +89,7 @@ fun ConnectScreen(expired: Boolean) {
 
     var resetCode by rememberSaveable { mutableStateOf("") }
     AuthFrame {
+        if (state.plainHttp) NoticeBanner(stringResource(R.string.signin_plain_http))
         when (state.step) {
             SignInStep.SERVER, SignInStep.DONE -> ServerStep(state, expired, viewModel)
             SignInStep.CREDENTIALS -> CredentialsStep(state, viewModel)
@@ -237,7 +238,6 @@ private fun CredentialsStep(
         )
         TextButton(onClick = viewModel::back, enabled = !state.busy) { Text(stringResource(R.string.connect_change_server)) }
     }
-    if (state.plainHttp) NoticeBanner(stringResource(R.string.signin_plain_http))
     if (plexWaiting) {
         PlexWaitingPanel(onCancel = viewModel::cancelPlex)
         return
