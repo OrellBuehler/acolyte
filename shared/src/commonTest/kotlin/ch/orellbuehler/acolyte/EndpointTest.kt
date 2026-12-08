@@ -42,6 +42,51 @@ class EndpointTest {
     }
 
     @Test
+    fun aKnownHttpsServerIsMatchedByHostAndPortOnly() {
+        fun kept(
+            typed: String,
+            known: String = BASE,
+        ) = ServerAddress.keepKnownScheme(ServerAddress.candidates(typed), known)
+
+        listOf(
+            "media.example.com/holyarrs",
+            "MEDIA.Example.com/holyarrs/",
+            "media.example.com./holyarrs",
+            "media.example.com:443/holyarrs",
+            "media.example.com/other",
+            "media.example.com/HolyArrs",
+            "media.example.com",
+        ).forEach { typed ->
+            val result = kept(typed)
+            assertEquals(1, result.size, typed)
+            assertTrue(result.single().startsWith("https://"), typed)
+        }
+        assertEquals(2, kept("media.example.com:8443/holyarrs").size)
+        assertEquals(2, kept("other.example.com/holyarrs").size)
+        assertEquals(1, kept("xn--bcher-kva.example", "https://bücher.example").size)
+        assertEquals(1, kept("BÜCHER.example", "https://xn--bcher-kva.example").size)
+        assertEquals(1, kept("[2001:DB8:0:0:0:0:0:1]:8443", "https://[2001:db8::1]:8443").size)
+        assertEquals(2, kept("nas:6262", "http://nas:6262").size)
+    }
+
+    @Test
+    fun anHttpAddressOfAKnownHttpsServerIsUpgraded() {
+        assertEquals(BASE, ServerAddress.upgradeToKnown("http://media.example.com/holyarrs/", BASE))
+        assertEquals("https://media.example.com/other", ServerAddress.upgradeToKnown("http://media.example.com/other", BASE))
+        assertEquals("https://media.example.com/HolyArrs", ServerAddress.upgradeToKnown("HTTP://media.example.com/HolyArrs", BASE))
+        assertEquals(
+            "https://media.example.com:8443/x",
+            ServerAddress.upgradeToKnown("http://media.example.com:8443/x", "https://media.example.com:8443/y"),
+        )
+        assertEquals("http://media.example.com:8080/holyarrs", ServerAddress.upgradeToKnown("http://media.example.com:8080/holyarrs", BASE))
+        assertEquals("http://media.example.com:80/holyarrs", ServerAddress.upgradeToKnown("http://media.example.com:80/holyarrs", BASE))
+        assertEquals("http://other.example.com/holyarrs", ServerAddress.upgradeToKnown("http://other.example.com/holyarrs", BASE))
+        assertEquals("http://nas:6262", ServerAddress.upgradeToKnown("http://nas:6262", "http://nas:6262"))
+        assertEquals("http://nas:6262", ServerAddress.upgradeToKnown("http://nas:6262", null))
+        assertEquals(BASE, ServerAddress.upgradeToKnown(BASE, BASE))
+    }
+
+    @Test
     fun rewritesArtworkToTheServer() {
         val server = FakeServer()
         val client = server.client(listOf(FakeServer.SESSION))

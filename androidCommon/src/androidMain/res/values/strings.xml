@@ -17,7 +17,7 @@
     <string name="error_unknown">Something went wrong.</string>
     <string name="signin_error_invalid_address">That does not look like a server address.</string>
     <string name="signin_error_unreachable">No server answered at this address.</string>
-    <string name="signin_error_tls">The server\'s certificate is not trusted. For a self-signed certificate, install its certificate authority on this device.</string>
+    <string name="signin_error_tls">The server\'s certificate is not trusted. Connect again to review it, or install its certificate authority on this device.</string>
     <string name="signin_error_not_holyarrs">This is not a HolyArrs server. Check the address and the URL base.</string>
     <string name="signin_error_needs_setup">This server is not set up yet. Finish the setup in a browser first.</string>
     <string name="signin_error_host_refused">The server refuses this host name. Add it in HolyArrs under Settings, Sign-in and security, Allowed host names.</string>

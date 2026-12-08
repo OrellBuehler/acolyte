@@ -35,7 +35,8 @@ extension Mapping {
             signedInAs: s.signedInAs,
             plexURL: browserURL(s.plexUrl),
             busy: s.busy,
-            error: s.error.map { signInError($0) }
+            error: s.error.map { signInError($0) },
+            plainHttp: s.plainHttp
         )
     }
 

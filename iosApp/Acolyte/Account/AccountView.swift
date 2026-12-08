@@ -4,6 +4,7 @@ struct AccountView: View {
     let account: AccountInfo
     @Environment(AppModel.self) private var model
     @State private var confirmSignOut = false
+    @State private var confirmRemoveTrust = false
 
     var body: some View {
         List {
@@ -82,6 +83,25 @@ struct AccountView: View {
                 }
                 if let url = URL(string: L10n.tr("privacy.policy.url")) {
                     Link(L10n.tr("privacy.policy"), destination: url)
+                }
+            }
+            if let pin = model.trustedCertificate {
+                Section(L10n.tr("cert.settings.title")) {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
+                        Text(L10n.format("cert.settings.summary", pin.origin))
+                        Text(CertificateText.lines(pin.sha256))
+                            .font(.system(.footnote, design: .monospaced))
+                            .foregroundStyle(Theme.textMuted)
+                            .textSelection(.enabled)
+                    }
+                    Button(L10n.tr("cert.remove"), role: .destructive) {
+                        confirmRemoveTrust = true
+                    }
+                    .confirmationDialog(L10n.tr("cert.remove.title"), isPresented: $confirmRemoveTrust, titleVisibility: .visible) {
+                        Button(L10n.tr("cert.remove.confirm"), role: .destructive) { model.removeCertificateTrust() }
+                    } message: {
+                        Text(L10n.format("cert.remove.message", pin.origin))
+                    }
                 }
             }
             Section {

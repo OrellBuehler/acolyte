@@ -25,6 +25,46 @@ final class SDKClient: @unchecked Sendable {
         }
     }
 
+    func watchCertificate(deliver: @MainActor @Sendable (CertificateDetails?) -> Void) async {
+        for await value in sdk.session.certificate {
+            let mapped = value.map { Mapping.certificate($0) }
+            await deliver(mapped)
+        }
+    }
+
+    func watchTrustedCertificate(deliver: @MainActor @Sendable (CertificateDetails?) -> Void) async {
+        for await value in sdk.session.trustedCertificate {
+            let mapped = value.map { Mapping.certificate($0) }
+            await deliver(mapped)
+        }
+    }
+
+    func trustCertificate(sha256: String) async {
+        do {
+            _ = try await sdk.session.trustCertificate(sha256: sha256)
+        } catch {}
+    }
+
+    func dismissCertificate(sha256: String) {
+        sdk.session.dismissCertificate(sha256: sha256)
+    }
+
+    func forgetServer() async {
+        do {
+            try await sdk.session.forgetServer()
+        } catch {}
+    }
+
+    func removeCertificateTrust() async {
+        do {
+            try await sdk.session.removeCertificateTrust()
+        } catch {}
+    }
+
+    func acceptsCertificate(host: String, port: Int, certificate: Data, deviceTrusted: Bool) -> Bool {
+        sdk.acceptsCertificate(host: host, port: Int32(port), certificate: Mapping.byteArray(certificate), deviceTrusted: deviceTrusted)
+    }
+
     func restore() async {
         do {
             try await sdk.session.restore()

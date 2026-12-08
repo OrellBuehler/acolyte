@@ -69,6 +69,9 @@ struct InviteView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
         case .open:
+            if info.plainHttp {
+                NoticeBanner(text: L10n.tr("signin.plain.http"))
+            }
             openContent(info)
         case .done:
             ProgressView()

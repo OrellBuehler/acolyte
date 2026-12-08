@@ -1,5 +1,7 @@
 package ch.orellbuehler.acolyte.api
 
+import ch.orellbuehler.acolyte.tls.CertificateInfo
+
 enum class ApiErrorCode {
     OFFLINE,
     TIMEOUT,
@@ -28,6 +30,7 @@ data class ApiError(
     val text: String = "",
     val body: String = "",
     val server: String = "",
+    val certificate: CertificateInfo? = null,
 )
 
 internal class ApiException(

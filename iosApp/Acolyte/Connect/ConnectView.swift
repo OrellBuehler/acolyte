@@ -10,6 +10,9 @@ struct ConnectView: View {
             VStack(spacing: Theme.Spacing.large) {
                 BrandMark(size: 72)
                     .padding(.top, 48)
+                if store.info.plainHttp {
+                    NoticeBanner(text: L10n.tr("signin.plain.http"))
+                }
                 switch store.info.step {
                 case .server, .done:
                     ServerStep(info: store.info, expired: expired, store: store) { invite = $0 }
@@ -35,6 +38,13 @@ struct ConnectView: View {
             .padding(Theme.Spacing.xLarge)
             .frame(maxWidth: .infinity)
             .plexBrowser(url: store.info.plexURL)
+            .sheet(item: Binding(get: { store.info.certificate }, set: { _ in })) { certificate in
+                CertificateView(
+                    info: certificate,
+                    trust: { store.trustCertificate(certificate.sha256) },
+                    decline: { store.declineCertificate(certificate.sha256) },
+                    forget: store.forgetServer)
+            }
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background)

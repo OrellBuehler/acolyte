@@ -39,6 +39,22 @@ final class SignInDriver: @unchecked Sendable {
         } catch {}
     }
 
+    func trustCertificate(sha256: String) async {
+        do {
+            try await flow.trustCertificate(sha256: sha256)
+        } catch {}
+    }
+
+    func declineCertificate(sha256: String) {
+        flow.declineCertificate(sha256: sha256)
+    }
+
+    func forgetServer() async {
+        do {
+            try await flow.forgetServer()
+        } catch {}
+    }
+
     func back() {
         flow.back()
     }

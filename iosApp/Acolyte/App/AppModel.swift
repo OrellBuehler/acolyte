@@ -7,6 +7,8 @@ final class AppModel {
     private(set) var session: SessionSnapshot = .restoring
     private(set) var live: LiveState = .off
     private(set) var inbox: InboxInfo = .empty
+    private(set) var certificate: CertificateDetails?
+    private(set) var trustedCertificate: CertificateDetails?
 
     private let client = SDKClient.shared
     @ObservationIgnored private let inboxDriver = SDKClient.shared.makeInbox()
@@ -27,6 +29,18 @@ final class AppModel {
             group.addTask {
                 await client.watchLive { [weak self] value in
                     self?.live = value
+                }
+            }
+            group.addTask {
+                await client.watchCertificate { [weak self] value in
+                    self?.certificate = value
+                }
+            }
+            group.addTask {
+                await client.watchTrustedCertificate { [weak self] value in
+                    self?.trustedCertificate = value
+                    Task { await ImageLoader.shared.resetConnections() }
+                    FileSaveService.shared.resetConnections()
                 }
             }
             group.addTask {
@@ -57,6 +71,25 @@ final class AppModel {
     func refreshInbox() {
         let inboxDriver = self.inboxDriver
         Task { await inboxDriver.refresh() }
+    }
+
+    func trustCertificate(_ sha256: String) {
+        let client = self.client
+        Task { await client.trustCertificate(sha256: sha256) }
+    }
+
+    func dismissCertificate(_ sha256: String) {
+        client.dismissCertificate(sha256: sha256)
+    }
+
+    func forgetServer() {
+        let client = self.client
+        Task { await client.forgetServer() }
+    }
+
+    func removeCertificateTrust() {
+        let client = self.client
+        Task { await client.removeCertificateTrust() }
     }
 
     func signOut() {

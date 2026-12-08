@@ -31,6 +31,7 @@ struct InviteInfo: Hashable, Sendable {
     let plexURL: URL?
     let busy: Bool
     let error: SignInErrorInfo?
+    let plainHttp: Bool
 
     static let initial = InviteInfo(
         phase: .loading,
@@ -42,7 +43,8 @@ struct InviteInfo: Hashable, Sendable {
         signedInAs: nil,
         plexURL: nil,
         busy: false,
-        error: nil
+        error: nil,
+        plainHttp: false
     )
 }
 

@@ -99,7 +99,7 @@
         <summary>The app cannot connect, or shows an error</summary>
         <ul>
           <li><strong>No server answered:</strong> check the address and the port, and that your phone is on the same network or VPN as the server.</li>
-          <li><strong>The certificate is not trusted:</strong> for a self-signed certificate, install its certificate authority on the device.</li>
+          <li><strong>The certificate is not trusted:</strong> for a self-signed certificate the app shows its fingerprint and asks whether to trust it. Compare the fingerprint with the one on your server, then trust it; the app then accepts only that certificate for that server. If you decline, connect again to be asked again. If a server your device accepted on its own before suddenly presents a certificate it cannot check, the app does not offer to trust it but warns that the connection may be intercepted; if you really changed the certificate, choose Forget this server and connect again. You can also install the certificate authority on the device instead (on Android this works in release builds too). To undo it, use Remove trust under Account on a phone, or in Settings on a TV.</li>
           <li><strong>The server refuses this host name:</strong> a name that is not an IP address must be listed in HolyArrs under Settings, Sign-in and security, Allowed host names.</li>
           <li><strong>This is not a HolyArrs server:</strong> check the address and any URL base such as <code>/holyarrs</code>.</li>
           <li><strong>This server is not set up yet:</strong> finish the first-run setup in a browser first.</li>

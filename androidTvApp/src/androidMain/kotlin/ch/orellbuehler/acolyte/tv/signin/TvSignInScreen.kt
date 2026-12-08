@@ -33,6 +33,8 @@ import ch.orellbuehler.acolyte.session.SignInStep
 import ch.orellbuehler.acolyte.session.SignInWay
 import ch.orellbuehler.acolyte.tv.R
 import ch.orellbuehler.acolyte.tv.components.TvActionButton
+import ch.orellbuehler.acolyte.tv.components.TvCertificateDialog
+import ch.orellbuehler.acolyte.tv.components.TvNoticeBanner
 import ch.orellbuehler.acolyte.tv.components.TvTextField
 import ch.orellbuehler.acolyte.tv.components.requestFocusSafely
 import ch.orellbuehler.acolyte.tv.nav.TvBrandMark
@@ -56,6 +58,7 @@ fun TvSignInScreen(expired: Boolean) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TvBrandMark(size = 88)
+            if (state.plainHttp) TvNoticeBanner(stringResource(R.string.tv_signin_plain_http))
             when (state.step) {
                 SignInStep.SERVER, SignInStep.DONE -> ServerStep(state, expired, viewModel)
                 SignInStep.CREDENTIALS -> CredentialsStep(state, viewModel)
@@ -66,6 +69,14 @@ fun TvSignInScreen(expired: Boolean) {
                 Text(signInErrorText(it), style = TvType.footnote, color = TvColors.status.failText, textAlign = TextAlign.Center)
             }
         }
+    }
+    state.certificate?.let {
+        TvCertificateDialog(
+            it,
+            onTrust = { viewModel.trustCertificate(it.sha256) },
+            onDecline = { viewModel.declineCertificate(it.sha256) },
+            onForget = viewModel::forgetServer,
+        )
     }
 }
 

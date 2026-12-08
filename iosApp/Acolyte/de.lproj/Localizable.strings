@@ -90,7 +90,7 @@
 "signin.error.rate.limited" = "Zu viele Versuche. Versuche es in %1$d s erneut.";
 "signin.error.server" = "Auf dem Server ist ein Fehler aufgetreten. Versuche es später erneut.";
 "signin.error.sign.in.ended" = "Diese Anmeldung ist abgelaufen. Beginne von vorn.";
-"signin.error.tls" = "Dem Zertifikat des Servers wird nicht vertraut. Installiere bei einem selbst signierten Zertifikat die Zertifizierungsstelle auf diesem Gerät.";
+"signin.error.tls" = "Dem Zertifikat des Servers wird nicht vertraut. Verbinde dich erneut, um es zu prüfen, oder installiere die Zertifizierungsstelle auf diesem Gerät.";
 "signin.error.unreachable" = "Unter dieser Adresse antwortet kein Server.";
 "signin.error.way.off" = "Diese Anmeldeart ist auf dem Server ausgeschaltet.";
 "signin.error.wrong.code" = "Falscher Code.";
@@ -101,6 +101,7 @@
 "signin.password" = "Passwort";
 "signin.submit" = "Anmelden";
 "signin.title" = "Anmelden";
+"signin.plain.http" = "Diese Adresse ist nicht verschlüsselt (http://). Dein Passwort und deine Anmeldecodes werden im Klartext gesendet. Nimm die https-Adresse, falls dein Server eine hat.";
 "signin.way.emby" = "Emby-Konto";
 "signin.way.jellyfin" = "Jellyfin-Konto";
 "signin.way.password" = "HolyArrs-Konto";
@@ -6970,3 +6971,40 @@
 "settings.mediaservers.owned.movies.other" = "Filme: %1$d";
 "settings.mediaservers.owned.shows.one" = "Serien: %1$d";
 "settings.mediaservers.owned.shows.other" = "Serien: %1$d";
+
+/* Server certificate trust */
+"cert.title.new" = "Dem Zertifikat dieses Servers vertrauen?";
+"cert.title.changed" = "Das Zertifikat des Servers hat sich geändert";
+"cert.message.new" = "%@ hat ein Zertifikat gesendet, das dieses Gerät von sich aus nicht akzeptiert (selbst signiert, von einer unbekannten Zertifizierungsstelle oder für einen anderen Namen ausgestellt). Fahre nur fort, wenn du den Fingerabdruck erkennst, zum Beispiel durch Vergleich mit dem auf deinem Server. Danach wird für diesen Server nur genau dieses Zertifikat akzeptiert.";
+"cert.message.changed" = "%@ sendet nicht mehr das Zertifikat, dem du vertraut hast. Das ist normal, wenn du es erneuert oder ersetzt hast. Falls nicht, fängt jemand möglicherweise die Verbindung ab. Der Server bleibt gesperrt, bis du entscheidest.";
+"cert.message.changed.trusted" = "%@ sendet jetzt ein Zertifikat, dem dieses Gerät von sich aus vertraut, aber es ist nicht das angeheftete. Das ist normal, wenn du den Server auf ein Zertifikat einer Zertifizierungsstelle umgestellt hast. Falls nicht, fängt jemand möglicherweise die Verbindung ab. Wenn du es verwendest, wird die Anheftung für diesen Server entfernt.";
+"cert.title.blocked" = "Diese Verbindung wird möglicherweise abgefangen";
+"cert.message.blocked" = "%@ hat ein Zertifikat gesendet, das dieses Gerät nicht akzeptiert, obwohl das Zertifikat dieses Servers zuvor gültig war. Das ist nicht normal: Jemand im Netzwerk fängt die Verbindung möglicherweise ab. Fahre in einem Netzwerk, dem du nicht vertraust, nicht fort. Falls du das Zertifikat des Servers wirklich geändert hast, vergiss diesen Server und verbinde dich erneut, um das neue Zertifikat zu prüfen.";
+"cert.warning.expired" = "Dieses Zertifikat ist am %@ abgelaufen.";
+"cert.warning.not.yet.valid" = "Dieses Zertifikat ist erst ab %@ gültig.";
+"cert.warning.name" = "Dieses Zertifikat wurde nicht für %@ ausgestellt.";
+"cert.warning.self.signed" = "Das Zertifikat ist selbst signiert, keine Zertifizierungsstelle hat es geprüft.";
+"cert.label.server" = "Server";
+"cert.label.subject" = "Inhaber";
+"cert.label.issuer" = "Aussteller";
+"cert.label.valid.from" = "Gültig ab";
+"cert.label.valid.until" = "Gültig bis";
+"cert.label.fingerprint" = "SHA-256-Fingerabdruck";
+"cert.label.previous" = "Zuvor vertraut";
+"cert.unknown" = "Unbekannt";
+"cert.action.trust" = "Diesem Zertifikat vertrauen";
+"cert.action.replace" = "Dem neuen Zertifikat vertrauen";
+"cert.action.use" = "Dieses Zertifikat verwenden";
+"cert.action.cancel" = "Abbrechen";
+"cert.action.close" = "Schliessen";
+"cert.action.forget" = "Diesen Server vergessen";
+"cert.forget.title" = "Diesen Server vergessen?";
+"cert.forget.message" = "Damit werden die gespeicherte Anmeldung und das Zertifikatsvertrauen für %@ von diesem Gerät entfernt. Dein Konto auf dem Server bleibt unverändert. Beim erneuten Verbinden zeigt die App das aktuelle Zertifikat des Servers wie ein neues; fahre nur fort, wenn du den Fingerabdruck erkennst.";
+"cert.forget.confirm" = "Vergessen";
+"cert.action.keep.blocked" = "Gesperrt lassen";
+"cert.settings.title" = "Vertrautes Zertifikat";
+"cert.settings.summary" = "Für %@ wird nur dieses Zertifikat akzeptiert.";
+"cert.remove" = "Vertrauen entfernen";
+"cert.remove.title" = "Vertrauen entfernen?";
+"cert.remove.message" = "%@ wird wieder normal geprüft. Bei einem selbst signierten Zertifikat wirst du erneut gefragt, ob du ihm vertraust.";
+"cert.remove.confirm" = "Entfernen";

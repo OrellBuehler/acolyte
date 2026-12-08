@@ -229,6 +229,27 @@ struct SignInErrorInfo: Hashable, Sendable {
     let retryAfter: Int?
 }
 
+struct CertificateDetails: Hashable, Sendable, Identifiable {
+    let host: String
+    let port: Int
+    let sha256: String
+    let subject: String
+    let issuer: String
+    let notBefore: Date?
+    let notAfter: Date?
+    let selfSigned: Bool
+    let expired: Bool
+    let notYetValid: Bool
+    let nameMismatch: Bool
+    let deviceTrusted: Bool
+    let changed: Bool
+    let previousSha256: String
+    let previouslyValid: Bool
+
+    var id: String { sha256 }
+    var origin: String { port == 443 ? host : "\(host):\(port)" }
+}
+
 struct SignInInfo: Hashable, Sendable {
     let step: SignInStepKind
     let serverInput: String
@@ -246,6 +267,8 @@ struct SignInInfo: Hashable, Sendable {
     let plexURL: URL?
     let busy: Bool
     let error: SignInErrorInfo?
+    let certificate: CertificateDetails?
+    let plainHttp: Bool
 
     static let initial = SignInInfo(
         step: .server,
@@ -263,6 +286,8 @@ struct SignInInfo: Hashable, Sendable {
         resetName: "",
         plexURL: nil,
         busy: false,
-        error: nil
+        error: nil,
+        certificate: nil,
+        plainHttp: false
     )
 }

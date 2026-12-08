@@ -17,6 +17,7 @@ import ch.orellbuehler.acolyte.api.model.AccountSetupOwner
 import ch.orellbuehler.acolyte.api.model.PasswordSignIn
 import ch.orellbuehler.acolyte.api.model.SignInAnswer
 import ch.orellbuehler.acolyte.api.model.TwoFactorSignIn
+import ch.orellbuehler.acolyte.tls.CertificateInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -95,7 +96,11 @@ data class SignInState(
     val plexUrl: String? = null,
     val busy: Boolean = false,
     val error: SignInError? = null,
-)
+    val certificate: CertificateInfo? = null,
+) {
+    val plainHttp: Boolean
+        get() = step != SignInStep.SERVER && step != SignInStep.DONE && serverUrl.startsWith("http://", ignoreCase = true)
+}
 
 class SignInFlow internal constructor(
     private val sessions: SessionManager,
@@ -104,6 +109,7 @@ class SignInFlow internal constructor(
     private var client: ApiClient? = null
     private var ticket: String? = null
     private var pendingMethod = SignInMethod.PASSWORD
+    private var promptedUrl: String? = null
 
     private val mutableState: MutableStateFlow<SignInState>
 
@@ -122,64 +128,104 @@ class SignInFlow internal constructor(
 
     suspend fun connect(address: String) {
         attempt {
-            val candidates = ServerAddress.candidates(address)
-            if (candidates.isEmpty()) {
-                fail(SignInError(SignInErrorCode.INVALID_ADDRESS))
-                return@attempt
-            }
-            mutableState.update { it.copy(serverInput = address.trim()) }
-            var best: ApiError? = null
-            for (url in candidates) {
-                val probe = sessions.newClient(url, Credentials())
-                when (val result = probe.result(AuthEndpoints.state)) {
-                    is ApiResult.Ok -> {
-                        val answer = result.value
-                        when {
-                            answer.ways.isEmpty() -> best = better(best, ApiError(ApiErrorCode.INVALID_RESPONSE, 200))
-                            answer.needsSetup -> {
-                                replaceClient(probe)
-                                mutableState.update {
-                                    it.copy(
-                                        step = SignInStep.SETUP,
-                                        serverUrl = url,
-                                        serverName = ServerAddress.displayName(url),
-                                        minPasswordLength = answer.minPasswordLength,
-                                        configUnmapped = answer.configUnmapped,
-                                        hostRefused = answer.hostRefused?.takeIf { refused -> refused.isNotBlank() },
-                                        busy = false,
-                                        error = null,
-                                    )
-                                }
-                                return@attempt
+            val candidates = ServerAddress.keepKnownScheme(ServerAddress.candidates(address), sessions.knownServer())
+            probeServer(candidates, address.trim())
+        }
+    }
+
+    private suspend fun probeServer(
+        candidates: List<String>,
+        input: String,
+    ) {
+        if (candidates.isEmpty()) {
+            fail(SignInError(SignInErrorCode.INVALID_ADDRESS))
+            return
+        }
+        promptedUrl = null
+        mutableState.update { it.copy(serverInput = input) }
+        var best: ApiError? = null
+        for (url in candidates) {
+            val probe = sessions.newClient(url, Credentials())
+            when (val result = probe.result(AuthEndpoints.state)) {
+                is ApiResult.Ok -> {
+                    val answer = result.value
+                    when {
+                        answer.ways.isEmpty() -> best = better(best, ApiError(ApiErrorCode.INVALID_RESPONSE, 200))
+                        answer.needsSetup -> {
+                            replaceClient(probe)
+                            mutableState.update {
+                                it.copy(
+                                    step = SignInStep.SETUP,
+                                    serverUrl = url,
+                                    serverName = ServerAddress.displayName(url),
+                                    minPasswordLength = answer.minPasswordLength,
+                                    configUnmapped = answer.configUnmapped,
+                                    hostRefused = answer.hostRefused?.takeIf { refused -> refused.isNotBlank() },
+                                    busy = false,
+                                    error = null,
+                                )
                             }
-                            else -> {
-                                replaceClient(probe)
-                                val ways = answer.ways.mapNotNull { wire -> SignInWay.entries.firstOrNull { it.wire == wire } }
-                                mutableState.update {
-                                    it.copy(
-                                        step = SignInStep.CREDENTIALS,
-                                        serverUrl = url,
-                                        serverName = ServerAddress.displayName(url),
-                                        ways = ways.filter { way -> way.inApp }.ifEmpty { listOf(SignInWay.PASSWORD) },
-                                        otherWays = ways.filterNot { way -> way.inApp },
-                                        hostRefused = answer.hostRefused?.takeIf { refused -> refused.isNotBlank() },
-                                        minPasswordLength = answer.minPasswordLength,
-                                        ownerReset = answer.ownerReset,
-                                        ownerResetEnv = answer.ownerResetEnv,
-                                        busy = false,
-                                        error = null,
-                                    )
-                                }
-                                return@attempt
+                            return
+                        }
+                        else -> {
+                            replaceClient(probe)
+                            val ways = answer.ways.mapNotNull { wire -> SignInWay.entries.firstOrNull { it.wire == wire } }
+                            mutableState.update {
+                                it.copy(
+                                    step = SignInStep.CREDENTIALS,
+                                    serverUrl = url,
+                                    serverName = ServerAddress.displayName(url),
+                                    ways = ways.filter { way -> way.inApp }.ifEmpty { listOf(SignInWay.PASSWORD) },
+                                    otherWays = ways.filterNot { way -> way.inApp },
+                                    hostRefused = answer.hostRefused?.takeIf { refused -> refused.isNotBlank() },
+                                    minPasswordLength = answer.minPasswordLength,
+                                    ownerReset = answer.ownerReset,
+                                    ownerResetEnv = answer.ownerResetEnv,
+                                    busy = false,
+                                    error = null,
+                                )
                             }
+                            return
                         }
                     }
-                    is ApiResult.Failed -> best = better(best, result.error)
                 }
-                probe.close()
+                is ApiResult.Failed -> {
+                    best = better(best, result.error)
+                    if (result.error.certificate != null) {
+                        probe.close()
+                        promptedUrl = url
+                        fail(serverError(result.error), result.error.certificate)
+                        return
+                    }
+                }
             }
-            fail(serverError(best))
+            probe.close()
         }
+        fail(serverError(best), best?.certificate)
+    }
+
+    suspend fun trustCertificate(sha256: String) {
+        val info = mutableState.value.certificate ?: return
+        if (info.sha256 != sha256 || !info.canTrust) return
+        val url = promptedUrl ?: return
+        sessions.trustForSignIn(info)
+        mutableState.update { it.copy(certificate = null, error = null) }
+        attempt { probeServer(listOf(url), mutableState.value.serverInput) }
+    }
+
+    fun declineCertificate(sha256: String) {
+        if (mutableState.value.certificate?.sha256 != sha256) return
+        promptedUrl = null
+        sessions.trustForSignIn(null)
+        mutableState.update { it.copy(certificate = null) }
+    }
+
+    suspend fun forgetServer() {
+        val info = mutableState.value.certificate ?: return
+        promptedUrl = null
+        sessions.forgetOrigin(info.host, info.port)
+        replaceClient(null)
+        mutableState.update { it.copy(certificate = null, error = null, step = SignInStep.SERVER) }
     }
 
     suspend fun signIn(
@@ -377,7 +423,8 @@ class SignInFlow internal constructor(
     private suspend inline fun attempt(crossinline block: suspend () -> Unit) {
         if (!lock.tryLock()) return
         try {
-            mutableState.update { it.copy(busy = true, error = null) }
+            promptedUrl = null
+            mutableState.update { it.copy(busy = true, error = null, certificate = null) }
             block()
         } finally {
             mutableState.update { it.copy(busy = false) }
@@ -435,7 +482,8 @@ class SignInFlow internal constructor(
                     ticket = null
                     mutableState.update { it.copy(step = SignInStep.CREDENTIALS) }
                 }
-                fail(code?.let { SignInError(it, error.message, error.retryAfterSeconds) } ?: serverError(error))
+                if (error.certificate != null) promptedUrl = current.baseUrl
+                fail(code?.let { SignInError(it, error.message, error.retryAfterSeconds) } ?: serverError(error), error.certificate)
             }
         }
     }
@@ -453,13 +501,17 @@ class SignInFlow internal constructor(
             else -> serverError(error)
         }
 
-    private fun fail(error: SignInError) {
-        mutableState.update { it.copy(error = error) }
+    private fun fail(
+        error: SignInError,
+        certificate: CertificateInfo? = null,
+    ) {
+        mutableState.update { it.copy(error = error, certificate = certificate) }
     }
 
     private fun replaceClient(next: ApiClient?) {
         val previous = client
         client = next
+        if (next == null) sessions.trustForSignIn(null)
         if (previous != null && previous !== next) previous.close()
     }
 

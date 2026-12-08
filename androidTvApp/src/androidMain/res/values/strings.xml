@@ -50,6 +50,7 @@
     <string name="tv_signin_password">Password</string>
     <string name="tv_signin_submit">Sign in</string>
     <string name="tv_signin_title">Sign in</string>
+    <string name="tv_signin_plain_http">This address is not encrypted (http://). Your password and sign-in codes are sent as plain text. Use the https address if your server has one.</string>
     <string name="tv_signin_unsupported">This step is not available on Android TV yet. Go back, or finish it in the app on your phone.</string>
     <string name="tv_trailer_unavailable">This trailer cannot be played on Android TV.</string>
     <string name="tv_twofactor_code">Code</string>
