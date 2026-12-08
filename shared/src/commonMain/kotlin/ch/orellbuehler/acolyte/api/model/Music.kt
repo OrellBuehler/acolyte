@@ -275,7 +275,7 @@ data class MusicBrowseTiles(
 data class MusicNewAnswer(
     val kid: Boolean = false,
     val building: Boolean = false,
-    val hero: List<MusicCard> = emptyList(),
+    val hero: List<MusicCard>? = null,
     val rows: List<MusicRow> = emptyList(),
     val genres: List<String> = emptyList(),
 )

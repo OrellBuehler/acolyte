@@ -86,12 +86,12 @@ class AccountProfilePresenter internal constructor(
     suspend fun refresh() {
         lock.withLock {
             mutableState.update { it.copy(status = it.status.started()) }
-            val wishlist = account()?.isOn(Part.WISHLIST) == true
+            val media = account()?.isOn(Part.MEDIA) == true
             val (profile, alerts, follows) =
                 coroutineScope {
                     val p = async { api.result(AppEndpoints.profile) }
                     val a = async { api.result(AccountEndpoints.alerts) }
-                    val f = async { if (wishlist) api.result(AccountEndpoints.follows) else null }
+                    val f = async { if (media) api.result(AccountEndpoints.follows) else null }
                     Triple(p.await(), a.await(), f.await())
                 }
             if (profile is ApiResult.Failed) {
@@ -104,7 +104,7 @@ class AccountProfilePresenter internal constructor(
                     profile = (profile as ApiResult.Ok).value,
                     alerts = alerts.valueOrNull() ?: it.alerts,
                     follows = follows?.valueOrNull()?.follows ?: it.follows,
-                    followsOn = wishlist,
+                    followsOn = media,
                 )
             }
         }

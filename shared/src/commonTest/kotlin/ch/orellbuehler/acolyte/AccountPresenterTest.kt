@@ -208,15 +208,16 @@ class AccountPresenterTest {
         }
 
     @Test
-    fun followsAreSkippedWhenRequestsAreOff() =
+    fun followsStayWhenRequestsAreOff() =
         runTest {
             val server = FakeServer()
             server.json("GET", "/api/v1/my/profile", """{"display_name":"Adm","username":"admin"}""")
             server.json("GET", "/api/v1/my/alerts", """{"email":"","discord_id":""}""")
+            server.json("GET", "/api/v1/my/follows", """{"follows":[]}""")
             val presenter = AccountProfilePresenter(server.api(), { account(off = listOf("wishlist")) }) {}
             presenter.load()
-            assertFalse(presenter.state.value.followsOn)
-            assertTrue(server.requests.none { it.path == "/api/v1/my/follows" })
+            assertTrue(presenter.state.value.followsOn)
+            assertTrue(server.requests.any { it.path == "/api/v1/my/follows" })
         }
 
     @Test

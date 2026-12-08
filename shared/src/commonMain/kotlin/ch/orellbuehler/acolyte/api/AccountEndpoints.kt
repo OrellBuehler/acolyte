@@ -34,7 +34,7 @@ internal data object AccountEndpoints : EndpointGroup() {
     val updateOpensOn = put("/api/v1/my/opens-on", AccountOpensOnChange.serializer(), MyProfile.serializer(), Need.SIGNED_IN)
     val alerts = get("/api/v1/my/alerts", AccountAlerts.serializer(), Need.SIGNED_IN)
     val saveAlerts = put("/api/v1/my/alerts", AccountAlerts.serializer(), AccountAlerts.serializer(), Need.SIGNED_IN)
-    val follows = get("/api/v1/my/follows", AccountFollows.serializer(), Need.SIGNED_IN, Part.WISHLIST)
+    val follows = get("/api/v1/my/follows", AccountFollows.serializer(), Need.SIGNED_IN, Part.MEDIA)
     val unfollowAlbum = delete("/api/v1/metadata/album/{mbid}/follow", TitleMetaFollow.serializer(), Need.SIGNED_IN, Part.MUSIC)
 
     val avatarPut = put("/api/v1/account/avatar", AccountPicture.serializer(), AccountAvatar.serializer(), Need.SELF)

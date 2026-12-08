@@ -100,7 +100,7 @@ class MusicNewPresenter internal constructor(
                             status = LoadStatus.ready,
                             kid = a.kid,
                             building = a.building,
-                            hero = a.hero.map { c -> c.toItem("hero", day, access, MusicRules.newLine("hero", c, day)) },
+                            hero = a.hero.orEmpty().map { c -> c.toItem("hero", day, access, MusicRules.newLine("hero", c, day)) },
                             rows = rows.map { r -> r.toNewShelf(day, access) },
                             tiles =
                                 tiles
