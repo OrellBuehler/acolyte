@@ -118,6 +118,14 @@ final class FileSaveService: NSObject, URLSessionDownloadDelegate, @unchecked Se
         _ = session
     }
 
+    func resetConnections() {
+        let current = lock.withLock { created }
+        guard let current else { return }
+        current.getAllTasks { tasks in
+            if tasks.isEmpty { current.reset {} }
+        }
+    }
+
     func start(_ request: SaveRequestInfo, fileId: Int64) {
         var urlRequest = URLRequest(url: request.url)
         for (name, value) in request.headers {
@@ -143,6 +151,15 @@ final class FileSaveService: NSObject, URLSessionDownloadDelegate, @unchecked Se
     private static func key(_ task: URLSessionTask) -> SaveTaskKey? {
         guard let text = task.taskDescription, let split = text.firstIndex(of: "\n"), let id = Int64(text[..<split]) else { return nil }
         return SaveTaskKey(fileId: id, fileName: String(text[text.index(after: split)...]))
+    }
+
+    private static func errorKind(_ code: URLError.Code?) -> ErrorKind {
+        guard let code else { return .offline }
+        if code == .timedOut { return .timeout }
+        let certificate: [URLError.Code] = [
+            .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
+        ]
+        return certificate.contains(code) ? .tls : .offline
     }
 
     private static func error(status: Int) -> ErrorInfo {
@@ -194,11 +211,16 @@ final class FileSaveService: NSObject, URLSessionDownloadDelegate, @unchecked Se
         }
     }
 
+    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        let answer = ServerTrust.answer(challenge)
+        return (answer.disposition, answer.credential)
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         guard let error, let key = Self.key(task) else { return }
-        if (error as? URLError)?.code == .cancelled { return }
-        let kind: ErrorKind = (error as? URLError)?.code == .timedOut ? .timeout : .offline
-        let info = ErrorInfo(kind: kind, status: 0, message: "", retryAfter: nil)
+        let code = (error as? URLError)?.code
+        if code == .cancelled { return }
+        let info = ErrorInfo(kind: Self.errorKind(code), status: 0, message: "", retryAfter: nil)
         Task { @MainActor in FileSaveStore.shared.failed(key, error: info) }
     }
 

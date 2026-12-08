@@ -49,6 +49,7 @@
     <string name="tv_signin_password">Passwort</string>
     <string name="tv_signin_submit">Anmelden</string>
     <string name="tv_signin_title">Anmelden</string>
+    <string name="tv_signin_plain_http">Diese Adresse ist nicht verschlüsselt (http://). Dein Passwort und deine Anmeldecodes werden im Klartext gesendet. Nimm die https-Adresse, falls dein Server eine hat.</string>
     <string name="tv_signin_unsupported">Dieser Schritt ist auf Android TV noch nicht verfügbar. Geh zurück oder schliesse ihn in der App auf deinem Telefon ab.</string>
     <string name="tv_trailer_unavailable">Dieser Trailer kann auf Android TV nicht abgespielt werden.</string>
     <string name="tv_twofactor_code">Code</string>

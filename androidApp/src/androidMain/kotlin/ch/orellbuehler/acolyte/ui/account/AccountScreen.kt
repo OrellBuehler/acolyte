@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.orellbuehler.acolyte.R
@@ -41,17 +43,21 @@ import ch.orellbuehler.acolyte.live.LiveStatus
 import ch.orellbuehler.acolyte.session.Account
 import ch.orellbuehler.acolyte.session.Role
 import ch.orellbuehler.acolyte.session.SignInMethod
+import ch.orellbuehler.acolyte.tls.CertificateInfo
 import ch.orellbuehler.acolyte.ui.LocalSdk
 import ch.orellbuehler.acolyte.ui.components.NoticeBanner
 import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
 import ch.orellbuehler.acolyte.ui.components.ServerImage
 import ch.orellbuehler.acolyte.ui.components.StatusChip
+import ch.orellbuehler.acolyte.ui.components.fingerprintLines
 import ch.orellbuehler.acolyte.ui.nav.AccountAlertsRoute
 import ch.orellbuehler.acolyte.ui.nav.AccountDevicesRoute
 import ch.orellbuehler.acolyte.ui.nav.AccountProfileRoute
 import ch.orellbuehler.acolyte.ui.nav.AccountSecurityRoute
 import ch.orellbuehler.acolyte.ui.nav.AiConnectRoute
 import ch.orellbuehler.acolyte.ui.theme.Spacing
+import kotlinx.coroutines.launch
+import ch.orellbuehler.acolyte.common.R as CommonR
 
 @Composable
 fun AccountScreen(
@@ -60,11 +66,14 @@ fun AccountScreen(
     onBack: (() -> Unit)?,
     onOpen: (Any) -> Unit,
 ) {
-    val live by LocalSdk.current.session.liveStatus
-        .collectAsStateWithLifecycle()
+    val session = LocalSdk.current.session
+    val live by session.liveStatus.collectAsStateWithLifecycle()
+    val trusted by session.trustedCertificate.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
     val privacyUrl = stringResource(R.string.privacy_policy_url)
     var confirm by rememberSaveable { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
     ScreenScaffold(title = stringResource(R.string.section_account), onBack = onBack) { padding ->
         Column(
@@ -114,6 +123,10 @@ fun AccountScreen(
                     Text(stringResource(R.string.account_live), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     StatusChip(stringResource(live.label()), live.tone())
                 }
+                trusted?.let {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    TrustedCertificateRow(it) { confirmRemove = true }
+                }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 NavRow(stringResource(R.string.privacy_policy)) { runCatching { uri.openUri(privacyUrl) } }
             }
@@ -136,6 +149,42 @@ fun AccountScreen(
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
+    }
+    trusted?.takeIf { confirmRemove }?.let { pin ->
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(stringResource(CommonR.string.cert_remove_title)) },
+            text = { Text(stringResource(CommonR.string.cert_remove_message, pin.origin)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRemove = false
+                    scope.launch { session.removeCertificateTrust() }
+                }) { Text(stringResource(CommonR.string.cert_remove_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun TrustedCertificateRow(
+    pin: CertificateInfo,
+    onRemove: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(Spacing.Large), verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
+        Text(stringResource(CommonR.string.cert_settings_title), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(CommonR.string.cert_settings_summary, pin.origin),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            fingerprintLines(pin.sha256),
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onRemove) { Text(stringResource(CommonR.string.cert_remove)) }
     }
 }
 

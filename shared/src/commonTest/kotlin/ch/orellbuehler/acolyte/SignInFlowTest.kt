@@ -10,6 +10,7 @@ import ch.orellbuehler.acolyte.session.SignInWay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -105,6 +106,51 @@ class SignInFlowTest {
                 flow.state.value.error
                     ?.retryAfterSeconds,
             )
+        }
+
+    @Test
+    fun plainHttpIsFlaggedOnEveryStepThatSendsASecret() =
+        runTest {
+            val server = FakeServer()
+            server.json(
+                "GET",
+                "/api/v1/auth/state",
+                """{"needs_setup":false,"ways":["password"],"owner_reset":true,"min_password_length":8}""",
+            )
+            server.json("POST", "/api/v1/auth/login", """{"two_factor":true,"ticket":"t-1"}""")
+            server.json("POST", "/api/v1/auth/owner-reset/code", """{"ok":true}""", 202)
+            val flow = server.sdk(backgroundScope).signIn()
+
+            flow.connect("http://media.example.com/holyarrs")
+            assertEquals(SignInStep.CREDENTIALS, flow.state.value.step)
+            assertTrue(flow.state.value.plainHttp)
+            flow.signIn("admin", "secret")
+            assertEquals(SignInStep.TWO_FACTOR, flow.state.value.step)
+            assertTrue(flow.state.value.plainHttp)
+            flow.back()
+            flow.startReset()
+            assertEquals(SignInStep.RESET_CODE, flow.state.value.step)
+            assertTrue(flow.state.value.plainHttp)
+            flow.back()
+            flow.back()
+            assertEquals(SignInStep.SERVER, flow.state.value.step)
+            assertFalse(flow.state.value.plainHttp)
+        }
+
+    @Test
+    fun plainHttpIsFlaggedOnTheOwnerSetupStepToo() =
+        runTest {
+            val server = FakeServer()
+            server.json("GET", "/api/v1/auth/state", """{"needs_setup":true,"ways":["password"]}""")
+            val flow = server.sdk(backgroundScope).signIn()
+            flow.connect("http://media.example.com/holyarrs")
+            assertEquals(SignInStep.SETUP, flow.state.value.step)
+            assertTrue(flow.state.value.plainHttp)
+
+            val secure = server.sdk(backgroundScope).signIn()
+            secure.connect(BASE)
+            assertEquals(SignInStep.SETUP, secure.state.value.step)
+            assertFalse(secure.state.value.plainHttp)
         }
 
     @Test

@@ -8,6 +8,9 @@ struct TVSignInView: View {
         ScrollView {
             VStack(spacing: 40) {
                 TVBrandMark(size: 140)
+                if store.info.plainHttp {
+                    TVNoticeBanner(text: L10n.tr("signin.plain.http"))
+                }
                 switch store.info.step {
                 case .server, .done:
                     TVServerStep(info: store.info, expired: expired, store: store)
@@ -28,6 +31,15 @@ struct TVSignInView: View {
             .frame(maxWidth: 900)
             .padding(60)
             .frame(maxWidth: .infinity)
+        }
+        .fullScreenCover(item: Binding(get: { store.info.certificate }, set: { _ in })) { certificate in
+            TVCertificateView(
+                info: certificate,
+                trust: { store.trustCertificate(certificate.sha256) },
+                decline: { store.declineCertificate(certificate.sha256) },
+                forget: store.forgetServer
+            )
+            .onDisappear { store.declineCertificate(certificate.sha256) }
         }
         .task { await store.watch() }
         .onDisappear { store.close() }

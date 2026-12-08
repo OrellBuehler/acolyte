@@ -17,7 +17,7 @@
     <string name="error_unknown">Etwas ist schiefgelaufen.</string>
     <string name="signin_error_invalid_address">Das sieht nicht nach einer Serveradresse aus.</string>
     <string name="signin_error_unreachable">Unter dieser Adresse antwortet kein Server.</string>
-    <string name="signin_error_tls">Dem Zertifikat des Servers wird nicht vertraut. Installiere bei einem selbst signierten Zertifikat die Zertifizierungsstelle auf diesem Gerät.</string>
+    <string name="signin_error_tls">Dem Zertifikat des Servers wird nicht vertraut. Verbinde dich erneut, um es zu prüfen, oder installiere die Zertifizierungsstelle auf diesem Gerät.</string>
     <string name="signin_error_not_holyarrs">Das ist kein HolyArrs-Server. Prüfe die Adresse und den URL-Pfad.</string>
     <string name="signin_error_needs_setup">Dieser Server ist noch nicht eingerichtet. Schliesse die Einrichtung zuerst im Browser ab.</string>
     <string name="signin_error_host_refused">Der Server lehnt diesen Hostnamen ab. Füge ihn in HolyArrs unter Einstellungen, Anmeldung und Sicherheit, Erlaubte Hostnamen hinzu.</string>

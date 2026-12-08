@@ -1,5 +1,7 @@
 package ch.orellbuehler.acolyte.api
 
+import ch.orellbuehler.acolyte.tls.CertificateInfo
+import ch.orellbuehler.acolyte.tls.TlsTrust
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
@@ -16,6 +18,7 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpReceivePipeline
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
@@ -25,6 +28,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
+import io.ktor.util.AttributeKey
+import io.ktor.util.pipeline.PipelinePhase
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.readAvailable
 import io.ktor.utils.io.readLine
@@ -66,9 +71,15 @@ internal class ApiClient(
     appVersion: String = "dev",
     private val json: Json = ApiJson.lenient,
     private val language: () -> String = ::deviceLanguage,
+    private val trust: TlsTrust? = null,
 ) {
     @Volatile
     var onUnauthorized: () -> Unit = {}
+
+    @Volatile
+    var onCertificate: (CertificateInfo) -> Unit = {}
+
+    private val origin: Pair<String, Int>? = TlsTrust.originOf(baseUrl)
 
     private val http =
         HttpClient(engine) {
@@ -85,6 +96,15 @@ internal class ApiClient(
                 agent = "Acolyte/$appVersion ($platformName)"
             }
         }
+
+    init {
+        http.receivePipeline.insertPhaseBefore(HttpReceivePipeline.Before, HEADERS_RECEIVED)
+        http.receivePipeline.intercept(HEADERS_RECEIVED) { response ->
+            response.call.request.attributes
+                .getOrNull(ATTEMPT)
+                ?.connected = true
+        }
+    }
 
     suspend fun <R> call(
         endpoint: Endpoint<Unit, R>,
@@ -120,9 +140,11 @@ internal class ApiClient(
     ): ApiResult<Unit> =
         capture {
             val url = endpoint.url(baseUrl, params.toMap())
+            val attempt = newAttempt()
             try {
                 http
                     .prepareRequest(url) {
+                        attributes.put(ATTEMPT, attempt)
                         method = endpoint.method
                         accept(ContentType.Any)
                         header(HttpHeaders.Range, "bytes=1-1")
@@ -140,7 +162,7 @@ internal class ApiClient(
             } catch (e: ApiException) {
                 throw e
             } catch (e: Throwable) {
-                throw ApiException(errorForThrowable(e), e)
+                throw transportFailure(e, attempt)
             }
         }
 
@@ -158,9 +180,11 @@ internal class ApiClient(
             val url = endpoint.url(baseUrl, params.toMap())
             val response: HttpResponse
             val text: String
+            val attempt = newAttempt()
             try {
                 response =
                     http.request(url) {
+                        attributes.put(ATTEMPT, attempt)
                         method = endpoint.method
                         accept(ContentType.Any)
                         authenticate(false)
@@ -169,7 +193,7 @@ internal class ApiClient(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                throw ApiException(errorForThrowable(e), e)
+                throw transportFailure(e, attempt)
             }
             if (response.status.value !in 200..299) throw failure(response, text, endpoint.path)
             text
@@ -185,9 +209,11 @@ internal class ApiClient(
         onOpen: () -> Unit,
         onLine: suspend (String) -> Unit,
     ) {
+        val attempt = newAttempt()
         try {
             http
                 .prepareGet(baseUrl.trimEnd('/') + LIVE_PATH) {
+                    attributes.put(ATTEMPT, attempt)
                     timeout {
                         requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
                         socketTimeoutMillis = LIVE_IDLE_MILLIS
@@ -209,13 +235,34 @@ internal class ApiClient(
         } catch (e: ApiException) {
             throw e
         } catch (e: Throwable) {
-            throw ApiException(errorForThrowable(e), e)
+            throw transportFailure(e, attempt)
         }
     }
 
     fun close() {
         http.close()
         engine.close()
+    }
+
+    private class Attempt(
+        val mark: Long,
+    ) {
+        @Volatile
+        var connected = false
+    }
+
+    private fun newAttempt() = Attempt(trust?.mark() ?: 0L)
+
+    private fun transportFailure(
+        e: Throwable,
+        attempt: Attempt,
+    ): ApiException {
+        val error = errorForThrowable(e)
+        val rejected =
+            if (attempt.connected) null else origin?.let { (host, port) -> trust?.rejectionSince(attempt.mark, host, port) }
+        if (rejected == null) return ApiException(error, e)
+        onCertificate(rejected)
+        return ApiException(error.copy(code = ApiErrorCode.TLS, certificate = rejected), e)
     }
 
     private suspend fun <T> capture(block: suspend () -> T): ApiResult<T> =
@@ -237,9 +284,11 @@ internal class ApiClient(
         val bodySerializer = endpoint.body
         val response: HttpResponse
         val text: String
+        val attempt = newAttempt()
         try {
             response =
                 http.request(url) {
+                    attributes.put(ATTEMPT, attempt)
                     method = endpoint.method
                     accept(ContentType.Application.Json)
                     authenticate(endpoint.isUnsafe)
@@ -263,7 +312,7 @@ internal class ApiClient(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            throw ApiException(errorForThrowable(e), e)
+            throw transportFailure(e, attempt)
         }
         val status = response.status.value
         if (status in 200..299) return decode(endpoint, text, status)
@@ -283,9 +332,11 @@ internal class ApiClient(
         retried: Boolean = false,
     ): TransferredFile {
         val url = endpoint.url(baseUrl, params)
+        val attempt = newAttempt()
         try {
             return http
                 .prepareRequest(url) {
+                    attributes.put(ATTEMPT, attempt)
                     method = endpoint.method
                     accept(ContentType.Any)
                     authenticate(endpoint.isUnsafe)
@@ -317,7 +368,7 @@ internal class ApiClient(
             }
             throw e
         } catch (e: Throwable) {
-            throw ApiException(errorForThrowable(e), e)
+            throw transportFailure(e, attempt)
         }
     }
 
@@ -330,9 +381,11 @@ internal class ApiClient(
         val size = fileSize(path)
         val response: HttpResponse
         val text: String
+        val attempt = newAttempt()
         try {
             response =
                 http.request(url) {
+                    attributes.put(ATTEMPT, attempt)
                     method = endpoint.method
                     accept(ContentType.Application.Json)
                     authenticate(endpoint.isUnsafe)
@@ -362,7 +415,7 @@ internal class ApiClient(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            throw ApiException(errorForThrowable(e), e)
+            throw transportFailure(e, attempt)
         }
         val status = response.status.value
         if (status in 200..299) return decode(endpoint, text, status)
@@ -458,6 +511,9 @@ internal class ApiClient(
         const val RANGE_NOT_SATISFIABLE = 416
         const val COPY_BUFFER = 64 * 1024
         private const val BODY_LIMIT = 4_000
+
+        private val ATTEMPT = AttributeKey<Attempt>("acolyte.attempt")
+        private val HEADERS_RECEIVED = PipelinePhase("AcolyteHeadersReceived")
 
         private val LONG_CALLS =
             mapOf(

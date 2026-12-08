@@ -33,8 +33,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
@@ -46,6 +46,8 @@ import ch.orellbuehler.acolyte.tv.components.TvActionButton
 import ch.orellbuehler.acolyte.tv.components.requestFocusSafely
 import ch.orellbuehler.acolyte.tv.theme.TvColors
 import ch.orellbuehler.acolyte.tv.theme.TvType
+import ch.orellbuehler.acolyte.ui.LocalSdk
+import ch.orellbuehler.acolyte.ui.ServerCalls
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -56,6 +58,7 @@ fun TvTrailerPlayer(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val sdk = LocalSdk.current
     val streams =
         remember(source) {
             listOfNotNull(
@@ -70,7 +73,7 @@ fun TvTrailerPlayer(
     var index by remember(source) { mutableIntStateOf(0) }
     val player =
         remember(source) {
-            val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+            val http = OkHttpDataSource.Factory(ServerCalls.forSdk(sdk))
             val signed =
                 ResolvingDataSource.Factory(http) { spec ->
                     val headers = mediaHeaders(spec.uri.toString())
