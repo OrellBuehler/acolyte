@@ -46,9 +46,9 @@ Acolyte is in testing, so there are no store pages yet.
 
 | Platform | How |
 |---|---|
-| iPhone | Not publicly available for now: Apple has not approved the TestFlight beta. You can build the app from source with Xcode (see Build). Needs iOS 18. |
+| iPhone | A public beta on TestFlight is on its way: we are working on getting it reviewed by Apple. Until then you can build the app from source with Xcode (see Build). Needs iOS 18. |
 | Android | Download `acolyte-<version>.apk` from the [latest release](https://github.com/OrellBuehler/acolyte/releases/latest), open it on the phone and allow installs from that source when asked. Needs Android 8.0. Or use the closed beta on Google Play: join the [acolyte-test group](https://groups.google.com/g/acolyte-test), then [become a tester](https://play.google.com/apps/testing/ch.orellbuehler.acolyte) and install from Play. |
-| Apple TV | Not publicly available for now, for the same reason as the iPhone app. You can build it from source with Xcode (see Build). Needs tvOS 18. |
+| Apple TV | Comes with the same public TestFlight beta as the iPhone app, once Apple has reviewed it. Until then you can build it from source with Xcode (see Build). Needs tvOS 18. |
 | Android TV, Google TV | Sideload `acolyte-tv-<version>.apk` from the latest release (steps below). Google Play for TV is prepared but not live. Needs Android 8.0. |
 
 Sideloading on Android TV or Google TV, either way:
@@ -60,7 +60,7 @@ Acolyte then shows up with the other apps on the TV home screen. The phone and T
 
 ## Status
 
-In testing. Signed builds of every [release](https://github.com/OrellBuehler/acolyte/releases) go to the Google Play internal testing track and to TestFlight (internal testing only: Apple has not approved the public beta, so the iPhone and Apple TV apps are not publicly available for now), and the phone and Android TV APKs are attached to each release; the apps are not in the stores yet. The Apple TV app ships to TestFlight with the release builds once the tvOS profile secret exists (see Release), and Android TV to Google Play once the form factor is enabled. Nothing has been tested on a physical TV yet: both TV apps have only run on the Apple TV simulator and an Android TV emulator.
+In testing. Signed builds of every [release](https://github.com/OrellBuehler/acolyte/releases) go to Google Play, where the Android app is in a closed beta that anyone can join through a Google Group (see Get the app), and to TestFlight, where we are working on getting the iPhone and Apple TV apps reviewed by Apple for a public beta, and the phone and Android TV APKs are attached to each release; the apps are not in the stores yet. The Apple TV app ships to TestFlight with the release builds once the tvOS profile secret exists (see Release), and Android TV to Google Play once the form factor is enabled. Nothing has been tested on a physical TV yet: both TV apps have only run on the Apple TV simulator and an Android TV emulator.
 
 ## How it fits together
 
