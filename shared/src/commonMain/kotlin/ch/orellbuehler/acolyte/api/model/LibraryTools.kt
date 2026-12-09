@@ -257,6 +257,12 @@ data class RenameSubtitle(
 @Serializable
 internal data class RenameApply(
     @SerialName("plan_hash") val planHash: String,
+    @SerialName("title_ids") val titleIds: List<Long>? = null,
+)
+
+@Serializable
+internal data class RenamePreviewBody(
+    @SerialName("title_ids") val titleIds: List<Long>,
 )
 
 @Serializable
@@ -288,6 +294,8 @@ data class JobError(
 @Serializable
 data class LibraryStats(
     val kinds: List<KindStats> = emptyList(),
+    val files: List<StatFile> = emptyList(),
+    val next: Long = 0,
 )
 
 @Serializable

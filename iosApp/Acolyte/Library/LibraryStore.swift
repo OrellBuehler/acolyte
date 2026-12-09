@@ -204,4 +204,18 @@ final class LibraryStore {
         let driver = self.driver
         Task { await driver.searchSubtitles() }
     }
+
+    func searchAllBetter() {
+        let driver = self.driver
+        Task { await driver.searchAllBetter() }
+    }
+
+    func loadTagOptions() async {
+        await driver.loadTagOptions()
+    }
+
+    func retagSelected(_ mode: LibraryTagsModeID, _ tags: [String]) {
+        let driver = self.driver
+        Task { await driver.retagSelected(mode, tags) }
+    }
 }

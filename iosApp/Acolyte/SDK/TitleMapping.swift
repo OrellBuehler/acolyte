@@ -311,6 +311,8 @@ extension Mapping {
             hides: s.hides.map { HideInfo(id: $0.id, genre: $0.genre, name: $0.name, userId: $0.userId) },
             busy: s.busy,
             feedback: feedback(s.feedback),
+            partial: s.partial,
+            filesRev: Int(s.filesRev),
             ownedOn: s.ownedOn
         )
     }

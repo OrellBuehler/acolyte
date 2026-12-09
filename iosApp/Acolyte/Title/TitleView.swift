@@ -50,6 +50,11 @@ struct TitleView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         TitleHeroView(info: info, store: store)
+                        if info.partial {
+                            NoticeBanner(text: L10n.tr("title.partial.note"))
+                                .padding(.horizontal, Theme.Spacing.screen)
+                                .padding(.vertical, Theme.Spacing.small)
+                        }
                         Section {
                             if info.tab == .library && info.isOwned {
                                 TitleLibraryView(info: info, store: store)

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Remove
@@ -53,6 +54,7 @@ import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.library.LibraryStatsPresenter
 import ch.orellbuehler.acolyte.feature.library.LibraryStatsState
+import ch.orellbuehler.acolyte.feature.library.StatsBucketRow
 import ch.orellbuehler.acolyte.feature.library.StatsFact
 import ch.orellbuehler.acolyte.feature.library.StatsKind
 import ch.orellbuehler.acolyte.ui.LocalSdk
@@ -67,7 +69,10 @@ import ch.orellbuehler.acolyte.ui.theme.Spacing
 private typealias StatsModel = PresenterViewModel<LibraryStatsPresenter>
 
 @Composable
-fun LibraryStatsScreen(onBack: (() -> Unit)?) {
+fun LibraryStatsScreen(
+    onBack: (() -> Unit)?,
+    open: (Any) -> Unit,
+) {
     val sdk = LocalSdk.current
     val model: StatsModel = viewModel(key = "library-stats") { PresenterViewModel(sdk.libraryStats()) { load() } }
     val state by model.presenter.state.collectAsStateWithLifecycle()
@@ -107,6 +112,7 @@ fun LibraryStatsScreen(onBack: (() -> Unit)?) {
             NoticeHost(state.notice) { model.presenter.dismissNotice(it) }
         }
     }
+    state.files?.let { StatsFilesSheet(it, model, open) }
     removing?.let { title ->
         RemoveWatchedDialog(title, onDismiss = { removing = null }) { files, never ->
             model.run { removeWatched(title.id, files, never) }
@@ -134,8 +140,10 @@ private fun FilesTab(
                 }
             }
         }
-        item { Tiles(current) }
-        items(current.facts, key = { it.name }) { fact -> FactCard(fact, current) }
+        item { Tiles(current) { model.run { openFiles(current.kind, current.uncheckedFact, "unchecked", current.unchecked) } } }
+        items(current.facts, key = { it.name }) { fact ->
+            FactCard(fact, current) { bucket -> model.run { openFiles(current.kind, fact.name, bucket.value, bucket.files) } }
+        }
     }
 }
 
@@ -151,7 +159,10 @@ private fun statsKindLabel(kind: String): String =
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Tiles(kind: StatsKind) {
+private fun Tiles(
+    kind: StatsKind,
+    onUnchecked: () -> Unit,
+) {
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.Screen),
         horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
@@ -161,7 +172,12 @@ private fun Tiles(kind: StatsKind) {
         Tile(stringResource(R.string.library_stats_tile_titles), kind.titles.toString(), Modifier.weight(1f))
         Tile(stringResource(R.string.library_stats_tile_files), kind.files.toString(), Modifier.weight(1f))
         Tile(stringResource(R.string.library_stats_tile_disk), LibraryFormat.bytes(kind.bytes), Modifier.weight(1f))
-        Tile(stringResource(R.string.library_stats_tile_unchecked), kind.unchecked.toString(), Modifier.weight(1f))
+        Tile(
+            stringResource(R.string.library_stats_tile_unchecked),
+            kind.unchecked.toString(),
+            Modifier.weight(1f),
+            onList = if (kind.unchecked > 0) onUnchecked else null,
+        )
     }
 }
 
@@ -170,12 +186,26 @@ private fun Tile(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    onList: (() -> Unit)? = null,
 ) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = modifier) {
-        Column(Modifier.padding(Spacing.Large)) {
-            MutedText(label)
-            Text(value, style = MaterialTheme.typography.headlineSmall)
+        Row(
+            Modifier.padding(start = Spacing.Large, top = Spacing.Large, bottom = Spacing.Large),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                MutedText(label)
+                Text(value, style = MaterialTheme.typography.headlineSmall)
+            }
+            if (onList != null) ListButton(onList)
         }
+    }
+}
+
+@Composable
+private fun ListButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.AutoMirrored.Rounded.ViewList, contentDescription = stringResource(R.string.library_stats_list_files))
     }
 }
 
@@ -183,6 +213,7 @@ private fun Tile(
 private fun FactCard(
     fact: StatsFact,
     kind: StatsKind,
+    onList: (StatsBucketRow) -> Unit,
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -199,6 +230,7 @@ private fun FactCard(
                             modifier = Modifier.weight(1f),
                         )
                         MutedText(stringResource(R.string.library_stats_bucket_line, bucket.files, LibraryFormat.bytes(bucket.bytes)))
+                        if (bucket.files > 0) ListButton { onList(bucket) }
                     }
                     LinearProgressIndicator(progress = { bucket.share }, modifier = Modifier.fillMaxWidth())
                     bucketHint(bucket.value)?.let { MutedText(it) }
@@ -210,7 +242,7 @@ private fun FactCard(
 }
 
 @Composable
-private fun factName(name: String): String =
+internal fun factName(name: String): String =
     stringResource(
         when (name) {
             "video_codec" -> R.string.library_stats_fact_video_codec
@@ -231,7 +263,7 @@ private fun bucketHint(value: String): String? =
     }
 
 @Composable
-private fun bucketName(
+internal fun bucketName(
     fact: String,
     value: String,
 ): String =

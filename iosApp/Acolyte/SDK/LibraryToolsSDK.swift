@@ -24,6 +24,7 @@ struct LibraryStatsKindInfo: Hashable, Sendable, Identifiable {
     let bytes: Int64
     let unchecked: Int
     let facts: [LibraryStatsFactInfo]
+    let uncheckedFact: String
 
     var id: String { kind }
 }
@@ -78,6 +79,7 @@ struct LibraryStatsInfo: Hashable, Sendable {
     let cleanupLoading: Bool
     let removing: Int64
     let notice: LibraryNoticeInfo?
+    let files: LibraryStatsFilesInfo?
 
     var current: LibraryStatsKindInfo? {
         kinds.first(where: { $0.kind == kind }) ?? kinds.first
@@ -98,7 +100,8 @@ struct LibraryStatsInfo: Hashable, Sendable {
         cleanupPicked: [],
         cleanupLoading: false,
         removing: 0,
-        notice: nil
+        notice: nil,
+        files: nil
     )
 }
 
@@ -451,7 +454,8 @@ extension Mapping {
             cleanupPicked: s.cleanupPicked,
             cleanupLoading: s.cleanupLoading,
             removing: s.removing,
-            notice: libraryNotice(s.notice)
+            notice: libraryNotice(s.notice),
+            files: s.files.map { libraryStatsFiles($0) }
         )
     }
 
@@ -462,7 +466,8 @@ extension Mapping {
             files: Int(kind.files),
             bytes: kind.bytes,
             unchecked: Int(kind.unchecked),
-            facts: kind.facts.map { libraryStatsFact($0) }
+            facts: kind.facts.map { libraryStatsFact($0) },
+            uncheckedFact: kind.uncheckedFact
         )
     }
 
@@ -735,6 +740,28 @@ final class LibraryStatsDriver: @unchecked Sendable {
 
     func setKind(_ kind: String) {
         presenter.setKind(kind: kind)
+    }
+
+    func openFiles(kind: String, fact: String, bucket: String, total: Int) async {
+        do {
+            try await presenter.openFiles(kind: kind, fact: fact, bucket: bucket, total: Int32(total))
+        } catch {}
+    }
+
+    func closeFiles() {
+        presenter.closeFiles()
+    }
+
+    func loadMoreFiles() async {
+        do {
+            try await presenter.loadMoreFiles()
+        } catch {}
+    }
+
+    func checkFiles() async {
+        do {
+            try await presenter.checkFiles()
+        } catch {}
     }
 
     func setCleanupDays(_ days: Int) async {

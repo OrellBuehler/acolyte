@@ -7,9 +7,16 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 
 @Serializable
+data class SavedSort(
+    val sort: String,
+    val descending: Boolean,
+)
+
+@Serializable
 data class SavedFilter(
     val name: String,
     val filter: LibraryFilter,
+    val sort: SavedSort? = null,
 )
 
 internal class LibraryPrefs(
@@ -42,6 +49,28 @@ internal class LibraryPrefs(
         filters: List<SavedFilter>,
     ) {
         store.write(filtersKey(owner, kind), ApiJson.lenient.encodeToString(serializer, filters.takeLast(MAX_FILTERS)))
+    }
+
+    fun sort(
+        owner: String,
+        kind: LibraryKind,
+    ): SavedSort? =
+        store.read("library.sort.$owner.${kind.wire}")?.let {
+            try {
+                ApiJson.lenient.decodeFromString(SavedSort.serializer(), it)
+            } catch (e: SerializationException) {
+                null
+            } catch (e: IllegalArgumentException) {
+                null
+            }
+        }
+
+    fun saveSort(
+        owner: String,
+        kind: LibraryKind,
+        sort: SavedSort,
+    ) {
+        store.write("library.sort.$owner.${kind.wire}", ApiJson.lenient.encodeToString(SavedSort.serializer(), sort))
     }
 
     fun lastKind(owner: String): LibraryKind? = store.read("library.kind.$owner")?.let { LibraryKind.of(it) }

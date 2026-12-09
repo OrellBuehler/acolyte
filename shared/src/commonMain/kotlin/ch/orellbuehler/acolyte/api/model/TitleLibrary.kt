@@ -17,6 +17,7 @@ data class OwnedTitle(
     @SerialName("original_language") val originalLanguage: String = "",
     @SerialName("other_names") val otherNames: List<String> = emptyList(),
     val ids: Map<String, String> = emptyMap(),
+    val tags: List<String> = emptyList(),
     @SerialName("keep_up_to_date") val keepUpToDate: Boolean = false,
     @SerialName("release_gate") val releaseGate: String = "",
     @SerialName("gate_delay_days") val gateDelayDays: Int = 0,

@@ -88,6 +88,10 @@ enum MusicNoteKindID: String, Hashable, Sendable {
     case matched
     case notMatched = "notmatched"
     case unmatched
+    case included
+    case searchingBetter = "searchingbetter"
+    case editionKept = "editionkept"
+    case editionFailed = "editionfailed"
 }
 
 enum MusicProblemKind: String, Hashable, Sendable {
@@ -149,6 +153,8 @@ enum MusicAlbumStateID: String, Hashable, Sendable {
     case notKept = "notkept"
     case partial
     case missing
+    case downloading
+    case failed
 }
 
 enum MusicLibGroupID: String, Hashable, Sendable, CaseIterable {
@@ -696,6 +702,10 @@ struct MusicLibAlbumInfo: Hashable, Sendable, Identifiable {
     let state: MusicAlbumStateID
     let future: Bool
     let cover: String
+    var better = 0
+    var edition = false
+
+    var canFindBetter: Bool { included && better > 0 && missing == 0 }
 }
 
 struct MusicSlotChipInfo: Hashable, Sendable {
@@ -787,6 +797,9 @@ struct MusicLibraryArtistInfo: Hashable, Sendable {
     let progress: Float
     let customQuality: Bool
     let waitingForTracks: Bool
+    var betterCount = 0
+
+    var canFindBetter: Bool { canManage && missingTracks == 0 && betterCount > 0 }
 
     static let initial = MusicLibraryArtistInfo(
         load: .loading, titleId: 0, mbid: "", name: "", image: "", disambiguation: "", canManage: false, canAsk: false, handsOff: false,
@@ -846,6 +859,8 @@ struct MusicLibraryAlbumInfo: Hashable, Sendable {
     let removed: Bool
     let problem: MusicProblemKind
     let complete: Bool
+    var edition = false
+    var keptEdition: Int64 = 0
 
     static let initial = MusicLibraryAlbumInfo(
         load: .loading, albumId: 0, cover: "", titleId: 0, artistName: "", artistImage: "", artistMbid: "", name: "", kind: .album,

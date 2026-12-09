@@ -6,6 +6,7 @@ import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.SearchSettingsEndpoints
 import ch.orellbuehler.acolyte.api.model.JobIds
+import ch.orellbuehler.acolyte.api.model.MissingSearch
 import ch.orellbuehler.acolyte.api.model.SettingsSearchValues
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
@@ -320,7 +321,7 @@ class SettingsSearchPresenter internal constructor(
         val result: ApiResult<JobIds> =
             when (kind) {
                 SettingsSearchRun.FEEDS -> api.result(SearchSettingsEndpoints.feedCheck)
-                SettingsSearchRun.BETTER -> api.result(SearchSettingsEndpoints.better)
+                SettingsSearchRun.BETTER -> api.result(SearchSettingsEndpoints.better, MissingSearch())
             }
         when (result) {
             is ApiResult.Ok -> mutableState.update { it.copy(running = null, note = kind, noteCount = it.noteCount + 1) }

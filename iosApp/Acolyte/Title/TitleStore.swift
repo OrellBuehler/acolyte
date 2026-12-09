@@ -81,7 +81,15 @@ final class TitleStore {
 
     func watch() async {
         await driver.watch { [weak self] value in
-            self?.info = value
+            self?.deliver(value)
+        }
+    }
+
+    private func deliver(_ value: TitleInfo) {
+        let filesChanged = value.filesRev != info.filesRev
+        info = value
+        if filesChanged {
+            seasonsStore?.run { await $0.refreshLoaded() }
         }
     }
 

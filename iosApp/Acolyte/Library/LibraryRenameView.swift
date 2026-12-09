@@ -6,7 +6,11 @@ import Observation
 final class LibraryRenameStore {
     private(set) var info: LibraryRenameInfo = .initial
 
-    private let driver = SDKClient.shared.makeLibraryRename()
+    private let driver: LibraryRenameDriver
+
+    init(titleIds: [Int64]? = nil) {
+        driver = SDKClient.shared.makeLibraryRename(titleIds: titleIds)
+    }
 
     func watch() async {
         await driver.watch { [weak self] value in
@@ -33,9 +37,13 @@ final class LibraryRenameStore {
 }
 
 struct LibraryRenameView: View {
-    @State private var store = LibraryRenameStore()
+    @State private var store: LibraryRenameStore
     @State private var confirm = false
     @State private var skippedOpen = false
+
+    init(titleIds: [Int64]? = nil) {
+        _store = State(initialValue: LibraryRenameStore(titleIds: titleIds))
+    }
 
     var body: some View {
         StatusContent(

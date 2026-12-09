@@ -98,7 +98,11 @@ class MusicLeftoversPresenter internal constructor(
                             name = l.fileName,
                             size = l.size,
                             reason = MusicRules.unmatchedReason(l.reason),
-                            owner = l.music?.owner.orEmpty(),
+                            owner =
+                                l.music
+                                    ?.owner
+                                    .orEmpty()
+                                    .ifEmpty { l.music?.pressing.orEmpty() },
                             closest = l.music?.albumName.orEmpty(),
                             albumId = l.music?.albumId ?: 0,
                             dismissed = l.dismissed,

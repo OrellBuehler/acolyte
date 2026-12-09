@@ -4,6 +4,8 @@ struct LibraryGridSelectBar: View {
     let store: LibraryStore
     let remove: @MainActor () -> Void
     let audio: @MainActor () -> Void
+    let rename: @MainActor () -> Void
+    let tags: @MainActor (LibraryTagsModeID) -> Void
 
     var body: some View {
         let info = store.info
@@ -65,6 +67,19 @@ struct LibraryGridSelectBar: View {
                 Button(L10n.tr("library.action.copies"), systemImage: "doc.on.doc") {
                     store.reviewCopies()
                 }
+            }
+            Button(L10n.tr("library.rename.title"), systemImage: "pencil") {
+                rename()
+            }
+            Divider()
+            Button(L10n.tr("library.action.tags.add"), systemImage: "tag") {
+                tags(.add)
+            }
+            Button(L10n.tr("library.action.tags.remove"), systemImage: "minus.circle") {
+                tags(.remove)
+            }
+            Button(L10n.tr("library.action.tags.replace"), systemImage: "arrow.triangle.2.circlepath") {
+                tags(.replace)
             }
             Divider()
             Button(L10n.tr("library.action.remove"), systemImage: "trash", role: .destructive) {

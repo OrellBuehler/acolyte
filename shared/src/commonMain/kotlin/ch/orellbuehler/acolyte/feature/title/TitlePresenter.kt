@@ -71,6 +71,7 @@ class TitlePresenter internal constructor(
         )
     private val lock = Mutex()
     private val feedback = FeedbackCounter()
+    private var filesPending = false
 
     val state: StateFlow<TitleState> = mutableState.asStateFlow()
 
@@ -144,8 +145,20 @@ class TitlePresenter internal constructor(
                         }
                     }
                 }
+            val storedCall =
+                async {
+                    if (s.libraryId > 0 &&
+                        current.owned?.id != s.libraryId
+                    ) {
+                        api.result(LibraryEndpoints.titleVersions, "id" to s.libraryId)
+                    } else {
+                        null
+                    }
+                }
             val detailsResult = details.await()
             val found = lookup.await()
+            val stored = storedCall.await()?.valueOrNull()
+            if (stored != null) mutableState.update { it.copy(owned = stored, ownedError = null) }
             val movie = found as? LookupMovie
             val show = found as? LookupShow
             when (detailsResult) {
@@ -156,6 +169,7 @@ class TitlePresenter internal constructor(
                             movie = movie,
                             show = show,
                             problem = TitleProblem.NONE,
+                            partial = false,
                         )
                     }
                 is ApiResult.Failed -> {
@@ -171,7 +185,7 @@ class TitlePresenter internal constructor(
                         mutableState.update { it.copy(status = it.status.failed(error), problem = problem, movie = movie, show = show) }
                         return@coroutineScope
                     }
-                    mutableState.update { it.copy(movie = movie, show = show) }
+                    mutableState.update { it.copy(movie = movie, show = show, partial = true) }
                 }
             }
             val titleId =
@@ -289,14 +303,23 @@ class TitlePresenter internal constructor(
         }
     }
 
-    suspend fun reloadOwned() {
+    suspend fun reloadOwned(filesChanged: Boolean = false) {
         val id = current.owned?.id ?: return
+        val changed = filesChanged || filesPending
+        filesPending = false
         coroutineScope {
             launch { loadEvents(id) }
             api
                 .result(LibraryEndpoints.titleVersions, "id" to id)
-                .onSuccess { owned -> mutableState.update { it.copy(owned = owned, ownedError = null) } }
-                .onFailure { error ->
+                .onSuccess { owned ->
+                    mutableState.update {
+                        it.copy(
+                            owned = owned,
+                            ownedError = null,
+                            filesRev = if (changed) it.filesRev + 1 else it.filesRev,
+                        )
+                    }
+                }.onFailure { error ->
                     if (error.code == ApiErrorCode.NOT_FOUND) mutableState.update { it.copy(owned = null, tab = TitleTab.OVERVIEW) }
                 }
             if (current.access.manage) {
@@ -556,6 +579,7 @@ class TitlePresenter internal constructor(
                 .onSuccess { say(feedback.next(FeedbackKind.MOVING, label)) }
                 .onFailure { say(feedback.failed(it)) }
         }
+        filesPending = true
     }
 
     suspend fun markFailed(downloadId: Long) {
@@ -865,10 +889,10 @@ class TitlePresenter internal constructor(
                 ?.seasons
                 .orEmpty()
                 .map { it.number }
-        return LeftoversPresenter(api, s.ownedId, s.isShow, s.access.handsOff, seasons) { reloadOwned() }
+        return LeftoversPresenter(api, s.ownedId, s.isShow, s.access.handsOff, seasons) { reloadOwned(true) }
     }
 
-    fun rename(season: Int): RenamePresenter = RenamePresenter(api, current.ownedId, season) { reloadOwned() }
+    fun rename(season: Int): RenamePresenter = RenamePresenter(api, current.ownedId, season) { reloadOwned(true) }
 
     fun remove(
         season: Int,
@@ -952,7 +976,12 @@ class TitlePresenter internal constructor(
                     }
                 }
             }
-            api.live.collect { event -> if (concerns(event)) pokes.trySend(Unit) }
+            api.live.collect { event ->
+                if (concerns(event)) {
+                    if (event.topic == "title") filesPending = true
+                    pokes.trySend(Unit)
+                }
+            }
         }
 
     private fun concerns(event: LiveEvent): Boolean {

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -61,7 +62,6 @@ import ch.orellbuehler.acolyte.feature.music.MusicRules
 import ch.orellbuehler.acolyte.ui.components.CardShelf
 import ch.orellbuehler.acolyte.ui.components.ServerImage
 import ch.orellbuehler.acolyte.ui.components.StatusChip
-import ch.orellbuehler.acolyte.ui.requests.ConfirmDialog
 import ch.orellbuehler.acolyte.ui.requests.Hint
 import ch.orellbuehler.acolyte.ui.requests.SwitchRow
 import ch.orellbuehler.acolyte.ui.theme.Radius
@@ -76,6 +76,9 @@ class LibraryAlbumActions(
     val report: () -> Unit,
     val history: () -> Unit,
     val pressing: (Long) -> Unit,
+    val include: () -> Unit,
+    val refreshDetails: () -> Unit,
+    val keepBoth: (Long) -> Unit,
 )
 
 @Composable
@@ -89,13 +92,20 @@ private fun albumStateText(key: MusicAlbumStateKey): String =
             MusicAlbumStateKey.NOT_KEPT -> R.string.music_album_state_not_kept
             MusicAlbumStateKey.PARTIAL -> R.string.music_album_state_partial
             MusicAlbumStateKey.MISSING -> R.string.music_album_state_missing
+            MusicAlbumStateKey.DOWNLOADING -> R.string.music_album_state_downloading
+            MusicAlbumStateKey.FAILED -> R.string.music_album_state_failed
         },
     )
 
 private fun albumStateTone(key: MusicAlbumStateKey): Tone =
     when (key) {
         MusicAlbumStateKey.COMPLETE -> Tone.OK
-        MusicAlbumStateKey.PARTIAL, MusicAlbumStateKey.MISSING, MusicAlbumStateKey.NOT_OUT_YET -> Tone.WAIT
+        MusicAlbumStateKey.PARTIAL,
+        MusicAlbumStateKey.MISSING,
+        MusicAlbumStateKey.NOT_OUT_YET,
+        MusicAlbumStateKey.DOWNLOADING,
+        MusicAlbumStateKey.FAILED,
+        -> Tone.WAIT
         else -> Tone.IDLE
     }
 
@@ -112,6 +122,23 @@ internal fun RowScope.LibraryAlbumMenu(
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (state.canManage) {
+                if (!state.included) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.music_album_lib_include)) },
+                        onClick = {
+                            open = false
+                            actions.include()
+                        },
+                    )
+                } else {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.music_album_lib_refresh_details)) },
+                        onClick = {
+                            open = false
+                            actions.refreshDetails()
+                        },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.music_album_lib_search_now)) },
                     onClick = {
@@ -353,6 +380,11 @@ internal fun LibraryAlbumCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small), verticalAlignment = Alignment.CenterVertically) {
+                if (!state.included) {
+                    Button(onClick = actions.include, enabled = !state.busy) {
+                        Text(stringResource(R.string.music_album_lib_include))
+                    }
+                }
                 Button(onClick = actions.search) { Text(stringResource(R.string.music_album_lib_search_now)) }
                 TextButton(onClick = actions.history) { Text(stringResource(R.string.section_history)) }
             }
@@ -368,7 +400,11 @@ internal fun LibraryAlbumCard(
                     ),
                 enabled = state.included && !state.busy,
             )
-            if (state.pressings.size > 1) EditionRow(state, actions)
+            if (state.edition) {
+                KeptEditionRow(state)
+            } else if (state.pressings.size > 1) {
+                EditionRow(state, actions)
+            }
         }
     }
 }
@@ -407,17 +443,39 @@ private fun EditionRow(
         }
     }
     pending?.let { pressing ->
-        ConfirmDialog(
-            title = stringResource(R.string.music_album_lib_follow_edition),
-            text = stringResource(R.string.music_album_lib_follow_edition_body),
-            confirm = stringResource(R.string.music_album_lib_use_edition),
-            dismiss = stringResource(R.string.common_cancel),
-            onConfirm = {
-                pending = null
-                actions.pressing(pressing.id)
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(stringResource(R.string.music_album_lib_follow_edition)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                    Text(stringResource(R.string.music_album_lib_follow_edition_body))
+                    Text(stringResource(R.string.music_album_lib_keep_both_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             },
-            onDismiss = { pending = null },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = {
+                        pending = null
+                        actions.keepBoth(pressing.id)
+                    }) { Text(stringResource(R.string.music_album_lib_keep_both)) }
+                    TextButton(onClick = {
+                        pending = null
+                        actions.pressing(pressing.id)
+                    }) { Text(stringResource(R.string.music_album_lib_use_edition)) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
+    }
+}
+
+@Composable
+private fun KeptEditionRow(state: MusicLibraryAlbumState) {
+    val current = state.pressings.firstOrNull { it.chosen }
+    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XSmall)) {
+        Text(stringResource(R.string.music_album_lib_edition), style = MaterialTheme.typography.bodyLarge)
+        val how = stringResource(R.string.music_album_lib_kept_edition)
+        Hint(if (current != null) "$how · ${pressingLabel(current)}" else how)
     }
 }
 

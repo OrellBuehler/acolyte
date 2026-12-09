@@ -253,7 +253,7 @@ class LibraryToolsTest {
             )
             server.json("POST", "/api/v1/rename", """{"job_id":7}""", 202)
             server.json("GET", "/api/v1/jobs/7", """{"ID":7,"State":"done","Progress":1,"Result":{"renamed":1}}""")
-            val presenter = LibraryRenamePresenter(server.api()) { libraryAccount() }
+            val presenter = LibraryRenamePresenter(server.api(), { libraryAccount() })
             presenter.load()
             val state = presenter.state.value
             assertEquals("a.mkv", state.changes.single().from)

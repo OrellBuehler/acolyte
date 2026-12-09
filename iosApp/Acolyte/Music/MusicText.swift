@@ -90,6 +90,10 @@ enum MusicText {
         case .matched: L10n.plural("music.note.matched", note.count)
         case .notMatched: L10n.plural("music.note.not.matched", note.count)
         case .unmatched: L10n.tr("music.note.unmatched")
+        case .included: L10n.format("music.note.included", note.text)
+        case .searchingBetter: L10n.plural("library.notice.copies", note.count)
+        case .editionKept: L10n.format("music.note.edition.kept", note.text)
+        case .editionFailed: L10n.tr("music.note.edition.failed")
         }
     }
 

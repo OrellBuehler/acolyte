@@ -42,6 +42,8 @@ enum class MusicAlbumStateKey {
     NOT_KEPT,
     PARTIAL,
     MISSING,
+    DOWNLOADING,
+    FAILED,
 }
 
 enum class MusicLibGroup {
@@ -94,7 +96,11 @@ data class MusicLibAlbum(
     val state: MusicAlbumStateKey,
     val future: Boolean,
     val cover: String,
-)
+    val better: Int = 0,
+    val edition: Boolean = false,
+) {
+    val canFindBetter: Boolean get() = included && better > 0 && missing == 0
+}
 
 data class MusicLibTrack(
     val albumId: Long,
@@ -174,7 +180,10 @@ data class MusicLibraryArtistState(
     val working: Boolean = false,
     val note: MusicNote? = null,
     val removed: Boolean = false,
+    val betterCount: Int = 0,
 ) {
+    val canFindBetter: Boolean get() = canManage && missingTracks == 0 && betterCount > 0
+
     val shown: List<MusicLibAlbum>
         get() =
             when (filter) {
@@ -224,6 +233,8 @@ internal fun musicAlbumState(
         "not_kept" -> MusicAlbumStateKey.NOT_KEPT
         "partial" -> MusicAlbumStateKey.PARTIAL
         "missing" -> MusicAlbumStateKey.MISSING
+        "downloading" -> MusicAlbumStateKey.DOWNLOADING
+        "failed" -> MusicAlbumStateKey.FAILED
         else -> MusicAlbumStateKey.NO_TRACKS
     }
 
@@ -255,6 +266,8 @@ internal fun MusicAlbumSummary.toLib(today: String): MusicLibAlbum {
         state = musicAlbumState(state, future),
         future = future,
         cover = MusicPaths.cover(id),
+        better = betterWanted,
+        edition = edition,
     )
 }
 
@@ -397,6 +410,7 @@ class MusicLibraryArtistPresenter internal constructor(
                 preset = kindsPreset(artist?.albumTypes.orEmpty(), artist?.secondaryTypes.orEmpty(), artist?.releaseStatuses.orEmpty()),
                 albums = albums,
                 leftOut = albums.count { !it.included },
+                betterCount = albums.filter { it.included && it.keep }.sumOf { it.better },
                 filter = if (first && albums.none { it.included }) MusicLibFilter.ALL else s.filter,
                 quick = quick,
                 rules = sets.map { MusicRulesOption(it.id, it.name) },
@@ -468,6 +482,19 @@ class MusicLibraryArtistPresenter internal constructor(
         }
     }
 
+    suspend fun includeAlbum(albumId: Long) {
+        val album = mutableState.value.albums.firstOrNull { it.id == albumId } ?: return
+        if (album.included || albumId in mutableState.value.busy) return
+        mutableState.update { it.copy(busy = it.busy + albumId) }
+        when (val result = api.result(MusicEndpoints.changeAlbum, AlbumChangeBody(include = true), "id" to albumId)) {
+            is ApiResult.Ok -> {
+                mutableState.update { it.copy(busy = it.busy - albumId, note = notes.next(MusicNoteKind.INCLUDED, album.name)) }
+                reload()
+            }
+            is ApiResult.Failed -> mutableState.update { it.copy(busy = it.busy - albumId, note = notes.failed(result.error)) }
+        }
+    }
+
     suspend fun setKeepArtist(on: Boolean) {
         mutableState.update { it.copy(keepUpToDate = on) }
         when (val result = api.result(LibraryEndpoints.change, TitleChange(keepUpToDate = on), "id" to titleId)) {
@@ -494,6 +521,8 @@ class MusicLibraryArtistPresenter internal constructor(
 
     suspend fun searchAll() = search(SearchBody(), MusicNoteKind.SEARCHING_ALL, "")
 
+    suspend fun searchBetter() = search(SearchBody(), MusicNoteKind.SEARCHING_BETTER, "", mutableState.value.betterCount)
+
     suspend fun searchAlbum(albumId: Long) =
         search(
             SearchBody(albumId = albumId),
@@ -516,9 +545,10 @@ class MusicLibraryArtistPresenter internal constructor(
         body: SearchBody,
         kind: MusicNoteKind,
         text: String,
+        count: Int = 0,
     ) {
         when (val result = api.result(LibraryEndpoints.search, body, "id" to titleId)) {
-            is ApiResult.Ok -> mutableState.update { it.copy(note = notes.next(kind, text)) }
+            is ApiResult.Ok -> mutableState.update { it.copy(note = notes.next(kind, text, count)) }
             is ApiResult.Failed -> mutableState.update { it.copy(note = notes.failed(result.error)) }
         }
     }

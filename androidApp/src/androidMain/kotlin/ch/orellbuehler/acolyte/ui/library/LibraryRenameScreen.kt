@@ -36,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.orellbuehler.acolyte.R
@@ -51,10 +53,15 @@ import ch.orellbuehler.acolyte.ui.components.StatusContent
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 
 @Composable
-fun LibraryRenameScreen(onBack: () -> Unit) {
+fun LibraryRenameScreen(
+    onBack: () -> Unit,
+    titleIds: List<Long>? = null,
+) {
     val sdk = LocalSdk.current
     val model: PresenterViewModel<LibraryRenamePresenter> =
-        viewModel(key = "library-rename") { PresenterViewModel(sdk.libraryRename()) { load() } }
+        viewModel(key = "library-rename" + titleIds?.joinToString(",", "-").orEmpty()) {
+            PresenterViewModel(if (titleIds == null) sdk.libraryRename() else sdk.libraryRenameTitles(titleIds)) { load() }
+        }
     val state by model.presenter.state.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf(false) }
 
@@ -97,6 +104,18 @@ fun LibraryRenameScreen(onBack: () -> Unit) {
             onConfirm = { model.run { rename() } },
             onDismiss = { confirm = false },
         )
+    }
+}
+
+@Composable
+fun LibraryRenameSelectedDialog(
+    titleIds: List<Long>,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            LibraryRenameScreen(onBack = onDismiss, titleIds = titleIds)
+        }
     }
 }
 

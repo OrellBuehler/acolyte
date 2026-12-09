@@ -121,6 +121,23 @@ class ShowSeasonsPresenter internal constructor(
         if (grouped) loadOutside()
     }
 
+    suspend fun refreshLoaded() {
+        val loaded = mutableState.value.seasons.keys
+        loaded.forEach { season ->
+            val points = if (mutableState.value.manage) 1 else null
+            val result = api.result(LibraryEndpoints.episodes, "id" to titleId, "season" to season, "files" to 1, "points" to points)
+            result.onSuccess { answer ->
+                mutableState.update {
+                    it.copy(
+                        seasons =
+                            it.seasons + (season to SeasonEpisodes(season, episodes = answer.episodes.filter { e -> !e.outsideOrder })),
+                    )
+                }
+            }
+        }
+        if (mutableState.value.outside.isNotEmpty()) loadOutside()
+    }
+
     suspend fun loadOutside() {
         api.result(LibraryEndpoints.episodes, "id" to titleId, "files" to 1).onSuccess { all ->
             mutableState.update { it.copy(outside = all.episodes.filter { e -> e.outsideOrder }) }

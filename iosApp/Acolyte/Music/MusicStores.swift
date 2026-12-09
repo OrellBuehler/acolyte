@@ -321,6 +321,16 @@ final class MusicLibraryArtistStore {
         Task { await driver.searchAlbum(albumId) }
     }
 
+    func searchBetter() {
+        let driver = self.driver
+        Task { await driver.searchBetter() }
+    }
+
+    func includeAlbum(_ albumId: Int64) {
+        let driver = self.driver
+        Task { await driver.includeAlbum(albumId) }
+    }
+
     func searchTrack(albumId: Int64, slotId: Int64, name: String) {
         let driver = self.driver
         Task { await driver.searchTrack(albumId: albumId, slotId: slotId, name: name) }
@@ -353,6 +363,10 @@ final class MusicLibraryArtistStore {
 
     func makeRemove() -> RemoveStore {
         RemoveStore(driver: SDKClient.shared.makeMusicRemove(titleId: titleId, name: info.name, albumId: 0))
+    }
+
+    func makeRemoveAlbum(_ album: MusicLibAlbumInfo) -> RemoveStore {
+        RemoveStore(driver: SDKClient.shared.makeMusicRemove(titleId: titleId, name: album.name, albumId: album.id))
     }
 }
 
@@ -392,6 +406,23 @@ final class MusicLibraryAlbumStore {
     func searchNow() {
         let driver = self.driver
         Task { await driver.searchNow() }
+    }
+
+    func include() {
+        let driver = self.driver
+        Task { await driver.include() }
+    }
+
+    func keepEdition(_ pressingId: Int64) {
+        let driver = self.driver
+        Task { await driver.keepEdition(pressingId) }
+    }
+
+    func editionOpened() { driver.editionOpened() }
+
+    func refreshDetails() {
+        let driver = self.driver
+        Task { await driver.refreshDetails() }
     }
 
     func removed() { driver.removed() }

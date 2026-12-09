@@ -23,6 +23,12 @@ enum class LibraryKind(
     }
 }
 
+enum class TagsMode {
+    ADD,
+    REMOVE,
+    REPLACE,
+}
+
 enum class LibStateKey(
     val tone: Tone,
 ) {
@@ -653,6 +659,30 @@ internal object LibraryLogic {
             }.filter { it.isNotEmpty() }
             .distinct()
             .take(20)
+
+    fun retag(
+        current: List<String>,
+        chosen: List<String>,
+        mode: TagsMode,
+    ): List<String> {
+        val clean = cleanTags(chosen)
+        return when (mode) {
+            TagsMode.REPLACE -> clean
+            TagsMode.REMOVE -> current.filter { it !in clean }
+            TagsMode.ADD ->
+                buildList {
+                    addAll(current)
+                    for (tag in clean) if (tag !in this && size < MAX_TAGS) add(tag)
+                }
+        }
+    }
+
+    fun sameTags(
+        a: List<String>,
+        b: List<String>,
+    ): Boolean = a.size == b.size && a.all { it in b }
+
+    private const val MAX_TAGS = 20
 
     fun fileName(path: String): String {
         val i = maxOf(path.lastIndexOf('/'), path.lastIndexOf('\\'))

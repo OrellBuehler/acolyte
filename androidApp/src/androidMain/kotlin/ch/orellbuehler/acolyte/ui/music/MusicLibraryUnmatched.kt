@@ -209,6 +209,10 @@ private fun reasonText(row: MusicLeftoverRow): String =
         "music_duplicate" -> stringResource(R.string.music_lib_reason_duplicate)
         "music_other_artist" -> stringResource(R.string.music_lib_reason_other_artist, row.owner)
         "music_not_listed" -> stringResource(R.string.music_lib_reason_not_listed)
+        "music_no_release" -> stringResource(R.string.music_lib_reason_no_release)
+        "music_recording_off" -> stringResource(R.string.music_lib_reason_recording_off)
+        "music_other_pressing" -> stringResource(R.string.music_lib_reason_other_pressing, row.owner)
+        "music_other_edition" -> stringResource(R.string.music_lib_reason_other_edition, row.owner)
         "unmatched", "replaced_by_hand" -> stringResource(R.string.music_lib_reason_by_hand)
         else -> stringResource(R.string.music_lib_reason_no_album)
     }
