@@ -61,6 +61,8 @@ enum Route: Hashable, Sendable, Identifiable {
     case musicLibraryAlbum(titleId: Int64, albumId: Int64)
     case musicAdd(mbid: String, name: String)
     case settingsMusic
+    case settingsCleanupRules
+    case leavingSoon
 
     var id: Self { self }
 

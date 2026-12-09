@@ -217,6 +217,12 @@ data object SettingsSearchRoute
 data object SettingsMoveRoute
 
 @Serializable
+data object SettingsCleanupRulesRoute
+
+@Serializable
+data object LeavingSoonRoute
+
+@Serializable
 data class PersonRoute(
     val id: String,
 )
@@ -401,4 +407,5 @@ object Routes {
     val settingsRequests: Any = RequestRulesRoute
     val settingsOutsideLists: Any = OutsideListsRoute
     val settingsNeverAdd: Any = NeverAddRoute
+    val leavingSoon: Any = LeavingSoonRoute
 }

@@ -244,6 +244,8 @@ struct LibraryView: View {
             filterButton
             if info.canManage {
                 selectButton
+            }
+            if info.canManage || info.leavingCount > 0 {
                 moreMenu
             }
         }
@@ -303,6 +305,11 @@ struct LibraryView: View {
             if info.tools.contains(.deleted) {
                 NavigationLink(value: Route.libraryDeleted(titleId: 0)) {
                     Label(deletedTitle, systemImage: "trash")
+                }
+            }
+            if info.leavingCount > 0 {
+                NavigationLink(value: Route.leavingSoon) {
+                    Label(L10n.format("cleanup.leaving.n", info.leavingCount), systemImage: "hourglass")
                 }
             }
             if !info.tools.isEmpty {

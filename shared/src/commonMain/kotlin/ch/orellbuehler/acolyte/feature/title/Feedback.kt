@@ -47,6 +47,8 @@ enum class FeedbackKind {
     RENAME_CHANGED,
     RENAME_FAILED,
     DELETED,
+    DELETED_FOR_GOOD,
+    RELINKED,
     ADDED,
 }
 

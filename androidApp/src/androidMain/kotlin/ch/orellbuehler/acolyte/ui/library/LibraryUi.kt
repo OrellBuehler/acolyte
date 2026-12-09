@@ -220,6 +220,11 @@ fun noticeText(notice: LibraryNotice): String {
             val base = stringResource(R.string.library_notice_restore_failed, notice.name)
             notice.error?.let { base + "\n" + it.message } ?: base
         }
+        LibraryNoticeKind.DELETED_NOW -> pluralStringResource(R.plurals.cleanup_deleted_files, n, n)
+        LibraryNoticeKind.DELETE_FAILED -> {
+            val base = stringResource(R.string.cleanup_delete_failed, notice.name)
+            notice.error?.let { base + "\n" + it.message } ?: base
+        }
         LibraryNoticeKind.TAKEN_OFF -> stringResource(R.string.library_notice_taken_off)
         LibraryNoticeKind.CLEARED -> pluralStringResource(R.plurals.library_notice_cleared, n, n)
         LibraryNoticeKind.RENAMED -> pluralStringResource(R.plurals.library_notice_renamed, n, n)

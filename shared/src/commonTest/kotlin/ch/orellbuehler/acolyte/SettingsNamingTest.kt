@@ -46,7 +46,7 @@ class SettingsNamingTest {
         "example_music":{"artist_folder":"The Lab Lanterns","album_folder":"Small Hours (2021)","track":"03 - Glow","multi_disc":"2-03 - Glow",
         "various":"v"}}"""
     private val files =
-        """{"holding_days":7,"min_free_mb":100,"skip_free_space_check":false,"unkeep_deleted_movies":false,"unkeep_deleted_episodes":true,"id_files":"off"}"""
+        """{"holding_days":7,"min_free_mb":100,"skip_free_space_check":false,"unkeep_deleted_movies":false,"unkeep_deleted_episodes":true,"look_again_deleted_movies":true,"delete_at_once":false,"id_files":"off"}"""
     private val example = """{"example":"E1","example_folder":"F1","example_episodes":{"episode":"ep"},"example_music":{"track":"tr"}}"""
 
     private fun server(): FakeServer {
@@ -75,7 +75,9 @@ class SettingsNamingTest {
             assertFalse(s.dirty)
             assertEquals("{title} ({year}) {quality}", s.text(SettingsNamingText.FILE_PATTERN))
             assertEquals("7", s.number(SettingsNamingNumber.HOLDING_DAYS))
-            assertTrue(s.isOn(SettingsNamingSwitch.UNKEEP_EPISODES))
+            assertEquals("stop", s.choice(SettingsNamingChoice.DELETED_EPISODES))
+            assertEquals("look_again", s.choice("deleted_movies"))
+            assertFalse(s.isOn(SettingsNamingSwitch.DELETE_AT_ONCE))
             assertEquals("3", s.choice(SettingsNamingChoice.ABSOLUTE_DIGITS))
             assertEquals("Dune - Part Two (2024) Bluray-1080p", s.example)
             assertEquals(listOf("show_folder", "episode", "special", "daily", "anime"), s.episodeRows.map { it.key })
@@ -240,7 +242,9 @@ class SettingsNamingTest {
             p.setText(SettingsNamingText.FILE_PATTERN, "{title}")
             p.setChoice("colon", "dash")
             p.setNumber("holding_days", "30")
-            p.setSwitch("unkeep_deleted_movies", true)
+            p.setChoice("deleted_movies", "stop")
+            p.setChoice("deleted_episodes", "look_again")
+            p.setSwitch("delete_at_once", true)
             assertTrue(p.state.value.canSave)
             p.save()
             val sent = server.requests.filter { it.method == "PUT" }
@@ -250,6 +254,10 @@ class SettingsNamingTest {
             assertTrue(sent[0].body.orEmpty().contains(""""adopt_scan_limit":5000"""))
             assertTrue(sent[1].body.orEmpty().contains(""""holding_days":30"""))
             assertTrue(sent[1].body.orEmpty().contains(""""unkeep_deleted_movies":true"""))
+            assertTrue(sent[1].body.orEmpty().contains(""""look_again_deleted_movies":false"""))
+            assertTrue(sent[1].body.orEmpty().contains(""""unkeep_deleted_episodes":false"""))
+            assertTrue(sent[1].body.orEmpty().contains(""""look_again_deleted_episodes":true"""))
+            assertTrue(sent[1].body.orEmpty().contains(""""delete_at_once":true"""))
             val s = p.state.value
             assertEquals(1, s.savedCount)
             assertFalse(s.dirty)

@@ -36,6 +36,13 @@ enum class SettingsPage(
         SettingsGate.SETTINGS,
         words = "folders import extra where files live",
     ),
+    CLEANUP_RULES(
+        SettingsGroup.LIBRARY,
+        "/settings/cleanup-rules",
+        SettingsGate.USERS,
+        Part.MEDIA,
+        words = "clean up cleanup delete remove watched unwatched old maintainerr leaving soon keep preview rules",
+    ),
     TITLE_DEFAULTS(
         SettingsGroup.LIBRARY,
         "/settings/title-defaults",

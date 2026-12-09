@@ -95,8 +95,7 @@ data class SettingsNamingState(
 
     fun isOn(field: SettingsNamingSwitch): Boolean =
         when (field) {
-            SettingsNamingSwitch.UNKEEP_MOVIES -> files.unkeepDeletedMovies
-            SettingsNamingSwitch.UNKEEP_EPISODES -> files.unkeepDeletedEpisodes
+            SettingsNamingSwitch.DELETE_AT_ONCE -> files.deleteAtOnce
             SettingsNamingSwitch.SKIP_FREE_CHECK -> files.skipFreeSpaceCheck
             SettingsNamingSwitch.GROUP_BY_GENRE -> draft.groupByGenre
             SettingsNamingSwitch.GROUP_BY_LETTER -> draft.groupByLetter
@@ -124,6 +123,8 @@ data class SettingsNamingState(
             SettingsNamingChoice.ABSOLUTE_DIGITS -> draft.absoluteDigits.toString()
             SettingsNamingChoice.TITLE_LANGUAGE -> draft.titleLanguage
             SettingsNamingChoice.ID_FILES -> files.idFiles
+            SettingsNamingChoice.DELETED_MOVIES -> deletedChoice(files.unkeepDeletedMovies, files.lookAgainDeletedMovies)
+            SettingsNamingChoice.DELETED_EPISODES -> deletedChoice(files.unkeepDeletedEpisodes, files.lookAgainDeletedEpisodes)
         }
 
     fun choice(wire: String): String = SettingsNamingChoice.of(wire)?.let { choice(it) }.orEmpty()
@@ -175,6 +176,16 @@ data class SettingsNamingState(
 
     internal fun exampleBody(): SettingsNamingExampleBody? = if (status.phase == Phase.READY) draft.toExampleBody() else null
 }
+
+private fun deletedChoice(
+    stop: Boolean,
+    lookAgain: Boolean,
+): String =
+    when {
+        stop -> "stop"
+        lookAgain -> "look_again"
+        else -> "leave"
+    }
 
 private fun numberOf(
     field: SettingsNamingNumber,
@@ -322,8 +333,7 @@ class SettingsNamingPresenter internal constructor(
     ) = mutableState.update { s ->
         val files =
             when (field) {
-                SettingsNamingSwitch.UNKEEP_MOVIES -> s.files.copy(unkeepDeletedMovies = on)
-                SettingsNamingSwitch.UNKEEP_EPISODES -> s.files.copy(unkeepDeletedEpisodes = on)
+                SettingsNamingSwitch.DELETE_AT_ONCE -> s.files.copy(deleteAtOnce = on)
                 SettingsNamingSwitch.SKIP_FREE_CHECK -> s.files.copy(skipFreeSpaceCheck = on)
                 else -> s.files
             }
@@ -354,9 +364,25 @@ class SettingsNamingPresenter internal constructor(
         field: SettingsNamingChoice,
         value: String,
     ) {
-        if (field == SettingsNamingChoice.ID_FILES) {
+        val filesField =
+            field == SettingsNamingChoice.ID_FILES ||
+                field == SettingsNamingChoice.DELETED_MOVIES ||
+                field == SettingsNamingChoice.DELETED_EPISODES
+        if (filesField) {
             mutableState.update { s ->
-                if (value in field.options) s.copy(files = s.files.copy(idFiles = value), saveError = null) else s
+                if (value !in field.options) {
+                    s
+                } else {
+                    val files =
+                        when (field) {
+                            SettingsNamingChoice.DELETED_MOVIES ->
+                                s.files.copy(unkeepDeletedMovies = value == "stop", lookAgainDeletedMovies = value == "look_again")
+                            SettingsNamingChoice.DELETED_EPISODES ->
+                                s.files.copy(unkeepDeletedEpisodes = value == "stop", lookAgainDeletedEpisodes = value == "look_again")
+                            else -> s.files.copy(idFiles = value)
+                        }
+                    s.copy(files = files, saveError = null)
+                }
             }
             return
         }
@@ -372,7 +398,7 @@ class SettingsNamingPresenter internal constructor(
                 SettingsNamingChoice.AIR_DATE -> it.copy(airDateStyle = value)
                 SettingsNamingChoice.ABSOLUTE_DIGITS -> it.copy(absoluteDigits = value.toIntOrNull() ?: it.absoluteDigits)
                 SettingsNamingChoice.TITLE_LANGUAGE -> it.copy(titleLanguage = value)
-                SettingsNamingChoice.ID_FILES -> it
+                SettingsNamingChoice.ID_FILES, SettingsNamingChoice.DELETED_MOVIES, SettingsNamingChoice.DELETED_EPISODES -> it
             }
         }
     }

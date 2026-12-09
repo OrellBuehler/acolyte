@@ -18,6 +18,7 @@ import ch.orellbuehler.acolyte.feature.title.LeftoversPresenter
 import ch.orellbuehler.acolyte.feature.title.ReleaseScope
 import ch.orellbuehler.acolyte.feature.title.ReleaseScopeKind
 import ch.orellbuehler.acolyte.feature.title.ReleasesPresenter
+import ch.orellbuehler.acolyte.feature.title.RelinkPresenter
 import ch.orellbuehler.acolyte.feature.title.RemovePresenter
 import ch.orellbuehler.acolyte.feature.title.RenamePresenter
 import ch.orellbuehler.acolyte.feature.title.ShowSeasonsPresenter
@@ -105,6 +106,11 @@ sealed interface TitleSheet {
 
     data class RemoveVersion(
         val version: OwnedVersion,
+        val nextMain: String = "",
+    ) : TitleSheet
+
+    data class Relink(
+        val presenter: RelinkPresenter,
     ) : TitleSheet
 
     data class Review(
@@ -199,6 +205,8 @@ class TitleViewModel(
         season: Int = -1,
         episodeIds: List<Long> = emptyList(),
     ) = open(TitleSheet.Remove(presenter.remove(season, episodeIds)))
+
+    fun openRelink(versionId: Long) = open(TitleSheet.Relink(presenter.relink(versionId)))
 
     fun playTrailer() {
         if (trailerLoading) return

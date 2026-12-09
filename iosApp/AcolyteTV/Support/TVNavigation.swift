@@ -169,7 +169,8 @@ enum TVRouteName {
         case .history: SectionID.history.title
         case .reports, .reportProblem: L10n.tr("tv.phone.what.reports")
         case .ask, .settingsRequests, .settingsOutsideLists, .settingsNeverAdd: SectionID.requests.title
-        case .libraryTools, .libraryDeleted, .libraryCopies, .libraryReleases, .librarySubtitles, .libraryRename, .libraryImport, .libraryImportFiles:
+        case .libraryTools, .libraryDeleted, .libraryCopies, .libraryReleases, .librarySubtitles, .libraryRename, .libraryImport, .libraryImportFiles,
+            .leavingSoon:
             SectionID.library.title
         case .title, .libraryTitle, .libraryTab: L10n.tr("tv.phone.what.other")
         default: SectionID.settings.title

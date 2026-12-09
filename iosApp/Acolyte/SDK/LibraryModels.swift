@@ -37,6 +37,8 @@ enum LibraryNoticeKindID: String, Hashable, Sendable {
     case restored
     case swapped
     case restoreFailed = "restorefailed"
+    case deletedNow = "deletednow"
+    case deleteFailed = "deletefailed"
     case takenOff = "takenoff"
     case cleared
     case renamed

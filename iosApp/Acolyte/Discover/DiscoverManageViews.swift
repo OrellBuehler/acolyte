@@ -44,7 +44,7 @@ struct SeriesView: View {
                     }
                 } else if info.canManage {
                     Section(L10n.tr("discover.series.review.title")) {
-                        Toggle(L10n.tr("discover.series.delete.files"), isOn: Binding(get: { info.deleteFiles }, set: { store.setDeleteFiles($0) }))
+                        Toggle(deleteFilesLabel(info), isOn: Binding(get: { info.deleteFiles }, set: { store.setDeleteFiles($0) }))
                         Toggle(L10n.tr("discover.series.never.add"), isOn: Binding(get: { info.neverAdd }, set: { store.setNeverAdd($0) }))
                         if info.needsAcknowledge {
                             Toggle(L10n.tr("discover.series.acknowledge"), isOn: Binding(get: { info.acknowledge }, set: { store.setAcknowledge($0) }))
@@ -65,6 +65,10 @@ struct SeriesView: View {
         }
         .task { await store.watch() }
         .task { await store.load() }
+    }
+
+    private func deleteFilesLabel(_ info: SeriesInfo) -> String {
+        info.deleteAtOnce ? L10n.tr("cleanup.series.delete.for.good") : L10n.tr("discover.series.delete.files")
     }
 
     private func outcomeText(_ row: SeriesOutcomeInfo) -> String {

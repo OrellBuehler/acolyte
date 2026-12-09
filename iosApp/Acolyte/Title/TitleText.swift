@@ -74,6 +74,8 @@ enum TitleText {
         case .renamechanged: return L10n.tr("title.note.rename.changed")
         case .renamefailed: return L10n.tr("title.note.rename.failed")
         case .deleted: return f.count > 0 ? L10n.format("title.note.deleted.kept", f.text, f.count) : L10n.format("title.note.deleted", f.text)
+        case .deletedforgood: return L10n.format("cleanup.note.deleted.for.good", f.text)
+        case .relinked: return L10n.tr("cleanup.relinked")
         case .added: return L10n.format("title.note.added", f.text)
         }
     }

@@ -249,6 +249,10 @@ struct RouteScreen: View {
             MusicAddView(mbid: mbid, name: name)
         case .settingsMusic:
             MusicSettingsView()
+        case .settingsCleanupRules:
+            CleanupRulesView()
+        case .leavingSoon:
+            LeavingSoonView()
         }
     }
 }

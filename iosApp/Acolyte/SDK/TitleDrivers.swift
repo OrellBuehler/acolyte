@@ -171,6 +171,10 @@ final class TitleDriver: @unchecked Sendable {
         RemoveDriver(presenter: presenter.remove(season: Int32(season), episodeIds: episodeIds.map { KotlinLong(value: $0) }))
     }
 
+    func makeRelink(versionId: Int64) -> RelinkDriver {
+        RelinkDriver(presenter: presenter.relink(versionId: versionId))
+    }
+
     func makeSeasonBrowser() -> SeasonBrowserDriver {
         let year = Calendar.current.component(.year, from: Date())
         return SeasonBrowserDriver(presenter: presenter.seasonBrowser(thisYear: Int32(year)))

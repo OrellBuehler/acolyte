@@ -346,7 +346,7 @@ fun RemoveContent(
         if (state.done) {
             Text(stringResource(R.string.title_deleted_done, state.name), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-                if (state.heldIds.isNotEmpty() && state.whole) {
+                if (state.heldIds.isNotEmpty() && state.whole && !state.forGood) {
                     OutlinedButton(onClick = {
                         launch { presenter.undo() }
                         close()
@@ -361,7 +361,7 @@ fun RemoveContent(
         } else {
             SettingSwitch(
                 stringResource(if (state.whole) R.string.title_delete_files else R.string.title_delete_their_files),
-                stringResource(R.string.title_delete_files_hint),
+                stringResource(if (state.forGood) R.string.cleanup_gone_for_good else R.string.title_delete_files_hint),
                 state.deleteFiles,
             ) { launch { presenter.setDeleteFiles(it) } }
         }
@@ -381,7 +381,9 @@ fun RemoveContent(
             if (plan.episodes.isNotEmpty()) lines += stringResource(R.string.title_plan_episodes, plan.episodes.joinToString(", "))
             if (plan.held.isNotEmpty()) {
                 lines +=
-                    if (plan.holdingDays > 0) {
+                    if (state.forGood) {
+                        pluralStringResource(R.plurals.cleanup_plan_for_good, plan.held.size, plan.held.size)
+                    } else if (plan.holdingDays > 0) {
                         pluralStringResource(R.plurals.title_plan_held_days, plan.held.size, plan.held.size, plan.holdingDays)
                     } else {
                         pluralStringResource(R.plurals.title_plan_held, plan.held.size, plan.held.size)

@@ -110,6 +110,7 @@ enum LibraryGridText {
     static func statusText(_ id: String) -> String {
         switch id {
         case "missing": return L10n.tr("library.filter.missing")
+        case "file_missing": return L10n.tr("cleanup.filter.file.missing")
         case "not_out_yet": return L10n.tr("library.filter.upcoming")
         case "better": return L10n.tr("library.filter.better")
         case "have": return L10n.tr("library.filter.have")

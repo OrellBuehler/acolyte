@@ -3,6 +3,7 @@ package ch.orellbuehler.acolyte.feature.library
 import ch.orellbuehler.acolyte.api.Api
 import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiResult
+import ch.orellbuehler.acolyte.api.CleanupEndpoints
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.Part
@@ -166,6 +167,7 @@ data class LibraryState(
     val missingCount: Int = 0,
     val canSearchSubtitles: Boolean = false,
     val deletedCount: Int = 0,
+    val leavingCount: Int = 0,
     val working: Boolean = false,
     val notice: LibraryNotice? = null,
     val copiesReview: CopyReview? = null,
@@ -277,11 +279,13 @@ class LibraryPresenter internal constructor(
                 }
             val seriesCall = async { if (me?.isOn(Part.MOVIES) != false) api.result(LibraryEndpoints.collections).valueOrNull() else null }
             val deletedCall = async { if (manage) api.result(LibraryEndpoints.holding, "count" to 1).valueOrNull() else null }
+            val leavingCall = async { api.result(CleanupEndpoints.leavingSoon).valueOrNull() }
             watchedCall.await()?.let { watched = it }
             anyone = anyoneCall.await() ?: anyone
             subsCall.await()?.let { answer -> subtitleIds = answer.titles.map { it.id }.toSet() }
             seriesCall.await()?.let { collections = it.collections }
             deletedCall.await()?.let { answer -> mutableState.update { it.copy(deletedCount = answer.count) } }
+            leavingCall.await()?.let { answer -> mutableState.update { it.copy(leavingCount = answer.titles.size) } }
         }
     }
 
@@ -821,14 +825,15 @@ class LibraryPresenter internal constructor(
                 total = kindTitles.size,
                 sorts = LibraryLogic.kindSorts.getValue(kind),
                 statusOptions =
-                    StatusFilter.entries.map { s ->
-                        FilterOption(
-                            s.wire,
-                            count = count(ActiveFilter.STATUS) { t -> LibraryLogic.matches(t, s) },
-                            selected =
-                                f.status == s,
-                        )
-                    },
+                    StatusFilter.entries
+                        .map { s ->
+                            FilterOption(
+                                s.wire,
+                                count = count(ActiveFilter.STATUS) { t -> LibraryLogic.matches(t, s) },
+                                selected =
+                                    f.status == s,
+                            )
+                        }.filter { o -> o.id != StatusFilter.FILE_MISSING.wire || o.count > 0 || o.selected },
                 keptOptions =
                     listOf(
                         FilterOption("on", count = count(ActiveFilter.KEPT) { t -> t.keepUpToDate }, selected = f.kept == KeptFilter.ON),

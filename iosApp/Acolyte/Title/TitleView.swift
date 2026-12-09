@@ -50,6 +50,9 @@ struct TitleView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         TitleHeroView(info: info, store: store)
+                        if info.isOwned && info.ownedId > 0 {
+                            TitleKeepRow(libraryId: info.ownedId)
+                        }
                         Section {
                             if info.tab == .library && info.isOwned {
                                 TitleLibraryView(info: info, store: store)
@@ -206,9 +209,18 @@ private struct ConfirmModifier: ViewModifier {
         case .markFailed: L10n.tr("title.mark.failed.confirm")
         case .unprotect: L10n.tr("title.unprotect.confirm")
         case let .removeVersion(version):
-            store.info.isShow ? L10n.format("title.remove.version.show", version.label) : L10n.format("title.remove.version.movie", version.label)
+            removeVersionMessage(version)
         case let .move(folder): L10n.tr("title.move.body") + "\n" + folder.path
         }
+    }
+
+    private func removeVersionMessage(_ version: TitleVersionInfo) -> String {
+        let base = store.info.isShow
+            ? L10n.format("title.remove.version.show", version.label)
+            : L10n.format("title.remove.version.movie", version.label)
+        let next = store.info.slotCards.first { $0.versionId == version.id }?.nextMain ?? ""
+        if next.isEmpty { return base }
+        return base + " " + L10n.format("cleanup.remove.main.next", next)
     }
 
     private func run(_ confirm: TitleConfirm) {

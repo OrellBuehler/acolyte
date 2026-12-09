@@ -54,7 +54,7 @@ struct MusicLibraryAlbumView: View {
                 Button(L10n.tr("music.album.lib.use.edition")) { store.changePressing(pressing.id) }
                 Button(L10n.tr("common.cancel"), role: .cancel) {}
             } message: { _ in
-                Text(L10n.tr("music.album.lib.follow.edition.body"))
+                Text(info.deleteAtOnce ? L10n.tr("cleanup.album.follow.for.good") : L10n.tr("cleanup.album.follow.note"))
             }
             .musicNote(info.note)
             .task { await store.watch() }

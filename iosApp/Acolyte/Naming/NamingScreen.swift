@@ -199,8 +199,9 @@ struct NamingScreen: View {
     private var whereSection: some View {
         Section {
             number(.holdingDays, L10n.tr("acq.nm.holding.days"), L10n.tr("acq.nm.holding.days.hint"))
-            toggle("unkeep_deleted_movies", L10n.tr("acq.nm.unkeep.movies"), hint: L10n.tr("acq.nm.unkeep.hint"))
-            toggle("unkeep_deleted_episodes", L10n.tr("acq.nm.unkeep.episodes"), hint: L10n.tr("acq.nm.unkeep.hint"))
+            toggle("delete_at_once", L10n.tr("cleanup.delete.at.once"), hint: L10n.tr("cleanup.delete.at.once.hint"))
+            choice("deleted_movies", L10n.tr("cleanup.deleted.movies"), L10n.tr("cleanup.deleted.hint"), NamingText.deletedOptions) { NamingText.deletedLabel($0) }
+            choice("deleted_episodes", L10n.tr("cleanup.deleted.episodes"), L10n.tr("cleanup.deleted.hint"), NamingText.deletedOptions) { NamingText.deletedLabel($0) }
             choice("id_files", L10n.tr("settings.naming.id.files"), L10n.tr("settings.naming.id.files.hint"), NamingText.idFilesOptions) { NamingText.idFilesLabel($0) }
             DisclosureGroup(L10n.tr("acq.nm.advanced"), isExpanded: $whereAdvanced) {
                 number(.adoptScanLimit, L10n.tr("acq.nm.scan.limit"), L10n.tr("acq.nm.scan.limit.hint"))

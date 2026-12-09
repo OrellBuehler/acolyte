@@ -28,6 +28,8 @@ enum class LibraryNoticeKind {
     RESTORED,
     SWAPPED,
     RESTORE_FAILED,
+    DELETED_NOW,
+    DELETE_FAILED,
     TAKEN_OFF,
     CLEARED,
     RENAMED,

@@ -266,13 +266,14 @@ private fun SlotCardView(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
-            if (state.access.manage && (!card.main || file != null || state.legacy)) {
+            if (state.access.manage && (!card.main || file != null || state.legacy || card.relinkable)) {
                 CopyMenu(card, version, state, viewModel)
             }
         }
         val badges = card.badges + if (file?.isProtected == true) listOf(stringResource(R.string.title_protected)) else emptyList()
-        if (badges.isNotEmpty()) {
+        if (badges.isNotEmpty() || card.fileMissing) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
+                if (card.fileMissing) StatusChip(stringResource(R.string.cleanup_file_missing), Tone.FAIL)
                 badges.forEach { StatusChip(it, Tone.IDLE) }
             }
         }
@@ -362,12 +363,21 @@ private fun CopyMenu(
                     },
                 )
             }
+            if (card.relinkable) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.cleanup_relink)) },
+                    onClick = {
+                        open = false
+                        viewModel.openRelink(card.versionId)
+                    },
+                )
+            }
             if (card.removable && version != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.title_remove_version, version.label), color = MaterialTheme.acolyte.failText) },
                     onClick = {
                         open = false
-                        viewModel.open(TitleSheet.RemoveVersion(version))
+                        viewModel.open(TitleSheet.RemoveVersion(version, card.nextMain))
                     },
                 )
             }

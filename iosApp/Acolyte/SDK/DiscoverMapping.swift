@@ -414,6 +414,7 @@ extension Mapping {
             actionError: error(s.actionError),
             canManage: s.canManage,
             showDetails: s.showDetails,
+            deleteAtOnce: s.deleteAtOnce,
             needsAcknowledge: s.needsAcknowledge,
             canReview: s.canReview,
             isEmpty: s.isEmpty

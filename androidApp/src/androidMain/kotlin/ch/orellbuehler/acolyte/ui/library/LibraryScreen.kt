@@ -286,6 +286,12 @@ private fun LibraryActions(
                     },
                 )
             }
+            if (state.leavingCount > 0) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.cleanup_leaving_n, state.leavingCount)) }, onClick = {
+                    menu = false
+                    open(Routes.leavingSoon)
+                })
+            }
             if (LibraryTool.STATS in state.tools) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.library_stats)) }, onClick = {
                     menu = false

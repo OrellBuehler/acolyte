@@ -93,6 +93,10 @@ enum LibraryText {
         case .restoreFailed:
             let base = L10n.format("library.notice.restore.failed", notice.name)
             return notice.error.map { base + "\n" + $0.message } ?? base
+        case .deletedNow: return L10n.plural("cleanup.deleted.files", n)
+        case .deleteFailed:
+            let base = L10n.format("cleanup.delete.failed", notice.name)
+            return notice.error.map { base + "\n" + $0.message } ?? base
         case .takenOff: return L10n.tr("library.notice.taken.off")
         case .cleared: return plural("library.notice.cleared", n)
         case .renamed: return plural("library.notice.renamed", n)

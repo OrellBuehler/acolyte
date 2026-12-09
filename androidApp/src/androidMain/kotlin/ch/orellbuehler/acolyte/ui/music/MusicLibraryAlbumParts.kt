@@ -409,7 +409,7 @@ private fun EditionRow(
     pending?.let { pressing ->
         ConfirmDialog(
             title = stringResource(R.string.music_album_lib_follow_edition),
-            text = stringResource(R.string.music_album_lib_follow_edition_body),
+            text = stringResource(if (state.deleteAtOnce) R.string.cleanup_album_follow_for_good else R.string.cleanup_album_follow_note),
             confirm = stringResource(R.string.music_album_lib_use_edition),
             dismiss = stringResource(R.string.common_cancel),
             onConfirm = {

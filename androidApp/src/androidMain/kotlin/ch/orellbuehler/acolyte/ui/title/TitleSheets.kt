@@ -76,7 +76,7 @@ fun TitleSheets(
                 stringResource(
                     if (state.isShow) R.string.title_remove_version_show else R.string.title_remove_version_movie,
                     sheet.version.label,
-                ),
+                ) + if (sheet.nextMain.isNotEmpty()) " " + stringResource(R.string.cleanup_remove_main_next, sheet.nextMain) else "",
                 stringResource(R.string.title_stop),
                 onDismiss = viewModel::close,
             ) { viewModel.launch { presenter.removeVersion(sheet.version.id) } }
@@ -135,6 +135,7 @@ private fun SheetBody(
         is TitleSheet.Leftovers -> LeftoversContent(sheet.presenter, viewModel)
         is TitleSheet.Rename -> RenameContent(sheet.presenter, state.name, viewModel)
         is TitleSheet.Remove -> RemoveContent(sheet.presenter, viewModel)
+        is TitleSheet.Relink -> RelinkContent(sheet.presenter, viewModel)
         is TitleSheet.VersionForm -> VersionForm(sheet.version, sheet.keepFileId, state, viewModel)
         is TitleSheet.Edition -> EditionForm(sheet.fileId, sheet.current, viewModel)
         is TitleSheet.Adopt -> AdoptForm(sheet.versionId, viewModel)
