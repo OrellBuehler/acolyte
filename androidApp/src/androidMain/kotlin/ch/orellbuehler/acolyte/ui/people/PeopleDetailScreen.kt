@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +69,7 @@ fun PeopleDetailScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     var dialog by rememberSaveable { mutableStateOf(Dialog.NONE) }
     val user = state.users.firstOrNull { it.id == id }
+    LaunchedEffect(Unit) { vm.loadFolders() }
     LaunchedEffect(state.notice) {
         if (state.notice == PeopleNotice.DELETED) onBack()
     }
@@ -124,6 +124,9 @@ fun PeopleDetailScreen(
                             }
                             ActionRow(stringResource(R.string.people_delete), destructive = true) { dialog = Dialog.DELETE }
                         }
+                    }
+                    state.folderPicks(user).takeIf { it.isNotEmpty() && state.mayChange(user) }?.let { picks ->
+                        PeopleFoldersCard(picks, !state.busy) { kind, folder -> vm.setFolder(user, kind, folder) }
                     }
                     if (state.maySeeDevices(user)) {
                         FormCard(stringResource(R.string.myaccount_devices)) {
@@ -336,13 +339,7 @@ private fun ChangeDialog(
                     if (rating.isNotEmpty()) RatingPicker(rating) { rating = it }
                 }
                 grantable.forEach { perm ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { perms = tickPerm(perms, perm, perm !in perms) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = perm in perms, onCheckedChange = null)
-                        Text(permLabel(perm), modifier = Modifier.padding(start = Spacing.Small))
-                    }
+                    PermRow(perm, perms) { perms = tickPerm(perms, perm, it) }
                 }
             }
         },

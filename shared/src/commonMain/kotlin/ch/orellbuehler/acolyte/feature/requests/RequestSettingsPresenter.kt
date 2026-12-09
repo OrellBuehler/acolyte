@@ -59,6 +59,7 @@ enum class SettingsFlag {
     OWNER_AUTO_APPROVE,
     PLEX_WATCHLISTS,
     PLEX_EVERYONE,
+    PLEX_ADD,
     PLEX_FRIENDS,
     PICK_MANY,
     SKIP_ON_SERVICES,
@@ -152,6 +153,7 @@ data class RequestSettingsState(
             SettingsFlag.OWNER_AUTO_APPROVE -> draft.ownerAutoApprove
             SettingsFlag.PLEX_WATCHLISTS -> draft.plexWatchlists
             SettingsFlag.PLEX_EVERYONE -> draft.plexWatchlistsEveryone
+            SettingsFlag.PLEX_ADD -> draft.plexWatchlistAdd
             SettingsFlag.PLEX_FRIENDS -> draft.plexFriends
             SettingsFlag.PICK_MANY -> draft.pickMany
             SettingsFlag.SKIP_ON_SERVICES -> draft.skipOnServices
@@ -301,6 +303,7 @@ class RequestSettingsPresenter internal constructor(
                     it.copy(plexWatchlists = false, plexWatchlistsEveryone = false, plexFriends = false)
                 }
             SettingsFlag.PLEX_EVERYONE -> it.copy(plexWatchlistsEveryone = on)
+            SettingsFlag.PLEX_ADD -> it.copy(plexWatchlistAdd = on)
             SettingsFlag.PLEX_FRIENDS -> it.copy(plexFriends = on)
             SettingsFlag.PICK_MANY -> it.copy(pickMany = on)
             SettingsFlag.SKIP_ON_SERVICES -> it.copy(skipOnServices = on)

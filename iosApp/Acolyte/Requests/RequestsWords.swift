@@ -29,6 +29,7 @@ enum RequestsWords {
         case .importing: L10n.tr("requests.stage.importing")
         case .needsDecision: L10n.tr("requests.stage.needs.decision")
         case .looking: L10n.tr("requests.stage.looking")
+        case .notKept: L10n.tr("requests.stage.not.kept")
         case .processing: L10n.tr("requests.stage.processing")
         case .ready: L10n.tr("requests.stage.ready")
         case .declined: L10n.tr("requests.stage.declined")
@@ -169,9 +170,37 @@ enum RequestsWords {
         case .importing: L10n.tr("requests.step.importing")
         case .waitingOnAdmin: L10n.tr("requests.step.admin")
         case .notOut: L10n.tr("requests.step.not.out")
+        case .notKept: L10n.tr("requests.step.not.kept")
         case .waiting:
             if let at = ask.searchedAt { L10n.format("requests.step.nothing.found", Format.relative(at)) } else { L10n.tr("requests.step.not.looked") }
         case .idle: nil
+        }
+    }
+
+    static func downloadLine(_ ask: AskInfo) -> String? {
+        guard let download = ask.download else { return nil }
+        var parts: [String] = []
+        if download.showsPhase { parts.append(downloadPhase(download.phase)) }
+        if download.showsPercent { parts.append("\(download.percent)%") }
+        if download.showsDone {
+            parts.append(L10n.format("requests.dl.size.of", DlFormat.size(download.done), DlFormat.size(download.size)))
+        } else if download.showsSize {
+            parts.append(DlFormat.size(download.size))
+        }
+        if download.showsEta { parts.append(L10n.format("downloads.time.left", DownloadsText.duration(download.etaSeconds))) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    static func downloadPhase(_ phase: AskDownloadPhaseKind) -> String {
+        switch phase {
+        case .waiting: L10n.tr("downloads.word.queued")
+        case .downloading: L10n.tr("downloads.word.downloading")
+        case .stalled: L10n.tr("downloads.word.stalled")
+        case .paused: L10n.tr("downloads.word.paused")
+        case .waitingToImport: L10n.tr("requests.dl.waiting.import")
+        case .importing: L10n.tr("downloads.word.importing")
+        case .needsDecision: L10n.tr("requests.stage.needs.decision")
+        case .importRefused: L10n.tr("requests.dl.refused")
         }
     }
 

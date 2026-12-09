@@ -62,6 +62,7 @@ struct PeopleDetailView: View {
                 store.unlinkSsoConfirmed(userId: ask.userId, link: ask.link)
             }
         }
+        .task { await store.loadFolders() }
         .onAppear { store.setDetailOpen(true) }
         .onDisappear { store.setDetailOpen(false) }
         .onChange(of: user == nil) { _, gone in
@@ -99,6 +100,9 @@ struct PeopleDetailView: View {
             if user.mayChange {
                 actionsSection(user, info)
             }
+            if user.mayChange && !user.folders.isEmpty {
+                foldersSection(user, info)
+            }
             switch mode {
             case .idle: EmptyView()
             case .change: changeSection(user, info)
@@ -117,6 +121,39 @@ struct PeopleDetailView: View {
             if info.viewerOwner {
                 ownerSections(user, info)
             }
+        }
+    }
+
+    private func foldersSection(_ user: PeopleUserInfo, _ info: PeopleListInfo) -> some View {
+        Section {
+            ForEach(user.folders) { pick in
+                Picker(folderLabel(pick.kind), selection: folderBinding(user, pick)) {
+                    Text(L10n.tr("people.folder.same")).tag(Int64(0))
+                    ForEach(pick.options) { option in
+                        Text(option.name).tag(option.id)
+                    }
+                }
+                .disabled(info.busy)
+            }
+        } header: {
+            Text(L10n.tr("people.folders"))
+        } footer: {
+            Text(L10n.tr("people.folders.about"))
+        }
+    }
+
+    private func folderBinding(_ user: PeopleUserInfo, _ pick: PeopleFolderPickInfo) -> Binding<Int64> {
+        Binding(
+            get: { pick.chosen },
+            set: { store.setFolder(userId: user.id, kind: pick.kind, folderId: $0) }
+        )
+    }
+
+    private func folderLabel(_ kind: String) -> String {
+        switch kind {
+        case "movie": L10n.tr("people.folder.movie")
+        case "show": L10n.tr("people.folder.show")
+        default: L10n.tr("people.folder.music")
         }
     }
 

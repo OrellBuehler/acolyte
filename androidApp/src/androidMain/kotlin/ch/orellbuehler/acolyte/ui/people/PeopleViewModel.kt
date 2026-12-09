@@ -66,6 +66,14 @@ class PeopleViewModel(
 
     fun loadServers() = viewModelScope.launch { presenter.loadServers() }
 
+    fun loadFolders() = viewModelScope.launch { presenter.loadFolders() }
+
+    fun setFolder(
+        user: TitleUser,
+        kind: String,
+        folderId: Long,
+    ) = viewModelScope.launch { presenter.setFolder(user, kind, folderId) }
+
     fun linkMedia(
         user: TitleUser,
         serverId: Long,

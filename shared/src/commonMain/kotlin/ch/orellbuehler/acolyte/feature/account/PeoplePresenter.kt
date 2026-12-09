@@ -4,9 +4,13 @@ import ch.orellbuehler.acolyte.api.Api
 import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.AuthEndpoints
+import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.PeopleEndpoints
 import ch.orellbuehler.acolyte.api.TitleSupportEndpoints
 import ch.orellbuehler.acolyte.api.model.AccountSsoLink
+import ch.orellbuehler.acolyte.api.model.AskLimitBody
+import ch.orellbuehler.acolyte.api.model.AskLimitRow
+import ch.orellbuehler.acolyte.api.model.LibraryFolder
 import ch.orellbuehler.acolyte.api.model.PeopleChange
 import ch.orellbuehler.acolyte.api.model.PeopleInvite
 import ch.orellbuehler.acolyte.api.model.PeopleInviteBody
@@ -38,6 +42,11 @@ import kotlin.time.Instant
 val PEOPLE_PERMS: List<String> =
     listOf("ask", "ask_four_k", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings", "save_files")
 
+fun permNeeds(
+    list: List<String>,
+    perm: String,
+): List<String> = if (perm == "auto_approve_four_k") listOf("ask_four_k", "auto_approve").filter { it !in list } else emptyList()
+
 fun tickPerm(
     list: List<String>,
     perm: String,
@@ -48,6 +57,8 @@ fun tickPerm(
     if (on && perm == "auto_approve_four_k") next = (next + "auto_approve" + "ask_four_k").distinct()
     return next
 }
+
+val PEOPLE_FOLDER_KINDS: List<String> = listOf("movie", "show", "music")
 
 val PEOPLE_RATINGS: List<String> = listOf("G", "PG", "PG-13", "R")
 
@@ -80,6 +91,7 @@ fun peopleRatingForShows(rating: String): String =
 
 enum class PeopleNotice {
     INVITE_REVOKED,
+    INVITE_REMOVED,
     SAVED,
     TURNED_OFF,
     TURNED_ON,
@@ -134,6 +146,14 @@ data class PeopleFreshInvite(
     val singleUse: Boolean,
 )
 
+data class PeopleFolderPick(
+    val kind: String,
+    val chosen: Long,
+    val options: List<LibraryFolder>,
+) {
+    val chosenName: String? get() = options.firstOrNull { it.id == chosen }?.shown
+}
+
 data class PeopleSsoAsk(
     val userId: Long,
     val link: AccountSsoLink,
@@ -159,7 +179,18 @@ data class PeopleState(
     val minPasswordLength: Int = 8,
     val newPeople: PeopleNewPeople = PeopleNewPeople(),
     val newPeopleDraft: List<String> = emptyList(),
+    val askLimits: List<AskLimitRow> = emptyList(),
+    val libraryFolders: List<LibraryFolder> = emptyList(),
 ) {
+    fun folderPicks(user: TitleUser): List<PeopleFolderPick> {
+        val row = askLimits.firstOrNull { it.userId == user.id } ?: return emptyList()
+        return PEOPLE_FOLDER_KINDS.mapNotNull { kind ->
+            val options = libraryFolders.filter { it.kind == kind }
+            val chosen = row.folders.of(kind)
+            if (options.isEmpty()) null else PeopleFolderPick(kind, if (options.any { it.id == chosen }) chosen else 0, options)
+        }
+    }
+
     val showNewPeople: Boolean get() = newPeople.options.isNotEmpty()
 
     val canEditNewPeople: Boolean get() = viewerOwner
@@ -208,7 +239,7 @@ val PeopleInvite.state: PeopleInviteState
                 }
         return when {
             usedAt.isNotEmpty() && maxUses == 1 -> PeopleInviteState.USED
-            full || expired -> PeopleInviteState.ENDED
+            usedAt.isNotEmpty() || full || expired -> PeopleInviteState.ENDED
             else -> PeopleInviteState.OPEN
         }
     }
@@ -307,7 +338,8 @@ class PeoplePresenter internal constructor(
     }
 
     suspend fun revokeInvite(invite: PeopleInvite) {
-        act(PeopleNotice.INVITE_REVOKED, invite.note) { reauth.guard { api.result(PeopleEndpoints.revokeInvite, "id" to invite.id) } }
+        val notice = if (invite.isOpen) PeopleNotice.INVITE_REVOKED else PeopleNotice.INVITE_REMOVED
+        act(notice, invite.note) { reauth.guard { api.result(PeopleEndpoints.revokeInvite, "id" to invite.id) } }
     }
 
     suspend fun save(
@@ -419,6 +451,57 @@ class PeoplePresenter internal constructor(
         val ask = mutableState.value.noWayIn ?: return
         val user = mutableState.value.users.firstOrNull { it.id == ask.userId } ?: return
         unlinkSso(user, ask.link, confirmed = true)
+    }
+
+    suspend fun loadFolders() {
+        val limits =
+            api
+                .result(PeopleEndpoints.askLimits)
+                .valueOrNull()
+                ?.limits
+                .orEmpty()
+        val folders =
+            if (limits.isEmpty()) {
+                emptyList()
+            } else {
+                api
+                    .result(LibraryEndpoints.folders)
+                    .valueOrNull()
+                    ?.libraryFolders
+                    .orEmpty()
+            }
+        mutableState.update { it.copy(askLimits = limits, libraryFolders = folders) }
+    }
+
+    suspend fun setFolder(
+        user: TitleUser,
+        kind: String,
+        folderId: Long,
+    ) {
+        if (!begin()) return
+        val row =
+            when (val read = api.result(PeopleEndpoints.askLimits)) {
+                is ApiResult.Ok -> read.value.limits.firstOrNull { it.userId == user.id }
+                is ApiResult.Failed -> return fail(read.error)
+            }
+        if (row == null) {
+            mutableState.update { it.copy(busy = false) }
+            return
+        }
+        val folders = row.folders.with(kind, folderId)
+        val body = AskLimitBody(row.moviesPerWeek, row.showsPerWeek, row.musicPerWeek, folders)
+        when (val result = reauth.guard { api.result(PeopleEndpoints.setAskLimit, body, "id" to user.id) }) {
+            is ApiResult.Ok ->
+                mutableState.update { state ->
+                    state.copy(
+                        busy = false,
+                        notice = PeopleNotice.SAVED,
+                        noticeName = user.name,
+                        askLimits = state.askLimits.map { if (it.userId == user.id) row.copy(folders = folders) else it },
+                    )
+                }
+            is ApiResult.Failed -> fail(result.error)
+        }
     }
 
     suspend fun loadServers() {

@@ -13,6 +13,8 @@ data class QualityLine(
     @SerialName("library_folder_id") val libraryFolderId: Long = 0,
     val extra: Boolean = false,
     val ready: Boolean = false,
+    @SerialName("folder_id") val folderId: Long = 0,
+    @SerialName("own_copy") val ownCopy: Boolean = false,
 ) {
     val isOwn: Boolean get() = id.startsWith("own-")
 }
@@ -41,6 +43,7 @@ data class AskSettings(
     @SerialName("show_four_k_pick_rules_id") val showFourKPickRulesId: Long = 0,
     @SerialName("plex_watchlists") val plexWatchlists: Boolean = false,
     @SerialName("plex_watchlists_everyone") val plexWatchlistsEveryone: Boolean = false,
+    @SerialName("plex_watchlist_add") val plexWatchlistAdd: Boolean = false,
     @SerialName("plex_friends") val plexFriends: Boolean = false,
     @SerialName("owner_auto_approve") val ownerAutoApprove: Boolean = false,
     val qualities: QualityLines = QualityLines(),
