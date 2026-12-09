@@ -31,6 +31,7 @@ import ch.orellbuehler.acolyte.feature.discover.CardRow
 import ch.orellbuehler.acolyte.feature.discover.DiscoverCard
 import ch.orellbuehler.acolyte.tv.R
 import ch.orellbuehler.acolyte.tv.nav.LocalTvNavigator
+import ch.orellbuehler.acolyte.tv.nav.PhoneTopic
 import ch.orellbuehler.acolyte.tv.theme.TvColors
 import ch.orellbuehler.acolyte.tv.theme.TvMetrics
 import ch.orellbuehler.acolyte.tv.theme.TvType
@@ -115,8 +116,9 @@ fun TvDiscoverCard(
         } else {
             listOf(
                 TvMenuAction("action", action, Icons.Rounded.Add) {
-                    when (card.action) {
-                        CardAction.ADD -> navigator.openTitle(card.kind.wire, card.tmdb)
+                    when {
+                        card.addsByRef -> navigator.openOnPhone(PhoneTopic.OTHER)
+                        card.action == CardAction.ADD -> navigator.openTitle(card.kind.wire, card.tmdb)
                         else -> navigator.openAsk(card.kind.wire, card.tmdb)
                     }
                 },
@@ -127,6 +129,7 @@ fun TvDiscoverCard(
             title = card.name,
             subtitle = line,
             image = card.wideImage,
+            wholePoster = card.wholePoster,
             logo = card.logo,
             mark = card.mark,
             fresh = fresh,

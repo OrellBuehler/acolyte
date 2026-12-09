@@ -43,9 +43,10 @@ fun TvInlineLoading(modifier: Modifier = Modifier) {
 fun TvTypeChipRow(
     type: ExploreType,
     onSelect: (ExploreType) -> Unit,
+    types: List<ExploreType> = ExploreType.entries,
 ) {
     TvChipRow {
-        items(ExploreType.entries, key = { it.name }) { entry ->
+        items(types, key = { it.name }) { entry ->
             TvChip(tvTypeText(entry), entry == type, { onSelect(entry) })
         }
     }

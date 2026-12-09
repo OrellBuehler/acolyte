@@ -99,6 +99,8 @@ class TvNavigator(
             openTitle(card.kind.wire, card.tmdb)
         } else if (card.kind == CardKind.ARTIST) {
             openOnPhone(Section.MUSIC)
+        } else if (card.addsByRef) {
+            openOnPhone(PhoneTopic.OTHER)
         }
     }
 }
