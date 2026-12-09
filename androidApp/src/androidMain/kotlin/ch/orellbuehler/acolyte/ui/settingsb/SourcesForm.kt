@@ -316,6 +316,31 @@ fun SourceFormCard(
                 error = problemFor(SettingsSourceProblem.TIMEOUT, true),
                 keyboard = KeyboardType.Decimal,
             )
+            if (form.showSeedGoal) {
+                Text(stringResource(R.string.acq_src_seed_goal), style = MaterialTheme.typography.titleSmall)
+                Hint(stringResource(R.string.acq_src_seed_goal_hint))
+                field(
+                    stringResource(R.string.acq_src_seed_ratio),
+                    form.seedRatio,
+                    { update(form.copy(seedRatio = it.take(8))) },
+                    error = problemFor(SettingsSourceProblem.SEED_RATIO, true),
+                    keyboard = KeyboardType.Decimal,
+                )
+                field(
+                    stringResource(R.string.acq_src_seed_hours),
+                    form.seedHours,
+                    { update(form.copy(seedHours = it.take(8))) },
+                    error = problemFor(SettingsSourceProblem.SEED_HOURS, true),
+                    keyboard = KeyboardType.Decimal,
+                )
+                field(
+                    stringResource(R.string.acq_src_pack_hours),
+                    form.packHours,
+                    { update(form.copy(packHours = it.take(8))) },
+                    error = problemFor(SettingsSourceProblem.PACK_HOURS, true),
+                    keyboard = KeyboardType.Decimal,
+                )
+            }
         }
         Details(stringResource(R.string.acq_src_proxy), proxyOpen, { proxyOpen = it }) {
             field(

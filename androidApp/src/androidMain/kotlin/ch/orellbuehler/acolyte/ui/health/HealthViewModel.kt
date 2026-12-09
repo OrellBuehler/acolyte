@@ -31,6 +31,14 @@ class HealthViewModel(
         viewModelScope.launch { presenter.check(key) }
     }
 
+    fun markCopies(key: String) {
+        viewModelScope.launch { presenter.markCopiesExpected(key) }
+    }
+
+    fun undoCopies(folder: Long) {
+        viewModelScope.launch { presenter.undoCopiesExpected(folder) }
+    }
+
     fun checkUpdates() {
         viewModelScope.launch { presenter.checkUpdates() }
     }

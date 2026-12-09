@@ -3130,14 +3130,14 @@
     <string name="acq_nm_file_pattern">File name pattern</string>
     <string name="acq_nm_file_pattern_hint">{Words} fill in per movie; empty ones drop out</string>
     <string name="acq_nm_folder_pattern">Folder name pattern</string>
-    <string name="acq_nm_folder_pattern_hint">New movies only; existing folders keep their names</string>
+    <string name="acq_nm_folder_pattern_hint">File words like {quality} fill in at import. “Rename files” updates existing folders</string>
     <string name="acq_nm_group_genre">Group by genre</string>
     <string name="acq_nm_group_genre_hint">Put each movie folder in a folder of its first genre, like Drama/Heat (1995). New movies and renames follow it.</string>
     <string name="acq_nm_group_flat_note">Movies in a folder set to keep them as files are never grouped.</string>
     <string name="acq_nm_group_letter">Group by first letter</string>
     <string name="acq_nm_group_letter_hint">Put each movie folder in a folder of its first letter, like H/Heat (1995). New movies and renames follow it.</string>
     <string name="acq_nm_title_language">Name language</string>
-    <string name="acq_nm_title_language_hint">Movie and show names in new folders and files; existing ones change only when renamed</string>
+    <string name="acq_nm_title_language_hint">Movie, show and episode names in new folders and files; existing ones change only when renamed</string>
     <string name="acq_nm_title_language_default">English (default)</string>
     <string name="acq_nm_colon">A colon in a name becomes</string>
     <string name="acq_nm_colon_hint">Windows and many shares can\'t store colons</string>

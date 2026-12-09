@@ -42,11 +42,16 @@ fun downloaderIssueText(issue: SettingsDownloaderIssue): String =
         when (issue) {
             SettingsDownloaderIssue.NAME -> R.string.acq_dl_issue_name
             SettingsDownloaderIssue.URL -> R.string.acq_dl_issue_url
-            SettingsDownloaderIssue.CATEGORY, SettingsDownloaderIssue.KIND_CATEGORY, SettingsDownloaderIssue.AFTER_IMPORT ->
+            SettingsDownloaderIssue.CATEGORY,
+            SettingsDownloaderIssue.KIND_CATEGORY,
+            SettingsDownloaderIssue.AFTER_IMPORT,
+            SettingsDownloaderIssue.AFTER_REPLACE,
+            ->
                 R.string.acq_dl_issue_category
             SettingsDownloaderIssue.CATEGORY_LABEL -> R.string.acq_dl_issue_label
             SettingsDownloaderIssue.CATEGORY_FOLDER -> R.string.acq_dl_issue_folder
             SettingsDownloaderIssue.AFTER_IMPORT_SAME -> R.string.acq_dl_issue_after_same
+            SettingsDownloaderIssue.AFTER_REPLACE_SAME -> R.string.acq_dl_issue_replace_same
             SettingsDownloaderIssue.PRIORITY -> R.string.acq_dl_issue_priority
             SettingsDownloaderIssue.PATH -> R.string.acq_dl_issue_path
             SettingsDownloaderIssue.RATIO -> R.string.acq_dl_issue_ratio

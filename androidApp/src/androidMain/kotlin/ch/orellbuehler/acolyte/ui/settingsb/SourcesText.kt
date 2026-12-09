@@ -88,6 +88,8 @@ fun sourceProblemText(problem: SettingsSourceProblem): String =
             SettingsSourceProblem.SITE_USER -> R.string.acq_src_problem_site_user
             SettingsSourceProblem.SITE_AGENT -> R.string.acq_src_problem_site_agent
             SettingsSourceProblem.LANGUAGES -> R.string.acq_src_problem_languages
+            SettingsSourceProblem.SEED_RATIO -> R.string.acq_src_problem_seed_ratio
+            SettingsSourceProblem.SEED_HOURS, SettingsSourceProblem.PACK_HOURS -> R.string.acq_src_problem_seed_hours
         },
     )
 
