@@ -224,6 +224,12 @@ private fun TwoFactorCard(
                     TextButton(onClick = { vm.cancelTwoFactor() }) { Text(stringResource(R.string.common_cancel)) }
                 }
             }
+            !account.twoFactor && !account.usesCookies ->
+                Text(
+                    stringResource(R.string.myaccount_tf_browser_only),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             !account.twoFactor ->
                 OutlinedButton(enabled = !state.busy, onClick = { vm.startTwoFactor() }) {
                     Text(stringResource(R.string.myaccount_tf_set_up))

@@ -13,6 +13,7 @@ import ch.orellbuehler.acolyte.feature.library.LibraryKind
 import ch.orellbuehler.acolyte.nav.Section
 import ch.orellbuehler.acolyte.session.Account
 import ch.orellbuehler.acolyte.ui.account.AccountScreen
+import ch.orellbuehler.acolyte.ui.account.AiApprovalsScreen
 import ch.orellbuehler.acolyte.ui.account.AiConnectScreen
 import ch.orellbuehler.acolyte.ui.account.AlertsScreen
 import ch.orellbuehler.acolyte.ui.account.DevicesScreen
@@ -154,6 +155,7 @@ fun AppNavHost(
         composable<AccountAlertsRoute> { AlertsScreen(pop) }
         composable<AccountDevicesRoute> { DevicesScreen(null, stringResource(R.string.myaccount_devices), pop) }
         composable<AiConnectRoute> { AiConnectScreen(pop) }
+        composable<AiApprovalsRoute> { AiApprovalsScreen(pop) }
         composable<SettingsRoute> { SettingsHomeScreen(account, back(Section.SETTINGS), open) }
         composable<AccountRoute> { AccountScreen(account, onSignOut = onSignOut, onBack = back(Section.ACCOUNT), onOpen = open) }
         dialog<AskRoute> { entry ->

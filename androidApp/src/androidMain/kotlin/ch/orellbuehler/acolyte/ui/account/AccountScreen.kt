@@ -54,6 +54,7 @@ import ch.orellbuehler.acolyte.ui.nav.AccountAlertsRoute
 import ch.orellbuehler.acolyte.ui.nav.AccountDevicesRoute
 import ch.orellbuehler.acolyte.ui.nav.AccountProfileRoute
 import ch.orellbuehler.acolyte.ui.nav.AccountSecurityRoute
+import ch.orellbuehler.acolyte.ui.nav.AiApprovalsRoute
 import ch.orellbuehler.acolyte.ui.nav.AiConnectRoute
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import kotlinx.coroutines.launch
@@ -106,6 +107,10 @@ fun AccountScreen(
                 if (account.aiAppsAvailable && account.can(Need.SETTINGS)) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     NavRow(stringResource(R.string.aiconnect_title)) { onOpen(AiConnectRoute) }
+                }
+                if (account.aiApprovalsAvailable) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavRow(stringResource(R.string.approvals_title)) { onOpen(AiApprovalsRoute) }
                 }
             }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {

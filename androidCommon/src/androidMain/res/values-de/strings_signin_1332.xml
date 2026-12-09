@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_error_cookie_lost">Angemeldet, aber die Anmeldung wurde nicht behalten. Steht ein Proxy vor HolyArrs, stelle ihn so ein, dass er Cookies unverändert weitergibt.</string>
+</resources>

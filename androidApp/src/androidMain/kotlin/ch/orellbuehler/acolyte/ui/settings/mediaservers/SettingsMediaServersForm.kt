@@ -184,6 +184,7 @@ private fun SecretField(
             form.isPlex -> R.string.settings_mediaservers_plex_token_hint
             form.isSubsonic -> R.string.settings_mediaservers_subsonic_hint
             form.isKodi -> R.string.settings_mediaservers_kodi_hint
+            form.isSilo -> R.string.settings_mediaservers_silo_hint
             else -> R.string.settings_mediaservers_api_key_hint
         }
     MediaServerField(

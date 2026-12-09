@@ -341,6 +341,7 @@ private fun watchKind(kind: String): String =
         "plex" -> "Plex"
         "jellyfin" -> "Jellyfin"
         "emby" -> "Emby"
+        "silo" -> "Silo"
         else -> kind
     }
 

@@ -110,7 +110,7 @@ private fun ServersStep(viewModel: FirstRunViewModel) {
         return if (secReady) fromSecurity else fromSecurity ?: fromWizard
     }
     val plexName = security.plex.takeIf { it.linked }?.name
-    val anyLinked = plexName != null || linkedName("jellyfin") != null || linkedName("emby") != null
+    val anyLinked = plexName != null || listOf("jellyfin", "emby", "silo").any { linkedName(it) != null }
     val busy = state.busy || security.busy
 
     Text(stringResource(R.string.wizard_servers_title), style = MaterialTheme.typography.headlineMedium)
@@ -148,6 +148,13 @@ private fun ServersStep(viewModel: FirstRunViewModel) {
         busy = busy,
         onConnect = { formKind = "emby" },
         onUnlink = { viewModel.unlinkMedia("emby") },
+    )
+    ServerRow(
+        title = stringResource(R.string.invite_provider_silo),
+        linked = linkedName("silo"),
+        busy = busy,
+        onConnect = { formKind = "silo" },
+        onUnlink = { viewModel.unlinkMedia("silo") },
     )
     if (security.problem == AccountSecurityProblem.PLEX_TIMEOUT) NoticeBanner(stringResource(CommonR.string.signin_error_plex_timeout))
     security.error?.let { ErrorBanner(it) }
@@ -204,7 +211,14 @@ private fun ServerForm(
     var name by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(kind) { viewModel.discover() }
-    val title = stringResource(if (kind == "emby") R.string.invite_provider_emby else R.string.invite_provider_jellyfin)
+    val title =
+        stringResource(
+            when (kind) {
+                "emby" -> R.string.invite_provider_emby
+                "silo" -> R.string.invite_provider_silo
+                else -> R.string.invite_provider_jellyfin
+            },
+        )
     val ready = address.isNotBlank() && name.isNotBlank() && password.isNotEmpty()
     val submit = { if (ready && !state.busy) viewModel.linkServer(kind, address, name, password, onClose) }
 

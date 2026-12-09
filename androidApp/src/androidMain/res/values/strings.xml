@@ -4561,7 +4561,7 @@
     <string name="reauth_code">Two-factor code or backup code</string>
     <string name="reauth_confirm">Confirm</string>
     <string name="reauth_wrong">Wrong password or code.</string>
-    <string name="reauth_sign_in_again">You signed in through another service, so there is no HolyArrs password to confirm. Sign out and sign in again with your Plex, Jellyfin or Emby account to do this.</string>
+    <string name="reauth_sign_in_again">You signed in through another service, so there is no HolyArrs password to confirm. Sign out and sign in again with your Plex, Jellyfin, Emby or Silo account to do this.</string>
     <string name="reauth_set_password">This needs a password. Open My account and set a password first, then try again.</string>
     <string name="reauth_ok">OK</string>
     <string name="password_show">Show password</string>
@@ -4633,7 +4633,7 @@
     <string name="wizard_step">Step %1$d of %2$d</string>
     <string name="wizard_skip_setup">Skip setup for now</string>
     <string name="wizard_servers_title">Connect your media servers</string>
-    <string name="wizard_servers_lead">Sign in to Plex, Jellyfin or Emby to use it as another way in.</string>
+    <string name="wizard_servers_lead">Sign in to Plex, Jellyfin, Emby or Silo to use it as another way in.</string>
     <string name="wizard_linked_as">Linked as %1$s</string>
     <string name="wizard_connect_hint">Sign in with your %1$s account to connect it</string>
     <string name="wizard_unlink">Unlink</string>
