@@ -32,6 +32,7 @@ data class ImportFolderOption(
     val kind: String,
     val label: String,
     val path: String,
+    val lookOnly: Boolean = false,
 )
 
 data class ImportPick(
@@ -58,6 +59,7 @@ data class ImportRow(
     val unknown: Int,
     val albums: Int,
     val tracks: Int,
+    val version: String = "",
 )
 
 data class LookupResult(
@@ -135,6 +137,7 @@ data class LibraryImportState(
     val tickedCount: Int = 0,
     val shownTickable: Int = 0,
     val follow: Boolean = true,
+    val seasons: String = "future",
     val lookup: ImportLookup? = null,
     val outcome: ImportOutcome? = null,
     val undoFiles: Int = 0,
@@ -144,6 +147,10 @@ data class LibraryImportState(
 ) {
     val isEmpty: Boolean get() = status.phase == Phase.READY && folders.isEmpty()
     val busy: Boolean get() = scanning || adopting
+
+    val asksSeasons: Boolean get() = plan?.kind == "show" && folders.firstOrNull { it.id == folderId }?.lookOnly != true
+
+    val seasonChoices: List<String> get() = listOf("all", "future", "have", "latest", "pilot", "none")
 
     companion object {
         const val ALL = "all"
@@ -175,7 +182,7 @@ class LibraryImportPresenter internal constructor(
                 val folders =
                     result.value.libraryFolders
                         .filter { it.kind in setOf("movie", "show", "music") }
-                        .map { ImportFolderOption(it.id, it.kind, it.label, it.path) }
+                        .map { ImportFolderOption(it.id, it.kind, it.label, it.path, it.lookOnly) }
                 mutableState.update {
                     it.copy(
                         status = LoadStatus.ready,
@@ -220,7 +227,10 @@ class LibraryImportPresenter internal constructor(
                 val found = LibraryJobs.result(outcome.job, "plan", AdoptPlan.serializer())
                 if (found != null) {
                     plan = found
-                    picks = found.folders.filter { it.status == "matched" && it.match != null }.associate { it.folder to it.match!!.key }
+                    picks =
+                        found.folders
+                            .filter { (it.status == "matched" || (it.status == "version" && it.version == "4K")) && it.match != null }
+                            .associate { it.folder to it.match!!.key }
                     ticked = picks.keys
                     named = emptyMap()
                     mutableState.update { it.copy(scanning = false, progress = JobProgress(), statusFilter = LibraryImportState.ALL) }
@@ -276,6 +286,10 @@ class LibraryImportPresenter internal constructor(
 
     fun setFollow(on: Boolean) {
         mutableState.update { it.copy(follow = on) }
+    }
+
+    fun setSeasons(choice: String) {
+        mutableState.update { it.copy(seasons = choice) }
     }
 
     fun toggle(folder: String) {
@@ -424,7 +438,11 @@ class LibraryImportPresenter internal constructor(
                 .filter { it.folder in ticked && canAdopt(it) }
                 .mapNotNull { c ->
                     val key = picks[c.folder]?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-                    if (found.kind == "movie") AdoptChoice(c.folder, tmdbId = key) else AdoptChoice(c.folder, id = key)
+                    when {
+                        found.kind == "movie" -> AdoptChoice(c.folder, tmdbId = key)
+                        found.kind == "show" && current.asksSeasons -> AdoptChoice(c.folder, id = key, seasons = current.seasons)
+                        else -> AdoptChoice(c.folder, id = key)
+                    }
                 }
         if (choices.isEmpty()) return
         mutableState.update {
@@ -583,7 +601,8 @@ class LibraryImportPresenter internal constructor(
         mutableState.update { if (it.notice?.seq == seq) it.copy(notice = null) else it }
     }
 
-    private fun canAdopt(c: AdoptCandidate): Boolean = c.status == "matched" || c.status == "unsure" || c.status == "unmatched"
+    private fun canAdopt(c: AdoptCandidate): Boolean =
+        c.status == "matched" || c.status == "version" || c.status == "unsure" || c.status == "unmatched"
 
     private fun choice(m: AdoptMatch): ImportPick = ImportPick(m.key, m.name, m.year, m.poster, m.score)
 
@@ -644,9 +663,10 @@ class LibraryImportPresenter internal constructor(
                         unknown = c.unknown,
                         albums = c.albums.size,
                         tracks = c.tracks,
+                        version = c.version,
                     )
                 }
-        val order = listOf("matched", "unsure", "unmatched", "not_looked_up", "in_library", "never_add", "no_video")
+        val order = listOf("matched", "version", "unsure", "unmatched", "not_looked_up", "in_library", "never_add", "no_video")
         val counts = found.folders.groupingBy { it.status }.eachCount()
         mutableState.update {
             it.copy(
@@ -691,7 +711,7 @@ class LibraryImportPresenter internal constructor(
     }
 
     private fun sortFolders(folders: List<AdoptCandidate>): List<AdoptCandidate> {
-        val order = listOf("unsure", "unmatched", "not_looked_up", "matched", "in_library", "never_add", "no_video")
+        val order = listOf("unsure", "unmatched", "not_looked_up", "matched", "version", "in_library", "never_add", "no_video")
 
         fun rank(c: AdoptCandidate) = order.indexOf(c.status).let { if (it < 0) order.size else it }
 

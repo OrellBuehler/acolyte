@@ -90,10 +90,28 @@ struct DiscoverCardInfo: Identifiable, Hashable, Sendable {
     let rowType: String
     let rowTitle: String
     let note: CardNoteInfo?
+    var lookupRef: String = ""
+    var lookupSource: String = ""
+    var wholePoster: Bool = false
 
     var opensTitle: Bool { !tmdb.isEmpty && kind != .artist }
+    var addsByRef: Bool { tmdb.isEmpty && !lookupRef.isEmpty && titleId <= 0 && kind == .show }
     var wideImage: String? { backdrop ?? poster }
     var posterImage: String? { poster ?? backdrop }
+
+    var actionRoute: Route? {
+        guard let action else { return nil }
+        if addsByRef {
+            switch action {
+            case .add: return .addShowRef(ref: lookupRef, source: lookupSource, name: name)
+            case .ask: return .askShowRef(ref: lookupRef, source: lookupSource)
+            }
+        }
+        switch action {
+        case .add: return .title(kind: kind.wire, tmdb: tmdb)
+        case .ask: return .ask(kind: kind.wire, tmdb: tmdb)
+        }
+    }
 }
 
 struct CardRowInfo: Identifiable, Hashable, Sendable {
@@ -199,6 +217,7 @@ struct GenreBannerInfo: Hashable, Sendable {
 struct ExploreInfo: Hashable, Sendable {
     let load: LoadInfo
     let type: ExploreTypeID
+    let types: [ExploreTypeID]
     let hero: DiscoverCardInfo?
     let heroPills: [HeroPillID]
     let banner: GenreBannerInfo?
@@ -214,8 +233,8 @@ struct ExploreInfo: Hashable, Sendable {
     let isEmpty: Bool
 
     static let initial = ExploreInfo(
-        load: .loading, type: .all, hero: nil, heroPills: [], banner: nil, strip: [], rows: [], top: nil, genres: [],
-        more: false, loadingMore: false, sourceOff: false, canHide: false, canSeeStats: false, isEmpty: false
+        load: .loading, type: .all, types: ExploreTypeID.allCases, hero: nil, heroPills: [], banner: nil, strip: [], rows: [],
+        top: nil, genres: [], more: false, loadingMore: false, sourceOff: false, canHide: false, canSeeStats: false, isEmpty: false
     )
 }
 
@@ -264,6 +283,7 @@ struct PopularRowInfo: Identifiable, Hashable, Sendable {
 struct PopularInfo: Hashable, Sendable {
     let load: LoadInfo
     let type: ExploreTypeID
+    let types: [ExploreTypeID]
     let hero: DiscoverCardInfo?
     let heroPills: [HeroPillID]
     let heroRank: Int
@@ -277,8 +297,8 @@ struct PopularInfo: Hashable, Sendable {
     let isEmpty: Bool
 
     static let initial = PopularInfo(
-        load: .loading, type: .all, hero: nil, heroPills: [], heroRank: 0, heroService: "", days: [], rows: [],
-        more: false, loadingMore: false, sourceOff: false, canHide: false, isEmpty: false
+        load: .loading, type: .all, types: ExploreTypeID.allCases, hero: nil, heroPills: [], heroRank: 0, heroService: "",
+        days: [], rows: [], more: false, loadingMore: false, sourceOff: false, canHide: false, isEmpty: false
     )
 }
 

@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.api.model.OwnedVersion
 import ch.orellbuehler.acolyte.feature.Tone
+import ch.orellbuehler.acolyte.feature.title.DetailsSources
 import ch.orellbuehler.acolyte.feature.title.LibraryKind
 import ch.orellbuehler.acolyte.feature.title.ReleaseScope
 import ch.orellbuehler.acolyte.feature.title.ReleaseScopeKind
@@ -856,6 +857,15 @@ private fun ShowSettingRows(
         hint = stringResource(R.string.title_season_packs_hint),
         enabled = state.busy != "packs",
     ) { n -> viewModel.launch { presenter.setPackWindow(n.toInt()) } }
+    val source = DetailsSources.current(show.detailsSource)
+    ChoiceRow(
+        stringResource(R.string.titles_details_from),
+        DetailsSources.name(source),
+        DetailsSources.all.mapIndexed { i, wire -> i.toLong() to DetailsSources.name(wire) },
+        DetailsSources.all.indexOf(source).toLong(),
+        hint = stringResource(R.string.titles_details_from_hint),
+        enabled = state.busy != "source",
+    ) { i -> viewModel.launch { presenter.setDetailsSource(DetailsSources.all[i.toInt()]) } }
 }
 
 @Composable

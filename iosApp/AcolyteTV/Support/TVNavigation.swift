@@ -63,6 +63,10 @@ final class TVNavigator {
     }
 
     func openCard(_ card: DiscoverCardInfo) {
+        if card.addsByRef {
+            open(.addShowRef(ref: card.lookupRef, source: card.lookupSource, name: card.name))
+            return
+        }
         guard card.opensTitle else {
             if card.kind == .artist { open(.musicArtist(mbid: card.tmdb)) }
             return
@@ -172,6 +176,7 @@ enum TVRouteName {
         case .libraryTools, .libraryDeleted, .libraryCopies, .libraryReleases, .librarySubtitles, .libraryRename, .libraryImport, .libraryImportFiles,
             .leavingSoon:
             SectionID.library.title
+        case .addShowRef, .askShowRef: L10n.tr("tv.phone.what.show")
         case .title, .libraryTitle, .libraryTab: L10n.tr("tv.phone.what.other")
         default: SectionID.settings.title
         }

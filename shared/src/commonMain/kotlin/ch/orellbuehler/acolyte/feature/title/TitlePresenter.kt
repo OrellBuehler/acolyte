@@ -6,6 +6,7 @@ import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.DiscoverEndpoints
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
+import ch.orellbuehler.acolyte.api.OutsideListsEndpoints
 import ch.orellbuehler.acolyte.api.RequestsEndpoints
 import ch.orellbuehler.acolyte.api.TitleEndpoints
 import ch.orellbuehler.acolyte.api.TitleSupportEndpoints
@@ -127,9 +128,16 @@ class TitlePresenter internal constructor(
             val lookup =
                 async {
                     if (s.isShow) {
-                        api.result(LibraryEndpoints.lookupShows, "term" to "tmdb:${s.tmdb}").valueOrNull()?.shows?.firstOrNull {
-                            it.ids["tmdb"] == s.tmdb
-                        }
+                        api
+                            .result(
+                                LibraryEndpoints.lookupShows,
+                                "term" to "tmdb:${s.tmdb}",
+                                "source" to "tmdb",
+                            ).valueOrNull()
+                            ?.shows
+                            ?.firstOrNull {
+                                it.ids["tmdb"] == s.tmdb
+                            }
                     } else {
                         api.result(LibraryEndpoints.lookupMovies, "term" to "tmdb:${s.tmdb}").valueOrNull()?.movies?.firstOrNull {
                             it.ids["tmdb"] == s.tmdb
@@ -420,6 +428,40 @@ class TitlePresenter internal constructor(
 
     suspend fun setEpisodeGroup(groupId: String) = change("order", TitleChange(episodeGroupId = groupId))
 
+    suspend fun setDetailsSource(source: String) {
+        if (current.owned?.show?.detailsSource == source) return
+        change("source", TitleChange(detailsSource = source))
+    }
+
+    suspend fun allowAgain() {
+        val s = current
+        if (!s.canAllowAgain) return
+        var ok = false
+        busy("allow") {
+            when (val list = api.result(OutsideListsEndpoints.neverAdd)) {
+                is ApiResult.Ok -> {
+                    val mine = list.value.neverAdd.filter { it.kind.ifEmpty { "movie" } == s.kind && it.ids["tmdb"] == s.tmdb }
+                    var failure: ApiError? = null
+                    for (entry in mine) {
+                        val removed = api.result(OutsideListsEndpoints.removeNeverAdd, "id" to entry.id)
+                        if (removed is ApiResult.Failed) {
+                            failure = removed.error
+                            break
+                        }
+                    }
+                    if (failure == null) {
+                        ok = true
+                        say(feedback.next(FeedbackKind.ALLOWED_AGAIN, s.name))
+                    } else {
+                        say(feedback.failed(failure))
+                    }
+                }
+                is ApiResult.Failed -> say(feedback.failed(list.error))
+            }
+        }
+        if (ok) refresh()
+    }
+
     private suspend fun change(
         key: String,
         body: TitleChange,
@@ -430,13 +472,13 @@ class TitlePresenter internal constructor(
                 .result(LibraryEndpoints.change, body, "id" to owned.id)
                 .onSuccess { answer ->
                     mutableState.update { it.copy(owned = answer.title) }
-                    if (body.episodeGroupId != null || body.episodeOrder != null) {
+                    if (body.episodeGroupId != null || body.episodeOrder != null || body.detailsSource != null) {
                         mutableState.update { it.copy(choicesLoaded = false) }
                         if (answer.renameSuggested) say(feedback.next(FeedbackKind.ORDER_CHANGED))
                     }
                 }.onFailure { say(feedback.failed(it)) }
         }
-        if (body.episodeGroupId != null) loadChoices(force = true)
+        if (body.episodeGroupId != null || body.detailsSource != null) loadChoices(force = true)
     }
 
     suspend fun setSeasons(pick: SeasonPick) {
@@ -545,11 +587,12 @@ class TitlePresenter internal constructor(
         edition: String,
         audioLanguages: String,
         folderName: String,
+        newEpisodes: String,
     ): Boolean =
         versionWrite(label) { owned ->
             api.result(
                 TitleEndpoints.addVersion,
-                versionInput(label, rulesId, folderId, keepUpToDate, edition, audioLanguages, folderName),
+                versionInput(label, rulesId, folderId, keepUpToDate, edition, audioLanguages, folderName, newEpisodes),
                 "id" to owned.id,
             )
         }
@@ -563,11 +606,12 @@ class TitlePresenter internal constructor(
         edition: String,
         audioLanguages: String,
         folderName: String,
+        newEpisodes: String,
     ): Boolean =
         versionWrite(label) { owned ->
             api.result(
                 TitleEndpoints.keepAndAdd,
-                versionInput(label, rulesId, folderId, keepUpToDate, edition, audioLanguages, folderName),
+                versionInput(label, rulesId, folderId, keepUpToDate, edition, audioLanguages, folderName, newEpisodes),
                 "id" to owned.id,
                 "fid" to fileId,
             )
@@ -581,6 +625,7 @@ class TitlePresenter internal constructor(
         edition: String,
         audioLanguages: String,
         folderName: String,
+        newEpisodes: String,
     ) = VersionInput(
         label = label.trim(),
         pickRulesId = rulesId.takeIf { it > 0 },
@@ -589,6 +634,7 @@ class TitlePresenter internal constructor(
         edition = edition.trim().ifEmpty { null },
         audioLanguages = TitleLogic.languageCodes(audioLanguages),
         folderName = folderName.trim().ifEmpty { null },
+        newEpisodes = VersionChoices.toSend(newEpisodes, VersionChoices.FOLLOW),
     )
 
     private suspend fun versionWrite(
@@ -616,6 +662,7 @@ class TitlePresenter internal constructor(
         rulesId: Long,
         keepUpToDate: Boolean,
         audioLanguages: String,
+        newEpisodes: String,
     ): Boolean {
         val owned = current.owned ?: return false
         var ok = false
@@ -626,6 +673,15 @@ class TitlePresenter internal constructor(
                     pickRulesId = rulesId.takeIf { it > 0 },
                     keepUpToDate = keepUpToDate,
                     audioLanguages = TitleLogic.languageCodes(audioLanguages),
+                    newEpisodes =
+                        VersionChoices.toSend(
+                            newEpisodes,
+                            owned.versions
+                                .firstOrNull { it.id == versionId }
+                                ?.newEpisodes
+                                .orEmpty()
+                                .ifEmpty { VersionChoices.FOLLOW },
+                        ),
                 )
             api
                 .result(LibraryEndpoints.audio, body, "id" to owned.id, "vid" to versionId)

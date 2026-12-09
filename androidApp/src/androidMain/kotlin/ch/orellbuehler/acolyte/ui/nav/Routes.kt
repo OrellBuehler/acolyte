@@ -237,6 +237,15 @@ data class AskRoute(
     val kind: String,
     val tmdb: String,
     val fourK: Boolean = false,
+    val ref: String = "",
+    val source: String = "",
+)
+
+@Serializable
+data class AddShowRefRoute(
+    val ref: String,
+    val source: String,
+    val name: String = "",
 )
 
 @Serializable
@@ -379,6 +388,17 @@ object Routes {
         tmdb: String,
         fourK: Boolean = false,
     ): Any = AskRoute(kind, tmdb, fourK)
+
+    fun askShowRef(
+        ref: String,
+        source: String,
+    ): Any = AskRoute("show", "", false, ref, source)
+
+    fun addShowRef(
+        ref: String,
+        source: String,
+        name: String,
+    ): Any = AddShowRefRoute(ref, source, name)
 
     fun askMusic(
         artist: String,

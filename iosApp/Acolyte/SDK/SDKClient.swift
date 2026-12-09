@@ -271,6 +271,14 @@ final class SDKClient: @unchecked Sendable {
         ExploreStatsDriver(presenter: sdk.exploreStats())
     }
 
+    func makeAddShowRef(ref: String, source: String, name: String) -> AddTitleDriver {
+        AddTitleDriver(presenter: sdk.addShowRef(ref: ref, source: source, name: name))
+    }
+
+    func makeAskShowRef(ref: String, source: String) -> AskDriver {
+        AskDriver(presenter: sdk.askShowRef(ref: ref, source: source))
+    }
+
     func genreOptions(_ type: ExploreTypeID) -> [GenreOption] {
         DiscoverKit.shared.genres(type: Mapping.kotlinType(type)).map { GenreOption(id: Int($0.id), name: $0.name) }
     }

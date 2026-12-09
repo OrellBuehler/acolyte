@@ -96,7 +96,15 @@ data class AddTitleState(
 
     val sameFolder: Boolean get() = secondOn && secondFolderId == folderId
 
-    val newSeasonsLocked: Boolean get() = seasons == "future"
+    val newSeasonsLocked: Boolean get() = seasons == "future" || seasons == PILOT_SEASONS
+
+    val newSeasonsShown: String
+        get() =
+            when (seasons) {
+                PILOT_SEASONS -> "none"
+                "future" -> "all"
+                else -> newSeasons
+            }
 
     val canPickSeasons: Boolean get() = isShow && !isBatch && seasonRows.isNotEmpty()
 
@@ -109,12 +117,14 @@ data class AddTitleState(
 
 const val PICK_SEASONS = "pick"
 
+const val PILOT_SEASONS = "pilot"
+
 class AddTitlePresenter internal constructor(
     private val api: Api,
     kind: String,
     name: String,
     private val tmdb: String,
-    private val show: LookupShow?,
+    private var show: LookupShow?,
     manage: Boolean,
     handsOff: Boolean,
     choose: Boolean,
@@ -122,6 +132,8 @@ class AddTitlePresenter internal constructor(
     private val checkId: Long,
     private val release: TitleRelease?,
     seasonBriefs: List<TitleSeasonBrief> = emptyList(),
+    private val ref: String = "",
+    private val source: String = "",
     private val onAdded: suspend (Long) -> Unit,
 ) {
     private val mutableState =
@@ -148,6 +160,23 @@ class AddTitlePresenter internal constructor(
     suspend fun load() {
         if (!current.manage) return
         mutableState.update { it.copy(status = it.status.started()) }
+        if (show == null && ref.isNotEmpty()) {
+            when (val found = api.result(LibraryEndpoints.lookupShows, "term" to ref, "source" to source.ifEmpty { null })) {
+                is ApiResult.Ok -> {
+                    val first = found.value.shows.firstOrNull()
+                    if (first == null) {
+                        mutableState.update { it.copy(status = it.status.failed(ApiError(ApiErrorCode.NOT_FOUND, 404))) }
+                        return
+                    }
+                    show = first
+                    mutableState.update { it.copy(name = first.name, seasonRows = AddSeasons.rows(first, emptyList())) }
+                }
+                is ApiResult.Failed -> {
+                    mutableState.update { it.copy(status = it.status.failed(found.error)) }
+                    return
+                }
+            }
+        }
         coroutineScope {
             val folders = async { api.result(LibraryEndpoints.folders) }
             val rules = async { api.result(LibraryEndpoints.pickRules) }
@@ -322,7 +351,7 @@ class AddTitlePresenter internal constructor(
                         searchOnAdd = s.searchOnAdd,
                         seasons = if (s.picksSeasons) null else s.seasons,
                         seasonNumbers = if (s.picksSeasons) s.chosenSeasons else null,
-                        newSeasons = if (s.seasons == "future") "all" else s.newSeasons,
+                        newSeasons = s.newSeasonsShown,
                         episodeOrder = s.order,
                         detailsSource = s.source,
                         moreVersions = more,

@@ -142,14 +142,39 @@ fun describes(text: String): Boolean {
 
 private const val PLAIN_MAX = 300
 
+private val ID_TERM =
+    Regex("^\\s*(tmdb|tvdb|tvmaze)(id)?\\s*:\\s*\\d+\\s*$|^\\s*imdb(id)?\\s*:\\s*tt\\d+\\s*$", RegexOption.IGNORE_CASE)
+private val TRAILING_YEAR = Regex("^(.*\\S)[\\s(\\[-]+\\(?(\\d{4})\\)?\\]?$")
+private val YEAR_TAIL = Regex("[\\s(\\[-]+$")
+
+fun isIdTerm(term: String): Boolean = ID_TERM.matches(term)
+
+internal fun splitYear(term: String): Pair<String, Int>? {
+    val match = TRAILING_YEAR.find(term.trim()) ?: return null
+    val year = match.groupValues[2].toInt()
+    if (year !in MIN_YEAR..MAX_YEAR) return null
+    return match.groupValues[1].replace(YEAR_TAIL, "") to year
+}
+
+private const val MIN_YEAR = 1870
+private const val MAX_YEAR = 2099
+
 internal fun <T> rankTop(
     groups: List<List<T>>,
     term: String,
     name: (T) -> String,
     max: Int = 6,
+    year: (T) -> Int = { 0 },
 ): List<T> {
     val want = term.trim().lowercase()
-    val exact = groups.mapNotNull { group -> group.firstOrNull { want.isNotEmpty() && name(it).trim().lowercase() == want } }
+    val split = splitYear(want)
+    val exact =
+        groups.mapNotNull { group ->
+            group.firstOrNull {
+                val n = name(it).trim().lowercase()
+                want.isNotEmpty() && (n == want || (split != null && n == split.first && year(it) == split.second))
+            }
+        }
     val rest = groups.map { group -> group.filter { it !in exact } }
     val out = exact.toMutableList()
     var round = 0
@@ -194,7 +219,7 @@ internal fun SearchTitle.card(
         name = name,
         year = year,
         poster = artwork.firstOrNull(),
-        backdrop = backdrop ?: artwork.firstOrNull(),
+        backdrop = backdrop?.takeIf { it.isNotBlank() },
         logo = logo,
         genres = genres,
         mark = ownedItem?.let { ownedMark(it, null, rules.staff) } ?: CardMark(MarkState.AVAILABLE, MarkLabel.IN_LIBRARY),
@@ -219,8 +244,10 @@ internal fun lookupCard(
     rules: CardRules,
     owned: OwnedIndex,
     ownedOn: List<String> = emptyList(),
+    source: String = "",
 ): DiscoverCard {
     val tmdb = ids["tmdb"].orEmpty()
+    val ref = if (kind == CardKind.SHOW && tmdb.isEmpty()) showRef(ids, source) else ""
     val ownedItem = owned.find(kind.wire, tmdb)
     val id = if (titleId > 0) titleId else ownedItem?.id ?: 0
     val mark =
@@ -229,20 +256,22 @@ internal fun lookupCard(
     val mine = ask?.mine == true
     val picture = poster.ifEmpty { null }
     return DiscoverCard(
-        key = "${kind.wire}-$tmdb-$name",
+        key = "${kind.wire}-${tmdb.ifEmpty { ref }}-$name",
         kind = kind,
         tmdb = tmdb,
         titleId = id,
         name = name,
         year = year,
         poster = picture,
-        backdrop = backdrop ?: picture,
+        backdrop = backdrop?.takeIf { it.isNotBlank() },
         overview = overview,
         genres = genres,
         mark = mark,
-        action = cardAction(kind, tmdb, id, mark, mine, neverAdd, rules),
+        action = cardAction(kind, tmdb, id, mark, mine, neverAdd, rules, ref.isNotEmpty()),
         mine = mine,
         rowType = "search",
+        lookupRef = ref,
+        lookupSource = if (ref.isEmpty()) "" else source,
     )
 }
 
@@ -256,7 +285,24 @@ internal fun LookupShow.card(
     rules: CardRules,
     owned: OwnedIndex,
 ): DiscoverCard =
-    lookupCard(CardKind.SHOW, name, year, ids, poster, backdrop, titleId, overview, genres, neverAdd, hidden, ask, rules, owned, ownedOn)
+    lookupCard(
+        CardKind.SHOW,
+        name,
+        year,
+        ids,
+        poster,
+        backdrop,
+        titleId,
+        overview,
+        genres,
+        neverAdd,
+        hidden,
+        ask,
+        rules,
+        owned,
+        ownedOn,
+        source,
+    )
 
 internal fun PeopleHit.card(): PersonCard = PersonCard(id, name, department, profile)
 
@@ -398,7 +444,8 @@ class SearchPresenter internal constructor(
         val showsOn = account?.isOn(Part.SHOWS) != false
         val wantMovies = moviesOn && (scope == SearchScope.ALL || scope == SearchScope.MOVIE)
         val wantShows = showsOn && (scope == SearchScope.ALL || scope == SearchScope.SHOW)
-        val wantPeople = moviesOn && (scope == SearchScope.ALL || scope == SearchScope.PEOPLE)
+        val byId = isIdTerm(words)
+        val wantPeople = moviesOn && !byId && (scope == SearchScope.ALL || scope == SearchScope.PEOPLE)
         val plain = scope == SearchScope.ALL && describes(words)
         val index = owned.get()
         val results =
@@ -461,6 +508,7 @@ class SearchPresenter internal constructor(
                             ),
                             words,
                             { it.name },
+                            year = { it.card?.year ?: 0 },
                         )
                     } else {
                         emptyList()

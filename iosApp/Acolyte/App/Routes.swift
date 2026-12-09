@@ -183,6 +183,10 @@ struct RouteScreen: View {
             AskSheetView(kind: kind, tmdb: tmdb, fourK: fourK)
         case let .askMusic(artist, name, album, edition):
             AskMusicView(artist: artist, name: name, album: album, edition: edition)
+        case let .addShowRef(ref, source, name):
+            AddShowRefView(ref: ref, source: source, name: name)
+        case let .askShowRef(ref, source):
+            AskShowRefView(ref: ref, source: source)
         case .reports:
             ReportsView()
         case let .reportProblem(titleId, name, season, itemId, albumId, versionId):

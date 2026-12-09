@@ -20,6 +20,7 @@ internal object KnownSpecGaps {
             GapsAccountKeys.problems +
             GapsDiscover.problems +
             GapsCleanup.problems +
+            GapsTitles.problems +
             mapOf(
                 "GET /api/v1/music/artists/{mbid}: query parameter 'part' is not in the spec (it has [])" to
                     "internal/music/pages_core.go reads part (core, similar, more, videos, video)",

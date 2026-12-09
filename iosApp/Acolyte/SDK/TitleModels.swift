@@ -165,6 +165,7 @@ enum FeedbackKindValue: String, Hashable, Sendable {
     case deletedforgood
     case relinked
     case added
+    case allowedagain
 }
 
 struct FeedbackInfo: Hashable, Sendable {
@@ -314,6 +315,12 @@ struct TitleVersionInfo: Identifiable, Hashable, Sendable {
     let keepUpToDate: Bool
     let edition: String
     let audioLanguages: [String]
+    let newEpisodes: String
+}
+
+struct DetailsSourceInfo: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
 }
 
 struct HistoryRowInfo: Identifiable, Hashable, Sendable {
@@ -416,6 +423,7 @@ struct TitleInfo: Hashable, Sendable {
     let pill: HeroPillKind
     let askIsMine: Bool
     let canAdd: Bool
+    let canAllowAgain: Bool
     let canCheckReleases: Bool
     let askOffer: AskOfferKind?
     let fourKOffer: AskOfferKind?
@@ -490,6 +498,8 @@ struct TitleInfo: Hashable, Sendable {
     let episodeGroupId: String
     let episodeGroupName: String
     let packWindow: Int
+    let detailsSource: String
+    let detailsSources: [DetailsSourceInfo]
     let getAllMissing: Bool
     let showOffHint: Bool
     let kindFolders: [FolderInfo]
@@ -513,7 +523,7 @@ struct TitleInfo: Hashable, Sendable {
             poster: "", backdrop: "", logo: "", tagline: "", runtime: 0, seasonCount: 0, genres: [], certification: "",
             isShow: kind == "show", isOwned: false, hasTmdb: !tmdb.isEmpty, legacy: false, ready: false,
             access: TitleAccessInfo(manage: false, mayAsk: false, mayHide: false, followOn: false, subtitlesOn: false, handsOff: false, isKid: false, settings: false, saveFiles: false),
-            libraryStatus: nil, libraryAlert: false, pill: .none, askIsMine: false, canAdd: false, canCheckReleases: false,
+            libraryStatus: nil, libraryAlert: false, pill: .none, askIsMine: false, canAdd: false, canAllowAgain: false, canCheckReleases: false,
             askOffer: nil, fourKOffer: nil, primaryRuns: false, actionGroups: [], trailers: [], trailerKey: "", directors: [],
             starring: [], cast: [], credits: [], keywords: [], contentNotes: [], studio: "", network: "", factScores: [], factTmdb: "",
             scores: [], tmdbScore: "", awardBadges: [], hasAwards: false, wins: 0, nominations: 0, collectionId: "", collectionName: "",
@@ -524,7 +534,7 @@ struct TitleInfo: Hashable, Sendable {
             addedAt: nil, gateNote: false, gateReason: "", gateOpensAt: nil, releaseGate: "", gateDelayDays: 0, libraryFolderId: 0,
             slotCards: [], versions: [], movieFileHeading: true, activeDownloads: [], history: [], heldCount: 0, heldUntil: nil,
             ownedSeasons: [], seasonPick: nil, episodeOrder: "aired", episodeGroupId: "", episodeGroupName: "", packWindow: 0,
-            getAllMissing: false, showOffHint: false, kindFolders: [], kindRules: [], presetIds: [], groups: [], choicesLoaded: false,
+            detailsSource: "", detailsSources: [], getAllMissing: false, showOffHint: false, kindFolders: [], kindRules: [], presetIds: [], groups: [], choicesLoaded: false,
             choicesError: nil, renameCount: 0, leftoverCount: 0, points: [:], users: [], hides: [], busy: "", feedback: nil
         )
     }
@@ -741,6 +751,7 @@ struct AddTitleInfo: Hashable, Sendable {
     let follow: Bool
     let seasons: String
     let newSeasons: String
+    let newSeasonsShown: String
     let order: String
     let source: String
     let submitting: Bool

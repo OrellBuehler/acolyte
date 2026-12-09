@@ -115,7 +115,10 @@ extension Mapping {
             mine: c.mine,
             rowType: c.rowType,
             rowTitle: c.rowTitle,
-            note: note
+            note: note,
+            lookupRef: c.lookupRef,
+            lookupSource: c.lookupSource,
+            wholePoster: c.wholePoster
         )
     }
 
@@ -180,6 +183,10 @@ extension Mapping {
         list.compactMap { HeroPillID(rawValue: key($0)) }
     }
 
+    static func exploreTypes(_ list: [Any]) -> [ExploreTypeID] {
+        list.compactMap { ExploreTypeID(rawValue: key($0)) }
+    }
+
     static func explore(_ s: ExploreState) -> ExploreInfo {
         let banner: GenreBannerInfo? = s.banner.map { b in
             let type: ExploreTypeID = b.both ? .all : (key(b.genre.kind) == "show" ? .shows : .movies)
@@ -188,6 +195,7 @@ extension Mapping {
         return ExploreInfo(
             load: load(s.status),
             type: exploreType(s.type),
+            types: exploreTypes(s.types),
             hero: s.hero.first.map(card),
             heroPills: pills(s.heroPills),
             banner: banner,
@@ -220,6 +228,7 @@ extension Mapping {
         PopularInfo(
             load: load(s.status),
             type: exploreType(s.type),
+            types: exploreTypes(s.types),
             hero: s.hero.map(card),
             heroPills: pills(s.heroPills),
             heroRank: Int(s.heroRank),

@@ -48,6 +48,7 @@ data class PopularRow(
 data class PopularState(
     val status: LoadStatus = LoadStatus(),
     val type: ExploreType = ExploreType.ALL,
+    val types: List<ExploreType> = ExploreType.entries,
     val hero: DiscoverCard? = null,
     val heroPills: List<ExplorePill> = emptyList(),
     val heroRank: Int = 0,
@@ -122,14 +123,15 @@ class PopularPresenter internal constructor(
         if (type == mutableState.value.type) return
         selected = emptyMap()
         picked = emptyMap()
-        mutableState.value = PopularState(type = type)
+        mutableState.value = PopularState(type = type, types = ExploreType.shown(account()))
         refresh()
     }
 
     suspend fun refresh() {
         lock.withLock {
-            val type = mutableState.value.type
-            mutableState.update { it.copy(status = it.status.started()) }
+            val types = ExploreType.shown(account())
+            val type = mutableState.value.type.takeIf { it in types } ?: ExploreType.ALL
+            mutableState.update { it.copy(type = type, types = types, status = it.status.started()) }
             val index = owned.get()
             when (val result = api.result(DiscoverEndpoints.popular, "type" to type.wire, "page" to 0)) {
                 is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(result.error)) }

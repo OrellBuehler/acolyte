@@ -28,6 +28,8 @@ enum Route: Hashable, Sendable, Identifiable {
     case history(titleId: Int64, episodeId: Int64)
     case ask(kind: String, tmdb: String, fourK: Bool = false)
     case askMusic(artist: String, name: String = "", album: String = "", edition: String = "")
+    case addShowRef(ref: String, source: String, name: String)
+    case askShowRef(ref: String, source: String)
     case reports
     case reportProblem(titleId: Int64, name: String = "", season: Int = -1, itemId: Int64 = 0, albumId: Int64 = 0, versionId: Int64 = 0)
     case settingsRequests
@@ -68,7 +70,7 @@ enum Route: Hashable, Sendable, Identifiable {
 
     var isSheet: Bool {
         switch self {
-        case .ask, .askMusic, .reportProblem, .musicAdd: true
+        case .ask, .askMusic, .reportProblem, .musicAdd, .addShowRef, .askShowRef: true
         default: false
         }
     }

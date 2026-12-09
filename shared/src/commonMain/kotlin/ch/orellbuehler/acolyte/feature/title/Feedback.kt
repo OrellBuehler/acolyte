@@ -50,6 +50,7 @@ enum class FeedbackKind {
     DELETED_FOR_GOOD,
     RELINKED,
     ADDED,
+    ALLOWED_AGAIN,
 }
 
 data class Feedback(

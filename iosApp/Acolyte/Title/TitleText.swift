@@ -77,6 +77,7 @@ enum TitleText {
         case .deletedforgood: return L10n.format("cleanup.note.deleted.for.good", f.text)
         case .relinked: return L10n.tr("cleanup.relinked")
         case .added: return L10n.format("title.note.added", f.text)
+        case .allowedagain: return L10n.format("titles.allowed.again", f.text)
         }
     }
 
@@ -211,6 +212,16 @@ enum TitleText {
 
     static func pack(_ window: Int) -> String {
         window == 0 ? L10n.tr("title.pack.whole") : L10n.plural("title.pack.window", window)
+    }
+
+    static let newEpisodeChoices = ["follow", "want", "skip"]
+
+    static func newEpisodes(_ wire: String) -> String {
+        switch wire {
+        case "want": L10n.tr("titles.version.new.episodes.want")
+        case "skip": L10n.tr("titles.version.new.episodes.skip")
+        default: L10n.tr("titles.version.new.episodes.follow")
+        }
     }
 
     static func step(_ step: String) -> String {
