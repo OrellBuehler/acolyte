@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_signin_way_password">HolyArrs-Konto</string>
+    <string name="tv_signin_way_jellyfin">Jellyfin-Konto</string>
+    <string name="tv_signin_way_emby">Emby-Konto</string>
+    <string name="tv_signin_way_silo">Silo-Konto</string>
+</resources>
