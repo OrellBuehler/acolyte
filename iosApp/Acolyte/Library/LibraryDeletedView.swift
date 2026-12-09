@@ -56,6 +56,11 @@ final class LibraryDeletedStore {
         Task { await driver.restore() }
     }
 
+    func deleteNow() {
+        let driver = self.driver
+        Task { await driver.deleteNow() }
+    }
+
     func answer(_ how: String) {
         let driver = self.driver
         Task { await driver.answer(how) }
@@ -69,6 +74,7 @@ final class LibraryDeletedStore {
 struct LibraryDeletedView: View {
     @State private var store: LibraryDeletedStore
     @State private var dialogOpen = false
+    @State private var confirmDelete = false
 
     init(titleId: Int64) {
         _store = State(initialValue: LibraryDeletedStore(titleId: titleId))
@@ -101,6 +107,16 @@ struct LibraryDeletedView: View {
             Button(L10n.tr("library.cancel"), role: .cancel) { store.answer("") }
         } message: { question in
             Text(takenMessage(question))
+        }
+        .confirmationDialog(
+            L10n.plural("cleanup.delete.ask", store.info.selectedCount),
+            isPresented: $confirmDelete,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.tr("cleanup.delete.yes"), role: .destructive) { store.deleteNow() }
+            Button(L10n.tr("library.cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.tr("cleanup.delete.ask.body"))
         }
         .onChange(of: store.info.question?.id) { _, id in
             dialogOpen = id != nil
@@ -220,6 +236,17 @@ struct LibraryDeletedView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(!store.info.canRestore || store.info.selectedCount == 0 || store.info.busy)
+                if store.info.canDeleteNow {
+                    Button(role: .destructive) {
+                        confirmDelete = true
+                    } label: {
+                        Text(L10n.tr("cleanup.delete.now"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .disabled(store.info.selectedCount == 0 || store.info.busy)
+                }
             }
             .padding(.horizontal, Theme.Spacing.screen)
             .padding(.vertical, Theme.Spacing.small)

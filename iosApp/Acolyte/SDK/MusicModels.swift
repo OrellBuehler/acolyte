@@ -859,6 +859,7 @@ struct MusicLibraryAlbumInfo: Hashable, Sendable {
     let removed: Bool
     let problem: MusicProblemKind
     let complete: Bool
+    let deleteAtOnce: Bool
     var edition = false
     var keptEdition: Int64 = 0
 
@@ -866,7 +867,7 @@ struct MusicLibraryAlbumInfo: Hashable, Sendable {
         load: .loading, albumId: 0, cover: "", titleId: 0, artistName: "", artistImage: "", artistMbid: "", name: "", kind: .album,
         year: "", disambiguation: "", dropped: false, included: false, keep: false, stateKey: .noTracks, trackCount: 0, inLibrary: 0,
         minutes: 0, tracks: [], tracksWaiting: true, pressings: [], byRule: true, moreBy: [], canManage: false, hasFile: false,
-        notFound: false, busy: false, note: nil, removed: false, problem: .none, complete: false
+        notFound: false, busy: false, note: nil, removed: false, problem: .none, complete: false, deleteAtOnce: false
     )
 }
 

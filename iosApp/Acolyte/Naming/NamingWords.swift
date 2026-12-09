@@ -70,6 +70,16 @@ enum NamingText {
         }
     }
 
+    static let deletedOptions = ["leave", "stop", "look_again"]
+
+    static func deletedLabel(_ value: String) -> String {
+        switch value {
+        case "stop": L10n.tr("cleanup.deleted.stop")
+        case "look_again": L10n.tr("cleanup.deleted.look.again")
+        default: L10n.tr("cleanup.deleted.leave")
+        }
+    }
+
     static func colonLabel(_ value: String) -> String {
         switch value {
         case "dash": L10n.tr("acq.nm.colon.dash")

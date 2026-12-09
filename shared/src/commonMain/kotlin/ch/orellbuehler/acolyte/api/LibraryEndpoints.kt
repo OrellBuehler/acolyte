@@ -19,6 +19,7 @@ import ch.orellbuehler.acolyte.api.model.FolderInput
 import ch.orellbuehler.acolyte.api.model.FolderPath
 import ch.orellbuehler.acolyte.api.model.HandsOff
 import ch.orellbuehler.acolyte.api.model.HeldFiles
+import ch.orellbuehler.acolyte.api.model.HoldingDelete
 import ch.orellbuehler.acolyte.api.model.ImportFolders
 import ch.orellbuehler.acolyte.api.model.ImportFoldersChange
 import ch.orellbuehler.acolyte.api.model.JobIds
@@ -95,6 +96,7 @@ internal data object LibraryEndpoints : EndpointGroup() {
 
     val holding = get("/api/v1/holding", HeldFiles.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA, query = listOf("title_id", "count"))
     val restore = post("/api/v1/holding/restore", RestoreRequest.serializer(), RestoreAnswer.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
+    val deleteHeld = post("/api/v1/holding/delete", HoldingDelete.serializer(), RestoreAnswer.serializer(), Need.OWNER, Part.MEDIA)
     val fileSettings = get("/api/v1/settings/files", FileSettings.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
 
     val held = get("/api/v1/held", ReleasePage.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA, query = listOf("limit", "offset"))

@@ -73,6 +73,7 @@ enum class StatusFilter(
 ) {
     ALL("all"),
     MISSING("missing"),
+    FILE_MISSING("file_missing"),
     NOT_OUT_YET("not_out_yet"),
     BETTER("better"),
     HAVE("have"),
@@ -401,6 +402,7 @@ internal object LibraryLogic {
                 StatusFilter.BETTER -> s.betterWanted > 0
                 StatusFilter.NOT_OUT_YET -> s.notOutYet > 0
                 StatusFilter.MISSING -> s.missing > 0
+                StatusFilter.FILE_MISSING -> false
                 StatusFilter.ALL -> true
             }
         }
@@ -410,6 +412,7 @@ internal object LibraryLogic {
             StatusFilter.BETTER -> "better_wanted" in states
             StatusFilter.NOT_OUT_YET -> "not_out_yet" in states
             StatusFilter.MISSING -> states.any { it == "wanted" || it in busyStates }
+            StatusFilter.FILE_MISSING -> t.slots.any { it.file?.state == "missing" }
             StatusFilter.ALL -> true
         }
     }

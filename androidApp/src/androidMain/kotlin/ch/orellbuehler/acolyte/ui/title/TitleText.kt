@@ -122,6 +122,8 @@ fun feedbackText(feedback: Feedback): String {
             } else {
                 stringResource(R.string.title_note_deleted, f.text)
             }
+        FeedbackKind.DELETED_FOR_GOOD -> stringResource(R.string.cleanup_note_deleted_for_good, f.text)
+        FeedbackKind.RELINKED -> stringResource(R.string.cleanup_relinked)
         FeedbackKind.ADDED -> stringResource(R.string.title_note_added, f.text)
         FeedbackKind.ALLOWED_AGAIN -> stringResource(R.string.titles_allowed_again, f.text)
     }

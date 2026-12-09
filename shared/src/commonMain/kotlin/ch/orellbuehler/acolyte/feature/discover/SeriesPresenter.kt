@@ -9,6 +9,7 @@ import ch.orellbuehler.acolyte.api.model.SeriesRemoveRequest
 import ch.orellbuehler.acolyte.api.model.SeriesTitle
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
+import ch.orellbuehler.acolyte.feature.cleanup.deleteAtOnce
 import ch.orellbuehler.acolyte.session.Account
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +61,7 @@ data class SeriesState(
     val actionError: ApiError? = null,
     val canManage: Boolean = false,
     val showDetails: Boolean = false,
+    val deleteAtOnce: Boolean = false,
 ) {
     val needsAcknowledge: Boolean get() = deleteFiles && movies.any { it.id in selected && it.hasProtected }
 
@@ -105,6 +107,8 @@ class SeriesPresenter internal constructor(
                     showDetails = account?.can(Need.SETTINGS) == true,
                 )
             }
+            val atOnce = account?.can(Need.MANAGE_LIBRARY) == true && api.deleteAtOnce()
+            mutableState.update { it.copy(deleteAtOnce = atOnce) }
             when (val result = api.result(DiscoverEndpoints.series, "id" to id)) {
                 is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(result.error)) }
                 is ApiResult.Ok -> {

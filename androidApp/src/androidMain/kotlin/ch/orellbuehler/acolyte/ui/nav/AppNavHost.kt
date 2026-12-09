@@ -19,6 +19,8 @@ import ch.orellbuehler.acolyte.ui.account.AlertsScreen
 import ch.orellbuehler.acolyte.ui.account.DevicesScreen
 import ch.orellbuehler.acolyte.ui.account.ProfileScreen
 import ch.orellbuehler.acolyte.ui.account.SecurityScreen
+import ch.orellbuehler.acolyte.ui.cleanup.CleanupRulesScreen
+import ch.orellbuehler.acolyte.ui.cleanup.LeavingSoonScreen
 import ch.orellbuehler.acolyte.ui.discover.ExploreScreen
 import ch.orellbuehler.acolyte.ui.discover.PopularScreen
 import ch.orellbuehler.acolyte.ui.discover.SearchScreen
@@ -212,6 +214,8 @@ fun AppNavHost(
         composable<SettingsSubtitlesRoute> { SettingsSubtitlesScreen(account, pop) }
         composable<SettingsSearchRoute> { SettingsSearchScreen(account, pop) }
         composable<SettingsMoveRoute> { SettingsMoveScreen(account, pop, open) }
+        composable<SettingsCleanupRulesRoute> { CleanupRulesScreen(pop) }
+        composable<LeavingSoonRoute> { LeavingSoonScreen(pop) { nav.navigate(Routes.libraryTitle(it)) } }
         composable<MusicArtistRoute> { MusicArtistScreen(it.toRoute<MusicArtistRoute>().mbid, music, pop) }
         composable<MusicAlbumRoute> {
             val route = it.toRoute<MusicAlbumRoute>()

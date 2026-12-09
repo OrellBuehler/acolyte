@@ -2,6 +2,7 @@ import Foundation
 
 enum SettingsPageID: String, CaseIterable, Hashable, Sendable, Identifiable {
     case libraryFolders = "library_folders"
+    case cleanupRules = "cleanup_rules"
     case titleDefaults = "title_defaults"
     case music = "music"
     case subtitles = "subtitles"
@@ -41,6 +42,7 @@ enum SettingsPageID: String, CaseIterable, Hashable, Sendable, Identifiable {
     var symbol: String {
         switch self {
         case .libraryFolders: "folder"
+        case .cleanupRules: "trash.circle"
         case .titleDefaults: "tv"
         case .music: "music.note"
         case .subtitles: "captions.bubble"
@@ -76,6 +78,7 @@ enum SettingsPageID: String, CaseIterable, Hashable, Sendable, Identifiable {
     var route: Route? {
         switch self {
         case .libraryFolders: .settingsLibraryFolders
+        case .cleanupRules: .settingsCleanupRules
         case .titleDefaults: .settingsTitleDefaults
         case .music: .settingsMusic
         case .subtitles: .settingsSubtitles

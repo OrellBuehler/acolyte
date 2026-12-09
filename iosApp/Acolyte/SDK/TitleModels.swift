@@ -166,6 +166,8 @@ enum FeedbackKindValue: String, Hashable, Sendable {
     case renamechanged
     case renamefailed
     case deleted
+    case deletedforgood
+    case relinked
     case added
     case allowedagain
 }
@@ -301,6 +303,9 @@ struct SlotCardInfo: Identifiable, Hashable, Sendable {
     let stateLabel: String
     let leftInDownloader: Bool
     let file: TitleFileInfo?
+    let fileMissing: Bool
+    let relinkable: Bool
+    let nextMain: String
 }
 
 struct TitleVersionInfo: Identifiable, Hashable, Sendable {
@@ -1035,6 +1040,7 @@ struct RemoveInfo: Hashable, Sendable {
     let done: Bool
     let ready: Bool
     let canUndo: Bool
+    let forGood: Bool
     let feedback: FeedbackInfo?
 }
 

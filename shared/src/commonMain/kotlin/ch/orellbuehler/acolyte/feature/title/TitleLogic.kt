@@ -134,6 +134,18 @@ object TitleLogic {
     val defaultRatingPicks = listOf("imdb", "rt_critics", "rt_audience")
     private val youTubeKey = Regex("^[A-Za-z0-9_-]{6,20}$")
 
+    fun nextMain(
+        owned: OwnedTitle,
+        versionId: Long,
+    ): String {
+        val rest = owned.versions.filter { it.id != versionId }.sortedBy { it.id }
+        val next =
+            rest.firstOrNull { v ->
+                owned.slots.any { it.versionId == v.id && it.file != null && it.file.state != "missing" }
+            } ?: rest.firstOrNull()
+        return next?.label.orEmpty()
+    }
+
     fun eventTone(kind: String): Tone =
         when {
             kind.contains("failed") || kind.contains("rejected") || kind.contains("stalled") || kind.contains("vanished") -> Tone.FAIL

@@ -230,7 +230,11 @@ private fun ChoicesCard(
     ) {
         Column(Modifier.padding(Spacing.Large), verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
             Text(stringResource(R.string.discover_series_review_title), style = MaterialTheme.typography.titleMedium)
-            CheckLine(stringResource(R.string.discover_series_delete_files), state.deleteFiles, viewModel::setDeleteFiles)
+            CheckLine(
+                stringResource(if (state.deleteAtOnce) R.string.cleanup_series_delete_for_good else R.string.discover_series_delete_files),
+                state.deleteFiles,
+                viewModel::setDeleteFiles,
+            )
             CheckLine(stringResource(R.string.discover_series_never_add), state.neverAdd, viewModel::setNeverAdd)
             if (state.needsAcknowledge) {
                 CheckLine(stringResource(R.string.discover_series_acknowledge), state.acknowledge, viewModel::setAcknowledge)

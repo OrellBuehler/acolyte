@@ -178,6 +178,9 @@ data class SlotCard(
     val badges: List<String>,
     val versionId: Long,
     val removable: Boolean,
+    val fileMissing: Boolean = false,
+    val relinkable: Boolean = false,
+    val nextMain: String = "",
 )
 
 data class TitleState(
@@ -583,13 +586,18 @@ data class TitleState(
                     badges += TitleLogic.qualityBadges(listOf(file))
                     if (file.edition.isNotBlank()) badges += file.edition
                 }
+                val missing = file?.state == "missing"
+                val main = version?.main ?: true
                 SlotCard(
                     slot = slot,
                     label = slot.version,
-                    main = version?.main ?: true,
+                    main = main,
                     badges = badges,
                     versionId = slot.versionId,
-                    removable = version?.main == false,
+                    removable = version?.main == false || (main && missing && o.versions.size > 1),
+                    fileMissing = missing,
+                    relinkable = file == null || missing,
+                    nextMain = if (main && missing) TitleLogic.nextMain(o, slot.versionId) else "",
                 )
             }
         }

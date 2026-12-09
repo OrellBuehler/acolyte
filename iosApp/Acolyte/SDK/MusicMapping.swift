@@ -549,6 +549,7 @@ extension Mapping {
             removed: s.removed,
             problem: musicEnum(s.problem, MusicProblemKind.none),
             complete: s.complete,
+            deleteAtOnce: s.deleteAtOnce,
             edition: s.edition,
             keptEdition: s.keptEdition
         )

@@ -6,6 +6,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Download
@@ -45,6 +46,7 @@ import ch.orellbuehler.acolyte.ui.nav.SettingsAlertsRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsApiRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsAppearanceRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsBackupsRoute
+import ch.orellbuehler.acolyte.ui.nav.SettingsCleanupRulesRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsDangerRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsDownloadersRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsHealthRoute
@@ -71,6 +73,7 @@ import ch.orellbuehler.acolyte.ui.nav.SettingsTitleDefaultsRoute
 fun SettingsPage.labelRes(): Int =
     when (this) {
         SettingsPage.LIBRARY_FOLDERS -> R.string.settings_page_library_folders
+        SettingsPage.CLEANUP_RULES -> R.string.settings_page_cleanup_rules
         SettingsPage.TITLE_DEFAULTS -> R.string.settings_page_title_defaults
         SettingsPage.MUSIC -> R.string.settings_page_music
         SettingsPage.SUBTITLES -> R.string.settings_page_subtitles
@@ -106,6 +109,7 @@ fun SettingsPage.labelRes(): Int =
 fun SettingsPage.aboutRes(): Int =
     when (this) {
         SettingsPage.LIBRARY_FOLDERS -> R.string.settings_page_library_folders_about
+        SettingsPage.CLEANUP_RULES -> R.string.settings_page_cleanup_rules_about
         SettingsPage.TITLE_DEFAULTS -> R.string.settings_page_title_defaults_about
         SettingsPage.MUSIC -> R.string.settings_page_music_about
         SettingsPage.SUBTITLES -> R.string.settings_page_subtitles_about
@@ -140,6 +144,7 @@ fun SettingsPage.aboutRes(): Int =
 fun SettingsPage.route(): Any =
     when (this) {
         SettingsPage.LIBRARY_FOLDERS -> SettingsLibraryFoldersRoute
+        SettingsPage.CLEANUP_RULES -> SettingsCleanupRulesRoute
         SettingsPage.TITLE_DEFAULTS -> SettingsTitleDefaultsRoute
         SettingsPage.MUSIC -> SettingsMusicRoute
         SettingsPage.SUBTITLES -> SettingsSubtitlesRoute
@@ -175,6 +180,7 @@ val SettingsPage.icon: ImageVector
     get() =
         when (this) {
             SettingsPage.LIBRARY_FOLDERS -> Icons.Outlined.Folder
+            SettingsPage.CLEANUP_RULES -> Icons.Outlined.CleaningServices
             SettingsPage.TITLE_DEFAULTS -> Icons.Outlined.Tv
             SettingsPage.MUSIC -> Icons.Outlined.MusicNote
             SettingsPage.SUBTITLES -> Icons.Outlined.Subtitles

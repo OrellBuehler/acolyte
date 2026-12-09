@@ -22,6 +22,9 @@ import ch.orellbuehler.acolyte.feature.acquisition.SettingsSubtitlePresenter
 import ch.orellbuehler.acolyte.feature.acquisition.acquisitionPages
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRulesPresenter
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloadersPresenter
+import ch.orellbuehler.acolyte.feature.cleanup.CleanupRulesPresenter
+import ch.orellbuehler.acolyte.feature.cleanup.LeavingSoonPresenter
+import ch.orellbuehler.acolyte.feature.cleanup.TitleKeepPresenter
 import ch.orellbuehler.acolyte.feature.discover.BrowseLink
 import ch.orellbuehler.acolyte.feature.discover.BrowsePresenter
 import ch.orellbuehler.acolyte.feature.discover.BrowseViewPresenter
@@ -175,6 +178,12 @@ class AcolyteSdk internal constructor(
     fun libraryCopies(): LibraryCopiesPresenter = LibraryCopiesPresenter(session.api)
 
     fun libraryDeleted(titleId: Long): LibraryDeletedPresenter = LibraryDeletedPresenter(session.api, { session.account }, titleId)
+
+    fun cleanupRules(): CleanupRulesPresenter = CleanupRulesPresenter(session.api) { session.account }
+
+    fun leavingSoon(): LeavingSoonPresenter = LeavingSoonPresenter(session.api) { session.account }
+
+    fun titleKeep(titleId: Long): TitleKeepPresenter = TitleKeepPresenter(session.api, { session.account }, titleId)
 
     fun libraryReleases(turnedDown: Boolean): LibraryReleasesPresenter = LibraryReleasesPresenter(session.api, turnedDown)
 

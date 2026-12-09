@@ -133,6 +133,7 @@ fun statusFilterLabel(id: String): String =
     stringResource(
         when (id) {
             "missing" -> R.string.library_filter_missing
+            "file_missing" -> R.string.cleanup_filter_file_missing
             "not_out_yet" -> R.string.library_filter_upcoming
             "better" -> R.string.library_filter_better
             "have" -> R.string.library_filter_have

@@ -258,6 +258,7 @@ data class RemovePlan(
     val held: List<RemoveFile> = emptyList(),
     val kept: List<RemoveFile> = emptyList(),
     @SerialName("holding_days") val holdingDays: Int = 0,
+    @SerialName("delete_at_once") val deleteAtOnce: Boolean = false,
     @SerialName("active_downloads") val activeDownloads: Int = 0,
 )
 
@@ -266,6 +267,7 @@ data class RemoveFile(
     @SerialName("file_id") val fileId: Long = 0,
     val path: String = "",
     val why: String = "",
+    val deleted: Boolean = false,
 )
 
 @Serializable

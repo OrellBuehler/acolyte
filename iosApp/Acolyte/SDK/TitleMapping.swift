@@ -131,7 +131,10 @@ extension Mapping {
                 removable: card.removable,
                 stateLabel: card.slot.stateLabel,
                 leftInDownloader: TitleLogic.shared.leftInDownloader(slot: card.slot),
-                file: Mapping.file(card.slot.file)
+                file: Mapping.file(card.slot.file),
+                fileMissing: card.fileMissing,
+                relinkable: card.relinkable,
+                nextMain: card.nextMain
             )
         }
         let seasons = (show?.seasons ?? []).map { season in
@@ -729,6 +732,7 @@ extension Mapping {
             done: s.done,
             ready: s.ready,
             canUndo: !s.heldIds.isEmpty && s.whole,
+            forGood: s.forGood,
             feedback: feedback(s.feedback)
         )
     }

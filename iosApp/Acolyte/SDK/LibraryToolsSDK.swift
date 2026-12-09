@@ -218,6 +218,7 @@ struct LibraryDeletedInfo: Hashable, Sendable {
     let busy: Bool
     let question: LibraryDeletedQuestionInfo?
     let canRestore: Bool
+    let canDeleteNow: Bool
     let notice: LibraryNoticeInfo?
 
     static let initial = LibraryDeletedInfo(
@@ -235,6 +236,7 @@ struct LibraryDeletedInfo: Hashable, Sendable {
         busy: false,
         question: nil,
         canRestore: true,
+        canDeleteNow: false,
         notice: nil
     )
 }
@@ -577,6 +579,7 @@ extension Mapping {
             busy: s.busy,
             question: s.question.map { LibraryDeletedQuestionInfo(id: $0.id, name: $0.name, canSwap: $0.canSwap) },
             canRestore: s.canRestore,
+            canDeleteNow: s.canDeleteNow,
             notice: libraryNotice(s.notice)
         )
     }
@@ -919,6 +922,12 @@ final class LibraryDeletedDriver: @unchecked Sendable {
     func restore() async {
         do {
             try await presenter.restore()
+        } catch {}
+    }
+
+    func deleteNow() async {
+        do {
+            try await presenter.deleteNow()
         } catch {}
     }
 

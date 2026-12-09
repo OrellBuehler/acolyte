@@ -15,6 +15,7 @@ enum TitleSheet: Identifiable {
     case leftovers(LeftoversStore)
     case rename(RenameStore)
     case remove(RemoveStore)
+    case relink(RelinkStore)
     case version(TitleVersionInfo?, Int64)
     case edition(Int64, String)
     case adopt(Int64)
@@ -35,6 +36,7 @@ enum TitleSheet: Identifiable {
         case .leftovers: "leftovers"
         case .rename: "rename"
         case .remove: "remove"
+        case .relink: "relink"
         case let .version(version, file): "version-\(version?.id ?? 0)-\(file)"
         case let .edition(file, _): "edition-\(file)"
         case let .adopt(version): "adopt-\(version)"
@@ -147,6 +149,10 @@ final class TitleStore {
 
     func openRemove(season: Int = -1, episodeIds: [Int64] = []) {
         sheet = .remove(RemoveStore(driver: driver.makeRemove(season: season, episodeIds: episodeIds)))
+    }
+
+    func openRelink(versionId: Int64) {
+        sheet = .relink(RelinkStore(driver: driver.makeRelink(versionId: versionId)))
     }
 
     func playTrailer() {
@@ -318,6 +324,26 @@ final class RemoveStore {
     }
 
     func run(_ action: @escaping @Sendable (RemoveDriver) async -> Void) {
+        let driver = self.driver
+        Task { await action(driver) }
+    }
+}
+
+@MainActor
+@Observable
+final class RelinkStore {
+    private(set) var info: RelinkInfo?
+    let driver: RelinkDriver
+
+    init(driver: RelinkDriver) {
+        self.driver = driver
+    }
+
+    func watch() async {
+        await driver.watch { [weak self] value in self?.info = value }
+    }
+
+    func run(_ action: @escaping @Sendable (RelinkDriver) async -> Void) {
         let driver = self.driver
         Task { await action(driver) }
     }

@@ -485,6 +485,18 @@ final class SDKClient: @unchecked Sendable {
         SettingsSignInDriver(presenter: sdk.settingsSignIn())
     }
 
+    func makeCleanupRules() -> CleanupRulesDriver {
+        CleanupRulesDriver(presenter: sdk.cleanupRules())
+    }
+
+    func makeLeavingSoon() -> LeavingSoonDriver {
+        LeavingSoonDriver(presenter: sdk.leavingSoon())
+    }
+
+    func makeTitleKeep(titleId: Int64) -> TitleKeepDriver {
+        TitleKeepDriver(presenter: sdk.titleKeep(titleId: titleId))
+    }
+
     // music
     func musicAccess() -> MusicAccessInfo {
         Mapping.musicAccess(sdk.musicAccess())

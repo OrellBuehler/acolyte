@@ -135,18 +135,25 @@ fun NamingWhereCard(
             state,
         ) { vm.setNumber(SettingsNamingNumber.HOLDING_DAYS, it) }
         FlagRow(
-            SettingsNamingSwitch.UNKEEP_MOVIES,
-            stringResource(R.string.acq_nm_unkeep_movies),
+            SettingsNamingSwitch.DELETE_AT_ONCE,
+            stringResource(R.string.cleanup_delete_at_once),
             state,
             vm,
-            stringResource(R.string.acq_nm_unkeep_hint),
+            stringResource(R.string.cleanup_delete_at_once_hint),
         )
-        FlagRow(
-            SettingsNamingSwitch.UNKEEP_EPISODES,
-            stringResource(R.string.acq_nm_unkeep_episodes),
+        ChoiceField(
+            SettingsNamingChoice.DELETED_MOVIES,
+            stringResource(R.string.cleanup_deleted_movies),
+            stringResource(R.string.cleanup_deleted_hint),
             state,
             vm,
-            stringResource(R.string.acq_nm_unkeep_hint),
+        )
+        ChoiceField(
+            SettingsNamingChoice.DELETED_EPISODES,
+            stringResource(R.string.cleanup_deleted_episodes),
+            stringResource(R.string.cleanup_deleted_hint),
+            state,
+            vm,
         )
         ChoiceField(
             SettingsNamingChoice.ID_FILES,

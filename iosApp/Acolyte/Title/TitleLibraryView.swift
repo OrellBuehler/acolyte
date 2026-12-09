@@ -190,12 +190,15 @@ private struct SlotCardView: View {
             HStack {
                 Text(card.main && (card.label.isEmpty || card.label == "Main") ? L10n.tr("title.main.copy") : card.label).font(.headline)
                 Spacer()
-                if info.access.manage && (!card.main || card.file != nil || info.legacy) { menu }
+                if info.access.manage && (!card.main || card.file != nil || info.legacy || card.relinkable) { menu }
             }
             let badges = card.badges + (card.file?.isProtected == true ? [L10n.tr("title.protected")] : [])
-            if !badges.isEmpty {
+            if card.fileMissing || !badges.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Theme.Spacing.xSmall) { ForEach(badges, id: \.self) { StatusChip(text: $0, tone: .idle) } }
+                    HStack(spacing: Theme.Spacing.xSmall) {
+                        if card.fileMissing { StatusChip(text: L10n.tr("cleanup.file.missing"), tone: .fail) }
+                        ForEach(badges, id: \.self) { StatusChip(text: $0, tone: .idle) }
+                    }
                 }
             }
             if let file = card.file {
@@ -230,6 +233,9 @@ private struct SlotCardView: View {
                 }
             } else if info.legacy, let version {
                 Button(L10n.tr("title.adopt")) { store.open(.adopt(version.id)) }
+            }
+            if card.relinkable {
+                Button(L10n.tr("cleanup.relink")) { store.openRelink(versionId: card.versionId) }
             }
             if card.removable, let version {
                 Button(L10n.format("title.remove.version", version.label), role: .destructive) { store.confirm = .removeVersion(version) }
