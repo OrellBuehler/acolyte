@@ -96,7 +96,7 @@ data class AskSheetState(
 
     val failure: AskFailure? get() = error?.let { askFailure(it) }
 
-    val chooseAllowed: Boolean get() = seasons.any { it.available }
+    val chooseAllowed: Boolean get() = tmdb.isNotEmpty() && seasons.any { it.available }
 
     val pickedSeasons: List<Int> get() = seasons.filter { it.ticked }.map { it.number }
 
@@ -121,6 +121,8 @@ class AskPresenter internal constructor(
     kind: String,
     tmdb: String,
     private val fourKOnly: Boolean = false,
+    private val ref: String = "",
+    private val source: String = "tmdb",
 ) {
     private var show: LookupShow? = null
     private var sent: Set<String> = emptySet()
@@ -198,7 +200,8 @@ class AskPresenter internal constructor(
     }
 
     private suspend fun loadShow(tmdb: String) {
-        when (val result = api.result(LibraryEndpoints.lookupShows, "term" to "tmdb:$tmdb")) {
+        val term = ref.ifEmpty { "tmdb:$tmdb" }
+        when (val result = api.result(LibraryEndpoints.lookupShows, "term" to term, "source" to source.ifEmpty { null })) {
             is ApiResult.Ok -> {
                 val found = result.value.shows.firstOrNull()
                 if (found == null) {
@@ -237,6 +240,7 @@ class AskPresenter internal constructor(
                 mutableState.update {
                     it.copy(
                         status = LoadStatus.ready,
+                        tmdb = found.ids["tmdb"].orEmpty().ifEmpty { if (ref.isEmpty()) tmdb else "" },
                         name = found.name,
                         year = found.year,
                         poster = found.poster,

@@ -49,6 +49,7 @@ data class AdoptCandidate(
     val status: String = "",
     val why: String = "",
     @SerialName("title_id") val titleId: Long = 0,
+    val version: String = "",
     val files: List<AdoptEpisodeFile> = emptyList(),
     val episodes: Int = 0,
     val unknown: Int = 0,
@@ -97,6 +98,7 @@ internal data class AdoptChoice(
     val folder: String,
     @SerialName("tmdb_id") val tmdbId: String? = null,
     val id: String? = null,
+    val seasons: String? = null,
 )
 
 @Serializable

@@ -92,7 +92,8 @@ extension Mapping {
             folderPath: v.folderPath,
             keepUpToDate: v.keepUpToDate,
             edition: v.edition,
-            audioLanguages: v.audioLanguages
+            audioLanguages: v.audioLanguages,
+            newEpisodes: v.newEpisodes
         )
     }
 
@@ -162,6 +163,7 @@ extension Mapping {
             guard let d = slot.download else { return nil }
             return TitleDownloadInfo(id: d.id, label: d.label.isEmpty ? slot.version : d.label, text: d.text, progress: d.progress)
         }
+        let detailsSources = DetailsSources.shared.all.map { DetailsSourceInfo(id: $0, name: DetailsSources.shared.name(wire: $0)) }
         return TitleInfo(
             load: load(s.status),
             problem: TitleProblemKind(rawValue: key(s.problem)) ?? TitleProblemKind.none,
@@ -209,6 +211,7 @@ extension Mapping {
             pill: HeroPillKind(rawValue: key(s.pill)) ?? HeroPillKind.none,
             askIsMine: s.askIsMine,
             canAdd: s.canAdd,
+            canAllowAgain: s.canAllowAgain,
             canCheckReleases: s.canCheckReleases,
             askOffer: s.askOffer.flatMap { AskOfferKind(rawValue: key($0)) },
             fourKOffer: s.fourKOffer.flatMap { AskOfferKind(rawValue: key($0)) },
@@ -292,6 +295,8 @@ extension Mapping {
             episodeGroupId: show?.episodeGroup?.id ?? "",
             episodeGroupName: show?.episodeGroup?.name ?? "",
             packWindow: Int(show?.packWindow ?? 0),
+            detailsSource: DetailsSources.shared.current(wire: show?.detailsSource ?? ""),
+            detailsSources: detailsSources,
             getAllMissing: s.getAllMissing,
             showOffHint: s.showOffHint,
             kindFolders: s.kindFolders.map(folder),
@@ -474,6 +479,7 @@ extension Mapping {
             follow: s.follow,
             seasons: s.seasons,
             newSeasons: s.newSeasons,
+            newSeasonsShown: s.newSeasonsShown,
             order: s.order,
             source: s.source,
             submitting: s.submitting,

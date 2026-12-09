@@ -218,6 +218,7 @@ internal data class TitleChange(
     @SerialName("new_seasons") val newSeasons: String? = null,
     @SerialName("pack_window") val packWindow: Int? = null,
     val tags: List<String>? = null,
+    @SerialName("details_source") val detailsSource: String? = null,
 )
 
 @Serializable
@@ -226,6 +227,7 @@ internal data class VersionAudioChange(
     val label: String? = null,
     @SerialName("pick_rules_id") val pickRulesId: Long? = null,
     @SerialName("keep_up_to_date") val keepUpToDate: Boolean? = null,
+    @SerialName("new_episodes") val newEpisodes: String? = null,
 )
 
 @Serializable

@@ -28,6 +28,7 @@ import ch.orellbuehler.acolyte.feature.title.AddTitlePresenter
 import ch.orellbuehler.acolyte.feature.title.AddTitleState
 import ch.orellbuehler.acolyte.feature.title.BatchLine
 import ch.orellbuehler.acolyte.feature.title.PICK_SEASONS
+import ch.orellbuehler.acolyte.feature.title.PILOT_SEASONS
 import ch.orellbuehler.acolyte.ui.components.ErrorBanner
 import ch.orellbuehler.acolyte.ui.components.StatusChip
 import ch.orellbuehler.acolyte.ui.components.errorText
@@ -41,18 +42,33 @@ fun AddTitleContent(
     presenter: AddTitlePresenter,
     viewModel: TitleViewModel,
 ) {
+    AddTitleBody(
+        presenter,
+        onClose = viewModel::close,
+        onOpenPick = {
+            viewModel.openReleases(
+                ch.orellbuehler.acolyte.feature.title
+                    .ReleaseScope(ch.orellbuehler.acolyte.feature.title.ReleaseScopeKind.WHOLE),
+            )
+        },
+        launch = { viewModel.launch(it) },
+    )
+}
+
+@Composable
+fun AddTitleBody(
+    presenter: AddTitlePresenter,
+    onClose: () -> Unit,
+    onOpenPick: () -> Unit,
+    launch: (suspend () -> Unit) -> Unit,
+) {
     val state by presenter.state.collectAsStateWithLifecycle()
     LaunchedEffect(presenter) { presenter.load() }
     FeedbackEffect(state.feedback)
     LaunchedEffect(state.addedId, state.openPick) {
         if (state.addedId > 0) {
-            viewModel.close()
-            if (state.openPick) {
-                viewModel.openReleases(
-                    ch.orellbuehler.acolyte.feature.title
-                        .ReleaseScope(ch.orellbuehler.acolyte.feature.title.ReleaseScopeKind.WHOLE),
-                )
-            }
+            onClose()
+            if (state.openPick) onOpenPick()
         }
     }
     val title =
@@ -74,7 +90,7 @@ fun AddTitleContent(
                 }
                 Phase.FAILED -> {
                     Text(stringResource(R.string.title_add_folders_failed), style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { viewModel.launch { presenter.load() } }) { Text(stringResource(R.string.common_retry)) }
+                    TextButton(onClick = { launch { presenter.load() } }) { Text(stringResource(R.string.common_retry)) }
                     return@Column
                 }
                 Phase.READY -> Unit
@@ -196,10 +212,10 @@ fun AddTitleContent(
         state.error?.let { ErrorBanner(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
             TextButton(
-                onClick = viewModel::close,
+                onClick = onClose,
             ) { Text(stringResource(if (state.batchDone) R.string.title_done else R.string.common_cancel)) }
             if (!state.batchDone) {
-                Button(onClick = { viewModel.launch { presenter.submit() } }, enabled = state.canSubmit) {
+                Button(onClick = { launch { presenter.submit() } }, enabled = state.canSubmit) {
                     if (state.picksSeasons) {
                         val count = state.chosenSeasons.size
                         Text(
@@ -238,6 +254,7 @@ private fun ShowChoices(
             Triple("all", R.string.title_add_seasons_all, R.string.title_add_seasons_all_hint),
             Triple("future", R.string.title_add_seasons_future, R.string.title_add_seasons_future_hint),
             Triple("latest", R.string.title_add_seasons_latest, R.string.title_add_seasons_latest_hint),
+            Triple(PILOT_SEASONS, R.string.titles_add_seasons_pilot, R.string.titles_add_seasons_pilot_hint),
             Triple(PICK_SEASONS, R.string.title_add_seasons_pick, R.string.title_add_seasons_pick_hint).takeIf { state.canPickSeasons },
             Triple("none", R.string.title_add_seasons_none, R.string.title_add_seasons_none_hint),
         ),
@@ -248,10 +265,16 @@ private fun ShowChoices(
     Text(stringResource(R.string.title_add_new_seasons), style = MaterialTheme.typography.titleSmall)
     SegmentRow(
         listOf("all" to stringResource(R.string.title_add_new_seasons_all), "none" to stringResource(R.string.title_add_new_seasons_none)),
-        state.newSeasons,
+        state.newSeasonsShown,
     ) { if (!state.newSeasonsLocked) presenter.setNewSeasons(it) }
     Text(
-        stringResource(if (state.newSeasonsLocked) R.string.title_add_new_seasons_locked else R.string.title_add_new_seasons_hint),
+        stringResource(
+            when {
+                state.seasons == PILOT_SEASONS -> R.string.titles_add_seasons_pilot_hint
+                state.newSeasonsLocked -> R.string.title_add_new_seasons_locked
+                else -> R.string.title_add_new_seasons_hint
+            },
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

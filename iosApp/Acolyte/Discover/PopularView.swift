@@ -14,6 +14,7 @@ struct PopularView: View {
             MusicNewContent {
                 TypePicker(
                     type: store.info.type,
+                    types: store.info.types,
                     select: { type in
                         musicTab = false
                         store.select(type)
@@ -43,6 +44,7 @@ struct PopularView: View {
                 LazyVStack(alignment: .leading, spacing: Theme.Spacing.small) {
                     TypePicker(
                         type: store.info.type,
+                        types: store.info.types,
                         select: { store.select($0) },
                         musicShown: musicShown,
                         onMusic: { musicTab = true }

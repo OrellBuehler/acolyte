@@ -49,6 +49,8 @@ fun rememberDiscoverNav(
             },
             openHidden = { nav.navigate(DiscoverHiddenRoute) },
             openStats = { nav.navigate(DiscoverStatsRoute) },
+            addRef = { ref, source, name -> nav.navigate(Routes.addShowRef(ref, source, name)) },
+            askRef = { ref, source -> nav.navigate(Routes.askShowRef(ref, source)) },
         )
     }
 

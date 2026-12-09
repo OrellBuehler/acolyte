@@ -105,6 +105,7 @@ data class CalendarRow(
     val nth: Int = 0,
     val following: Boolean = false,
     val followers: List<CalendarFollower> = emptyList(),
+    @SerialName("keep_up_to_date") val keepUpToDate: Boolean = true,
 )
 
 @Serializable

@@ -486,6 +486,22 @@ private struct TitleSettingsView: View {
             RowLabel(title: L10n.tr("title.season.packs"), value: TitleText.pack(info.packWindow), hint: L10n.tr("title.season.packs.hint"))
         }
         .disabled(info.busy == "packs")
+        Menu {
+            ForEach(info.detailsSources) { source in
+                Button {
+                    if source.id != info.detailsSource { store.run { await $0.setDetailsSource(source.id) } }
+                } label: {
+                    if source.id == info.detailsSource { Label(source.name, systemImage: "checkmark") } else { Text(source.name) }
+                }
+            }
+        } label: {
+            RowLabel(title: L10n.tr("titles.details.from"), value: detailsSourceName, hint: L10n.tr("titles.details.from.hint"))
+        }
+        .disabled(info.busy == "source")
+    }
+
+    private var detailsSourceName: String {
+        info.detailsSources.first { $0.id == info.detailsSource }?.name ?? info.detailsSource
     }
 
     private var orderLabel: String {

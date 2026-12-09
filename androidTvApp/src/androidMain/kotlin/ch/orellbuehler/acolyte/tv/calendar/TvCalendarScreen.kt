@@ -129,7 +129,14 @@ fun TvCalendarContent(
                 if (state.days.isEmpty()) {
                     item(key = "empty") {
                         TvEmptyView(
-                            title = stringResource(CommonR.string.downloads_calendar_empty_title),
+                            title =
+                                stringResource(
+                                    if (state.follows == CalendarFollows.KEPT) {
+                                        CommonR.string.downloads_calendar_nothing_kept
+                                    } else {
+                                        CommonR.string.downloads_calendar_empty_title
+                                    },
+                                ),
                             message = stringResource(CommonR.string.downloads_calendar_empty),
                             icon = Icons.Rounded.CalendarMonth,
                             modifier = Modifier.fillMaxWidth().padding(vertical = TvMetrics.sectionGap),

@@ -64,6 +64,10 @@ final class TitleDriver: @unchecked Sendable {
 
     func setEpisodeGroup(_ id: String) async { try? await presenter.setEpisodeGroup(groupId: id) }
 
+    func setDetailsSource(_ source: String) async { try? await presenter.setDetailsSource(source: source) }
+
+    func allowAgain() async { try? await presenter.allowAgain() }
+
     func setSeasons(_ pick: SeasonPickKind) async { try? await presenter.setSeasons(pick: Mapping.kotlinSeasonPick(pick)) }
 
     func refreshDetails() async { try? await presenter.refreshDetails() }
@@ -76,25 +80,31 @@ final class TitleDriver: @unchecked Sendable {
 
     func loadPoints(_ slotId: Int64) async { try? await presenter.loadPoints(slotId: slotId) }
 
-    func addVersion(label: String, rulesId: Int64, folderId: Int64, keep: Bool, edition: String, audio: String, folderName: String) async -> Bool {
+    func addVersion(
+        label: String, rulesId: Int64, folderId: Int64, keep: Bool, edition: String, audio: String, folderName: String, newEpisodes: String
+    ) async -> Bool {
         guard let ok = try? await presenter.addVersion(
-            label: label, rulesId: rulesId, folderId: folderId, keepUpToDate: keep, edition: edition, audioLanguages: audio, folderName: folderName
+            label: label, rulesId: rulesId, folderId: folderId, keepUpToDate: keep, edition: edition, audioLanguages: audio, folderName: folderName,
+            newEpisodes: newEpisodes
         ) else { return false }
         return truth(ok)
     }
 
-    func keepAndAdd(fileId: Int64, label: String, rulesId: Int64, folderId: Int64, keep: Bool, edition: String, audio: String, folderName: String) async -> Bool {
+    func keepAndAdd(
+        fileId: Int64, label: String, rulesId: Int64, folderId: Int64, keep: Bool, edition: String, audio: String, folderName: String,
+        newEpisodes: String
+    ) async -> Bool {
         guard let ok = try? await presenter.keepAndAdd(
             fileId: fileId, label: label, rulesId: rulesId, folderId: folderId, keepUpToDate: keep, edition: edition, audioLanguages: audio,
-            folderName: folderName
+            folderName: folderName, newEpisodes: newEpisodes
         ) else { return false }
         return truth(ok)
     }
 
-    func changeVersion(_ id: Int64, label: String, rulesId: Int64, keep: Bool, audio: String) async -> Bool {
-        guard let ok = try? await presenter.changeVersion(versionId: id, label: label, rulesId: rulesId, keepUpToDate: keep, audioLanguages: audio) else {
-            return false
-        }
+    func changeVersion(_ id: Int64, label: String, rulesId: Int64, keep: Bool, audio: String, newEpisodes: String) async -> Bool {
+        guard let ok = try? await presenter.changeVersion(
+            versionId: id, label: label, rulesId: rulesId, keepUpToDate: keep, audioLanguages: audio, newEpisodes: newEpisodes
+        ) else { return false }
         return truth(ok)
     }
 

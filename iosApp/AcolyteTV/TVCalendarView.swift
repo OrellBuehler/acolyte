@@ -29,7 +29,7 @@ struct TVCalendarView: View {
                         }
                         if info.days.isEmpty {
                             TVEmptyView(
-                                title: L10n.tr("downloads.calendar.empty.title"),
+                                title: info.follows.emptyTitle,
                                 message: L10n.tr("downloads.calendar.empty"),
                                 systemImage: "calendar"
                             )
