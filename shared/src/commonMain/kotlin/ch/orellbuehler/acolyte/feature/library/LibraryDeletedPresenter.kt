@@ -7,6 +7,7 @@ import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.model.HeldFile
+import ch.orellbuehler.acolyte.api.model.HoldingDelete
 import ch.orellbuehler.acolyte.api.model.RestoreRequest
 import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
@@ -55,6 +56,7 @@ data class LibraryDeletedState(
     val question: TakenQuestion? = null,
     val notice: LibraryNotice? = null,
     val canRestore: Boolean = true,
+    val canDeleteNow: Boolean = false,
 ) {
     val isEmpty: Boolean get() = status.phase == Phase.READY && rows.isEmpty()
 }
@@ -81,7 +83,13 @@ class LibraryDeletedPresenter internal constructor(
     suspend fun refresh() {
         lock.withLock {
             val me = account()
-            mutableState.update { it.copy(status = it.status.started(), canRestore = me?.handsOff != true) }
+            mutableState.update {
+                it.copy(
+                    status = it.status.started(),
+                    canRestore = me?.handsOff != true,
+                    canDeleteNow = me?.can(Need.OWNER) == true && me.handsOff != true,
+                )
+            }
             if (art == null) art = TitleArt.load(api)
             if (mutableState.value.holdingDays < 0 && me?.can(Need.MANAGE_LIBRARY) == true) {
                 api.result(LibraryEndpoints.fileSettings).valueOrNull()?.let { s ->
@@ -194,6 +202,37 @@ class LibraryDeletedPresenter internal constructor(
         refresh()
     }
 
+    suspend fun deleteNow() {
+        val s = mutableState.value
+        if (!s.canDeleteNow || s.busy) return
+        val visible = s.rows.map { it.file.id }.toSet()
+        val ids = picked.filter { it in visible }
+        if (ids.isEmpty()) return
+        mutableState.update { it.copy(busy = true) }
+        when (val result = api.result(LibraryEndpoints.deleteHeld, HoldingDelete(ids))) {
+            is ApiResult.Ok -> {
+                val results = result.value.results
+                val deleted = results.count { it.result == "deleted" }
+                val failed = results.firstOrNull { it.result != "deleted" && it.result != NOT_HELD }
+                val notice =
+                    when {
+                        failed != null ->
+                            notices.make(
+                                LibraryNoticeKind.DELETE_FAILED,
+                                name = LibraryLogic.fileName(files.firstOrNull { it.id == failed.id }?.path ?: failed.path),
+                                error = ApiError(ApiErrorCode.CONFLICT, 0, failed.result),
+                            )
+                        deleted > 0 -> notices.make(LibraryNoticeKind.DELETED_NOW, count = deleted)
+                        else -> null
+                    }
+                picked = emptySet()
+                mutableState.update { it.copy(busy = false, notice = notice ?: it.notice) }
+            }
+            is ApiResult.Failed -> mutableState.update { it.copy(busy = false, notice = notices.failed(result.error)) }
+        }
+        refresh()
+    }
+
     suspend fun answer(how: String) {
         val question = questions.firstOrNull() ?: return
         questions = questions.drop(1)
@@ -219,5 +258,6 @@ class LibraryDeletedPresenter internal constructor(
 
     private companion object {
         const val DAY_MILLIS = 86_400_000.0
+        const val NOT_HELD = "not in a holding folder"
     }
 }

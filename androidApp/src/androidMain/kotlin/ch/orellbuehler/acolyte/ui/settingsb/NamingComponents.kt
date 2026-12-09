@@ -148,6 +148,12 @@ fun namingChoiceLabel(
                     "both" -> R.string.settings_naming_id_files_both
                     else -> R.string.settings_naming_id_files_off
                 }
+            SettingsNamingChoice.DELETED_MOVIES, SettingsNamingChoice.DELETED_EPISODES ->
+                when (value) {
+                    "stop" -> R.string.cleanup_deleted_stop
+                    "look_again" -> R.string.cleanup_deleted_look_again
+                    else -> R.string.cleanup_deleted_leave
+                }
         },
     )
 

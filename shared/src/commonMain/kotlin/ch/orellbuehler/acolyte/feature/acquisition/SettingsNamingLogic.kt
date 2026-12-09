@@ -37,8 +37,7 @@ enum class SettingsNamingText(
 enum class SettingsNamingSwitch(
     val wire: String,
 ) {
-    UNKEEP_MOVIES("unkeep_deleted_movies"),
-    UNKEEP_EPISODES("unkeep_deleted_episodes"),
+    DELETE_AT_ONCE("delete_at_once"),
     SKIP_FREE_CHECK("skip_free_space_check"),
     GROUP_BY_GENRE("group_by_genre"),
     GROUP_BY_LETTER("group_by_letter"),
@@ -58,6 +57,7 @@ enum class SettingsNamingSwitch(
 
 private val COLON_OPTIONS = listOf("smart", "dash", "space_dash", "space_dash_space", "remove")
 private val ILLEGAL_OPTIONS = listOf("replace", "remove")
+private val DELETED_OPTIONS = listOf("leave", "stop", "look_again")
 
 enum class SettingsNamingChoice(
     val wire: String,
@@ -74,6 +74,8 @@ enum class SettingsNamingChoice(
     ABSOLUTE_DIGITS("absolute_digits", listOf("2", "3", "4")),
     TITLE_LANGUAGE("title_language", listOf("") + SETTINGS_NAMING_LANGUAGES.map { it.code }),
     ID_FILES("id_files", listOf("off", "plex", "nfo", "both")),
+    DELETED_MOVIES("deleted_movies", DELETED_OPTIONS),
+    DELETED_EPISODES("deleted_episodes", DELETED_OPTIONS),
     ;
 
     companion object {

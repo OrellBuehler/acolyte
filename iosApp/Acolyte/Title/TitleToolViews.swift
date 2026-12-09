@@ -212,7 +212,9 @@ struct RemoveView: View {
                     Toggle(isOn: Binding(get: { info.deleteFiles }, set: { value in store.run { await $0.setDeleteFiles(value) } })) {
                         VStack(alignment: .leading) {
                             Text(info.whole ? L10n.tr("title.delete.files") : L10n.tr("title.delete.their.files"))
-                            Text(L10n.tr("title.delete.files.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+                            Text(info.forGood ? L10n.tr("cleanup.gone.for.good") : L10n.tr("title.delete.files.hint"))
+                                .font(.footnote)
+                                .foregroundStyle(Theme.textMuted)
                         }
                     }
                     .tint(Theme.accent)
@@ -261,7 +263,9 @@ struct RemoveView: View {
         if info.planSeason > 0 || info.planScope == "season" { lines.append(L10n.format("title.plan.season", info.planSeason)) }
         if !info.planEpisodes.isEmpty { lines.append(L10n.format("title.plan.episodes", info.planEpisodes.joined(separator: ", "))) }
         if info.heldCount > 0 {
-            if info.holdingDays > 0 {
+            if info.forGood {
+                lines.append(L10n.plural("cleanup.plan.for.good", info.heldCount))
+            } else if info.holdingDays > 0 {
                 lines.append(
                     info.heldCount == 1
                         ? L10n.format("title.plan.held.days.one", info.heldCount, info.holdingDays)

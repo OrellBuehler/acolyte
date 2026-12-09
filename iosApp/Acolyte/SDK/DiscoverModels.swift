@@ -545,14 +545,15 @@ struct SeriesInfo: Hashable, Sendable {
     let actionError: ErrorInfo?
     let canManage: Bool
     let showDetails: Bool
+    let deleteAtOnce: Bool
     let needsAcknowledge: Bool
     let canReview: Bool
     let isEmpty: Bool
 
     static let initial = SeriesInfo(
         load: .loading, name: "", movies: [], selected: [], deleteFiles: false, neverAdd: false, acknowledge: false, review: nil,
-        results: nil, busy: false, actionError: nil, canManage: false, showDetails: false, needsAcknowledge: false, canReview: false,
-        isEmpty: false
+        results: nil, busy: false, actionError: nil, canManage: false, showDetails: false, deleteAtOnce: false, needsAcknowledge: false,
+        canReview: false, isEmpty: false
     )
 }
 

@@ -330,6 +330,8 @@ data class RemoveState(
 ) {
     val whole: Boolean get() = season < 0 && episodeIds.isEmpty() && albumId == 0L && trackIds.isEmpty()
 
+    val forGood: Boolean get() = plan?.deleteAtOnce == true
+
     val ready: Boolean get() = plan != null && !running
 
     val album: Boolean get() = albumId > 0
@@ -396,14 +398,24 @@ class RemovePresenter internal constructor(
         when (val result = api.result(LibraryEndpoints.remove, body(apply = true), "id" to titleId)) {
             is ApiResult.Ok -> {
                 val plan = result.value
-                val held = plan.held.map { it.fileId }.filter { it > 0 }
+                val held =
+                    plan.held
+                        .filter { !it.deleted }
+                        .map { it.fileId }
+                        .filter { it > 0 }
+                val gone = plan.deleteAtOnce && held.isEmpty() && plan.held.isNotEmpty()
                 mutableState.update {
                     it.copy(
                         running = false,
                         done = true,
                         plan = plan,
                         heldIds = held,
-                        feedback = feedback.next(FeedbackKind.DELETED, it.name, plan.holdingDays),
+                        feedback =
+                            if (gone) {
+                                feedback.next(FeedbackKind.DELETED_FOR_GOOD, it.name)
+                            } else {
+                                feedback.next(FeedbackKind.DELETED, it.name, if (plan.deleteAtOnce) 0 else plan.holdingDays)
+                            },
                     )
                 }
                 onRemoved(mutableState.value.whole)

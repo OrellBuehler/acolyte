@@ -17,12 +17,14 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -31,6 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -63,6 +68,7 @@ fun LibraryDeletedScreen(
     val sdk = LocalSdk.current
     val model: DeletedModel = viewModel(key = "library-deleted") { PresenterViewModel(sdk.libraryDeleted(titleId)) { load() } }
     val state by model.presenter.state.collectAsStateWithLifecycle()
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     ScreenScaffold(title = stringResource(R.string.library_deleted_title), onBack = onBack) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
@@ -74,10 +80,20 @@ fun LibraryDeletedScreen(
                     modifier = Modifier.weight(1f),
                     empty = { EmptyView(title = stringResource(R.string.library_deleted_none), icon = Icons.Rounded.DeleteOutline) },
                 ) { DeletedList(state, model) }
-                if (state.rows.isNotEmpty()) RestoreBar(state, model)
+                if (state.rows.isNotEmpty()) RestoreBar(state, model) { confirmDelete = true }
             }
             NoticeHost(state.notice) { model.presenter.dismissNotice(it) }
         }
+    }
+    if (confirmDelete && state.canDeleteNow && state.selectedCount > 0) {
+        ConfirmDialog(
+            title = pluralStringResource(R.plurals.cleanup_delete_ask, state.selectedCount, state.selectedCount),
+            text = stringResource(R.string.cleanup_delete_ask_body),
+            confirm = stringResource(R.string.cleanup_delete_yes),
+            danger = true,
+            onConfirm = { model.run { deleteNow() } },
+            onDismiss = { confirmDelete = false },
+        )
     }
     state.question?.let { question ->
         AlertDialog(
@@ -232,9 +248,22 @@ private fun HeldRowItem(
 private fun RestoreBar(
     state: LibraryDeletedState,
     model: DeletedModel,
+    onDeleteNow: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 3.dp) {
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.Small), horizontalArrangement = Arrangement.End) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.Small),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Small, Alignment.End),
+        ) {
+            if (state.canDeleteNow) {
+                OutlinedButton(
+                    onClick = onDeleteNow,
+                    enabled = state.selectedCount > 0 && !state.busy,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text(stringResource(R.string.cleanup_delete_now))
+                }
+            }
             Button(onClick = { model.run { restore() } }, enabled = state.canRestore && state.selectedCount > 0 && !state.busy) {
                 Text(
                     if (state.selectedCount > 0) {

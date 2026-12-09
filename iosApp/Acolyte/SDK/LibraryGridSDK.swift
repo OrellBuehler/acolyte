@@ -80,6 +80,7 @@ enum ActiveFilterID: String, Hashable, Sendable {
 enum StatusFilterID: String, Hashable, Sendable {
     case all
     case missing
+    case fileMissing = "filemissing"
     case notOutYet = "notoutyet"
     case better
     case have
@@ -206,6 +207,7 @@ struct LibraryInfo: Hashable, Sendable {
     var missingCount = 0
     var canSearchSubtitles = false
     var deletedCount = 0
+    var leavingCount = 0
     var working = false
     var notice: LibraryNoticeInfo?
     var copiesReview: CopiesReviewInfo?
@@ -340,6 +342,7 @@ extension Mapping {
             missingCount: Int(s.missingCount),
             canSearchSubtitles: s.canSearchSubtitles,
             deletedCount: Int(s.deletedCount),
+            leavingCount: Int(s.leavingCount),
             working: s.working,
             notice: libraryNotice(s.notice),
             copiesReview: review,

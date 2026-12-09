@@ -31,6 +31,7 @@ struct TitleSheetView: View {
         case let .leftovers(leftovers): LeftoversView(store: leftovers, title: store)
         case let .rename(rename): List { RenameSection(store: rename) }.navigationTitle(L10n.tr("title.rename.files"))
         case let .remove(remove): RemoveView(store: remove)
+        case let .relink(relink): RelinkView(store: relink)
         case let .version(version, fileId): VersionForm(version: version, keepFileId: fileId, store: store)
         case let .edition(fileId, current): EditionForm(fileId: fileId, current: current, store: store)
         case let .adopt(versionId): AdoptForm(versionId: versionId, store: store)

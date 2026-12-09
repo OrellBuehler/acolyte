@@ -14,6 +14,7 @@ import ch.orellbuehler.acolyte.api.model.SearchBody
 import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
+import ch.orellbuehler.acolyte.feature.cleanup.deleteAtOnce
 import ch.orellbuehler.acolyte.session.Account
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +64,7 @@ data class MusicLibraryAlbumState(
     val busy: Boolean = false,
     val note: MusicNote? = null,
     val removed: Boolean = false,
+    val deleteAtOnce: Boolean = false,
     val edition: Boolean = false,
     val keptEdition: Long = 0,
 ) {
@@ -103,6 +105,10 @@ class MusicLibraryAlbumPresenter internal constructor(
             is ApiResult.Ok -> {
                 apply(result.value)
                 mutableState.update { it.copy(status = LoadStatus.ready) }
+                if (mutableState.value.canManage) {
+                    val atOnce = api.deleteAtOnce()
+                    mutableState.update { it.copy(deleteAtOnce = atOnce) }
+                }
                 loadTracks()
                 loadTitle()
             }

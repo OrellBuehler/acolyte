@@ -19,6 +19,7 @@ internal object KnownSpecGaps {
             GapsMediaServers.problems +
             GapsAccountKeys.problems +
             GapsDiscover.problems +
+            GapsCleanup.problems +
             GapsLibrary.problems +
             GapsSettings.problems +
             GapsTitles.problems +

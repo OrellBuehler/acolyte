@@ -907,6 +907,15 @@ class TitlePresenter internal constructor(
         }
     }
 
+    fun relink(versionId: Long): RelinkPresenter {
+        val s = current
+        val version = s.owned?.versions?.firstOrNull { it.id == versionId }
+        return RelinkPresenter(api, s.ownedId, versionId, version?.label.orEmpty(), version?.folderPath.orEmpty()) {
+            say(feedback.next(FeedbackKind.RELINKED))
+            reloadOwned()
+        }
+    }
+
     fun add(
         choose: Boolean,
         checkId: Long,
