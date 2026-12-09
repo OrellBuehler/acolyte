@@ -58,6 +58,15 @@ final class PeopleStore {
         await driver.loadInviteMedia()
     }
 
+    func loadFolders() async {
+        await driver.loadFolders()
+    }
+
+    func setFolder(userId: Int64, kind: String, folderId: Int64) {
+        let driver = self.driver
+        Task { await driver.setFolder(userId: userId, kind: kind, folderId: folderId) }
+    }
+
     func revokeInvite(_ id: String) {
         let driver = self.driver
         Task { await driver.revokeInvite(id) }
@@ -143,6 +152,7 @@ final class PeopleStore {
     nonisolated static func text(_ notice: PeopleNoticeKind, name: String, count: Int) -> String {
         switch notice {
         case .inviteRevoked: L10n.tr("people.notice.invite.revoked")
+        case .inviteRemoved: L10n.tr("people.notice.invite.removed")
         case .saved: L10n.format("people.notice.saved", name)
         case .turnedOff: L10n.format("people.notice.turned.off", name)
         case .turnedOn: L10n.format("people.notice.turned.on", name)

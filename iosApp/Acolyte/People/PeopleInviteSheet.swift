@@ -32,7 +32,7 @@ struct PeopleAccessEditor: View {
             }
         }
         ForEach(grantable, id: \.self) { perm in
-            Toggle(PeopleText.permission(perm), isOn: toggle(perm))
+            PermToggle(perm: perm, perms: perms, isOn: toggle(perm))
         }
     }
 
@@ -80,6 +80,28 @@ struct PeopleAccessEditor: View {
                 perms = PeopleRules.tick(perms, perm, on: on)
             }
         )
+    }
+}
+
+struct PermToggle: View {
+    let perm: String
+    let perms: Set<String>
+    var enabled = true
+    let isOn: Binding<Bool>
+
+    var body: some View {
+        let needs = perms.contains(perm) ? [] : PeopleRules.needs(perms, perm)
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading) {
+                Text(PeopleText.permission(perm))
+                if !needs.isEmpty {
+                    Text(L10n.format("people.perm.needs", needs.map { PeopleText.permission($0) }.joined(separator: ", ")))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textMuted)
+                }
+            }
+        }
+        .disabled(!enabled || !needs.isEmpty)
     }
 }
 

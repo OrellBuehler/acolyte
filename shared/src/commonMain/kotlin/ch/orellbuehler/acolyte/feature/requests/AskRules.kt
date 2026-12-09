@@ -43,6 +43,7 @@ enum class Stage {
     IMPORTING,
     NEEDS_DECISION,
     LOOKING,
+    NOT_KEPT,
     PROCESSING,
     READY,
     DECLINED,
@@ -55,6 +56,7 @@ enum class StepKind {
     WAITING_ON_ADMIN,
     WAITING,
     NOT_OUT,
+    NOT_KEPT,
     NONE,
 }
 
@@ -102,6 +104,7 @@ val Ask.stepKind: StepKind
             "waiting_on_admin" -> StepKind.WAITING_ON_ADMIN
             "waiting" -> StepKind.WAITING
             "not_out" -> StepKind.NOT_OUT
+            "not_kept" -> StepKind.NOT_KEPT
             else -> StepKind.NONE
         }
 
@@ -124,8 +127,9 @@ val Ask.life: Life
                     StepKind.SEARCHING -> Life(Stage.SEARCHING, Tone.INFO, low + (high - low) * 0.1f)
                     StepKind.WAITING_ON_ADMIN -> Life(Stage.NEEDS_DECISION, Tone.WAIT, high - 0.03f)
                     StepKind.IMPORTING -> Life(Stage.IMPORTING, Tone.INFO, high - 0.03f)
-                    StepKind.DOWNLOADING -> Life(Stage.DOWNLOADING, Tone.INFO, low + (high - low) * 0.15f)
+                    StepKind.DOWNLOADING -> Life(Stage.DOWNLOADING, Tone.INFO, low + (high - low) * downloadShare)
                     StepKind.WAITING -> Life(Stage.LOOKING, Tone.WAIT, low)
+                    StepKind.NOT_KEPT -> Life(Stage.NOT_KEPT, Tone.WAIT, low)
                     StepKind.NOT_OUT ->
                         if (futureOnly) {
                             Life(
