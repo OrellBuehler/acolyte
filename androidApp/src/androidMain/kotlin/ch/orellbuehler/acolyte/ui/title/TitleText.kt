@@ -120,6 +120,7 @@ fun feedbackText(feedback: Feedback): String {
                 stringResource(R.string.title_note_deleted, f.text)
             }
         FeedbackKind.ADDED -> stringResource(R.string.title_note_added, f.text)
+        FeedbackKind.ALLOWED_AGAIN -> stringResource(R.string.titles_allowed_again, f.text)
     }
 }
 
