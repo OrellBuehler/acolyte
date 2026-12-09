@@ -34,7 +34,7 @@ final class TitleDriver: @unchecked Sendable {
 
     func refresh() async { try? await presenter.refresh() }
 
-    func reloadOwned() async { try? await presenter.reloadOwned() }
+    func reloadOwned() async { try? await presenter.reloadOwned(filesChanged: false) }
 
     func retryOwned() async { try? await presenter.retryOwned() }
 
