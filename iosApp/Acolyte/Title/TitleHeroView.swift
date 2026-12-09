@@ -214,6 +214,7 @@ private struct HeroActionsView: View {
         case "plex": "Plex"
         case "jellyfin": "Jellyfin"
         case "emby": "Emby"
+        case "silo": "Silo"
         default: kind
         }
     }

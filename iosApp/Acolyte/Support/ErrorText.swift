@@ -47,6 +47,7 @@ extension SignInErrorInfo {
         case .resetCodeWrong: L10n.tr("signin.error.reset.code.wrong")
         case .inviteGone: L10n.tr("signin.error.invite.gone")
         case .linked: L10n.tr("signin.error.linked")
+        case .cookieLost: L10n.tr("signin.error.cookie.lost")
         case .server: L10n.tr("signin.error.server")
         }
     }

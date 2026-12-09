@@ -107,6 +107,7 @@ extension Mapping {
             isPlex: f.isPlex,
             isSubsonic: f.isSubsonic,
             isKodi: f.isKodi,
+            isSilo: f.isSilo,
             takesUsername: f.takesUsername,
             takesWebUrl: f.takesWebUrl,
             takesPathMap: f.takesPathMap,
