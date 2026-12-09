@@ -175,7 +175,10 @@ class AcolyteSdk internal constructor(
 
     fun librarySubtitles(): LibrarySubtitlesPresenter = LibrarySubtitlesPresenter(session.api)
 
-    fun libraryRename(): LibraryRenamePresenter = LibraryRenamePresenter(session.api) { session.account }
+    fun libraryRename(): LibraryRenamePresenter = LibraryRenamePresenter(session.api, { session.account })
+
+    fun libraryRenameTitles(titleIds: List<Long>): LibraryRenamePresenter =
+        LibraryRenamePresenter(session.api, { session.account }, titleIds)
 
     fun libraryImport(): LibraryImportPresenter =
         LibraryImportPresenter(session.api) { session.account?.libraryTools?.contains(LibraryTool.LIBRARY_FOLDERS) == true }

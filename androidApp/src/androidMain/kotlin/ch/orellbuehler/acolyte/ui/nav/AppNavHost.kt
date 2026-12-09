@@ -97,7 +97,7 @@ fun AppNavHost(
         composable<MoviesRoute> { LibraryScreen(LibraryKind.MOVIE, back(Section.MOVIES), open) }
         composable<ShowsRoute> { LibraryScreen(LibraryKind.SHOW, back(Section.SHOWS), open) }
         composable<MusicRoute> { LibraryScreen(LibraryKind.ARTIST, back(Section.MUSIC), open) }
-        composable<StatsRoute> { LibraryStatsScreen(back(Section.STATS)) }
+        composable<StatsRoute> { LibraryStatsScreen(back(Section.STATS), open) }
         composable<DownloadsRoute> {
             DownloadsScreen(
                 show = "",

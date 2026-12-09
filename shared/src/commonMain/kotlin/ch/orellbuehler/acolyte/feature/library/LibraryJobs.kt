@@ -46,6 +46,8 @@ enum class LibraryNoticeKind {
     HANDS_OFF_ON,
     HANDS_OFF_OFF,
     TITLE_DELETED,
+    TAGS_CHANGED,
+    BETTER_SEARCHING,
     FAILED,
 }
 

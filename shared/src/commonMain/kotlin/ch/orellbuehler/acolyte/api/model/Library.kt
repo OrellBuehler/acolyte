@@ -217,6 +217,7 @@ internal data class TitleChange(
     @SerialName("episode_group_id") val episodeGroupId: String? = null,
     @SerialName("new_seasons") val newSeasons: String? = null,
     @SerialName("pack_window") val packWindow: Int? = null,
+    val tags: List<String>? = null,
 )
 
 @Serializable
