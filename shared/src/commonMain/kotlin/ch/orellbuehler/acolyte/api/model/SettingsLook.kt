@@ -60,4 +60,5 @@ data class SettingsLookMetadataHealth(
     val up: Boolean = true,
     val message: String = "",
     @SerialName("fakeIP") val fakeIp: String = "",
+    @SerialName("tmdb_own_key") val tmdbOwnKey: Boolean = false,
 )

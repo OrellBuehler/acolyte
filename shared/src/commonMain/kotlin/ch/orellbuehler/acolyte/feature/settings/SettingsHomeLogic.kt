@@ -39,6 +39,7 @@ data class SettingsHomeReason(
     val title: String = "",
     val body: String = "",
     val count: Int = 0,
+    val copiesFolder: Long = 0,
 )
 
 internal object SettingsHomeLogic {
@@ -69,6 +70,7 @@ internal object SettingsHomeLogic {
             "/settings/tmdb" to "Metadata",
             "/settings/health" to "Health checks",
             "/settings/backups" to "Backups",
+            "/settings/storage" to "Storage",
             "/settings/logs" to "Logs",
             "/settings/this-app" to "This app",
             "/settings/danger" to "Danger zone",
@@ -79,7 +81,7 @@ internal object SettingsHomeLogic {
         hrefs: Collection<String>,
     ): Pair<SettingsHomeStanding, Int> {
         if (answer == null || hrefs.isEmpty()) return SettingsHomeStanding.UNKNOWN to 0
-        val count = answer.items.count { it.page in hrefs }
+        val count = answer.items.count { it.severity != "info" && it.page in hrefs }
         return when {
             count > 0 -> SettingsHomeStanding.ATTENTION to count
             answer.unset.values.any { list -> list.any { it in hrefs } } -> SettingsHomeStanding.UNSET to 0
@@ -108,7 +110,10 @@ internal object SettingsHomeLogic {
                 )
             }
 
-    fun settingReasons(items: List<SettingsStatusItem>): List<SettingsHomeReason> =
+    fun settingReasons(
+        items: List<SettingsStatusItem>,
+        noHardlink: Map<String, Long> = emptyMap(),
+    ): List<SettingsHomeReason> =
         items
             .map { item ->
                 val tone =
@@ -125,6 +130,7 @@ internal object SettingsHomeLogic {
                     page = SettingsPage.entries.firstOrNull { it.href == item.page },
                     title = title,
                     body = body,
+                    copiesFolder = noHardlink[item.text] ?: 0,
                 )
             }.sortedBy { rank(it.tone) }
 

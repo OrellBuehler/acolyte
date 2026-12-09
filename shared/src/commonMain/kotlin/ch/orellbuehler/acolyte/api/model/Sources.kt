@@ -11,12 +11,20 @@ data class SettingsSourceUse(
 )
 
 @Serializable
+data class SettingsSourceSeedGoal(
+    val ratio: Double? = null,
+    val minutes: Int? = null,
+    @SerialName("pack_minutes") val packMinutes: Int? = null,
+)
+
+@Serializable
 data class SettingsSourceLimits(
     @SerialName("searches_per_window") val searchesPerWindow: Int = 0,
     @SerialName("grabs_per_window") val grabsPerWindow: Int = 0,
     @SerialName("window_seconds") val windowSeconds: Int = 0,
     @SerialName("gap_ms") val gapMs: Int = 0,
     @SerialName("timeout_ms") val timeoutMs: Int = 0,
+    @SerialName("seed_goal") val seedGoal: SettingsSourceSeedGoal? = null,
 )
 
 @Serializable
