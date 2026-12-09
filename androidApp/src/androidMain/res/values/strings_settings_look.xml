@@ -25,7 +25,7 @@
     <string name="settings_look_appearance_everyone_title">For everyone</string>
     <string name="settings_look_appearance_everyone_sub">Applies to every person on this server</string>
     <string name="settings_look_appearance_autoplay">Play trailers by themselves</string>
-    <string name="settings_look_appearance_autoplay_hint">Muted, on Explore. Never for Kids, Reduce motion or slow connections.</string>
+    <string name="settings_look_appearance_autoplay_hint">Starts muted, on Explore, title pages and library cards. Never for Kids, phones, Reduce motion or slow connections.</string>
     <string name="settings_look_appearance_art">Show Library art on the sign-in page</string>
     <string name="settings_look_appearance_art_hint">Anyone can see them, with no rating filter</string>
     <string name="settings_look_appearance_autoplay_on">Trailer autoplay on</string>

@@ -66,6 +66,7 @@ data class GenreBanner(
 data class ExploreState(
     val status: LoadStatus = LoadStatus(),
     val type: ExploreType = ExploreType.ALL,
+    val types: List<ExploreType> = ExploreType.entries,
     val hero: List<DiscoverCard> = emptyList(),
     val heroPills: List<ExplorePill> = emptyList(),
     val banner: GenreBanner? = null,
@@ -148,7 +149,7 @@ class ExplorePresenter internal constructor(
     private val region: String,
     private val timeZone: String,
 ) {
-    private val mutableState = MutableStateFlow(ExploreState(type = prefs.exploreType))
+    private val mutableState = MutableStateFlow(startState())
     private val lock = Mutex()
     private var head: List<DiscoverRow> = emptyList()
     private var tail: List<DiscoverRow> = emptyList()
@@ -168,17 +169,23 @@ class ExplorePresenter internal constructor(
         if (mutableState.value.status.phase != Phase.READY) refresh()
     }
 
+    private fun startState(): ExploreState {
+        val types = ExploreType.shown(account())
+        return ExploreState(type = prefs.exploreType.takeIf { it in types } ?: ExploreType.ALL, types = types)
+    }
+
     suspend fun select(type: ExploreType) {
         if (type == mutableState.value.type) return
         prefs.exploreType = type
-        mutableState.value = ExploreState(type = type)
+        mutableState.value = ExploreState(type = type, types = ExploreType.shown(account()))
         refresh()
     }
 
     suspend fun refresh() {
         lock.withLock {
-            val type = mutableState.value.type
-            mutableState.update { it.copy(status = it.status.started()) }
+            val types = ExploreType.shown(account())
+            val type = mutableState.value.type.takeIf { it in types } ?: ExploreType.ALL
+            mutableState.update { it.copy(type = type, types = types, status = it.status.started()) }
             val index = owned.get()
             when (val result = api.result(DiscoverEndpoints.head, *query(type))) {
                 is ApiResult.Failed -> {

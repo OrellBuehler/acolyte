@@ -100,10 +100,16 @@ data class DiscoverCard(
     val rowType: String = "",
     val rowTitle: String = "",
     val note: CardNote? = null,
+    val lookupRef: String = "",
+    val lookupSource: String = "",
 ) {
     val opensTitle: Boolean get() = tmdb.isNotEmpty() && kind != CardKind.ARTIST
 
+    val addsByRef: Boolean get() = tmdb.isEmpty() && lookupRef.isNotEmpty() && titleId <= 0 && kind == CardKind.SHOW
+
     val wideImage: String? get() = backdrop ?: poster
+
+    val wholePoster: Boolean get() = backdrop == null && poster != null
 
     val posterImage: String? get() = poster ?: backdrop
 }
@@ -242,8 +248,9 @@ internal fun cardAction(
     mine: Boolean,
     neverAdd: Boolean,
     rules: CardRules,
+    hasRef: Boolean = false,
 ): CardAction? {
-    if (kind == CardKind.ARTIST || tmdb.isEmpty() || titleId > 0 || neverAdd) return null
+    if (kind == CardKind.ARTIST || (tmdb.isEmpty() && !hasRef) || titleId > 0 || neverAdd) return null
     val onServer = mark?.label == MarkLabel.ON_SERVER
     val had = mark?.state == MarkState.AVAILABLE || mark?.state == MarkState.PARTIAL || mark?.state == MarkState.DOWNLOADING
     if (had && !onServer) return null
@@ -340,6 +347,17 @@ internal fun DiscoverRow.cardRow(
         ranked = type == "np_top_shows" || type == "np_top_movies",
         layer = titleLayer,
     )
+
+internal fun showRef(
+    ids: Map<String, String>,
+    source: String,
+): String {
+    ids[source]?.takeIf { it.isNotBlank() && source != "tmdb" }?.let { return "$source:$it" }
+    for (key in listOf("tvdb", "tvmaze", "imdb")) {
+        ids[key]?.takeIf { it.isNotBlank() }?.let { return "$key:$it" }
+    }
+    return ""
+}
 
 internal fun identity(card: DiscoverCard): String = "${card.kind.wire}:${card.tmdb}"
 

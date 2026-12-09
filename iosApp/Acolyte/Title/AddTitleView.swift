@@ -132,6 +132,7 @@ struct AddTitleView: View {
                 option("all", L10n.tr("title.add.seasons.all"), L10n.tr("title.add.seasons.all.hint"))
                 option("future", L10n.tr("title.add.seasons.future"), L10n.tr("title.add.seasons.future.hint"))
                 option("latest", L10n.tr("title.add.seasons.latest"), L10n.tr("title.add.seasons.latest.hint"))
+                option("pilot", L10n.tr("titles.add.seasons.pilot"), L10n.tr("titles.add.seasons.pilot.hint"))
                 if info.canPickSeasons {
                     option("pick", L10n.tr("title.add.seasons.pick"), L10n.tr("title.add.seasons.pick.hint"))
                 }
@@ -142,13 +143,13 @@ struct AddTitleView: View {
             if info.picksSeasons { seasonList(info) }
         }
         Section(L10n.tr("title.add.new.seasons")) {
-            Picker(L10n.tr("title.add.new.seasons"), selection: Binding(get: { info.newSeasons }, set: { store.driver.setNewSeasons($0) })) {
+            Picker(L10n.tr("title.add.new.seasons"), selection: Binding(get: { info.newSeasonsShown }, set: { store.driver.setNewSeasons($0) })) {
                 Text(L10n.tr("title.add.new.seasons.all")).tag("all")
                 Text(L10n.tr("title.add.new.seasons.none")).tag("none")
             }
             .pickerStyle(.segmented)
             .disabled(info.newSeasonsLocked)
-            Text(info.newSeasonsLocked ? L10n.tr("title.add.new.seasons.locked") : L10n.tr("title.add.new.seasons.hint"))
+            Text(newSeasonsHint(info))
                 .font(.footnote)
                 .foregroundStyle(Theme.textMuted)
         }
@@ -185,6 +186,11 @@ struct AddTitleView: View {
             .tint(Theme.accent)
             .disabled(row.asked)
         }
+    }
+
+    private func newSeasonsHint(_ info: AddTitleInfo) -> String {
+        if info.seasons == "pilot" { return L10n.tr("titles.add.seasons.pilot.hint") }
+        return info.newSeasonsLocked ? L10n.tr("title.add.new.seasons.locked") : L10n.tr("title.add.new.seasons.hint")
     }
 
     private func seasonHint(_ row: SeasonRowInfo) -> String {

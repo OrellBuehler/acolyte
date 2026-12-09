@@ -283,7 +283,14 @@ private fun CalendarBody(
                 item(key = "empty") {
                     Box(Modifier.fillMaxWidth().padding(vertical = Spacing.XLarge)) {
                         EmptyView(
-                            title = stringResource(CommonR.string.downloads_calendar_empty_title),
+                            title =
+                                stringResource(
+                                    if (state.follows == CalendarFollows.KEPT) {
+                                        CommonR.string.downloads_calendar_nothing_kept
+                                    } else {
+                                        CommonR.string.downloads_calendar_empty_title
+                                    },
+                                ),
                             message = stringResource(CommonR.string.downloads_calendar_empty),
                             icon = Icons.Rounded.CalendarMonth,
                         )
@@ -414,7 +421,7 @@ private fun EntryRow(
             }
             StatusChip(dotText(g.dot), g.dot.tone)
         }
-        val busy = "follow-${g.lead.titleId}" in state.busy
+        val busy = g.followKey in state.busy
         IconButton(onClick = { viewModel.follow(g, !g.following) }, enabled = !busy) {
             Icon(
                 if (g.following) Icons.Rounded.Notifications else Icons.Rounded.NotificationsNone,
@@ -566,6 +573,7 @@ private fun CalendarFilterSheet(
                     null
                 },
                 Triple(CalendarFollows.LIBRARY, CommonR.string.downloads_calendar_library, R.string.downloads_calendar_library_hint),
+                Triple(CalendarFollows.KEPT, CommonR.string.downloads_calendar_kept, R.string.downloads_calendar_kept_hint),
             ).forEach { (f, label, hint) ->
                 Row(
                     Modifier

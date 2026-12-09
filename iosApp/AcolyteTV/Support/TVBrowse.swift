@@ -14,7 +14,7 @@ struct TVBrowsePage<Header: View, Content: View>: View {
     var body: some View {
         let shown = ambient ?? hero
         ZStack {
-            TVBackdropLayer(source: shown?.wideImage)
+            TVBackdropLayer(source: shown?.wideImage, blurred: shown?.wholePoster == true)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Theme.TV.sectionGap) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -26,6 +26,11 @@ struct TVBrowsePage<Header: View, Content: View>: View {
                         }
                     }
                     .containerRelativeFrame(.vertical, alignment: .bottomLeading) { height, _ in height * 0.62 }
+                    .overlay(alignment: .trailing) {
+                        if let shown, shown.wholePoster {
+                            TVWholePoster(source: shown.wideImage)
+                        }
+                    }
                     content($focus)
                 }
             }
@@ -37,6 +42,20 @@ struct TVBrowsePage<Header: View, Content: View>: View {
             ambient = card
         }
         .onChange(of: hero?.id) { _, _ in ambient = nil }
+    }
+}
+
+struct TVWholePoster: View {
+    let source: String?
+
+    var body: some View {
+        AuthImage(source: source, size: .backdrop) { Color.clear }
+            .scaledToFit()
+            .clipShape(RoundedRectangle(cornerRadius: Theme.TV.cornerRadius, style: .continuous))
+            .padding(.vertical, 24)
+            .id(source ?? "")
+            .transition(.opacity)
+            .accessibilityHidden(true)
     }
 }
 
@@ -102,10 +121,11 @@ struct TVChipRow<Content: View>: View {
 
 struct TVTypeChips: View {
     let type: ExploreTypeID
+    var types: [ExploreTypeID] = ExploreTypeID.allCases
     let select: (ExploreTypeID) -> Void
 
     var body: some View {
-        ForEach(ExploreTypeID.allCases) { item in
+        ForEach(types) { item in
             TVChip(title: DiscoverText.type(item), selected: item == type) { select(item) }
         }
     }

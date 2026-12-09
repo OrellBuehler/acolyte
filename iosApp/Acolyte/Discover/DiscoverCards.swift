@@ -63,13 +63,12 @@ struct CardArtView: View {
     var logo: String?
     var mark: CardMarkInfo?
     var fresh: String?
+    var whole = false
 
     var body: some View {
         Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay {
-                AuthImage(source: image, size: size) { ArtPlaceholderView(name: name) }
-            }
+            .overlay { cover }
             .overlay(alignment: .bottomLeading) {
                 if let logo {
                     ZStack(alignment: .bottomLeading) {
@@ -88,6 +87,24 @@ struct CardArtView: View {
                 if let fresh { FreshTabView(text: fresh) }
             }
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+    }
+
+    @ViewBuilder
+    private var cover: some View {
+        if whole {
+            ZStack {
+                Color.black
+                AuthImage(source: image, size: size) { Color.clear }
+                    .scaleEffect(1.2)
+                    .blur(radius: 20)
+                Color.black.opacity(0.5)
+                AuthImage(source: image, size: size) { Color.clear }
+                    .scaledToFit()
+            }
+            .clipped()
+        } else {
+            AuthImage(source: image, size: size) { ArtPlaceholderView(name: name) }
+        }
     }
 }
 
@@ -143,10 +160,7 @@ struct CardActionsModifier: ViewModifier {
 
     private func act(_ card: DiscoverCardInfo, _ action: CardActionID) {
         host?.onAct(card.rowType)
-        switch action {
-        case .add: navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
-        case .ask: navigator.open(.ask(kind: card.kind.wire, tmdb: card.tmdb))
-        }
+        if let route = card.actionRoute { navigator.open(route) }
     }
 }
 
@@ -155,7 +169,9 @@ struct CardPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.small) {
-            CardArtView(image: card.wideImage, name: card.name, size: .hero, logo: card.logo, mark: card.mark)
+            CardArtView(
+                image: card.wideImage, name: card.name, size: .hero, logo: card.logo, mark: card.mark, whole: card.wholePoster
+            )
             Text(card.name).font(.headline).foregroundStyle(Theme.text)
             let facts = [DiscoverText.kind(card.kind), card.year > 0 ? String(card.year) : ""] + card.genres.prefix(3).map(DiscoverText.genre)
             Text(facts.filter { !$0.isEmpty }.joined(separator: " · "))
@@ -186,13 +202,10 @@ struct QuickActionButton: View {
     @Environment(CardHost.self) private var host: CardHost?
 
     var body: some View {
-        if let action = card.action, let label = DiscoverText.action(card) {
+        if let route = card.actionRoute, let label = DiscoverText.action(card) {
             Button {
                 host?.onAct(card.rowType)
-                switch action {
-                case .add: navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
-                case .ask: navigator.open(.ask(kind: card.kind.wire, tmdb: card.tmdb))
-                }
+                navigator.open(route)
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 15, weight: .bold))
@@ -226,7 +239,8 @@ struct TitleWideCard: View {
                         size: (width ?? 0) > 320 ? .hero : .backdrop,
                         logo: card.logo,
                         mark: card.mark,
-                        fresh: DiscoverText.fresh(card.fresh)
+                        fresh: DiscoverText.fresh(card.fresh),
+                        whole: card.wholePoster
                     )
                 }
                 .buttonStyle(.plain)
@@ -258,6 +272,10 @@ struct TitleWideCard: View {
         if card.opensTitle {
             host?.onOpen(card.rowType)
             navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
+        } else if card.addsByRef {
+            guard let route = card.actionRoute else { return }
+            host?.onAct(card.rowType)
+            navigator.open(route)
         } else {
             fallback?()
         }
@@ -272,7 +290,10 @@ struct TitlePosterCard: View {
 
     var body: some View {
         Button {
-            guard card.opensTitle else { return }
+            guard card.opensTitle else {
+                if card.addsByRef, let route = card.actionRoute { navigator.open(route) }
+                return
+            }
             host?.onOpen(card.rowType)
             navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
         } label: {
@@ -580,13 +601,10 @@ struct HeroView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(!card.opensTitle)
-                    if let action = card.action {
+                    if let action = card.action, let route = card.actionRoute {
                         Button {
                             host?.onAct("hero")
-                            switch action {
-                            case .add: navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
-                            case .ask: navigator.open(.ask(kind: card.kind.wire, tmdb: card.tmdb))
-                            }
+                            navigator.open(route)
                         } label: {
                             Label(DiscoverText.actionShort(action), systemImage: "plus")
                         }

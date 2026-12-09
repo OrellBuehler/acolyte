@@ -207,6 +207,7 @@ fun ExploreScreen(
                         onGenre = null,
                         musicShown = true,
                         musicSelected = true,
+                        types = state.types,
                     )
                 },
                 modifier = Modifier.padding(padding),
@@ -261,6 +262,7 @@ private fun ExploreList(
                 onGenre = { nav.openGenre(state.type, it) },
                 musicShown = musicShown,
                 onMusic = onMusic,
+                types = state.types,
             )
         }
         state.status.error?.let { item(key = "error") { ErrorBanner(it) } }
@@ -362,9 +364,10 @@ fun TypeBar(
     musicShown: Boolean = false,
     musicSelected: Boolean = false,
     onMusic: () -> Unit = {},
+    types: List<ExploreType> = ExploreType.entries,
 ) {
     val genres = onGenre != null && type != ExploreType.ALL
-    val total = ExploreType.entries.size + if (musicShown) 1 else 0
+    val total = types.size + if (musicShown) 1 else 0
     Column {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.Screen, vertical = Spacing.Small),
@@ -372,7 +375,7 @@ fun TypeBar(
             horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
         ) {
             SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-                ExploreType.entries.forEachIndexed { index, entry ->
+                types.forEachIndexed { index, entry ->
                     SegmentedButton(
                         selected = entry == type && !musicSelected,
                         onClick = { onSelect(entry) },

@@ -1,6 +1,8 @@
 package ch.orellbuehler.acolyte.feature.discover
 
 import ch.orellbuehler.acolyte.api.Api
+import ch.orellbuehler.acolyte.api.ApiError
+import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.DiscoverEndpoints
 import ch.orellbuehler.acolyte.api.Part
@@ -184,7 +186,15 @@ class BrowseViewPresenter internal constructor(
         mutableState.update { it.copy(status = it.status.started()) }
         val index = owned.get()
         if (link.target == BrowseTarget.CATEGORY) {
-            when (val result = api.result(DiscoverEndpoints.browseCategory, "type" to link.type.wire, "id" to link.category)) {
+            val first = api.result(DiscoverEndpoints.browseCategory, "type" to link.type.wire, "id" to link.category)
+            var result = first
+            var tries = 1
+            while (result is ApiResult.Failed && tries < CATEGORY_TRIES && retryable(result.error)) {
+                delay(CATEGORY_WAIT)
+                result = api.result(DiscoverEndpoints.browseCategory, "type" to link.type.wire, "id" to link.category)
+                tries++
+            }
+            when (result) {
                 is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(result.error)) }
                 is ApiResult.Ok -> {
                     items = result.value.items
@@ -218,12 +228,23 @@ class BrowseViewPresenter internal constructor(
         if (mutableState.value.status.phase == Phase.READY) publish(owned.refresh())
     }
 
+    private fun retryable(error: ApiError): Boolean =
+        error.code == ApiErrorCode.SERVER ||
+            error.code == ApiErrorCode.TIMEOUT ||
+            error.code == ApiErrorCode.INVALID_RESPONSE ||
+            error.code == ApiErrorCode.UNKNOWN
+
     private fun publish(index: OwnedIndex) {
         val rules = CardRules.of(account())
         val row = if (link.target == BrowseTarget.CATEGORY) "category" else "mood"
         mutableState.update {
             it.copy(status = LoadStatus.ready, cards = items.map { item -> item.card(row, rules, index) }, canHide = rules.canHide)
         }
+    }
+
+    private companion object {
+        const val CATEGORY_TRIES = 4
+        const val CATEGORY_WAIT = 4_000L
     }
 }
 

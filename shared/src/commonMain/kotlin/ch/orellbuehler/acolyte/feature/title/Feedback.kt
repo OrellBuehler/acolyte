@@ -48,6 +48,7 @@ enum class FeedbackKind {
     RENAME_FAILED,
     DELETED,
     ADDED,
+    ALLOWED_AGAIN,
 }
 
 data class Feedback(

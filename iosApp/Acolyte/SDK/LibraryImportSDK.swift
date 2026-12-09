@@ -11,6 +11,7 @@ enum LibraryFolderKindID: String, Hashable, Sendable, Identifiable, CaseIterable
 
 enum LibraryImportStatusID: String, Hashable, Sendable {
     case matched
+    case version
     case unsure
     case unmatched
     case notLookedUp = "notlookedup"
@@ -58,6 +59,7 @@ struct LibraryImportRowInfo: Hashable, Sendable, Identifiable {
     let unknown: Int
     let albums: Int
     let tracks: Int
+    let version: String
 
     var id: String { folder }
 }
@@ -180,6 +182,9 @@ struct LibraryImportInfo: Hashable, Sendable {
     let tickedCount: Int
     let shownTickable: Int
     let follow: Bool
+    let seasons: String
+    let asksSeasons: Bool
+    let seasonChoices: [String]
     let lookup: LibraryImportLookupInfo?
     let outcome: LibraryImportOutcomeInfo?
     let undoFiles: Int
@@ -210,6 +215,9 @@ struct LibraryImportInfo: Hashable, Sendable {
         tickedCount: 0,
         shownTickable: 0,
         follow: true,
+        seasons: "future",
+        asksSeasons: false,
+        seasonChoices: [],
         lookup: nil,
         outcome: nil,
         undoFiles: 0,
@@ -545,6 +553,9 @@ extension Mapping {
             tickedCount: Int(s.tickedCount),
             shownTickable: Int(s.shownTickable),
             follow: s.follow,
+            seasons: s.seasons,
+            asksSeasons: s.asksSeasons,
+            seasonChoices: s.seasonChoices,
             lookup: s.lookup.map { libraryImportLookup($0) },
             outcome: s.outcome.map { libraryImportOutcome($0) },
             undoFiles: Int(s.undoFiles),
@@ -579,7 +590,8 @@ extension Mapping {
             files: Int(r.files),
             unknown: Int(r.unknown),
             albums: Int(r.albums),
-            tracks: Int(r.tracks)
+            tracks: Int(r.tracks),
+            version: r.version
         )
     }
 
@@ -894,6 +906,10 @@ final class LibraryImportDriver: @unchecked Sendable {
 
     func setFollow(_ on: Bool) {
         presenter.setFollow(on: on)
+    }
+
+    func setSeasons(_ choice: String) {
+        presenter.setSeasons(choice: choice)
     }
 
     func toggle(_ folder: String) {

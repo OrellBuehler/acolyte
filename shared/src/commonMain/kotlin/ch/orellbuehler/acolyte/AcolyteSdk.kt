@@ -106,9 +106,11 @@ import ch.orellbuehler.acolyte.feature.sources.SettingsBridgePresenter
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceCheckPresenter
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceHealthPresenter
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourcesPresenter
+import ch.orellbuehler.acolyte.feature.title.AddTitlePresenter
 import ch.orellbuehler.acolyte.feature.title.FileSaver
 import ch.orellbuehler.acolyte.feature.title.RemovePresenter
 import ch.orellbuehler.acolyte.feature.title.RenamePresenter
+import ch.orellbuehler.acolyte.feature.title.TitleAccess
 import ch.orellbuehler.acolyte.feature.title.TitlePresenter
 import ch.orellbuehler.acolyte.image.Images
 import ch.orellbuehler.acolyte.nav.LibraryTool
@@ -214,6 +216,36 @@ class AcolyteSdk internal constructor(
         tmdb: String,
         fourK: Boolean,
     ): AskPresenter = AskPresenter(session.api, inbox, kind, tmdb, fourK)
+
+    fun askShowRef(
+        ref: String,
+        source: String,
+    ): AskPresenter = AskPresenter(session.api, inbox, "show", "", false, ref, source)
+
+    fun addShowRef(
+        ref: String,
+        source: String,
+        name: String,
+    ): AddTitlePresenter {
+        val access = TitleAccess.of(session.account, "show")
+        return AddTitlePresenter(
+            session.api,
+            "show",
+            name,
+            "",
+            null,
+            access.manage,
+            access.handsOff,
+            false,
+            emptyList(),
+            0,
+            null,
+            emptyList(),
+            ref,
+            source,
+        ) {
+        }
+    }
 
     fun askMusic(
         artist: String,

@@ -42,6 +42,7 @@ import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.api.model.OwnedVersion
 import ch.orellbuehler.acolyte.feature.title.TitleLogic
 import ch.orellbuehler.acolyte.feature.title.TitleState
+import ch.orellbuehler.acolyte.feature.title.VersionChoices
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import ch.orellbuehler.acolyte.ui.theme.acolyte
 
@@ -77,7 +78,7 @@ fun TitleSheets(
                     if (state.isShow) R.string.title_remove_version_show else R.string.title_remove_version_movie,
                     sheet.version.label,
                 ),
-                stringResource(R.string.title_stop),
+                stringResource(R.string.title_remove),
                 onDismiss = viewModel::close,
             ) { viewModel.launch { presenter.removeVersion(sheet.version.id) } }
         is TitleSheet.Move ->
@@ -399,6 +400,7 @@ private fun VersionForm(
     var edition by rememberSaveable { mutableStateOf(version?.edition.orEmpty()) }
     var audio by rememberSaveable { mutableStateOf(version?.audioLanguages.orEmpty().joinToString(", ")) }
     var folderName by rememberSaveable { mutableStateOf("") }
+    var newEpisodes by rememberSaveable { mutableStateOf(VersionChoices.newEpisodes(version?.newEpisodes.orEmpty())) }
     val problem = TitleLogic.labelProblem(label, taken)
     val editionProblem = TitleLogic.editionProblem(edition)
     SheetTitle(
@@ -479,6 +481,17 @@ private fun VersionForm(
             }
         }
         SettingSwitch(stringResource(R.string.title_keep_up_to_date), stringResource(R.string.title_version_keep_hint), keep) { keep = it }
+        if (state.isShow) {
+            val words = VersionChoices.newEpisodes.map { versionNewEpisodesText(it) }
+            val index = VersionChoices.newEpisodes.indexOf(newEpisodes)
+            ChoiceRow(
+                stringResource(R.string.titles_version_new_episodes),
+                words[index],
+                words.mapIndexed { i, word -> i.toLong() to word },
+                index.toLong(),
+                hint = stringResource(R.string.titles_version_new_episodes_hint),
+            ) { newEpisodes = VersionChoices.newEpisodes[it.toInt()] }
+        }
         state.choicesError?.let {
             Text(
                 ch.orellbuehler.acolyte.ui.components
@@ -494,9 +507,20 @@ private fun VersionForm(
                         val presenter = viewModel.presenter
                         val ok =
                             when {
-                                version != null -> presenter.changeVersion(version.id, label, rules, keep, audio)
-                                keepFileId > 0 -> presenter.keepAndAdd(keepFileId, label, rules, folder, keep, edition, audio, folderName)
-                                else -> presenter.addVersion(label, rules, folder, keep, edition, audio, folderName)
+                                version != null -> presenter.changeVersion(version.id, label, rules, keep, audio, newEpisodes)
+                                keepFileId > 0 ->
+                                    presenter.keepAndAdd(
+                                        keepFileId,
+                                        label,
+                                        rules,
+                                        folder,
+                                        keep,
+                                        edition,
+                                        audio,
+                                        folderName,
+                                        newEpisodes,
+                                    )
+                                else -> presenter.addVersion(label, rules, folder, keep, edition, audio, folderName, newEpisodes)
                             }
                         if (ok) viewModel.close()
                     }
