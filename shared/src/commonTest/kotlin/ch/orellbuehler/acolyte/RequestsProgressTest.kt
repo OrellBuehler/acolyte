@@ -16,11 +16,15 @@ import ch.orellbuehler.acolyte.feature.requests.inFlight
 import ch.orellbuehler.acolyte.feature.requests.life
 import ch.orellbuehler.acolyte.feature.requests.stepKind
 import ch.orellbuehler.acolyte.live.LiveEvent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -152,6 +156,12 @@ class RequestsProgressTest {
         )
     }
 
+    private val taken = LiveEvent("ask_removed", Json.parseToJsonElement("""{"id":1}"""), "e-end")
+
+    private suspend fun RequestsPresenter.untilTaken() {
+        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.asks.isEmpty() } } }
+    }
+
     private fun readsOf(server: FakeServer) = server.requests.count { it.method == "GET" && it.path == "/api/v1/asks" }
 
     private val downloading =
@@ -206,11 +216,12 @@ class RequestsProgressTest {
                     LiveEvent("download", Json.parseToJsonElement("""{"ID":9,"State":"downloading"}"""), "e-1"),
                     LiveEvent("dl", Json.parseToJsonElement("""{"upsert":[{"id":9}]}"""), "e-2"),
                     LiveEvent("title", Json.parseToJsonElement("""{"id":4}"""), "e-3"),
+                    taken,
                 )
             val presenter = presenter(server, events)
             presenter.load()
             backgroundScope.launch { presenter.watch() }
-            runCurrent()
+            presenter.untilTaken()
             assertEquals(2, readsOf(server))
         }
 
@@ -219,11 +230,11 @@ class RequestsProgressTest {
         runTest {
             val server = FakeServer()
             server.stubs(askJson(1, "available", titleId = 4))
-            val events = listOf(LiveEvent("download", Json.parseToJsonElement("""{"ID":9,"State":"downloading"}"""), "e-1"))
+            val events = listOf(LiveEvent("download", Json.parseToJsonElement("""{"ID":9,"State":"downloading"}"""), "e-1"), taken)
             val presenter = presenter(server, events)
             presenter.load()
             backgroundScope.launch { presenter.watch() }
-            runCurrent()
+            presenter.untilTaken()
             assertEquals(1, readsOf(server))
         }
 
