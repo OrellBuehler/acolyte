@@ -486,4 +486,8 @@ extension AccountInfo {
     var mayConnectAiApps: Bool {
         aiAppsAvailable && canChangeSettings
     }
+
+    var mayApproveAiActions: Bool {
+        mayConnectAiApps && usesCookies
+    }
 }

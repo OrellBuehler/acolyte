@@ -4,6 +4,7 @@ enum SettingsSignInWayID: String, CaseIterable, Hashable, Sendable, Identifiable
     case plex
     case jellyfin
     case emby
+    case silo
 
     var id: Self { self }
 
@@ -12,8 +13,11 @@ enum SettingsSignInWayID: String, CaseIterable, Hashable, Sendable, Identifiable
         case .plex: "Plex"
         case .jellyfin: "Jellyfin"
         case .emby: "Emby"
+        case .silo: "Silo"
         }
     }
+
+    var importsPeople: Bool { self != .silo }
 }
 
 enum SettingsSignInJoinKind: String, CaseIterable, Hashable, Sendable, Identifiable {
@@ -305,6 +309,7 @@ struct SettingsSignInInfo: Hashable, Sendable {
 
     func canImport(_ id: SettingsSignInWayID) -> Bool {
         if id == .plex { return plex.canImport }
+        if !id.importsPeople { return false }
         return !(way(id)?.url.isEmpty ?? true)
     }
 

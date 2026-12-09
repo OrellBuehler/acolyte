@@ -70,12 +70,19 @@ internal data class StoredConnection(
     val account: AccountSnapshot? = null,
     val pin: CertificateInfo? = null,
     val validated: Boolean = false,
+    val discreet: Boolean = false,
 ) {
     val hasCredentials: Boolean get() = apiKey != null || cookies.any { it.name.startsWith(SessionCookies.SESSION_COOKIE) }
 
     fun signedOut(): StoredConnection =
-        StoredConnection(baseUrl = baseUrl, userName = userName, method = method, pin = pin, validated = validated)
+        StoredConnection(baseUrl = baseUrl, userName = userName, method = method, pin = pin, validated = validated, discreet = discreet)
 }
+
+internal data class LastConnection(
+    val server: String?,
+    val userName: String?,
+    val discreet: Boolean,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalAtomicApi::class)
 class SessionManager internal constructor(
@@ -256,7 +263,14 @@ class SessionManager internal constructor(
                 end(current)
                 applyPin(null)
                 dismissed = emptyList()
-                save(StoredConnection(baseUrl = connection.baseUrl, userName = connection.userName, method = connection.method))
+                save(
+                    StoredConnection(
+                        baseUrl = connection.baseUrl,
+                        userName = connection.userName,
+                        method = connection.method,
+                        discreet = connection.discreet,
+                    ),
+                )
                 mutableState.value = SessionState.SignedOut(connection.baseUrl, connection.userName, expired = false)
             }
             mutableCertificate.value = null
@@ -332,10 +346,10 @@ class SessionManager internal constructor(
 
     internal fun knownServer(): String? = active.value?.connection?.baseUrl ?: load()?.baseUrl
 
-    internal fun lastConnection(): Pair<String?, String?> {
+    internal fun lastConnection(): LastConnection {
         val stored = load()
         if (active.value == null) applyStored(stored)
-        return stored?.baseUrl to stored?.userName
+        return LastConnection(stored?.baseUrl, stored?.userName, stored?.discreet == true)
     }
 
     private fun activate(stored: StoredConnection) {

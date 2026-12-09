@@ -132,9 +132,11 @@ struct SettingsSignInWaySection: View {
                 Button(L10n.tr("settings.signin.save")) { store.saveWay(id, confirmed: false) }
                     .buttonStyle(.borderedProminent)
                     .disabled(way.saving)
-                Button(L10n.tr("settings.signin.import.members")) { store.openImport(id) }
-                    .buttonStyle(.bordered)
-                    .disabled(!info.canImport(id))
+                if id.importsPeople {
+                    Button(L10n.tr("settings.signin.import.members")) { store.openImport(id) }
+                        .buttonStyle(.bordered)
+                        .disabled(!info.canImport(id))
+                }
                 if way.saving { ProgressView() }
             }
             if id == .plex, !info.plex.canImport {

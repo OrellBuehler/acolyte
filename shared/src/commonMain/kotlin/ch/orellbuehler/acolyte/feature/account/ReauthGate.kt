@@ -99,6 +99,6 @@ class ReauthGate internal constructor(
     }
 
     private companion object {
-        val OUTSIDE = setOf("plex", "jellyfin", "emby", "oidc", "forward_auth")
+        val OUTSIDE = setOf("plex", "jellyfin", "emby", "silo", "oidc", "forward_auth")
     }
 }

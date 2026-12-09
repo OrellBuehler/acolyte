@@ -349,6 +349,10 @@ final class SDKClient: @unchecked Sendable {
         MyDevicesDriver(presenter: sdk.accountDevices(userId: userId.map { KotlinLong(value: $0) }))
     }
 
+    func makeAiApprovals() -> AiApprovalsDriver {
+        AiApprovalsDriver(presenter: sdk.aiApprovals())
+    }
+
     func makePeople() -> PeopleDriver {
         PeopleDriver(presenter: sdk.people())
     }

@@ -88,7 +88,7 @@ fun ConnectScreen(expired: Boolean) {
     BackHandler(enabled = state.step != SignInStep.SERVER && state.step != SignInStep.DONE) { viewModel.back() }
 
     var resetCode by rememberSaveable { mutableStateOf("") }
-    AuthFrame {
+    AuthFrame(discreet = state.discreet) {
         if (state.plainHttp) NoticeBanner(stringResource(R.string.signin_plain_http))
         when (state.step) {
             SignInStep.SERVER, SignInStep.DONE -> ServerStep(state, expired, viewModel)
@@ -116,7 +116,10 @@ internal fun ErrorLine(text: String) {
 }
 
 @Composable
-internal fun AuthFrame(content: @Composable ColumnScope.() -> Unit) {
+internal fun AuthFrame(
+    discreet: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.Center) {
         Column(
             Modifier
@@ -127,11 +130,13 @@ internal fun AuthFrame(content: @Composable ColumnScope.() -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Spacing.Large),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(CommonR.drawable.ic_brand_mark),
-                contentDescription = null,
-                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)),
-            )
+            if (!discreet) {
+                Image(
+                    painter = painterResource(CommonR.drawable.ic_brand_mark),
+                    contentDescription = null,
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)),
+                )
+            }
             content()
         }
     }
@@ -407,6 +412,7 @@ private fun SignInWay.label(): Int =
         SignInWay.PASSWORD -> R.string.signin_way_password
         SignInWay.JELLYFIN -> R.string.signin_way_jellyfin
         SignInWay.EMBY -> R.string.signin_way_emby
+        SignInWay.SILO -> R.string.signin_way_silo
         SignInWay.PLEX -> R.string.way_plex
         SignInWay.OIDC -> R.string.way_oidc
         SignInWay.FORWARD_AUTH -> R.string.way_forward_auth

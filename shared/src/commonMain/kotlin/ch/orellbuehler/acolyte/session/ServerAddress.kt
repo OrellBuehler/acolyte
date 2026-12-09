@@ -9,6 +9,7 @@ import io.ktor.http.encodedPath
 internal object ServerAddress {
     private val TRAILING = listOf("/api/v1", "/login", "/welcome", "/live")
     private const val HTTP_PREFIX = "http://"
+    private const val ASCII_LIMIT = 0x80
 
     fun candidates(input: String): List<String> {
         val text = input.trim()
@@ -76,7 +77,8 @@ internal object ServerAddress {
                 }
             }
         }
-        val builder = URLBuilder(protocol = url.protocol, host = url.host, port = url.specifiedPort)
+        val host = if (url.host.all { it.code < ASCII_LIMIT }) url.host else HostName.normalize(url.host)
+        val builder = URLBuilder(protocol = url.protocol, host = host, port = url.specifiedPort)
         builder.encodedPath = path
         return builder.buildString().trimEnd('/')
     }

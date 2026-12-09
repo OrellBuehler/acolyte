@@ -192,6 +192,7 @@ enum SignInWayKind: String, Hashable, Sendable, Identifiable {
     case password
     case jellyfin
     case emby
+    case silo
     case plex
     case oidc
     case forwardAuth = "forwardauth"
@@ -221,6 +222,7 @@ enum SignInErrorKind: String, Hashable, Sendable {
     case resetCodeWrong = "resetcodewrong"
     case inviteGone = "invitegone"
     case linked
+    case cookieLost = "cookielost"
     case server
 }
 
@@ -269,6 +271,7 @@ struct SignInInfo: Hashable, Sendable {
     let error: SignInErrorInfo?
     let certificate: CertificateDetails?
     let plainHttp: Bool
+    let discreet: Bool
 
     static let initial = SignInInfo(
         step: .server,
@@ -288,6 +291,7 @@ struct SignInInfo: Hashable, Sendable {
         busy: false,
         error: nil,
         certificate: nil,
-        plainHttp: false
+        plainHttp: false,
+        discreet: false
     )
 }

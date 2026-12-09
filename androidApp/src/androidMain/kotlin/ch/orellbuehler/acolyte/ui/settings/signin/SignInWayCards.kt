@@ -79,8 +79,10 @@ internal fun WayCard(
                 Button(onClick = { model.run { saveWay(kind) } }, enabled = !way.saving) {
                     Text(stringResource(R.string.settings_signin_save))
                 }
-                OutlinedButton(onClick = { model.run { openImport(kind) } }, enabled = state.canImport(kind)) {
-                    Text(stringResource(R.string.settings_signin_import_members))
+                if (kind.importsPeople) {
+                    OutlinedButton(onClick = { model.run { openImport(kind) } }, enabled = state.canImport(kind)) {
+                        Text(stringResource(R.string.settings_signin_import_members))
+                    }
                 }
                 if (way.saving) SmallSpinner()
             }

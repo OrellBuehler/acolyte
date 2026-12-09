@@ -53,6 +53,7 @@ fun SignInErrorCode.messageRes(): Int =
         SignInErrorCode.RESET_CODE_WRONG -> R.string.signin_error_reset_code_wrong
         SignInErrorCode.INVITE_GONE -> R.string.signin_error_invite_gone
         SignInErrorCode.LINKED -> R.string.signin_error_linked
+        SignInErrorCode.COOKIE_LOST -> R.string.signin_error_cookie_lost
         SignInErrorCode.SERVER -> R.string.signin_error_server
     }
 

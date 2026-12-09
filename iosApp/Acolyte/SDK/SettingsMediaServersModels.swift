@@ -64,6 +64,7 @@ struct SettingsMediaServersFormInfo: Hashable, Sendable {
     let isPlex: Bool
     let isSubsonic: Bool
     let isKodi: Bool
+    let isSilo: Bool
     let takesUsername: Bool
     let takesWebUrl: Bool
     let takesPathMap: Bool

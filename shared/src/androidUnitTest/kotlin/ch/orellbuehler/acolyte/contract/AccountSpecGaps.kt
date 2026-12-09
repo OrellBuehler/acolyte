@@ -11,6 +11,8 @@ internal object AccountSpecGaps {
             "POST /api/v1/auth/media-link/{server}: sends a body but the spec takes none" to
                 "accounts/media_link.go decodes {name, password}",
             "POST /api/v1/auth/ai-connect: sends a body but the spec takes none" to "accounts/ai_signin.go decodes {query}",
+            "POST /api/v1/ai/approvals/{token}: sends a body but the spec takes none" to
+                "ai/approvals.go decodes {allow}; the description says so, the spec lists no request body",
             "PUT /api/v1/users/{id}/media-link: sends a body but the spec takes none" to
                 "accounts/media_link.go decodes {server, account}",
             "POST /api/v1/auth/owner-reset/code: sends a body but the spec takes none" to "the web client sends {}",
