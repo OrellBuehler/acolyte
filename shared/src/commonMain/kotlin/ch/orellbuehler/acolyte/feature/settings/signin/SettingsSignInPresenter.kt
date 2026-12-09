@@ -46,6 +46,7 @@ private enum class Block {
     PLEX,
     JELLYFIN,
     EMBY,
+    SILO,
     LOCAL,
     HOSTS,
 }
@@ -56,6 +57,7 @@ private val SettingsSignInWayKind.block: Block
             SettingsSignInWayKind.PLEX -> Block.PLEX
             SettingsSignInWayKind.JELLYFIN -> Block.JELLYFIN
             SettingsSignInWayKind.EMBY -> Block.EMBY
+            SettingsSignInWayKind.SILO -> Block.SILO
         }
 
 private fun SettingsSignInWire.way(kind: SettingsSignInWayKind): SettingsSignInWayWire =
@@ -63,6 +65,7 @@ private fun SettingsSignInWire.way(kind: SettingsSignInWayKind): SettingsSignInW
         SettingsSignInWayKind.PLEX -> plex
         SettingsSignInWayKind.JELLYFIN -> jellyfin
         SettingsSignInWayKind.EMBY -> emby
+        SettingsSignInWayKind.SILO -> silo
     }
 
 private fun joinOf(wire: String): SettingsSignInJoin =
@@ -113,7 +116,7 @@ private fun describe(
 ): String {
     val app = probed.product.ifEmpty { kind.app }
     val version = if (probed.version.isEmpty()) "" else " ${probed.version}"
-    val name = if (probed.name.isEmpty()) "" else " (${probed.name})"
+    val name = if (probed.name.isEmpty() || probed.name == app) "" else " (${probed.name})"
     return app + version + name
 }
 
@@ -504,6 +507,7 @@ class SettingsSignInPresenter internal constructor(
             SettingsSignInWayKind.PLEX -> SettingsSignInChange(plex = change, confirmEveryone = confirm)
             SettingsSignInWayKind.JELLYFIN -> SettingsSignInChange(jellyfin = change, confirmEveryone = confirm)
             SettingsSignInWayKind.EMBY -> SettingsSignInChange(emby = change, confirmEveryone = confirm)
+            SettingsSignInWayKind.SILO -> SettingsSignInChange(silo = change, confirmEveryone = confirm)
         }
     }
 

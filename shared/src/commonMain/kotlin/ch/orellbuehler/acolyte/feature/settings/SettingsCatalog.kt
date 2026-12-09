@@ -118,7 +118,7 @@ enum class SettingsPage(
         "/settings/sign-in",
         SettingsGate.SETTINGS,
         words =
-            "password length two-factor 2fa forgot plex jellyfin emby single sign-on sso oidc local network skip " +
+            "password length two-factor 2fa forgot plex jellyfin emby silo single sign-on sso oidc local network skip " +
                 "trusted proxies host names allowed",
     ),
     APPEARANCE(
@@ -131,7 +131,7 @@ enum class SettingsPage(
         SettingsGroup.CONNECTIONS,
         "/settings/media-servers",
         SettingsGate.SETTINGS,
-        words = "plex jellyfin emby navidrome subsonic kodi library update watch history labels default audio subtitles",
+        words = "plex jellyfin emby silo navidrome subsonic kodi library update watch history labels default audio subtitles",
     ),
     ALERTS(
         SettingsGroup.CONNECTIONS,
