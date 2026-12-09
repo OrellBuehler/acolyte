@@ -111,6 +111,13 @@ struct SettingsServerAlertFormView: View {
                 placeholder: "-1001234567890, @mychannel",
                 mono: true
             ) { store.setText(.chatId, $0) }
+            SettingsServerField(
+                title: L10n.tr("settings.server.thread.id"),
+                text: form.threadId,
+                hint: L10n.tr("settings.server.thread.id.hint"),
+                mono: true,
+                keyboard: .numberPad
+            ) { store.setText(.threadId, $0) }
         }
     }
 

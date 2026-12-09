@@ -65,6 +65,7 @@ enum QualityWords {
         case "executable": L10n.tr("acq.q.trait.executable")
         case "password_protected": L10n.tr("acq.q.trait.password.protected")
         case "disc_image": L10n.tr("acq.q.trait.disc.image")
+        case "packed": L10n.tr("acq.q.trait.packed")
         default: id
         }
     }
@@ -97,8 +98,14 @@ enum QualityWords {
         case "th": L10n.tr("acq.q.lang.th")
         case "vi": L10n.tr("acq.q.lang.vi")
         case "uk": L10n.tr("acq.q.lang.uk")
-        default: code
+        default: systemLanguageName(code)
         }
+    }
+
+    private static func systemLanguageName(_ code: String) -> String {
+        guard let name = Locale.current.localizedString(forLanguageCode: code), !name.isEmpty else { return code }
+        if name.lowercased() == code.lowercased() { return code }
+        return name.prefix(1).uppercased() + name.dropFirst()
     }
 
     static func device(_ id: String) -> String {
@@ -354,6 +361,8 @@ enum QualityWords {
         case "term_200": L10n.tr("acq.q.err.term.200")
         case "size_range": L10n.tr("acq.q.err.size.range")
         case "cannot_be_must": L10n.format("acq.q.err.cannot.be.must", trait(problem.arg))
+        case "cannot_be_keep": L10n.format("acq.q.err.cannot.be.keep", trait(problem.arg))
+        case "keep_never": L10n.format("acq.q.err.keep.never", trait(problem.arg))
         default: problem.arg.isEmpty ? L10n.tr("error.unknown") : problem.arg
         }
     }

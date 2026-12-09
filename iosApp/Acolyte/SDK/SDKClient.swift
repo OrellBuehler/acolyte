@@ -460,6 +460,14 @@ final class SDKClient: @unchecked Sendable {
         SettingsServerLogsDriver(presenter: sdk.settingsLogs())
     }
 
+    func makeSettingsStorage() -> SettingsStorageDriver {
+        SettingsStorageDriver(presenter: sdk.settingsStorage())
+    }
+
+    func makeSettingsStorageGroups() -> SettingsStorageGroupsDriver {
+        SettingsStorageGroupsDriver(presenter: sdk.settingsStorageGroups())
+    }
+
     func makeSettingsSignIn() -> SettingsSignInDriver {
         SettingsSignInDriver(presenter: sdk.settingsSignIn())
     }

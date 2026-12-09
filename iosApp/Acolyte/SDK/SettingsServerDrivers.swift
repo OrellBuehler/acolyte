@@ -202,4 +202,8 @@ final class SettingsServerLogsDriver: @unchecked Sendable, ReauthHosting {
     func dismissDownloadError() {
         presenter.dismissDownloadError()
     }
+
+    func setLevel(_ level: String) async {
+        do { try await presenter.setLevel(level: level) } catch {}
+    }
 }

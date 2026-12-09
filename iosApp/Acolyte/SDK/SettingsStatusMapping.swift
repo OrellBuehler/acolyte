@@ -16,7 +16,8 @@ extension Mapping {
             fix: r.fix.flatMap { StatusFixID(rawValue: key($0)) },
             checkKind: r.check.flatMap { StatusCheckKindID(rawValue: key($0.kind)) },
             lastRun: Format.date(iso: r.lastRun),
-            needsAttention: r.needsAttention
+            needsAttention: r.needsAttention,
+            copies: r.copies
         )
     }
 
