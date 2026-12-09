@@ -55,6 +55,7 @@ data class InviteState(
     val kidLimit: String = "",
     val ways: List<SignInWay> = emptyList(),
     val minPasswordLength: Int = 8,
+    val discreet: Boolean = false,
     val signedInAs: String? = null,
     val plexUrl: String? = null,
     val busy: Boolean = false,
@@ -112,6 +113,7 @@ class InviteFlow internal constructor(
                                     it == SignInWay.PLEX || it == SignInWay.JELLYFIN || it == SignInWay.EMBY
                                 },
                             minPasswordLength = auth.minPasswordLength,
+                            discreet = auth.discreetSignin,
                             signedInAs = sessions.account?.takeIf { account -> account.serverUrl == target.baseUrl }?.userName,
                         )
                     }

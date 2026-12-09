@@ -16,6 +16,10 @@ enum class SettingsSignInWayKind(
     PLEX("plex", "Plex"),
     JELLYFIN("jellyfin", "Jellyfin"),
     EMBY("emby", "Emby"),
+    SILO("silo", "Silo"),
+    ;
+
+    val importsPeople: Boolean get() = this != SILO
 }
 
 enum class SettingsSignInJoin(
@@ -331,5 +335,9 @@ data class SettingsSignInState(
     fun way(kind: SettingsSignInWayKind): SettingsSignInWay = ways.first { it.kind == kind }
 
     fun canImport(kind: SettingsSignInWayKind): Boolean =
-        if (kind == SettingsSignInWayKind.PLEX) plex.canImport else way(kind).url.isNotEmpty()
+        when {
+            kind == SettingsSignInWayKind.PLEX -> plex.canImport
+            !kind.importsPeople -> false
+            else -> way(kind).url.isNotEmpty()
+        }
 }

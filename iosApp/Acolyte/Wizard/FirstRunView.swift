@@ -258,6 +258,7 @@ extension WizardProviderKind {
         case .plex: L10n.tr("provider.plex")
         case .jellyfin: L10n.tr("provider.jellyfin")
         case .emby: L10n.tr("provider.emby")
+        case .silo: L10n.tr("provider.silo")
         }
     }
 }

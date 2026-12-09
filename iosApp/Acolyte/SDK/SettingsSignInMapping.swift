@@ -7,6 +7,7 @@ extension Mapping {
         case .plex: SettingsSignInWayKind.plex
         case .jellyfin: SettingsSignInWayKind.jellyfin
         case .emby: SettingsSignInWayKind.emby
+        case .silo: SettingsSignInWayKind.silo
         }
     }
 

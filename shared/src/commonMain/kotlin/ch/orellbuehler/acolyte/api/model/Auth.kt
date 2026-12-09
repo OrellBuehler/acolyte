@@ -16,6 +16,7 @@ data class AuthState(
     @SerialName("config_unmapped") val configUnmapped: Boolean = false,
     @SerialName("owner_reset") val ownerReset: Boolean = false,
     @SerialName("owner_reset_env") val ownerResetEnv: Boolean = false,
+    @SerialName("discreet_signin") val discreetSignin: Boolean = false,
 )
 
 @Serializable

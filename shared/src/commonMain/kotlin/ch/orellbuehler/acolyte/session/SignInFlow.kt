@@ -42,6 +42,7 @@ enum class SignInWay(
     PASSWORD("password", true),
     JELLYFIN("jellyfin", true),
     EMBY("emby", true),
+    SILO("silo", true),
     PLEX("plex", true),
     OIDC("oidc", false),
     FORWARD_AUTH("forward_auth", false),
@@ -69,6 +70,7 @@ enum class SignInErrorCode {
     RESET_CODE_WRONG,
     INVITE_GONE,
     LINKED,
+    COOKIE_LOST,
     SERVER,
 }
 
@@ -94,6 +96,7 @@ data class SignInState(
     val resetCodeMade: Boolean = false,
     val resetName: String = "",
     val plexUrl: String? = null,
+    val discreet: Boolean = false,
     val busy: Boolean = false,
     val error: SignInError? = null,
     val certificate: CertificateInfo? = null,
@@ -114,12 +117,13 @@ class SignInFlow internal constructor(
     private val mutableState: MutableStateFlow<SignInState>
 
     init {
-        val (server, user) = sessions.lastConnection()
+        val last = sessions.lastConnection()
         mutableState =
             MutableStateFlow(
                 SignInState(
-                    serverInput = server?.let { ServerAddress.displayName(it) }.orEmpty(),
-                    userName = user.orEmpty(),
+                    serverInput = last.server?.let { ServerAddress.displayName(it) }.orEmpty(),
+                    userName = last.userName.takeUnless { last.discreet }.orEmpty(),
+                    discreet = last.discreet,
                 ),
             )
     }
@@ -161,6 +165,7 @@ class SignInFlow internal constructor(
                                     minPasswordLength = answer.minPasswordLength,
                                     configUnmapped = answer.configUnmapped,
                                     hostRefused = answer.hostRefused?.takeIf { refused -> refused.isNotBlank() },
+                                    discreet = false,
                                     busy = false,
                                     error = null,
                                 )
@@ -169,6 +174,7 @@ class SignInFlow internal constructor(
                         }
                         else -> {
                             replaceClient(probe)
+                            val discreet = answer.discreetSignin && !answer.setupOpen
                             val ways = answer.ways.mapNotNull { wire -> SignInWay.entries.firstOrNull { it.wire == wire } }
                             mutableState.update {
                                 it.copy(
@@ -181,6 +187,8 @@ class SignInFlow internal constructor(
                                     minPasswordLength = answer.minPasswordLength,
                                     ownerReset = answer.ownerReset,
                                     ownerResetEnv = answer.ownerResetEnv,
+                                    discreet = discreet,
+                                    userName = if (discreet) "" else it.userName,
                                     busy = false,
                                     error = null,
                                 )
@@ -236,10 +244,11 @@ class SignInFlow internal constructor(
         attempt {
             val current = client ?: return@attempt
             val body = PasswordSignIn(name.trim(), password)
-            mutableState.update { it.copy(userName = name.trim()) }
+            mutableState.update { it.copy(userName = if (it.discreet) "" else name.trim()) }
             val result =
                 when (way) {
-                    SignInWay.JELLYFIN, SignInWay.EMBY -> current.result(AuthEndpoints.mediaServerLogin, body, "kind" to way.wire)
+                    SignInWay.JELLYFIN, SignInWay.EMBY, SignInWay.SILO ->
+                        current.result(AuthEndpoints.mediaServerLogin, body, "kind" to way.wire)
                     else -> current.result(AuthEndpoints.login, body)
                 }
             pendingMethod = if (way == SignInWay.PASSWORD) SignInMethod.PASSWORD else SignInMethod.MEDIA_SERVER
@@ -265,7 +274,9 @@ class SignInFlow internal constructor(
                 return@attempt
             }
             val keyed = sessions.newClient(url, Credentials(apiKey = trimmed))
-            val error = sessions.establish(keyed, StoredConnection(baseUrl = url, method = SignInMethod.API_KEY, apiKey = trimmed))
+            val discreet = mutableState.value.discreet
+            val stored = StoredConnection(baseUrl = url, method = SignInMethod.API_KEY, apiKey = trimmed, discreet = discreet)
+            val error = sessions.establish(keyed, stored)
             if (error == null) {
                 replaceClient(null)
                 mutableState.update { it.copy(step = SignInStep.DONE, busy = false, error = null) }
@@ -445,17 +456,21 @@ class SignInFlow internal constructor(
                     return
                 }
                 current.credentials.csrf = answer.csrf
+                val discreet = mutableState.value.discreet
                 val connection =
                     StoredConnection(
                         baseUrl = current.baseUrl,
-                        userName = answer.name.ifEmpty { mutableState.value.userName },
+                        userName = if (discreet) "" else answer.name.ifEmpty { mutableState.value.userName },
                         method = pendingMethod,
+                        discreet = discreet,
                     )
                 val error = sessions.establish(current, connection)
                 if (error == null) {
                     client = null
                     ticket = null
                     mutableState.update { it.copy(step = SignInStep.DONE, error = null) }
+                } else if (error.code == ApiErrorCode.UNAUTHORIZED) {
+                    fail(SignInError(SignInErrorCode.COOKIE_LOST, error.message))
                 } else {
                     fail(serverError(error))
                 }

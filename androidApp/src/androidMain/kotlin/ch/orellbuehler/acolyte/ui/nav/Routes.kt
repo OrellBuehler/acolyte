@@ -70,6 +70,9 @@ data object AccountDevicesRoute
 data object AiConnectRoute
 
 @Serializable
+data object AiApprovalsRoute
+
+@Serializable
 data class PeopleDetailRoute(
     val id: Long,
 )

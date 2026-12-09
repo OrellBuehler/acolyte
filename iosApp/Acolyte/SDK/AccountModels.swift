@@ -73,6 +73,7 @@ enum WizardProviderKind: String, CaseIterable, Identifiable, Hashable, Sendable 
     case plex
     case jellyfin
     case emby
+    case silo
 
     var id: Self { self }
 }

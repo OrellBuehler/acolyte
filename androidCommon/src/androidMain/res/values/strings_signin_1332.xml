@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_error_cookie_lost">Signed in, but the sign-in was not kept. If a proxy is in front of HolyArrs, make it pass cookies on unchanged.</string>
+</resources>

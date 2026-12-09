@@ -8,8 +8,10 @@ struct ConnectView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Theme.Spacing.large) {
-                BrandMark(size: 72)
-                    .padding(.top, 48)
+                if !store.info.discreet {
+                    BrandMark(size: 72)
+                        .padding(.top, 48)
+                }
                 if store.info.plainHttp {
                     NoticeBanner(text: L10n.tr("signin.plain.http"))
                 }
@@ -531,18 +533,5 @@ private struct ResetPasswordStep: View {
     private func reset() {
         guard canReset, !info.busy else { return }
         store.finishReset(name: name, password: password)
-    }
-}
-
-private extension SignInWayKind {
-    var label: String {
-        switch self {
-        case .password: L10n.tr("signin.way.password")
-        case .jellyfin: L10n.tr("signin.way.jellyfin")
-        case .emby: L10n.tr("signin.way.emby")
-        case .plex: L10n.tr("way.plex")
-        case .oidc: L10n.tr("way.oidc")
-        case .forwardAuth: L10n.tr("way.forward.auth")
-        }
     }
 }

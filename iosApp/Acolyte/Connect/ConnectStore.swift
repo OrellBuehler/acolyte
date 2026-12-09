@@ -118,3 +118,17 @@ final class ConnectStore {
         driver.close()
     }
 }
+
+extension SignInWayKind {
+    var label: String {
+        switch self {
+        case .password: L10n.tr("signin.way.password")
+        case .jellyfin: L10n.tr("signin.way.jellyfin")
+        case .emby: L10n.tr("signin.way.emby")
+        case .silo: L10n.tr("signin.way.silo")
+        case .plex: L10n.tr("way.plex")
+        case .oidc: L10n.tr("way.oidc")
+        case .forwardAuth: L10n.tr("way.forward.auth")
+        }
+    }
+}

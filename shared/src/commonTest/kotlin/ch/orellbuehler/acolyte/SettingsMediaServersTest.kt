@@ -97,7 +97,7 @@ class SettingsMediaServersTest {
             assertTrue(s.showTracks)
             assertEquals(7, s.languages.size)
             assertTrue(s.canPickPlex)
-            assertEquals(5, s.kinds.size)
+            assertEquals(6, s.kinds.size)
             assertEquals("Navidrome / Subsonic", s.kinds[3].name)
         }
 
