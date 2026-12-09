@@ -80,6 +80,59 @@ class HomePresenterTest {
         }
 
     @Test
+    fun homeCountsTheWholeListNotTheFirstPage() =
+        runTest {
+            val server = FakeServer()
+            server.json("GET", "/api/v1/home", home)
+            server.json("GET", "/api/v1/auth/me", meJson(role = "admin", perms = "\"ask\",\"approve\""))
+            server.on("GET", "/api/v1/asks") { request ->
+                if (request.url.parameters["state"] == "asked") {
+                    respondJson("""{"asks":[{"id":9,"state":"asked","poster":"p9"}],"counts":{"pending":340},"total":340}""")
+                } else {
+                    respondJson(
+                        """{"asks":[{"id":1,"state":"approved","mine":true}],""" +
+                            """"counts":{"pending":3,"processing":2,"done":6,"failed":0,"turned_down":4},"total":9}""",
+                    )
+                }
+            }
+            server.json("GET", "/api/v1/asks/limit", """{"no_limit":true}""")
+            val api = server.api()
+            val presenter = HomePresenter(api, { discoverAccount(role = "admin", perms = listOf("ask", "approve")) }, owned(api), 0) { now }
+            presenter.load()
+            val asks = assertNotNull(presenter.state.value.asks)
+            assertEquals(340, asks.waiting)
+            assertEquals(listOf("p9"), asks.posters)
+            assertEquals(5, asks.open)
+            assertEquals(4, asks.declined)
+            val queries = server.requests.filter { it.path == "/api/v1/asks" }.map { it.query }
+            assertTrue("mine=1" in queries)
+            assertTrue(queries.any { "state=asked" in it && "limit=20" in it })
+        }
+
+    @Test
+    fun anOlderServerStillCountsFromTheList() =
+        runTest {
+            val server = FakeServer()
+            server.json("GET", "/api/v1/home", home)
+            server.json("GET", "/api/v1/auth/me", meJson(role = "member", perms = "\"ask\""))
+            server.json(
+                "GET",
+                "/api/v1/asks",
+                """{"asks":[{"id":1,"state":"asked","mine":true},{"id":2,"state":"turned_down","mine":true}],""" +
+                    """"counts":{"pending":1,"processing":0,"done":1,"failed":0}}""",
+            )
+            server.json("GET", "/api/v1/asks/limit", """{"no_limit":true}""")
+            val api = server.api()
+            val presenter = HomePresenter(api, { discoverAccount() }, owned(api), 0) { now }
+            presenter.load()
+            val asks = assertNotNull(presenter.state.value.asks)
+            assertEquals(1, asks.open)
+            assertEquals(1, asks.declined)
+            assertEquals(0, asks.waiting)
+            assertEquals(1, server.requests.count { it.path == "/api/v1/asks" })
+        }
+
+    @Test
     fun managerSystem() =
         runTest {
             val server = FakeServer()

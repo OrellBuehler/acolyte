@@ -87,6 +87,7 @@ fun noticeText(
 ): String? =
     when (notice) {
         PeopleNotice.INVITE_REVOKED -> stringResource(R.string.people_notice_revoked)
+        PeopleNotice.INVITE_REMOVED -> stringResource(R.string.people_notice_removed)
         PeopleNotice.SAVED -> stringResource(R.string.people_notice_saved, name)
         PeopleNotice.TURNED_OFF -> stringResource(R.string.people_notice_off, name)
         PeopleNotice.TURNED_ON -> stringResource(R.string.people_notice_on, name)
@@ -176,15 +177,7 @@ private fun NewPeopleCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         state.newPeople.options.forEach { perm ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = state.canEditNewPeople) { vm.toggleNewPeople(perm, perm !in state.newPeopleDraft) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = perm in state.newPeopleDraft, onCheckedChange = null, enabled = state.canEditNewPeople)
-                Text(permLabel(perm), modifier = Modifier.padding(start = Spacing.Small))
-            }
+            PermRow(perm, state.newPeopleDraft, state.canEditNewPeople) { vm.toggleNewPeople(perm, it) }
         }
         if (state.canEditNewPeople) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
@@ -360,7 +353,7 @@ private fun InviteRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (invite.isOpen) TextButton(onClick = onRevoke) { Text(stringResource(R.string.people_revoke)) }
+        TextButton(onClick = onRevoke) { Text(stringResource(if (invite.isOpen) R.string.people_revoke else R.string.people_remove)) }
     }
 }
 
@@ -415,13 +408,7 @@ private fun InviteSheet(
             }
             Text(stringResource(R.string.people_may), style = MaterialTheme.typography.titleSmall)
             state.grantable.forEach { perm ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { perms = tickPerm(perms, perm, perm !in perms) },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = perm in perms, onCheckedChange = null)
-                    Text(permLabel(perm), modifier = Modifier.padding(start = Spacing.Small))
-                }
+                PermRow(perm, perms) { perms = tickPerm(perms, perm, it) }
             }
             OutlinedTextField(
                 value = note,

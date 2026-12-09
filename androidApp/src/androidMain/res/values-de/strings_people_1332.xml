@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_perm_needs">Erfordert %1$s</string>
+    <string name="people_remove">Entfernen</string>
+    <string name="people_notice_removed">Einladungslink entfernt</string>
+    <string name="people_folders">Anfrageordner</string>
+    <string name="people_folders_about">Wo die genehmigten Anfragen dieser Person gespeichert werden. Sie sieht das nie. Standard nutzt die Anfrageregeln.</string>
+    <string name="people_folder_same">Standard</string>
+    <string name="people_folder_movie">Filmordner</string>
+    <string name="people_folder_show">Serienordner</string>
+    <string name="people_folder_music">Musikordner</string>
+    <string name="myaccount_advanced">Erweitert</string>
+    <string name="requests_rules_plex_add">Angefragte Titel zu Plex-Merklisten hinzufügen</string>
+    <string name="requests_rules_plex_add_hint">Jede Person schaltet es unter Mein Konto für sich selbst ein. Ein selbst hinzugefügter Titel wird nie entfernt.</string>
+</resources>

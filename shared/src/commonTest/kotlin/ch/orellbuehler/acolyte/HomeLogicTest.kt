@@ -71,25 +71,28 @@ class HomeLogicTest {
     @Test
     fun newsPicksTheMostPersonalFact() {
         val arrivedAsk = Ask(name = "Dune", state = "available", mine = true, availableAt = "2026-11-23T10:00:00Z")
-        val news = homeNews(null, listOf(arrivedAsk), emptyList(), approver = false, manager = false, kid = false, now = now, seed = "sam")
+        val news =
+            homeNews(null, listOf(arrivedAsk), 0, emptyList(), approver = false, manager = false, kid = false, now = now, seed = "sam")
         assertTrue(news?.kind in setOf(NewsKind.ASKED_ARRIVED_ANY, NewsKind.ASKED_ARRIVED_ONE))
         assertEquals("Dune", news?.title)
 
-        val waiting = homeNews(null, listOf(Ask(state = "asked")), emptyList(), true, true, false, now, "sam")
+        val waiting = homeNews(null, emptyList(), 1, emptyList(), true, true, false, now, "sam")
         assertTrue(waiting?.kind in setOf(NewsKind.WAITING, NewsKind.WAITING_PAGE))
         assertEquals(1, waiting?.count)
-        assertNull(homeNews(null, listOf(Ask(state = "asked")), emptyList(), true, true, true, now, "sam"))
+        assertEquals(340, homeNews(null, emptyList(), 340, emptyList(), true, true, false, now, "sam")?.count)
+        assertNull(homeNews(null, emptyList(), 1, emptyList(), true, true, true, now, "sam"))
+        assertNull(homeNews(null, emptyList(), 5, emptyList(), false, false, false, now, "sam"))
 
         val home =
             HomeAnswer(
                 arrived = listOf(HomeCard(titleId = 3, name = "Arrival", at = "2026-11-24T08:00:00Z")),
                 askProgress = mapOf("4" to HomeAskProgress(progress = 0.9, state = "downloading")),
             )
-        val fresh = homeNews(home, emptyList(), emptyList(), false, false, false, now, "sam")
+        val fresh = homeNews(home, emptyList(), 0, emptyList(), false, false, false, now, "sam")
         assertTrue(fresh?.kind in setOf(NewsKind.NEW_TODAY_ANY, NewsKind.NEW_TODAY_ONE))
-        val finishing = homeNews(home.copy(arrived = emptyList()), emptyList(), emptyList(), false, false, false, now, "sam")
+        val finishing = homeNews(home.copy(arrived = emptyList()), emptyList(), 0, emptyList(), false, false, false, now, "sam")
         assertEquals(NewsKind.MINE_FINISHING, finishing?.kind)
-        assertNull(homeNews(HomeAnswer(), emptyList(), emptyList(), false, false, false, now, "sam"))
+        assertNull(homeNews(HomeAnswer(), emptyList(), 0, emptyList(), false, false, false, now, "sam"))
     }
 
     @Test
