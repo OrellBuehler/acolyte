@@ -278,6 +278,7 @@ internal data class MissingSearch(
 @Serializable
 data class JobIds(
     @SerialName("job_ids") val jobIds: List<Long> = emptyList(),
+    @SerialName("imports_again") val importsAgain: Int = 0,
 )
 
 @Serializable

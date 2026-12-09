@@ -51,5 +51,12 @@ internal data object SubtitleSettingsEndpoints : EndpointGroup() {
         )
     val removeSite = delete("/api/v1/subtitle-sites/{id}", NoContent, Need.SETTINGS, Part.SUBTITLES)
     val testSite = post("/api/v1/subtitle-sites/{id}/test", SettingsSubtitleSiteTest.serializer(), Need.SETTINGS, Part.SUBTITLES)
-    val clean = post("/api/v1/subtitles/clean", SettingsSubtitleCleanQueued.serializer(), Need.MANAGE_LIBRARY, Part.SUBTITLES)
+    val clean =
+        post(
+            "/api/v1/subtitles/clean",
+            SettingsSubtitleCleanQueued.serializer(),
+            Need.MANAGE_LIBRARY,
+            Part.SUBTITLES,
+            query = listOf("found"),
+        )
 }

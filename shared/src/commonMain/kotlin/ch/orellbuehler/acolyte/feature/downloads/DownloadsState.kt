@@ -28,6 +28,7 @@ data class DownloadItem(
     val detail: RowDetail?,
     val bar: BarTone,
     val tone: Tone,
+    val cannotChange: Boolean,
     val progress: Double,
     val moving: Boolean,
     val history: Boolean,
@@ -38,7 +39,9 @@ data class DownloadItem(
     val actions: List<DownloadAction>,
     val decisions: List<Decision>,
     val selectable: Boolean,
-)
+) {
+    val barTone: Tone get() = bar.tone
+}
 
 data class DownloadsFilter(
     val tab: DownloadsTab = DownloadsTab.ALL,
@@ -198,6 +201,11 @@ internal data class DownloadsRaw(
 )
 
 internal object DownloadsDerive {
+    private fun quietDetail(
+        r: DownloadRow,
+        im: ImportRecord?,
+    ): RowDetail? = DownloadRules.failReason(im) ?: if (r.phase == "vanished") RowDetail(DetailKind.REMOVED) else null
+
     fun item(
         r: DownloadRow,
         raw: DownloadsRaw,
@@ -207,9 +215,15 @@ internal object DownloadsDerive {
     ): DownloadItem {
         val stage = DownloadRules.stageOf(r)
         val im = if (r.id > 0) raw.imports[r.id] else null
-        val detail = DownloadRules.statusDetail(r, im)
         val history = DownloadRules.inHistory(r)
-        val problem = DownloadRules.problemOf(r)
+        val quiet = history && stage != QueueStage.FAILED && !r.clientItem && DownloadRules.didFail(r)
+        val detail = DownloadRules.statusDetail(r, im) ?: if (quiet) quietDetail(r, im) else null
+        val problem =
+            if (quiet) {
+                DownloadRules.problemOf(r.copy(replaced = false))?.copy(tone = Tone.IDLE)
+            } else {
+                DownloadRules.problemOf(r)
+            }
         var word = DownloadRules.statusWord(r)
         var note: RowNote? = DownloadRules.queueNote(r) ?: DownloadRules.stepNote(r, detail)
         var bar = DownloadRules.barTone(r)
@@ -223,6 +237,7 @@ internal object DownloadsDerive {
                     }
                 }
                 stage == QueueStage.FAILED -> Unit
+                quiet -> bar = BarTone.BAD
                 DownloadRules.filesGone(im) -> {
                     word = StatusWord.TAKEN
                     bar = BarTone.HELD
@@ -236,17 +251,15 @@ internal object DownloadsDerive {
         }
         val tone =
             when {
+                quiet -> Tone.IDLE
                 problem?.tone == Tone.FAIL || r.phase == "failed" || bar == BarTone.BAD -> Tone.FAIL
-                bar == BarTone.HELD -> Tone.WAIT
-                bar == BarTone.QUEUED -> Tone.INFO
-                bar == BarTone.DONE -> Tone.OK
-                else -> Tone.INFO
+                else -> bar.tone
             }
         val brief = raw.titles[r.titleId]
         val decisions = if (r.id < 0) raw.decisions.filter { it.slotId == -r.id } else decisionsByRow[r.id].orEmpty()
         return DownloadItem(
             key = DownloadRules.keyOf(r),
-            row = r,
+            row = if (im != null) r.copy(placed = DownloadRules.placedFolder(im)) else r,
             stage = stage,
             name = DownloadRules.rowName(r),
             title = DownloadRules.phoneTitle(r),
@@ -257,7 +270,8 @@ internal object DownloadsDerive {
             detail = detail,
             bar = bar,
             tone = tone,
-            progress = if (history && stage != QueueStage.FAILED) 1.0 else r.progress.coerceIn(0.0, 1.0),
+            cannotChange = manager && DownloadRules.saysCannotChange(r),
+            progress = if (history && stage != QueueStage.FAILED && !quiet) 1.0 else r.progress.coerceIn(0.0, 1.0),
             moving = DownloadRules.moving(r),
             history = history,
             poster = brief?.artwork?.firstOrNull(),

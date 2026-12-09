@@ -83,10 +83,11 @@ data class SubtitlesState(
     val canCleanAll: Boolean get() =
         data.files.any { f ->
             f.subtitles.any {
-                TitleLogic.ourSubtitle(it) &&
-                    it.relativePath.endsWith(".srt", true)
+                (TitleLogic.ourSubtitle(it) && it.relativePath.endsWith(".srt", true)) || TitleLogic.foundSrt(it)
             }
         }
+
+    val foundCount: Int get() = data.files.sumOf { f -> f.subtitles.count { TitleLogic.foundSrt(it) } }
 
     val editProblem: WishProblem? get() = if (editOwn) TitleLogic.wishProblem(editWants) else null
 
@@ -321,20 +322,37 @@ class SubtitlesPresenter internal constructor(
         return ok
     }
 
-    suspend fun clean(subtitleId: Long) {
+    suspend fun undoSync(subtitleId: Long): Boolean {
+        var ok = false
+        busy("undo-$subtitleId") {
+            api
+                .result(TitleEndpoints.subtitleSyncUndo, "id" to subtitleId)
+                .onSuccess {
+                    ok = true
+                    say(feedback.next(FeedbackKind.SYNC_UNDONE))
+                }.onFailure { say(feedback.failed(it)) }
+        }
+        if (ok) load()
+        return ok
+    }
+
+    suspend fun clean(
+        subtitleId: Long,
+        found: Boolean = false,
+    ) {
         busy("clean-$subtitleId") {
             api
-                .result(TitleEndpoints.subtitleClean, "id" to subtitleId)
+                .result(TitleEndpoints.subtitleClean, "id" to subtitleId, "found" to found.takeIf { it })
                 .onSuccess { v -> say(feedback.next(if (v.changed) FeedbackKind.CLEANED else FeedbackKind.NOTHING_TO_CLEAN, count = 1)) }
                 .onFailure { say(feedback.failed(it)) }
         }
         load()
     }
 
-    suspend fun cleanAll() {
+    suspend fun cleanAll(found: Boolean = false) {
         busy("clean") {
             api
-                .result(TitleEndpoints.subtitlesClean, "id" to titleId)
+                .result(TitleEndpoints.subtitlesClean, "id" to titleId, "found" to found.takeIf { it })
                 .onSuccess { v ->
                     say(
                         feedback.next(

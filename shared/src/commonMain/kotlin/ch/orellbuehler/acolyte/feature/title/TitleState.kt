@@ -100,6 +100,7 @@ enum class HeroPill {
 enum class TitleAction {
     SEARCH,
     CHOOSE_RELEASE,
+    CHECK_RELEASES,
     RENAME,
     ADD_VERSION,
     SETTINGS,
@@ -306,7 +307,7 @@ data class TitleState(
 
     val canAdd: Boolean get() = access.manage && access.kindOn && owned == null && !neverAdd && ready
 
-    val canCheckReleases: Boolean get() = canAdd && !isShow
+    val canCheckReleases: Boolean get() = canAdd
 
     val askOffer: AskOffer?
         get() {
@@ -358,6 +359,7 @@ data class TitleState(
                         TitleAction.DELETE,
                     )
             }
+            if (o == null && canCheckReleases) groups += listOf(TitleAction.CHECK_RELEASES)
             if (mayReport) groups += listOf(TitleAction.REPORT)
             if (access.mayHide && hasTmdb && details != null) groups += listOf(TitleAction.HIDE)
             return groups

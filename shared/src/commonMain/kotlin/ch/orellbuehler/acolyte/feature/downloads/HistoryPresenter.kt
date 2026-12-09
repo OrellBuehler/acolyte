@@ -3,6 +3,7 @@ package ch.orellbuehler.acolyte.feature.downloads
 import ch.orellbuehler.acolyte.api.Api
 import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiResult
+import ch.orellbuehler.acolyte.api.DownloadsEndpoints
 import ch.orellbuehler.acolyte.api.DownloadsLinkEndpoints
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.Need
@@ -11,6 +12,7 @@ import ch.orellbuehler.acolyte.api.TitleEndpoints
 import ch.orellbuehler.acolyte.api.TitleSupportEndpoints
 import ch.orellbuehler.acolyte.api.model.EventRecord
 import ch.orellbuehler.acolyte.api.model.GridTitle
+import ch.orellbuehler.acolyte.api.model.RemoveBody
 import ch.orellbuehler.acolyte.api.model.SearchBody
 import ch.orellbuehler.acolyte.api.model.SourceRef
 import ch.orellbuehler.acolyte.api.model.TurnDownBody
@@ -57,6 +59,9 @@ data class HistoryFilter(
 enum class HistoryNotice {
     REPLACING,
     NO_RELEASE,
+    REMOVAL_CANCELLED,
+    REMOVAL_KEPT,
+    REMOVAL_FAILED,
 }
 
 data class HistoryState(
@@ -75,6 +80,7 @@ data class HistoryState(
     val sources: List<SourceRef> = emptyList(),
     val canSources: Boolean = false,
     val busy: Set<String> = emptySet(),
+    val settled: Set<String> = emptySet(),
     val notice: HistoryNotice? = null,
     val noticeId: Long = 0,
     val actionError: ApiError? = null,
@@ -201,6 +207,43 @@ class HistoryPresenter internal constructor(
                 noticeId++
                 mutableState.update { it.copy(notice = HistoryNotice.REPLACING, noticeId = noticeId) }
             }.onFailure { error -> mutableState.update { it.copy(actionError = error) } }
+    }
+
+    suspend fun settleRemoval(
+        key: String,
+        cancel: Boolean,
+    ) {
+        val item = mutableState.value.item(key) ?: return
+        val id = item.refusedRemoval
+        if (id <= 0 || key in mutableState.value.busy) return
+        mutableState.update { it.copy(busy = it.busy + key, actionError = null) }
+        var failedNote = false
+        val result: ApiResult<*> =
+            if (cancel) {
+                api.result(DownloadsEndpoints.cancelRemoval, "id" to id)
+            } else {
+                api.result(DownloadsEndpoints.remove, RemoveBody(deleteFiles = false), "id" to id).also {
+                    failedNote = it is ApiResult.Ok && it.value.clientNote.isNotEmpty()
+                }
+            }
+        noticeId++
+        val notice =
+            when {
+                failedNote -> HistoryNotice.REMOVAL_FAILED
+                cancel -> HistoryNotice.REMOVAL_CANCELLED
+                else -> HistoryNotice.REMOVAL_KEPT
+            }
+        mutableState.update {
+            val settled = if (result is ApiResult.Ok && !failedNote) it.settled + key else it.settled
+            it.copy(
+                busy = it.busy - key,
+                settled = settled,
+                notice = if (result is ApiResult.Failed) null else notice,
+                noticeId = noticeId,
+                actionError = (result as? ApiResult.Failed)?.error,
+            )
+        }
+        publish()
     }
 
     suspend fun watch() {
@@ -366,6 +409,7 @@ class HistoryPresenter internal constructor(
                     facts = HistoryRules.facts(list),
                     redo = HistoryRules.redo(list, verb),
                     releaseId = HistoryRules.releaseOf(list),
+                    refusedRemoval = HistoryRules.refusedRemoval(head).takeIf { key !in s.settled } ?: 0,
                     downloadId = list.firstNotNullOfOrNull { it.downloadId.takeIf { id -> id > 0 } } ?: 0,
                     failed = failingStep || verb.tone == ch.orellbuehler.acolyte.feature.Tone.FAIL,
                     needsYou = verb == HistoryVerb.NEEDS_YOU || verb == HistoryVerb.NEEDS_DECISION,

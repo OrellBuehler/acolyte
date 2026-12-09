@@ -180,7 +180,7 @@ object DetailRules {
         r: DownloadRow,
         d: DownloadDetail?,
     ): List<InfoGroup> {
-        val failed = DownloadRules.stageOf(r) == QueueStage.FAILED
+        val failed = DownloadRules.stageOf(r) == QueueStage.FAILED || DownloadRules.didFail(r)
         val status = if (failed && r.text.isNotBlank()) InfoFact(DownloadFactKind.STATUS, r.text.trim()) else null
         val requested = (d?.requestedBy ?: "").ifEmpty { r.requestedBy }
         val downloader = (d?.downloader ?: "").ifEmpty { r.downloader }
@@ -195,8 +195,8 @@ object DetailRules {
                     } else {
                         factPair(DownloadFactKind.DOWNLOADED, (r.size * r.progress).toLong(), r.size)
                     },
-                    if (r.speed > 0) fact(DownloadFactKind.DOWN, speed(r.speed)) else null,
-                    if (r.eta > 0) InfoFact(DownloadFactKind.TIME_LEFT, seconds = r.eta) else null,
+                    if (!failed && r.speed > 0) fact(DownloadFactKind.DOWN, speed(r.speed)) else null,
+                    if (!failed && r.eta > 0) InfoFact(DownloadFactKind.TIME_LEFT, seconds = r.eta) else null,
                 )
             val dates =
                 listOfNotNull(
@@ -209,7 +209,7 @@ object DetailRules {
                     fact(DownloadFactKind.RELEASE, r.name),
                     fact(DownloadFactKind.DOWNLOADER, downloader),
                     fact(DownloadFactKind.CATEGORY, r.category),
-                    fact(DownloadFactKind.FOLDER, r.importFolder.ifEmpty { r.path }),
+                    fact(DownloadFactKind.FOLDER, r.placed.ifEmpty { r.importFolder.ifEmpty { r.path } }),
                     fact(DownloadFactKind.REQUESTED_BY, requested),
                 )
             return listOf(
@@ -230,17 +230,17 @@ object DetailRules {
                     t?.seedingTime?.takeIf { it > 0 }?.let { InfoFact(DownloadFactKind.SEEDING_TIME, seconds = it) },
                     t?.let { at(DownloadFactKind.LAST_ACTIVITY, it.lastActivity) },
                     fact(DownloadFactKind.SIZE, size(t?.size ?: r.size)),
-                    (t?.upSpeed ?: r.upSpeed).takeIf { it > 0 }?.let { fact(DownloadFactKind.UP, speed(it)) },
-                    (t?.speed ?: r.speed).takeIf { it > 0 }?.let { fact(DownloadFactKind.DOWN, speed(it)) },
+                    (t?.upSpeed ?: r.upSpeed).takeIf { !failed && it > 0 }?.let { fact(DownloadFactKind.UP, speed(it)) },
+                    (t?.speed ?: r.speed).takeIf { !failed && it > 0 }?.let { fact(DownloadFactKind.DOWN, speed(it)) },
                     t?.wasted?.takeIf { it > 0 }?.let { fact(DownloadFactKind.WASTED, size(it)) },
                 )
             } else {
                 listOfNotNull(
                     status,
                     factPair(DownloadFactKind.DOWNLOADED, t?.downloaded ?: (r.size * r.progress).toLong(), t?.size ?: r.size),
-                    (t?.speed ?: r.speed).takeIf { it > 0 }?.let { fact(DownloadFactKind.DOWN, speed(it)) },
-                    (t?.upSpeed ?: r.upSpeed).takeIf { it > 0 }?.let { fact(DownloadFactKind.UP, speed(it)) },
-                    (t?.eta ?: r.eta).takeIf { it > 0 }?.let { InfoFact(DownloadFactKind.TIME_LEFT, seconds = it) },
+                    (t?.speed ?: r.speed).takeIf { !failed && it > 0 }?.let { fact(DownloadFactKind.DOWN, speed(it)) },
+                    (t?.upSpeed ?: r.upSpeed).takeIf { !failed && it > 0 }?.let { fact(DownloadFactKind.UP, speed(it)) },
+                    (t?.eta ?: r.eta).takeIf { !failed && it > 0 }?.let { InfoFact(DownloadFactKind.TIME_LEFT, seconds = it) },
                     t?.uploaded?.takeIf { it > 0 }?.let { fact(DownloadFactKind.UPLOADED, size(it)) },
                     ratio?.let { fact(DownloadFactKind.RATIO, DownloadRules.ratioText(it, 2)) },
                     t?.let { at(DownloadFactKind.LAST_ACTIVITY, it.lastActivity) },
