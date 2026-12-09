@@ -42,6 +42,7 @@ extension Mapping {
             url: f.url,
             botToken: f.botToken,
             chatId: f.chatId,
+            threadId: f.threadId,
             serverUrl: f.serverUrl,
             topic: f.topic,
             userKey: f.userKey,
@@ -177,7 +178,13 @@ extension Mapping {
             noLogFile: s.noLogFile,
             downloading: s.downloading,
             downloadError: error(s.downloadError),
-            file: serverFile(s.file)
+            file: serverFile(s.file),
+            writeLevel: s.writeLevel,
+            isOwner: s.isOwner,
+            levelSaving: s.levelSaving,
+            levelError: error(s.levelError),
+            showLevel: s.showLevel,
+            canSetLevel: s.canSetLevel
         )
     }
 
@@ -199,6 +206,7 @@ extension Mapping {
         case .url: SettingsServerAlertField.url
         case .botToken: SettingsServerAlertField.botToken
         case .chatId: SettingsServerAlertField.chatId
+        case .threadId: SettingsServerAlertField.threadId
         case .serverUrl: SettingsServerAlertField.serverUrl
         case .topic: SettingsServerAlertField.topic
         case .userKey: SettingsServerAlertField.userKey

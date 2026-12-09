@@ -46,6 +46,8 @@ enum SourcesWords {
         case .siteUser: L10n.tr("acq.src.problem.site.user")
         case .siteAgent: L10n.tr("acq.src.problem.site.agent")
         case .languages: L10n.tr("acq.src.problem.languages")
+        case .seedRatio: L10n.tr("acq.src.problem.seed.ratio")
+        case .seedHours, .packHours: L10n.tr("acq.src.problem.seed.hours")
         }
     }
 

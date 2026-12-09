@@ -65,6 +65,7 @@ enum StatusReasonID: String, Hashable, Sendable {
     case keyKit = "keykit"
     case keyKitOwner = "keykitowner"
     case metadataDown = "metadatadown"
+    case metadataOwnKey = "metadataownkey"
 }
 
 enum StatusFixID: String, Hashable, Sendable {
@@ -184,6 +185,9 @@ enum StatusAboutLoadID: String, Hashable, Sendable {
 enum StatusNoticeKindID: String, Hashable, Sendable {
     case checksRan = "checksran"
     case checksFailed = "checksfailed"
+    case copiesSet = "copiesset"
+    case copiesUndone = "copiesundone"
+    case copiesFailed = "copiesfailed"
     case rowWorking = "rowworking"
     case rowWord = "rowword"
     case rowConnected = "rowconnected"
@@ -213,6 +217,7 @@ struct StatusRowInfo: Identifiable, Hashable, Sendable {
     let checkKind: StatusCheckKindID?
     let lastRun: Date?
     let needsAttention: Bool
+    let copies: Int64
 
     var id: String { key }
 }

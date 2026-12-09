@@ -7,7 +7,7 @@ struct StatusPlates: View {
     var body: some View {
         StatusHealthPlate(info: info, store: store)
         StatusLinkedPlate(info: info, store: store)
-        StatusStoragePlate(info: info)
+        StatusStoragePlate(info: info, store: store)
     }
 }
 
@@ -34,8 +34,11 @@ struct StatusRowActions: View {
     @Environment(\.openRoute) private var openRoute
 
     var body: some View {
-        if info.canAct && (row.checkKind != nil || row.fix != nil) {
+        if info.canAct && (row.checkKind != nil || row.fix != nil || row.copies > 0) {
             HStack(spacing: Theme.Spacing.small) {
+                if row.copies > 0 {
+                    SettingsCopiesButton(busy: info.isBusy(row.key)) { store.markCopies(row.key) }
+                }
                 if row.checkKind != nil {
                     Button(row.group == .jobs ? L10n.tr("settings.status.run.now") : L10n.tr("settings.status.check")) {
                         store.check(row.key)
@@ -248,6 +251,7 @@ struct StatusKindRow: View {
 
 struct StatusStoragePlate: View {
     let info: HealthInfo
+    let store: HealthStore
 
     var body: some View {
         StatusPlate(title: L10n.tr("settings.status.group.library")) {
@@ -259,7 +263,7 @@ struct StatusStoragePlate: View {
                     .foregroundStyle(Theme.textMuted)
             } else {
                 ForEach(info.disks) { disk in
-                    StatusDiskView(disk: disk, info: info)
+                    StatusDiskView(disk: disk, info: info, store: store)
                 }
             }
             if let backups = info.backups {
@@ -272,6 +276,7 @@ struct StatusStoragePlate: View {
 struct StatusDiskView: View {
     let disk: StatusDiskInfo
     let info: HealthInfo
+    let store: HealthStore
     @Environment(\.openRoute) private var openRoute
 
     var body: some View {
@@ -322,6 +327,9 @@ struct StatusDiskView: View {
                     Text(reason)
                         .font(.callout)
                         .foregroundStyle(Theme.text)
+                }
+                if info.canAct && problem.copies > 0 {
+                    SettingsCopiesButton(busy: info.isBusy(problem.key)) { store.markCopies(problem.key) }
                 }
                 if info.canAct, let fix = problem.fix {
                     Button(L10n.tr("settings.status.fix")) { openRoute(fix.route) }

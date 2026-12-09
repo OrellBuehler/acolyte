@@ -70,9 +70,21 @@ struct SettingsHomeView: View {
                     }
                 }
             }
+            if store.info.copiesUndo > 0 || store.info.copiesError != nil {
+                Section {
+                    SettingsCopiesNote(
+                        done: store.info.copiesUndo > 0,
+                        error: store.info.copiesError,
+                        undo: { store.undoCopies() },
+                        dismiss: { store.dismissCopies() }
+                    )
+                }
+            }
             if !store.info.reasons.isEmpty {
                 Section {
-                    ForEach(store.info.reasons) { SettingsReasonRow(reason: $0) }
+                    ForEach(store.info.reasons) { reason in
+                        SettingsReasonRow(reason: reason, copiesBusy: store.info.copiesBusy) { store.markCopies($0) }
+                    }
                 } header: {
                     Text(L10n.plural("settings.home.attention.count", store.info.reasons.count))
                 }
@@ -228,6 +240,8 @@ private struct SettingsGroupHeader: View {
 
 private struct SettingsReasonRow: View {
     let reason: SettingsReasonInfo
+    let copiesBusy: Int64
+    let markCopies: (Int64) -> Void
 
     private var title: String {
         switch reason.kind {
@@ -247,6 +261,19 @@ private struct SettingsReasonRow: View {
     }
 
     var body: some View {
+        if reason.copiesFolder > 0 {
+            VStack(alignment: .leading, spacing: Theme.Spacing.small) {
+                link
+                SettingsCopiesButton(busy: copiesBusy == reason.copiesFolder) { markCopies(reason.copiesFolder) }
+                    .padding(.leading, 22)
+            }
+        } else {
+            link
+        }
+    }
+
+    @ViewBuilder
+    private var link: some View {
         switch reason.kind {
         case .decisions:
             NavigationLink(value: Route.downloads(show: "problems.decide", open: "")) { row }

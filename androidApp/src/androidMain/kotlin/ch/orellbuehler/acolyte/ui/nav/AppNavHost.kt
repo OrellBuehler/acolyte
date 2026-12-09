@@ -197,7 +197,7 @@ fun AppNavHost(
         composable<LibraryRenameRoute> { LibraryRenameScreen(pop) }
         composable<LibraryImportRoute> { LibraryImportScreen(pop, open) }
         composable<LibraryImportFilesRoute> { LibraryFilesScreen(it.toRoute<LibraryImportFilesRoute>().path, pop) }
-        composable<SettingsLibraryFoldersRoute> { LibraryFoldersScreen(pop) }
+        composable<SettingsLibraryFoldersRoute> { LibraryFoldersScreen(pop, open) }
         composable<SettingsSourcesRoute> { SettingsSourcesScreen(account, pop, open) }
         composable<SettingsSourceHealthRoute> { SettingsSourceHealthScreen(it.toRoute<SettingsSourceHealthRoute>().id, account, pop) }
         composable<SettingsDownloadersRoute> { SettingsDownloadersScreen(account, pop, open) }

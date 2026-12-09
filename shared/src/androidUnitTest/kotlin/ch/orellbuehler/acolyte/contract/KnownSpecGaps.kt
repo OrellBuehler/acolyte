@@ -19,6 +19,7 @@ internal object KnownSpecGaps {
             GapsMediaServers.problems +
             GapsAccountKeys.problems +
             GapsDiscover.problems +
+            GapsSettings.problems +
             GapsTitles.problems +
             mapOf(
                 "GET /api/v1/music/artists/{mbid}: query parameter 'part' is not in the spec (it has [])" to

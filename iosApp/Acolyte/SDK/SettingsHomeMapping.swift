@@ -10,7 +10,10 @@ extension Mapping {
             accountPages: s.accountPages.compactMap { SettingsPageID(rawValue: $0.key) },
             reasons: s.reasons.map { settingsReason($0) },
             showFinishSetup: s.showFinishSetup,
-            needsAttention: s.needsAttention
+            needsAttention: s.needsAttention,
+            copiesBusy: s.copiesBusy,
+            copiesUndo: s.copiesUndo,
+            copiesError: error(s.copiesError)
         )
     }
 
@@ -36,7 +39,8 @@ extension Mapping {
             page: r.page.flatMap { SettingsPageID(rawValue: $0.key) },
             title: r.title,
             body: r.body,
-            count: Int(r.count)
+            count: Int(r.count),
+            copiesFolder: r.copiesFolder
         )
     }
 

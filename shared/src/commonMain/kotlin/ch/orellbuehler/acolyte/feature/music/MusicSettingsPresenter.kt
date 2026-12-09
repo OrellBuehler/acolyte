@@ -5,6 +5,8 @@ import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.MusicEndpoints
 import ch.orellbuehler.acolyte.api.Need
+import ch.orellbuehler.acolyte.api.SettingsMusicEndpoints
+import ch.orellbuehler.acolyte.api.model.MusicApplyBody
 import ch.orellbuehler.acolyte.api.model.MusicSettings
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.session.Account
@@ -22,6 +24,11 @@ data class MusicSettingsState(
     val saving: Boolean = false,
     val error: ApiError? = null,
     val justSaved: Boolean = false,
+    val mayApply: Boolean = false,
+    val monitorNew: Boolean = false,
+    val applying: Boolean = false,
+    val applied: Int? = null,
+    val applyError: ApiError? = null,
 ) {
     val dirty: Boolean get() = form != saved || hours != saved.cacheHours.toString()
 
@@ -32,6 +39,8 @@ data class MusicSettingsState(
 
     val canSave: Boolean
         get() = dirty && !saving && canChange && !emptyKinds && !emptyExtra && !emptyStatuses && hoursValid
+
+    val canApply: Boolean get() = mayApply && !dirty && !applying && !emptyKinds
 
     private companion object {
         const val MAX_HOURS = 720
@@ -58,6 +67,7 @@ class MusicSettingsPresenter internal constructor(
                         form = v,
                         hours = v.cacheHours.toString(),
                         canChange = account()?.can(Need.SETTINGS) == true,
+                        mayApply = account()?.let { me -> me.can(Need.SETTINGS) && me.can(Need.MANAGE_LIBRARY) } == true,
                     )
                 }
             }
@@ -114,6 +124,20 @@ class MusicSettingsPresenter internal constructor(
                     )
                 }
             is ApiResult.Failed -> mutableState.update { it.copy(saving = false, error = result.error) }
+        }
+    }
+
+    fun setMonitorNew(on: Boolean) = mutableState.update { it.copy(monitorNew = on, applied = null) }
+
+    fun dismissApply() = mutableState.update { it.copy(applied = null, applyError = null) }
+
+    suspend fun apply() {
+        val s = mutableState.value
+        if (!s.canApply) return
+        mutableState.update { it.copy(applying = true, applied = null, applyError = null) }
+        when (val result = api.result(SettingsMusicEndpoints.apply, MusicApplyBody(monitor = s.monitorNew))) {
+            is ApiResult.Ok -> mutableState.update { it.copy(applying = false, applied = result.value.artists) }
+            is ApiResult.Failed -> mutableState.update { it.copy(applying = false, applyError = result.error) }
         }
     }
 

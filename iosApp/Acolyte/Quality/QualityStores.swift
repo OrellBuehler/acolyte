@@ -132,6 +132,10 @@ final class QualityEditStore {
 
     func removeNever(_ id: String) { driver.removeNever(id) }
 
+    func addKeep(_ id: String) { driver.addKeep(id) }
+
+    func removeKeep(_ id: String) { driver.removeKeep(id) }
+
     func addBlockedGroup(_ raw: String) { driver.addBlockedGroup(raw) }
 
     func removeBlockedGroup(_ group: String) { driver.removeBlockedGroup(group) }
@@ -157,6 +161,8 @@ final class QualityEditStore {
     func setWaitUsenet(_ text: String) { driver.setWaitUsenet(text) }
 
     func setSkipWait(_ on: Bool) { driver.setSkipWait(on) }
+
+    func setProtocolFirst(_ on: Bool) { driver.setProtocolFirst(on) }
 
     func addTag(_ raw: String) { driver.addTag(raw) }
 

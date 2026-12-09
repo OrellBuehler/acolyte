@@ -103,8 +103,13 @@ fun SettingsHomeScreen(
                     if (state.showFinishSetup) {
                         item(key = "finish") { FinishSetupCard { uri.openUri(account.serverUrl.trimEnd('/') + "/welcome?first=1") } }
                     }
+                    if (state.copiesUndo > 0 || state.copiesError != null) {
+                        item(key = "copies") {
+                            CopiesNote(state.copiesUndo > 0, state.copiesError, viewModel::undoCopies, viewModel::dismissCopies)
+                        }
+                    }
                     if (state.reasons.isNotEmpty()) {
-                        item(key = "attention") { AttentionCard(state.reasons, onOpen) }
+                        item(key = "attention") { AttentionCard(state.reasons, state.copiesBusy, viewModel::markCopies, onOpen) }
                     }
                     state.groups.forEach { group ->
                         item(key = group.group.name) { GroupHeader(group) }
@@ -182,6 +187,8 @@ private fun FinishSetupCard(onClick: () -> Unit) {
 @Composable
 private fun AttentionCard(
     reasons: List<SettingsHomeReason>,
+    copiesBusy: Long,
+    onCopies: (Long) -> Unit,
     onOpen: (Any) -> Unit,
 ) {
     Card(
@@ -194,7 +201,7 @@ private fun AttentionCard(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(horizontal = Spacing.Large, vertical = Spacing.Small),
             )
-            reasons.forEach { reason -> ReasonRow(reason, onOpen) }
+            reasons.forEach { reason -> ReasonRow(reason, copiesBusy, onCopies, onOpen) }
         }
     }
 }
@@ -202,6 +209,8 @@ private fun AttentionCard(
 @Composable
 private fun ReasonRow(
     reason: SettingsHomeReason,
+    copiesBusy: Long,
+    onCopies: (Long) -> Unit,
     onOpen: (Any) -> Unit,
 ) {
     val colors = MaterialTheme.acolyte
@@ -226,7 +235,19 @@ private fun ReasonRow(
         }
     ListItem(
         headlineContent = { Text(title) },
-        supportingContent = if (body.isNotEmpty()) ({ Text(body) }) else null,
+        supportingContent =
+            if (body.isNotEmpty() || reason.copiesFolder > 0) {
+                {
+                    Column {
+                        if (body.isNotEmpty()) Text(body)
+                        if (reason.copiesFolder > 0) {
+                            CopiesButton(copiesBusy == reason.copiesFolder, { onCopies(reason.copiesFolder) })
+                        }
+                    }
+                }
+            } else {
+                null
+            },
         leadingContent = { Box(Modifier.size(10.dp).background(colors.dot(reason.tone), CircleShape)) },
         trailingContent = if (target != null) ({ Chevron() }) else null,
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),

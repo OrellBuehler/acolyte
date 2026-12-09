@@ -36,6 +36,16 @@ final class HealthStore {
         Task { await driver.check(key) }
     }
 
+    func markCopies(_ key: String) {
+        let driver = self.driver
+        Task { await driver.markCopies(key) }
+    }
+
+    func undoCopies(_ folder: Int64) {
+        let driver = self.driver
+        Task { await driver.undoCopies(folder) }
+    }
+
     func checkUpdates() {
         let driver = self.driver
         Task { await driver.checkUpdates() }

@@ -48,6 +48,17 @@ struct DownloaderRulesSection: View {
     private var card: some View {
         Section(L10n.tr("acq.dl.wrong")) {
             toggle(L10n.tr("acq.dl.remove.failed.dl"), .removeFailed, hint: L10n.tr("acq.dl.remove.failed.hint"))
+            if info.showFailedNothing {
+                Picker(
+                    L10n.tr("acq.dl.failed.nothing"),
+                    selection: Binding(get: { info.failedNothingWaits }, set: { rules.setFailedNothing($0) })
+                ) {
+                    Text(L10n.tr("acq.dl.failed.ask")).tag(false)
+                    Text(L10n.tr("acq.dl.failed.wait")).tag(true)
+                }
+                .disabled(!info.canEdit)
+                Text(L10n.tr("acq.dl.failed.nothing.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+            }
             toggle(L10n.tr("acq.dl.auto.add"), .autoAdd, hint: L10n.tr("acq.dl.auto.add.hint"))
             toggle(L10n.tr("acq.dl.sab.outside"), .sabOutside, hint: L10n.tr("acq.dl.sab.outside.hint"))
         }
