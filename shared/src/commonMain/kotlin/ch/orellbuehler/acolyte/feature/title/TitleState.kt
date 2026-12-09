@@ -55,7 +55,7 @@ data class TitleAccess(
                 manage = manage,
                 mayAsk = account.allows(Need.ASK, Part.WISHLIST) && !manage,
                 mayHide = account.can(Need.USERS),
-                followOn = account.isOn(Part.WISHLIST),
+                followOn = account.isOn(if (kind == "show") Part.SHOWS else Part.MOVIES),
                 subtitlesOn = account.isOn(Part.SUBTITLES),
                 kindOn = account.isOn(if (kind == "show") Part.SHOWS else Part.MOVIES),
                 handsOff = account.handsOff,

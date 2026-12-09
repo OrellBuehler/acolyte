@@ -2,6 +2,7 @@ package ch.orellbuehler.acolyte.contract
 
 import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.api.ApiClient
+import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.ApiException
 import ch.orellbuehler.acolyte.api.ApiJson
 import ch.orellbuehler.acolyte.api.Endpoint
@@ -59,7 +60,12 @@ class LiveContractTest {
             @Suppress("UNCHECKED_CAST")
             val typed = endpoint as Endpoint<Unit, Any?>
             try {
-                strict.call(typed)
+                try {
+                    strict.call(typed)
+                } catch (e: ApiException) {
+                    if (e.error.code != ApiErrorCode.TIMEOUT) throw e
+                    strict.call(typed)
+                }
                 client.call(typed)
             } catch (e: ApiException) {
                 problems += "${endpoint.key}: ${e.error.code} ${e.error.status} ${e.error.message.take(300)}"
