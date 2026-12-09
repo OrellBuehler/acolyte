@@ -183,4 +183,9 @@
     <string name="requests_watchlist_many">From %1$d people\'s Plex watchlists</string>
     <string name="requests_watchlist_of">From %1$s\'s Plex watchlist</string>
     <string name="requests_watchlist_yours">From your Plex watchlist</string>
+    <string name="requests_dl_refused">Import refused</string>
+    <string name="requests_dl_size_of">%1$s of %2$s</string>
+    <string name="requests_dl_waiting_import">Waiting to import</string>
+    <string name="requests_stage_not_kept">Not kept up to date</string>
+    <string name="requests_step_not_kept">Not kept up to date, so nothing downloads</string>
 </resources>
