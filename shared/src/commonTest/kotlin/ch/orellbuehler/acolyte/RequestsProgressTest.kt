@@ -158,8 +158,12 @@ class RequestsProgressTest {
 
     private val taken = LiveEvent("ask_removed", Json.parseToJsonElement("""{"id":1}"""), "e-end")
 
-    private suspend fun RequestsPresenter.untilTaken() {
-        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.asks.isEmpty() } } }
+    private suspend fun RequestsPresenter.watchUntilTaken() {
+        withContext(Dispatchers.Default) {
+            val watching = launch { watch() }
+            withTimeout(10_000) { state.first { it.asks.isEmpty() } }
+            watching.cancel()
+        }
     }
 
     private fun readsOf(server: FakeServer) = server.requests.toList().count { it.method == "GET" && it.path == "/api/v1/asks" }
@@ -220,8 +224,7 @@ class RequestsProgressTest {
                 )
             val presenter = presenter(server, events)
             presenter.load()
-            backgroundScope.launch { presenter.watch() }
-            presenter.untilTaken()
+            presenter.watchUntilTaken()
             assertEquals(2, readsOf(server))
         }
 
@@ -233,8 +236,7 @@ class RequestsProgressTest {
             val events = listOf(LiveEvent("download", Json.parseToJsonElement("""{"ID":9,"State":"downloading"}"""), "e-1"), taken)
             val presenter = presenter(server, events)
             presenter.load()
-            backgroundScope.launch { presenter.watch() }
-            presenter.untilTaken()
+            presenter.watchUntilTaken()
             assertEquals(1, readsOf(server))
         }
 
