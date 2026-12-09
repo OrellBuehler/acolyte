@@ -11,6 +11,7 @@ import ch.orellbuehler.acolyte.feature.account.AccountKeysPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountProfilePresenter
 import ch.orellbuehler.acolyte.feature.account.AccountSecurityPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountWizardPresenter
+import ch.orellbuehler.acolyte.feature.account.AiApprovalsPresenter
 import ch.orellbuehler.acolyte.feature.account.AiConnectPresenter
 import ch.orellbuehler.acolyte.feature.account.PeoplePresenter
 import ch.orellbuehler.acolyte.feature.account.ReauthGate
@@ -389,6 +390,8 @@ class AcolyteSdk internal constructor(
     fun people(): PeoplePresenter = PeoplePresenter(session.api, { session.account }, reauthGate())
 
     fun aiConnect(link: String): AiConnectPresenter = AiConnectPresenter(session.api, { session.account }, reauthGate(), link)
+
+    fun aiApprovals(): AiApprovalsPresenter = AiApprovalsPresenter(session.api)
 
     fun apiKeys(): AccountKeysPresenter = AccountKeysPresenter(session.api, reauthGate(), false)
 
