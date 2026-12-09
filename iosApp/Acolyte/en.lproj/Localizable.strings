@@ -1136,8 +1136,8 @@
 "title.releases.whole.show" = "To search, use Choose a release on a season or an episode.";
 "title.remove" = "Remove";
 "title.remove.version" = "Remove %1$@";
-"title.remove.version.movie" = "Stop keeping the %1$@ Version of this movie? Files on disk are not touched.";
-"title.remove.version.show" = "Stop keeping the %1$@ Version of this show? Files on disk are not touched.";
+"title.remove.version.movie" = "Remove the %1$@ Version of this movie? Files on disk are not touched.";
+"title.remove.version.show" = "Remove the %1$@ Version of this show? Files on disk are not touched.";
 "title.rename.files" = "Rename files";
 "title.rename.hint" = "Nothing changes until you press Rename.";
 "title.rename.new" = "New: %1$@";
@@ -3168,7 +3168,7 @@
 "settings.look.appearance.everyone.title" = "For everyone";
 "settings.look.appearance.everyone.sub" = "Applies to every person on this server";
 "settings.look.appearance.autoplay" = "Play trailers by themselves";
-"settings.look.appearance.autoplay.hint" = "Muted, on Explore. Never for Kids, Reduce motion or slow connections.";
+"settings.look.appearance.autoplay.hint" = "Starts muted, on Explore, title pages and library cards. Never for Kids, phones, Reduce motion or slow connections.";
 "settings.look.appearance.art" = "Show Library art on the sign-in page";
 "settings.look.appearance.art.hint" = "Anyone can see them, with no rating filter";
 "settings.look.appearance.autoplay.on" = "Trailer autoplay on";
@@ -7008,3 +7008,23 @@
 "cert.remove.title" = "Remove trust?";
 "cert.remove.message" = "%@ is checked normally again. With a self-signed certificate you will be asked to trust it again.";
 "cert.remove.confirm" = "Remove";
+
+"titles.allow.again" = "Allow again";
+"titles.allowed.again" = "%1$@ allowed again";
+"titles.add.seasons.pilot" = "Pilot only (S01E01)";
+"titles.add.seasons.pilot.hint" = "Only the first episode of season 1. New seasons stay off; turn more episodes on later.";
+"titles.version.new.episodes" = "Episodes listed later";
+"titles.version.new.episodes.follow" = "Follow the show and this Version";
+"titles.version.new.episodes.want" = "Look for them";
+"titles.version.new.episodes.skip" = "Do not look for them";
+"titles.version.new.episodes.hint" = "For the episodes the show lists from now on, in this Version only.";
+"titles.details.from" = "Details from";
+"titles.details.from.hint" = "Where the details and episodes of this show come from.";
+"titles.import.seasons.have" = "Episodes I have, plus future ones";
+"titles.import.seasons.have.hint" = "Episodes you already have keep getting better copies, plus everything airing from today on. Missing past episodes are not searched.";
+"library.import.status.version" = "Another Version";
+"downloads.calendar.kept" = "Kept up to date";
+"downloads.calendar.kept.hint" = "Dates in the Library that are kept up to date.";
+"downloads.calendar.dot.not.kept" = "Not kept up to date";
+"downloads.calendar.nothing.kept" = "Nothing kept up to date here";
+"tv.phone.what.show" = "This show";

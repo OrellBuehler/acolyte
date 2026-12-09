@@ -196,7 +196,7 @@ private struct ConfirmModifier: ViewModifier {
         switch confirm {
         case .markFailed: L10n.tr("title.mark.failed")
         case .unprotect: L10n.tr("title.unprotect")
-        case .removeVersion: L10n.tr("title.stop")
+        case .removeVersion: L10n.tr("title.remove")
         case .move: L10n.tr("title.move.files")
         }
     }
