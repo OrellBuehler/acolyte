@@ -34,6 +34,10 @@ final class SettingsLookAppearanceDriver: @unchecked Sendable {
     func setSignInArt(_ on: Bool) async {
         do { try await presenter.setSignInArt(on: on) } catch {}
     }
+
+    func setDiscreetSignin(_ on: Bool) async {
+        do { try await presenter.setDiscreetSignin(on: on) } catch {}
+    }
 }
 
 final class SettingsLookDefaultsDriver: @unchecked Sendable {

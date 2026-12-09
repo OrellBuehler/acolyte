@@ -22,5 +22,15 @@ class SettingsHomeViewModel(
         viewModelScope.launch { presenter.refresh() }
     }
 
+    fun markCopies(folder: Long) {
+        viewModelScope.launch { presenter.markCopiesExpected(folder) }
+    }
+
+    fun undoCopies() {
+        viewModelScope.launch { presenter.undoCopiesExpected() }
+    }
+
+    fun dismissCopies() = presenter.dismissCopies()
+
     suspend fun watch() = presenter.watch()
 }

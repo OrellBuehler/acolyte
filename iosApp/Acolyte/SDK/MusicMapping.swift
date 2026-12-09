@@ -376,7 +376,13 @@ extension Mapping {
             emptyExtra: s.emptyExtra,
             emptyStatuses: s.emptyStatuses,
             hoursValid: s.hoursValid,
-            canSave: s.canSave
+            canSave: s.canSave,
+            mayApply: s.mayApply,
+            monitorNew: s.monitorNew,
+            applying: s.applying,
+            applied: s.applied.map { Int($0.intValue) },
+            applyError: error(s.applyError),
+            canApply: s.canApply
         )
     }
 

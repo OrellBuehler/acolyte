@@ -53,6 +53,9 @@ enum class SettingsDownloaderRulesIssue {
     HOURS_RANGE,
 }
 
+const val FAILED_NOTHING_ASK = "ask"
+const val FAILED_NOTHING_WAIT = "wait"
+
 private const val STALLED_AFTER_MIN = 0.1
 private const val STALLED_AFTER_MAX = 168.0
 private const val ACT_MAX = 720.0
@@ -84,6 +87,10 @@ data class SettingsDownloaderRulesState(
     val dirty: Boolean get() = draft != saved || text.any { (kind, value) -> value != format(saved, kind) }
 
     val issue: SettingsDownloaderRulesIssue? get() = findIssue()
+
+    val showFailedNothing: Boolean get() = draft.failedNothingPasses != null
+
+    val failedNothingWaits: Boolean get() = draft.failedNothingPasses == FAILED_NOTHING_WAIT
 
     val canSave: Boolean get() = canEdit && dirty && issue == null && !saving
 
@@ -190,6 +197,8 @@ class SettingsDownloaderRulesPresenter internal constructor(
             SettingsDownloaderSwitch.TRY_NEXT -> it.copy(tryNextDownloader = on)
         }
     }
+
+    fun setFailedNothing(wait: Boolean) = edit { it.copy(failedNothingPasses = if (wait) FAILED_NOTHING_WAIT else FAILED_NOTHING_ASK) }
 
     fun setNumber(
         kind: SettingsDownloaderNumber,

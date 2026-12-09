@@ -34,7 +34,7 @@ enum class SettingsPage(
         SettingsGroup.LIBRARY,
         "/settings/library-folders",
         SettingsGate.SETTINGS,
-        words = "folders import extra where files live",
+        words = "folders import extra where files live storage groups drives priority",
     ),
     TITLE_DEFAULTS(
         SettingsGroup.LIBRARY,
@@ -48,7 +48,7 @@ enum class SettingsPage(
         "/settings/music",
         SettingsGate.SETTINGS,
         Part.MUSIC,
-        words = "artists albums pressing musicbrainz new albums",
+        words = "artists albums pressing musicbrainz new albums existing apply",
     ),
     SUBTITLES(
         SettingsGroup.LIBRARY,
@@ -82,15 +82,20 @@ enum class SettingsPage(
         SettingsGroup.DOWNLOADS,
         "/settings/downloaders",
         SettingsGate.SETTINGS,
-        words = "torrent usenet qbittorrent sabnzbd stalled remove failed",
+        words = "torrent usenet qbittorrent sabnzbd stalled remove failed nothing passes replaced category",
     ),
-    SOURCES(SettingsGroup.DOWNLOADS, "/settings/sources", SettingsGate.SETTINGS, words = "indexers jackett prowlarr releases feeds"),
+    SOURCES(
+        SettingsGroup.DOWNLOADS,
+        "/settings/sources",
+        SettingsGate.SETTINGS,
+        words = "indexers jackett prowlarr releases feeds nyaa seed goal ratio",
+    ),
     PICK_RULES(
         SettingsGroup.DOWNLOADS,
         "/settings/pick-rules",
         SettingsGate.LIBRARY,
         Part.MEDIA,
-        words = "quality profiles traits points size release languages",
+        words = "quality profiles traits points size release languages keep packed archive protocol",
     ),
     SEARCH(
         SettingsGroup.DOWNLOADS,
@@ -125,7 +130,7 @@ enum class SettingsPage(
         SettingsGroup.USERS,
         "/settings/appearance",
         SettingsGate.SELF,
-        words = "theme language trailers autoplay sign-in art ratings explore rows",
+        words = "theme language trailers autoplay sign-in art ratings explore rows discreet",
     ),
     MEDIA_SERVERS(
         SettingsGroup.CONNECTIONS,
@@ -137,7 +142,7 @@ enum class SettingsPage(
         SettingsGroup.CONNECTIONS,
         "/settings/alerts",
         SettingsGate.SETTINGS,
-        words = "notifications discord telegram ntfy gotify pushover push email webhook notify season pack",
+        words = "notifications discord telegram topic ntfy gotify pushover push email webhook notify season pack",
     ),
     AI(
         SettingsGroup.CONNECTIONS,
@@ -176,7 +181,13 @@ enum class SettingsPage(
         SettingsGate.SETTINGS,
         words = "restore download delete master key kit how often schedule",
     ),
-    LOGS(SettingsGroup.SYSTEM, "/settings/logs", SettingsGate.USERS, words = "log level errors warnings debug download"),
+    STORAGE(
+        SettingsGroup.SYSTEM,
+        "/settings/storage",
+        SettingsGate.OWNER,
+        words = "disk space data folder pictures cache history clear limit shrink database free",
+    ),
+    LOGS(SettingsGroup.SYSTEM, "/settings/logs", SettingsGate.USERS, words = "log level errors warnings debug verbose download"),
     THIS_APP(
         SettingsGroup.SYSTEM,
         "/settings/this-app",

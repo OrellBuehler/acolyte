@@ -36,6 +36,7 @@ import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloade
 import ch.orellbuehler.acolyte.ui.components.ErrorView
 import ch.orellbuehler.acolyte.ui.requests.FailText
 import ch.orellbuehler.acolyte.ui.requests.Hint
+import ch.orellbuehler.acolyte.ui.requests.PickerField
 import ch.orellbuehler.acolyte.ui.requests.SettingsCard
 import ch.orellbuehler.acolyte.ui.requests.SwitchRow
 import ch.orellbuehler.acolyte.ui.theme.Spacing
@@ -113,6 +114,16 @@ private fun DownloaderRulesCard(
             R.string.acq_dl_remove_failed_dl,
             R.string.acq_dl_remove_failed_hint,
         )
+        if (state.showFailedNothing) {
+            PickerField(
+                label = stringResource(R.string.acq_dl_failed_nothing),
+                options = listOf(false to stringResource(R.string.acq_dl_failed_ask), true to stringResource(R.string.acq_dl_failed_wait)),
+                selected = state.failedNothingWaits,
+                onSelect = viewModel::setFailedNothing,
+                enabled = state.canEdit,
+                hint = stringResource(R.string.acq_dl_failed_nothing_hint),
+            )
+        }
         RuleSwitch(state, viewModel, SettingsDownloaderSwitch.AUTO_ADD, R.string.acq_dl_auto_add, R.string.acq_dl_auto_add_hint)
         RuleSwitch(state, viewModel, SettingsDownloaderSwitch.SAB_OUTSIDE, R.string.acq_dl_sab_outside, R.string.acq_dl_sab_outside_hint)
         Text(stringResource(R.string.acq_dl_when_remove), style = MaterialTheme.typography.titleSmall)

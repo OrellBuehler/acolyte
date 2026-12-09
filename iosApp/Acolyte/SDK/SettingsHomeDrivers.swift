@@ -33,6 +33,18 @@ final class SettingsHomeDriver: @unchecked Sendable {
         } catch {}
     }
 
+    func markCopiesExpected(_ folder: Int64) async {
+        do { try await presenter.markCopiesExpected(folder: folder) } catch {}
+    }
+
+    func undoCopiesExpected() async {
+        do { try await presenter.undoCopiesExpected() } catch {}
+    }
+
+    func dismissCopies() {
+        presenter.dismissCopies()
+    }
+
     func search(_ query: String, texts: [SettingsSearchText]) -> [String] {
         let converted = texts.map { SettingsPageText(key: $0.key, label: $0.label, about: $0.about, group: $0.group) }
         return SettingsCatalog.shared.search(query: query, texts: converted)

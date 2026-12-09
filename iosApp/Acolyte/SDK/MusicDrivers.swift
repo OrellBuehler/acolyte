@@ -213,6 +213,10 @@ final class MusicSettingsDriver: @unchecked Sendable {
     func setUrl(_ text: String) { presenter.setUrl(text: text) }
 
     func setHours(_ text: String) { presenter.setHours(text: text) }
+
+    func setMonitorNew(_ on: Bool) { presenter.setMonitorNew(on: on) }
+
+    func apply() async { do { try await presenter.apply() } catch {} }
 }
 
 final class MusicUnmatchedDriver: @unchecked Sendable {

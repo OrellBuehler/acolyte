@@ -69,6 +69,7 @@ struct MusicSettingsForm: View {
             ) { store.toggleAlbumType($0, on: $1) }
             advancedToggle(L10n.tr("music.settings.advanced"), isOn: $advanced)
             if advanced { advancedSections }
+            if info.mayApply { MusicSettingsApplySection(info: info, store: store) }
             brainzHeaderSection
             advancedToggle(L10n.tr("music.settings.advanced"), isOn: $brainz)
             if brainz { brainzFields }

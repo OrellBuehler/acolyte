@@ -3128,14 +3128,14 @@
     <string name="acq_nm_file_pattern">Muster für Dateinamen</string>
     <string name="acq_nm_file_pattern_hint">{Wörter} werden pro Film eingesetzt; leere fallen weg</string>
     <string name="acq_nm_folder_pattern">Muster für Ordnernamen</string>
-    <string name="acq_nm_folder_pattern_hint">Nur neue Filme; vorhandene Ordner behalten ihre Namen</string>
+    <string name="acq_nm_folder_pattern_hint">Dateiwörter wie {quality} werden beim Import eingesetzt. «Dateien umbenennen» aktualisiert vorhandene Ordner</string>
     <string name="acq_nm_group_genre">Nach Genre gruppieren</string>
     <string name="acq_nm_group_genre_hint">Legt jeden Filmordner in einen Ordner seines ersten Genres, etwa Drama/Heat (1995). Neue Filme und Umbenennungen folgen dem.</string>
     <string name="acq_nm_group_flat_note">Filme in einem Ordner, der sie als Dateien behält, werden nie gruppiert.</string>
     <string name="acq_nm_group_letter">Nach Anfangsbuchstabe gruppieren</string>
     <string name="acq_nm_group_letter_hint">Legt jeden Filmordner in einen Ordner seines Anfangsbuchstabens, etwa H/Heat (1995). Neue Filme und Umbenennungen folgen dem.</string>
     <string name="acq_nm_title_language">Sprache der Namen</string>
-    <string name="acq_nm_title_language_hint">Film- und Seriennamen in neuen Ordnern und Dateien; vorhandene ändern sich nur beim Umbenennen</string>
+    <string name="acq_nm_title_language_hint">Film-, Serien- und Folgennamen in neuen Ordnern und Dateien; vorhandene ändern sich nur beim Umbenennen</string>
     <string name="acq_nm_title_language_default">Englisch (Standard)</string>
     <string name="acq_nm_colon">Ein Doppelpunkt im Namen wird zu</string>
     <string name="acq_nm_colon_hint">Windows und viele Freigaben können keine Doppelpunkte speichern</string>

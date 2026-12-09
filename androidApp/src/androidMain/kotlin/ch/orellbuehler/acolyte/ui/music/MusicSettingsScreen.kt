@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -63,7 +65,7 @@ fun MusicSettingsScreen(onBack: () -> Unit) {
     ScreenScaffold(title = stringResource(R.string.music_settings_title), onBack = onBack) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             StatusContent(status = state.status, isEmpty = false, onRefresh = { vm.run { load() } }) {
-                SettingsForm(state, vm.presenter)
+                SettingsForm(state, vm.presenter) { vm.run { apply() } }
             }
             if (bar) SettingsSaveBar(state, vm, Modifier.align(Alignment.BottomCenter))
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (bar) 96.dp else 0.dp))
@@ -75,6 +77,7 @@ fun MusicSettingsScreen(onBack: () -> Unit) {
 private fun SettingsForm(
     state: MusicSettingsState,
     presenter: MusicSettingsPresenter,
+    onApply: () -> Unit,
 ) {
     var advanced by rememberSaveable { mutableStateOf(false) }
     var brainz by rememberSaveable { mutableStateOf(false) }
@@ -146,6 +149,7 @@ private fun SettingsForm(
                 }
             }
         }
+        if (state.mayApply) item(key = "apply") { ApplyCard(state, presenter, onApply) }
         item(key = "brainz") {
             SettingsCard(
                 stringResource(R.string.music_settings_brainz),
@@ -177,6 +181,35 @@ private fun SettingsForm(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ApplyCard(
+    state: MusicSettingsState,
+    presenter: MusicSettingsPresenter,
+    onApply: () -> Unit,
+) {
+    SettingsCard(
+        stringResource(R.string.music_settings_existing),
+        subtitle = stringResource(R.string.music_settings_existing_hint),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = state.monitorNew, onCheckedChange = presenter::setMonitorNew, enabled = !state.applying)
+            Text(stringResource(R.string.music_settings_existing_monitor), style = MaterialTheme.typography.bodyMedium)
+        }
+        Button(onClick = onApply, enabled = state.canApply) { Text(stringResource(R.string.music_settings_existing_apply)) }
+        if (state.dirty) {
+            Text(
+                stringResource(R.string.music_settings_existing_save),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        state.applied?.let { count ->
+            Text(pluralStringResource(R.plurals.music_settings_applied, count, count), style = MaterialTheme.typography.bodyMedium)
+        }
+        state.applyError?.let { FailText(errorText(it)) }
     }
 }
 

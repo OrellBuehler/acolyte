@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +46,7 @@ import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.health.HealthState
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusHeadlineKind
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusMarker
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusNoticeKind
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusRead
 import ch.orellbuehler.acolyte.ui.LocalSdk
 import ch.orellbuehler.acolyte.ui.components.ErrorBanner
@@ -84,10 +86,14 @@ fun HealthScreen(
     val context = LocalContext.current
     val notice = state.notice
     val noticeText = notice?.let { statusNoticeText(it) }
+    val undo = stringResource(R.string.settings_copies_undo)
     LaunchedEffect(notice?.id) {
         if (noticeText != null) {
-            snackbar.showSnackbar(noticeText)
+            val folder = notice?.row?.copies ?: 0
+            val undoable = notice?.kind == SettingsStatusNoticeKind.COPIES_SET && folder > 0
+            val result = snackbar.showSnackbar(noticeText, actionLabel = if (undoable) undo else null)
             viewModel.dismissNotice()
+            if (undoable && result == SnackbarResult.ActionPerformed) viewModel.undoCopies(folder)
         }
     }
     LaunchedEffect(state.bundle) {

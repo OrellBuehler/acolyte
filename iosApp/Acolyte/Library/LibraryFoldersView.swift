@@ -252,6 +252,7 @@ struct LibraryFoldersView: View {
                     groupSection(group)
                 }
             }
+            storageGroupsSection
             if let importFolders = store.info.importFolders {
                 LibraryFoldersImportCard(store: store, folders: importFolders)
             }
@@ -297,6 +298,20 @@ struct LibraryFoldersView: View {
                 }
             }
             .listRowBackground(Color.clear)
+        }
+    }
+
+    private var storageGroupsSection: some View {
+        Section {
+            NavigationLink(value: Route.settingsStorageGroups) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
+                    Text(L10n.tr("settings.storage.groups.title"))
+                        .font(.headline)
+                    Text(L10n.tr("settings.storage.groups.desc"))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textMuted)
+                }
+            }
         }
     }
 
@@ -389,6 +404,11 @@ private struct LibraryFoldersRowView: View {
                 }
                 if row.freeSpace > 0 {
                     Text(L10n.format("library.folders.free", LibraryText.bytes(row.freeSpace)))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textMuted)
+                }
+                if !row.storageGroup.isEmpty {
+                    Text(L10n.format("settings.storage.groups.folder.group", row.storageGroup))
                         .font(.footnote)
                         .foregroundStyle(Theme.textMuted)
                 }
