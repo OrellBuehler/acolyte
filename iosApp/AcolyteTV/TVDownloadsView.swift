@@ -155,23 +155,12 @@ struct TVDownloadsView: View {
             }
         }
         ProgressView(value: min(max(item.progress, 0), 1))
-            .tint(item.bar.tvColor)
+            .tint(Theme.dotColor(item.barTone))
         if !item.factsLine.isEmpty {
             Text(item.factsLine)
                 .font(.caption)
                 .foregroundStyle(Theme.textMuted)
                 .lineLimit(1)
-        }
-    }
-}
-
-private extension BarToneKind {
-    var tvColor: Color {
-        switch self {
-        case .go, .done: Theme.ok
-        case .queued: Theme.info
-        case .held: Theme.wait
-        case .bad: Theme.textFaint
         }
     }
 }

@@ -14,9 +14,15 @@ private enum SubtitleForm: Identifiable {
     }
 }
 
+private struct CleanFoundAsk {
+    let row: SubtitleRowInfo?
+    let count: Int
+}
+
 struct SubtitlesView: View {
     let store: SubtitlesStore
     @State private var form: SubtitleForm?
+    @State private var cleanAsk: CleanFoundAsk?
 
     var body: some View {
         Group {
@@ -35,6 +41,32 @@ struct SubtitlesView: View {
         .sheet(item: $form) { form in
             NavigationStack { formView(form) }
         }
+        .confirmationDialog(
+            cleanAskTitle,
+            isPresented: Binding(get: { cleanAsk != nil }, set: { if !$0 { cleanAsk = nil } }),
+            titleVisibility: .visible,
+            presenting: cleanAsk
+        ) { ask in
+            Button(cleanAskTitle) { runClean(ask) }
+            Button(L10n.tr("common.cancel"), role: .cancel) {}
+        } message: { ask in
+            Text(cleanAskMessage(ask))
+        }
+    }
+
+    private var cleanAskTitle: String {
+        cleanAsk?.row == nil ? L10n.tr("title.subtitles.clean.all") : L10n.tr("title.subtitles.clean")
+    }
+
+    private func cleanAskMessage(_ ask: CleanFoundAsk) -> String {
+        ask.row == nil ? L10n.format("title.subtitles.clean.found.all.ask", ask.count) : L10n.tr("title.subtitles.clean.found.ask")
+    }
+
+    private func runClean(_ ask: CleanFoundAsk) {
+        let id = ask.row?.id
+        store.run { driver in
+            if let id { await driver.clean(id, found: true) } else { await driver.cleanAll(found: true) }
+        }
     }
 
     private func content(_ info: SubtitlesInfo) -> some View {
@@ -43,7 +75,14 @@ struct SubtitlesView: View {
                 if let error = info.load.error { NoticeBanner(text: error.localized) }
                 Button(L10n.tr("title.subtitles.search")) { store.run { await $0.search() } }.disabled(info.busy == "search")
                 if info.canCleanAll {
-                    Button(L10n.tr("title.subtitles.clean.all")) { store.run { await $0.cleanAll() } }.disabled(info.busy == "clean")
+                    Button(L10n.tr("title.subtitles.clean.all")) {
+                        if info.foundCount > 0 {
+                            cleanAsk = CleanFoundAsk(row: nil, count: info.foundCount)
+                        } else {
+                            store.run { await $0.cleanAll(found: false) }
+                        }
+                    }
+                    .disabled(info.busy == "clean")
                 }
                 HStack {
                     Text(L10n.format("title.subtitles.languages", wishLine(info.wish, info), fromText(info))).font(.callout)
@@ -187,13 +226,25 @@ struct SubtitlesView: View {
                         if let score = row.score { StatusChip(text: "\(score)/100", tone: .idle) }
                     }
                     Text(sourceText(row) + (row.savedAt.map { " · " + TitleText.date($0) } ?? "")).font(.footnote).foregroundStyle(Theme.textMuted)
+                    if row.foundSrt {
+                        Button(L10n.tr("title.subtitles.clean")) { cleanAsk = CleanFoundAsk(row: row, count: 1) }
+                            .buttonStyle(.borderless)
+                            .font(.footnote)
+                    }
                     if row.ours {
                         HStack {
                             Button(L10n.tr("title.subtitles.sync")) { form = .sync(row) }
+                            if row.canUndoSync {
+                                Button(L10n.tr("title.subtitles.undo.sync")) {
+                                    let id = row.id
+                                    store.run { await $0.undoSync(id) }
+                                }
+                                .disabled(info.busy == "undo-\(row.id)")
+                            }
                             if row.relativePath.lowercased().hasSuffix(".srt") {
                                 Button(L10n.tr("title.subtitles.clean")) {
                                     let id = row.id
-                                    store.run { await $0.clean(id) }
+                                    store.run { await $0.clean(id, found: false) }
                                 }
                             }
                             Button(L10n.tr("title.subtitles.turn.down"), role: .destructive) { form = .turnDown(row) }

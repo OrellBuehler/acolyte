@@ -158,6 +158,9 @@ struct DownloadsView: View {
         case .priority:
             priorityKey = item.key
             showPriority = true
+        case .openDownloaders:
+            sheet = nil
+            store.route = .settingsDownloaders
         case .seedingRules, .setLocation, .speedLimits:
             ask(.steer(action, [item.key]))
         default:
@@ -553,7 +556,7 @@ private struct DownloadRowView: View {
                 }
                 statusRow
                 ProgressView(value: min(max(item.progress, 0), 1))
-                    .tint(item.bar.color)
+                    .tint(Theme.dotColor(item.barTone))
                     .padding(.vertical, 2)
                 if !item.factsLine.isEmpty {
                     Text(item.factsLine)
@@ -562,8 +565,13 @@ private struct DownloadRowView: View {
                         .lineLimit(1)
                 }
             }
-            if !item.actions.isEmpty && !selecting {
+            if (!item.actions.isEmpty || item.cannotChange) && !selecting {
                 Menu {
+                    if item.cannotChange {
+                        Button(L10n.tr("downloads.cannot.change")) {}
+                            .disabled(true)
+                        if !item.actions.isEmpty { Divider() }
+                    }
                     DownloadActionMenuItems(actions: item.actions, onAction: onAction)
                 } label: {
                     Image(systemName: "ellipsis")
@@ -572,8 +580,8 @@ private struct DownloadRowView: View {
                         .frame(width: 36, height: 44)
                         .contentShape(Rectangle())
                 }
-                .disabled(busy)
-                .accessibilityLabel(L10n.tr("downloads.more.actions"))
+                .disabled(busy || item.actions.isEmpty)
+                .accessibilityLabel(item.actions.isEmpty ? L10n.tr("downloads.cannot.change") : L10n.tr("downloads.more.actions"))
             }
         }
         .padding(.vertical, Theme.Spacing.small)

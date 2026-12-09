@@ -33,6 +33,7 @@ enum HeroPillKind: String, Hashable, Sendable {
 enum TitleActionKind: String, Hashable, Sendable {
     case search
     case chooserelease
+    case checkreleases
     case rename
     case addversion
     case settings
@@ -125,6 +126,8 @@ enum FeedbackKindValue: String, Hashable, Sendable {
     case searchingmissing
     case nothingtosearch
     case turnshowon
+    case turnseasonson
+    case lookonly
     case refreshing
     case saved
     case orderchanged
@@ -151,6 +154,7 @@ enum FeedbackKindValue: String, Hashable, Sendable {
     case subtitlesaved
     case translating
     case timingfixed
+    case syncundone
     case cleaned
     case nothingtoclean
     case subtitleturneddown
@@ -411,7 +415,6 @@ struct TitleInfo: Hashable, Sendable {
     let pill: HeroPillKind
     let askIsMine: Bool
     let canAdd: Bool
-    let canCheckReleases: Bool
     let askOffer: AskOfferKind?
     let fourKOffer: AskOfferKind?
     let primaryRuns: Bool
@@ -508,7 +511,7 @@ struct TitleInfo: Hashable, Sendable {
             poster: "", backdrop: "", logo: "", tagline: "", runtime: 0, seasonCount: 0, genres: [], certification: "",
             isShow: kind == "show", isOwned: false, hasTmdb: !tmdb.isEmpty, legacy: false, ready: false,
             access: TitleAccessInfo(manage: false, mayAsk: false, mayHide: false, followOn: false, subtitlesOn: false, handsOff: false, isKid: false, settings: false, saveFiles: false),
-            libraryStatus: nil, libraryAlert: false, pill: .none, askIsMine: false, canAdd: false, canCheckReleases: false,
+            libraryStatus: nil, libraryAlert: false, pill: .none, askIsMine: false, canAdd: false,
             askOffer: nil, fourKOffer: nil, primaryRuns: false, actionGroups: [], trailers: [], trailerKey: "", directors: [],
             starring: [], cast: [], credits: [], keywords: [], contentNotes: [], studio: "", network: "", factScores: [], factTmdb: "",
             scores: [], tmdbScore: "", awardBadges: [], hasAwards: false, wins: 0, nominations: 0, collectionId: "", collectionName: "",
@@ -628,6 +631,33 @@ struct ReleaseReasonInfo: Hashable, Sendable {
     let text: String
 }
 
+struct ReleaseSourceInfo: Identifiable, Hashable, Sendable {
+    let id: Int64
+    let name: String
+}
+
+enum ReleaseFilesStatusKind: String, Hashable, Sendable {
+    case loading
+    case ready
+    case failed
+}
+
+struct ReleaseFileInfo: Hashable, Sendable {
+    let path: String
+    let size: Int64
+}
+
+struct ReleaseFilesInfo: Identifiable, Hashable, Sendable {
+    let releaseId: Int64
+    let status: ReleaseFilesStatusKind
+    let files: [ReleaseFileInfo]
+    let total: Int
+    let reason: String
+    let retryable: Bool
+
+    var id: Int64 { releaseId }
+}
+
 struct ReleaseInfo: Identifiable, Hashable, Sendable {
     let id: Int64
     let name: String
@@ -636,6 +666,8 @@ struct ReleaseInfo: Identifiable, Hashable, Sendable {
     let protocolName: String
     let state: String
     let sourceName: String
+    let fileCount: Int
+    let canListFiles: Bool
     let infoURL: String
     let publishedAt: Date?
     let passed: Bool
@@ -665,11 +697,12 @@ struct ReleasesInfo: Hashable, Sendable {
     let goodCount: Int
     let sort: ReleaseSortKind
     let resolution: Int
-    let source: String
+    let sourceId: Int64
     let language: String
     let query: String
+    let filtering: Bool
     let resolutions: [Int]
-    let sources: [String]
+    let sources: [ReleaseSourceInfo]
     let languages: [String]
     let shown: [ReleaseInfo]
     let empty: ReleaseEmptyKind
@@ -686,7 +719,18 @@ struct ReleasesInfo: Hashable, Sendable {
     let checkId: Int64
     let pickedId: Int64?
     let done: Bool
+    let filesOpen: Int64
+    let fileLists: [ReleaseFilesInfo]
+    let wordsOpen: Bool
+    let words: String
+    let canSearchWords: Bool
+    let wordsOk: Bool
+    let canSearch: Bool
     let feedback: FeedbackInfo?
+
+    func filesOf(_ releaseId: Int64) -> ReleaseFilesInfo? {
+        fileLists.first { $0.releaseId == releaseId }
+    }
 }
 
 enum BatchLineKind: String, Hashable, Sendable {
@@ -797,6 +841,8 @@ struct SubtitleRowInfo: Identifiable, Hashable, Sendable {
     let made: String
     let picture: Bool
     let ours: Bool
+    let foundSrt: Bool
+    let canUndoSync: Bool
 }
 
 struct SubtitleFileInfo: Identifiable, Hashable, Sendable {
@@ -863,6 +909,7 @@ struct SubtitlesInfo: Hashable, Sendable {
     let wishCodes: String
     let missingCount: Int
     let canCleanAll: Bool
+    let foundCount: Int
     let files: [SubtitleFileInfo]
     let languages: [SubtitleLanguageInfo]
     let translator: Bool

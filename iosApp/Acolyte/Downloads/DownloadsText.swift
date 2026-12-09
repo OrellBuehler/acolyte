@@ -231,6 +231,7 @@ extension ProblemKindInfo {
         case .noFullCopy: L10n.tr("downloads.problem.no.full.copy")
         case .noPeers: L10n.tr("downloads.problem.no.peers")
         case .trackerWarning: L10n.tr("downloads.problem.tracker.warning")
+        case .waitingForFiles: L10n.tr("downloads.problem.waiting.for.files")
         }
     }
 }
@@ -307,6 +308,7 @@ extension DownloadActionKind {
         case .setLocation: L10n.tr("downloads.action.location")
         case .speedLimits: L10n.tr("downloads.action.speeds")
         case .markFailed: L10n.tr("downloads.action.mark.failed")
+        case .openDownloaders: L10n.tr("downloads.action.open.downloaders")
         }
     }
 
@@ -330,6 +332,7 @@ extension DownloadActionKind {
         case .setLocation: "folder"
         case .speedLimits: "speedometer"
         case .markFailed: "xmark.octagon"
+        case .openDownloaders: "gearshape"
         }
     }
 
@@ -682,6 +685,7 @@ extension HistoryVerbKind {
         case .partlyImported: L10n.tr("downloads.verb.partly.imported")
         case .upgraded: L10n.tr("downloads.verb.upgraded")
         case .lowOnSpace: L10n.tr("downloads.verb.low.on.space")
+        case .warning: L10n.tr("downloads.verb.warning")
         case .needsDecision: L10n.tr("downloads.verb.needs.decision")
         case .needsYou: L10n.tr("downloads.verb.needs.you")
         case .stoppedLooking: L10n.tr("downloads.verb.stopped.looking")

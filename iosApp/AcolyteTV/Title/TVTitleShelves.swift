@@ -121,7 +121,7 @@ private struct TVEpisodesSection: View {
         guard let owned = have.first(where: { $0.episode == episode.number }) else { return nil }
         switch owned.tone {
         case .have: return TVChipInfo(text: L10n.tr("title.state.in.library"), tone: .ok)
-        case .downloading: return TVChipInfo(text: L10n.tr("title.state.downloading"), tone: .wait)
+        case .downloading: return TVChipInfo(text: L10n.tr("title.state.downloading"), tone: .info)
         case .failed: return TVChipInfo(text: L10n.tr("title.state.download.failed"), tone: .fail)
         case .missing: return owned.notAired ? nil : TVChipInfo(text: L10n.tr("title.state.not.downloaded"), tone: .idle)
         }

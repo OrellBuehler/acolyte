@@ -140,6 +140,7 @@ extension Mapping {
         case .setLocation: DownloadAction.setLocation
         case .speedLimits: DownloadAction.speedLimits
         case .markFailed: DownloadAction.markFailed
+        case .openDownloaders: DownloadAction.openDownloaders
         }
     }
 
@@ -348,8 +349,9 @@ extension Mapping {
             note: i.note.flatMap { rowNote($0) },
             problem: i.problem.flatMap { rowProblem($0) },
             detail: i.detail.flatMap { rowDetail($0) },
-            bar: BarToneKind(rawValue: key(i.bar)) ?? .go,
+            barTone: tone(i.barTone),
             tone: tone(i.tone),
+            cannotChange: i.cannotChange,
             progress: i.progress,
             moving: i.moving,
             history: i.history,
@@ -642,7 +644,8 @@ extension Mapping {
             at: Format.date(iso: i.head.at),
             failed: i.failed,
             needsYou: i.needsYou,
-            libraryLink: HistoryLibraryLinkKind(rawValue: key(i.libraryLink)) ?? .none
+            libraryLink: HistoryLibraryLinkKind(rawValue: key(i.libraryLink)) ?? .none,
+            refusedRemoval: i.refusedRemoval
         )
     }
 

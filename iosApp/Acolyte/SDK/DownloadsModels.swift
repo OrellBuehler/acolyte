@@ -104,6 +104,7 @@ enum ProblemKindInfo: String, Hashable, Sendable {
     case noFullCopy = "nofullcopy"
     case noPeers = "nopeers"
     case trackerWarning = "trackerwarning"
+    case waitingForFiles = "waitingforfiles"
 }
 
 enum DetailKindInfo: String, Hashable, Sendable {
@@ -137,14 +138,6 @@ enum NoteKindInfo: String, Hashable, Sendable {
     case stillIn = "stillin"
     case clientText = "clienttext"
     case detail
-}
-
-enum BarToneKind: String, Hashable, Sendable {
-    case go
-    case queued
-    case held
-    case bad
-    case done
 }
 
 enum SubLineKindInfo: String, Hashable, Sendable {
@@ -189,6 +182,7 @@ enum DownloadActionKind: String, Hashable, Sendable, Identifiable {
     case setLocation = "setlocation"
     case speedLimits = "speedlimits"
     case markFailed = "markfailed"
+    case openDownloaders = "opendownloaders"
 
     var id: String { rawValue }
 }
@@ -377,8 +371,9 @@ struct DownloadItemInfo: Identifiable, Hashable, Sendable {
     let note: RowNoteInfo?
     let problem: RowProblemInfo?
     let detail: RowDetailInfo?
-    let bar: BarToneKind
+    let barTone: ToneKind
     let tone: ToneKind
+    let cannotChange: Bool
     let progress: Double
     let moving: Bool
     let history: Bool
@@ -904,6 +899,7 @@ enum HistoryVerbKind: String, Hashable, Sendable {
     case partlyImported = "partlyimported"
     case upgraded
     case lowOnSpace = "lowonspace"
+    case warning
     case needsDecision = "needsdecision"
     case needsYou = "needsyou"
     case stoppedLooking = "stoppedlooking"
@@ -1092,6 +1088,7 @@ struct HistoryItemInfo: Identifiable, Hashable, Sendable {
     let failed: Bool
     let needsYou: Bool
     let libraryLink: HistoryLibraryLinkKind
+    let refusedRemoval: Int64
 
     var id: String { key }
 }
@@ -1138,6 +1135,9 @@ struct DlSourceInfo: Identifiable, Hashable, Sendable {
 enum HistoryNoticeKind: String, Hashable, Sendable {
     case replacing
     case noRelease = "norelease"
+    case removalCancelled = "removalcancelled"
+    case removalKept = "removalkept"
+    case removalFailed = "removalfailed"
 }
 
 struct HistoryInfo: Hashable, Sendable {

@@ -175,17 +175,6 @@ struct DlPosterThumb: View {
     }
 }
 
-extension BarToneKind {
-    var color: Color {
-        switch self {
-        case .go, .done: Theme.ok
-        case .queued: Theme.info
-        case .held: Theme.wait
-        case .bad: Theme.textFaint
-        }
-    }
-}
-
 extension ToneKind {
     var labelColor: Color {
         switch self {
