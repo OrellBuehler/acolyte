@@ -448,7 +448,8 @@ private fun EditionRow(
             title = { Text(stringResource(R.string.music_album_lib_follow_edition)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-                    Text(stringResource(if (state.deleteAtOnce) R.string.cleanup_album_follow_for_good else R.string.cleanup_album_follow_note))
+                    val follow = if (state.deleteAtOnce) R.string.cleanup_album_follow_for_good else R.string.cleanup_album_follow_note
+                    Text(stringResource(follow))
                     Text(stringResource(R.string.music_album_lib_keep_both_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
