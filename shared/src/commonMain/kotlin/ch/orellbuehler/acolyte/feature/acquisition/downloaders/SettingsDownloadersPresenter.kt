@@ -334,6 +334,8 @@ class SettingsDownloadersPresenter internal constructor(
 
     fun setCategoryAfterImport(value: String) = edit { it.copy(categoryAfterImport = value.take(CATEGORY_LIMIT)) }
 
+    fun setCategoryAfterReplace(value: String) = edit { it.copy(categoryAfterReplace = value.take(CATEGORY_LIMIT)) }
+
     fun setOwnOnly(on: Boolean) = edit { it.copy(ownOnly = on) }
 
     fun addPathPair() = edit { it.copy(pathMap = it.pathMap + SettingsDownloaderPath()) }

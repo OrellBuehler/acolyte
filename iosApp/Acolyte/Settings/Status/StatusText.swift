@@ -60,6 +60,7 @@ enum StatusText {
         case .keyKit: L10n.tr("settings.status.reason.key.kit")
         case .keyKitOwner: L10n.tr("settings.status.reason.key.kit.owner")
         case .metadataDown: L10n.tr("settings.status.reason.metadata.down")
+        case .metadataOwnKey: L10n.tr("settings.status.reason.metadata.own.key")
         }
     }
 
@@ -155,6 +156,9 @@ enum StatusText {
         switch notice.kind {
         case .checksRan: head = L10n.tr("settings.status.notice.checks.ran")
         case .checksFailed: head = L10n.tr("settings.status.notice.checks.failed")
+        case .copiesSet: head = L10n.format("settings.status.notice.copies.set", name)
+        case .copiesUndone: head = L10n.format("settings.status.notice.copies.undone", name)
+        case .copiesFailed: head = L10n.format("settings.status.notice.copies.failed", name)
         case .rowWorking: head = L10n.format("settings.status.notice.row.working", name)
         case .rowWord: head = L10n.format("settings.status.notice.row.word", name, word)
         case .rowConnected: head = L10n.format("settings.status.notice.connected", name)

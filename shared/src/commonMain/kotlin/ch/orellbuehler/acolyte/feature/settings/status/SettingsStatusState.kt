@@ -13,6 +13,9 @@ enum class SettingsStatusRead {
 enum class SettingsStatusNoticeKind {
     CHECKS_RAN,
     CHECKS_FAILED,
+    COPIES_SET,
+    COPIES_UNDONE,
+    COPIES_FAILED,
     ROW_WORKING,
     ROW_WORD,
     ROW_CONNECTED,

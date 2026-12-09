@@ -71,6 +71,8 @@ enum class SettingsLookAppearanceSaved {
     AUTOPLAY_OFF,
     ART_LIBRARY,
     ART_TRENDING,
+    DISCREET_ON,
+    DISCREET_OFF,
 }
 
 data class SettingsLookAppearanceState(
@@ -82,6 +84,7 @@ data class SettingsLookAppearanceState(
     val everyoneLoaded: Boolean = false,
     val autoplayTrailers: Boolean = true,
     val signInArt: Boolean = false,
+    val discreetSignin: Boolean = false,
     val everyoneSaving: Boolean = false,
     val everyoneError: ApiError? = null,
     val canSeeStats: Boolean = false,
@@ -89,6 +92,8 @@ data class SettingsLookAppearanceState(
     val saved: SettingsLookAppearanceSaved = SettingsLookAppearanceSaved.NONE,
 ) {
     val showEveryone: Boolean get() = canChangeEveryone && everyoneLoaded
+
+    val signInArtEnabled: Boolean get() = !discreetSignin
 
     val mostUsedLanguages: List<String> get() = MOST_USED_LANGUAGES
 
@@ -132,6 +137,7 @@ class SettingsLookAppearancePresenter internal constructor(
                                 everyoneLoaded = settings != null,
                                 autoplayTrailers = settings?.autoplayTrailers ?: it.autoplayTrailers,
                                 signInArt = settings?.signInLibraryArt ?: it.signInArt,
+                                discreetSignin = settings?.discreetSignin ?: it.discreetSignin,
                             )
                         }
                     is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(profile.error)) }
@@ -171,6 +177,11 @@ class SettingsLookAppearancePresenter internal constructor(
             if (it.signInLibraryArt) SettingsLookAppearanceSaved.ART_LIBRARY else SettingsLookAppearanceSaved.ART_TRENDING
         }
 
+    suspend fun setDiscreetSignin(on: Boolean) =
+        change(SettingsUiChange(discreetSignin = on)) {
+            if (it.discreetSignin) SettingsLookAppearanceSaved.DISCREET_ON else SettingsLookAppearanceSaved.DISCREET_OFF
+        }
+
     private suspend fun change(
         body: SettingsUiChange,
         saved: (SettingsUiSettings) -> SettingsLookAppearanceSaved,
@@ -184,6 +195,7 @@ class SettingsLookAppearancePresenter internal constructor(
                         it.copy(
                             autoplayTrailers = result.value.autoplayTrailers,
                             signInArt = result.value.signInLibraryArt,
+                            discreetSignin = result.value.discreetSignin,
                             everyoneSaving = false,
                             savedCount = it.savedCount + 1,
                             saved = saved(result.value),

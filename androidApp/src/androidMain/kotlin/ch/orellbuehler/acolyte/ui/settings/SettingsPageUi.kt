@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Source
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Tv
@@ -61,6 +62,7 @@ import ch.orellbuehler.acolyte.ui.nav.SettingsSchedulesRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsSearchRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsSignInRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsSourcesRoute
+import ch.orellbuehler.acolyte.ui.nav.SettingsStorageRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsSubtitlesRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsThisAppRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsTitleDefaultsRoute
@@ -96,6 +98,7 @@ fun SettingsPage.labelRes(): Int =
         SettingsPage.LOGS -> R.string.settings_page_logs
         SettingsPage.THIS_APP -> R.string.settings_page_this_app
         SettingsPage.DANGER -> R.string.settings_page_danger
+        SettingsPage.STORAGE -> R.string.settings_page_storage
         SettingsPage.ACCOUNT -> R.string.settings_page_account
     }
 
@@ -130,6 +133,7 @@ fun SettingsPage.aboutRes(): Int =
         SettingsPage.LOGS -> R.string.settings_page_logs_about
         SettingsPage.THIS_APP -> R.string.settings_page_this_app_about
         SettingsPage.DANGER -> R.string.settings_page_danger_about
+        SettingsPage.STORAGE -> R.string.settings_page_storage_about
         SettingsPage.ACCOUNT -> R.string.settings_page_account_about
     }
 
@@ -163,6 +167,7 @@ fun SettingsPage.route(): Any =
         SettingsPage.LOGS -> SettingsLogsRoute
         SettingsPage.THIS_APP -> SettingsThisAppRoute
         SettingsPage.DANGER -> SettingsDangerRoute
+        SettingsPage.STORAGE -> SettingsStorageRoute
         SettingsPage.ACCOUNT -> AccountRoute
     }
 
@@ -197,6 +202,7 @@ val SettingsPage.icon: ImageVector
             SettingsPage.LOGS -> Icons.Outlined.Description
             SettingsPage.THIS_APP -> Icons.Outlined.Info
             SettingsPage.DANGER -> Icons.Outlined.Warning
+            SettingsPage.STORAGE -> Icons.Outlined.Storage
             SettingsPage.ACCOUNT -> Icons.Outlined.AccountCircle
         }
 

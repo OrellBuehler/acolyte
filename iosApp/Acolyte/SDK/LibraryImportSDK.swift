@@ -446,6 +446,7 @@ struct LibraryFoldersRowInfo: Hashable, Sendable, Identifiable {
     let audio: [String]
     let lookOnly: Bool
     let flat: Bool
+    let storageGroup: String
 
     var title: String { label.isEmpty ? path : label }
 }
@@ -847,7 +848,8 @@ extension Mapping {
             onlyTagged: f.onlyTaggedSources,
             audio: f.titleAudio,
             lookOnly: f.lookOnly,
-            flat: f.flat
+            flat: f.flat,
+            storageGroup: f.storageGroup
         )
     }
 }

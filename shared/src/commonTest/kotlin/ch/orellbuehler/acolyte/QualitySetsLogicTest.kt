@@ -261,7 +261,7 @@ class QualitySetsLogicTest {
         assertEquals("not_trait", checkPickRuleBody("a", listOf("movie"), ok.copy(never = listOf("flac")), own)["never"]!!.code)
         assertEquals("points", checkPickRuleBody("a", listOf("movie"), ok.copy(minPoints = 2147483648), own)["min_points"]!!.code)
         assertEquals("wait", checkPickRuleBody("a", listOf("movie"), ok.copy(waitTorrent = 10081), own)["wait_minutes_torrent"]!!.code)
-        assertEquals("lang_unknown", checkPickRuleBody("a", listOf("movie"), ok.copy(languages = listOf("bg")), own)["language"]!!.code)
+        assertEquals("lang_unknown", checkPickRuleBody("a", listOf("movie"), ok.copy(languages = listOf("xx")), own)["language"]!!.code)
         assertEquals("lang_once", checkPickRuleBody("a", listOf("movie"), ok.copy(languages = listOf("en", "en")), own)["language"]!!.code)
         assertEquals("lang_wait", checkPickRuleBody("a", listOf("movie"), ok.copy(languageWait = 91), own)["wait_days"]!!.code)
         assertEquals("days", checkPickRuleBody("a", listOf("movie"), ok.copy(properAge = 36501), own)["max_age_days"]!!.code)
@@ -271,8 +271,8 @@ class QualitySetsLogicTest {
         assertEquals("size_step", checkPickRuleBody("a", listOf("movie"), step, own)["size_limits"]!!.code)
         val pref = formOf().copy(stepSizes = listOf(SettingsPickRuleStepSize("1080p_web", "1", "5", "2"))).toBody()
         assertEquals("size_preferred", checkPickRuleBody("a", listOf("movie"), pref, own)["size_limits"]!!.code)
-        assertEquals(26, SettingsPickRuleChoices.languages.size)
-        assertTrue("bg" !in SettingsPickRuleChoices.languages)
+        assertEquals(57, SettingsPickRuleChoices.languages.size)
+        assertTrue("bg" in SettingsPickRuleChoices.languages)
     }
 
     @Test

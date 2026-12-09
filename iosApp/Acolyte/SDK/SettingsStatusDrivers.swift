@@ -31,6 +31,14 @@ final class HealthDriver: @unchecked Sendable {
         do { try await presenter.check(key: key) } catch {}
     }
 
+    func markCopies(_ key: String) async {
+        do { try await presenter.markCopiesExpected(key: key) } catch {}
+    }
+
+    func undoCopies(_ folder: Int64) async {
+        do { try await presenter.undoCopiesExpected(folder: folder) } catch {}
+    }
+
     func checkUpdates() async {
         do { try await presenter.checkUpdates() } catch {}
     }

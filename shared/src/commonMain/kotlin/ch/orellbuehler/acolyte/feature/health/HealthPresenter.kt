@@ -43,6 +43,7 @@ import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.home.systemMillis
+import ch.orellbuehler.acolyte.feature.library.setCopiesExpected
 import ch.orellbuehler.acolyte.feature.settings.status.HistoryRun
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusAbout
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusAboutLoad
@@ -152,6 +153,7 @@ private data class Raw(
     val lists: List<OutsideList>? = null,
     val alerts: List<SettingsStatusAlert>? = null,
     val metadataUp: Boolean? = null,
+    val metadataOwnKey: Boolean = false,
     val metadataAt: String = "",
     val active: List<SettingsStatusActiveJob> = emptyList(),
     val history: List<HistoryRun> = emptyList(),
@@ -199,6 +201,7 @@ class HealthPresenter internal constructor(
     private val lock = Mutex()
     private var raw = Raw()
     private var rows: List<SettingsStatusRow> = emptyList()
+    private val copiesRows = mutableMapOf<Long, SettingsStatusRow>()
     private val busy = mutableListOf<String>()
     private var noticeId = 0
     private var fullPending = false
@@ -341,6 +344,7 @@ class HealthPresenter internal constructor(
             next =
                 next.copy(
                     metadataUp = (r.metadata as? ApiResult.Ok)?.value?.up ?: false,
+                    metadataOwnKey = (r.metadata as? ApiResult.Ok)?.value?.tmdbOwnKey == true,
                     metadataAt = Instant.fromEpochMilliseconds(now).toString(),
                 )
             if (r.active is ApiResult.Ok) next = next.copy(active = r.active.value.jobs)
@@ -498,6 +502,36 @@ class HealthPresenter internal constructor(
         }
     }
 
+    suspend fun markCopiesExpected(key: String) {
+        val row = rows.firstOrNull { it.key == key } ?: return
+        setCopies(row, true)
+    }
+
+    suspend fun undoCopiesExpected(folder: Long) {
+        setCopies(copiesRows[folder] ?: SettingsStatusRow(SettingsStatusGroup.LIBRARY, "folder:$folder", copies = folder), false)
+    }
+
+    private suspend fun setCopies(
+        row: SettingsStatusRow,
+        on: Boolean,
+    ) {
+        if (row.copies <= 0 || !canAct() || !begin(row.key)) return
+        try {
+            val error = api.setCopiesExpected(row.copies, on)
+            if (error == null && on) copiesRows[row.copies] = row
+            if (error == null) {
+                commit { it.copy(actionError = null) }
+                reload(full = false, indicator = false, disks = true)
+                notice(if (on) SettingsStatusNoticeKind.COPIES_SET else SettingsStatusNoticeKind.COPIES_UNDONE, row)
+            } else {
+                commit { it.copy(actionError = error) }
+                notice(SettingsStatusNoticeKind.COPIES_FAILED, row, error = error)
+            }
+        } finally {
+            end(row.key)
+        }
+    }
+
     suspend fun checkUpdates() {
         if (!canAct() || raw.checkingUpdate) return
         commit { it.copy(checkingUpdate = true) }
@@ -625,6 +659,7 @@ class HealthPresenter internal constructor(
                 raw.metadataUp,
                 raw.metadataAt,
                 now,
+                raw.metadataOwnKey,
             )
         val all = SettingsStatusRules.build(input)
         rows = all

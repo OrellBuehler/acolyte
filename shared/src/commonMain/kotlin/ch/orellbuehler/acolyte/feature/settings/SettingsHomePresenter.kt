@@ -1,6 +1,7 @@
 package ch.orellbuehler.acolyte.feature.settings
 
 import ch.orellbuehler.acolyte.api.Api
+import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.SettingsHomeEndpoints
@@ -10,6 +11,7 @@ import ch.orellbuehler.acolyte.api.model.SettingsUpdateInfo
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.downloads.DownloadBadges
+import ch.orellbuehler.acolyte.feature.library.setCopiesExpected
 import ch.orellbuehler.acolyte.feature.requests.RequestsInbox
 import ch.orellbuehler.acolyte.live.LiveEvent
 import ch.orellbuehler.acolyte.session.Account
@@ -32,6 +34,9 @@ data class SettingsHomeState(
     val reasons: List<SettingsHomeReason> = emptyList(),
     val showFinishSetup: Boolean = false,
     val needsAttention: Boolean = false,
+    val copiesBusy: Long = 0,
+    val copiesUndo: Long = 0,
+    val copiesError: ApiError? = null,
 ) {
     val pages: List<SettingsPage> get() = groups.flatMap { group -> group.pages.map { it.page } } + accountPages
 }
@@ -78,6 +83,28 @@ class SettingsHomePresenter internal constructor(
         }
     }
 
+    suspend fun markCopiesExpected(folder: Long) = setCopies(folder, true)
+
+    suspend fun undoCopiesExpected() {
+        val folder = mutableState.value.copiesUndo
+        if (folder > 0) setCopies(folder, false)
+    }
+
+    fun dismissCopies() = mutableState.update { it.copy(copiesUndo = 0, copiesError = null) }
+
+    private suspend fun setCopies(
+        folder: Long,
+        on: Boolean,
+    ) {
+        if (mutableState.value.copiesBusy != 0L || !canChange()) return
+        mutableState.update { it.copy(copiesBusy = folder, copiesError = null) }
+        val error = api.setCopiesExpected(folder, on)
+        mutableState.update { it.copy(copiesBusy = 0, copiesUndo = if (error == null && on) folder else 0, copiesError = error) }
+        if (error == null) refresh()
+    }
+
+    private fun canChange(): Boolean = account()?.can(Need.SETTINGS) == true
+
     suspend fun watch() {
         coroutineScope {
             launch {
@@ -107,7 +134,14 @@ class SettingsHomePresenter internal constructor(
     }
 
     private fun publish(status: LoadStatus? = null) {
-        mutableState.update { current -> compose(account(), answer, decisions, waiting, update).copy(status = status ?: current.status) }
+        mutableState.update { current ->
+            compose(account(), answer, decisions, waiting, update).copy(
+                status = status ?: current.status,
+                copiesBusy = current.copiesBusy,
+                copiesUndo = current.copiesUndo,
+                copiesError = current.copiesError,
+            )
+        }
     }
 
     private fun compose(
@@ -121,10 +155,10 @@ class SettingsHomePresenter internal constructor(
         val groups = SettingsCatalog.groups(me)
         val updateNews = update != null && update.on && update.newer && update.latest.isNotEmpty()
         val items = answer?.items.orEmpty()
-        val settingItems = if (updateNews) items.filterNot { SettingsHomeLogic.isUpdateNews(it) } else items
+        val settingItems = items.filter { it.severity != "info" && !(updateNews && SettingsHomeLogic.isUpdateNews(it)) }
         val reasons = mutableListOf<SettingsHomeReason>()
         if (me.isManager) {
-            reasons += SettingsHomeLogic.settingReasons(settingItems)
+            reasons += SettingsHomeLogic.settingReasons(settingItems, answer?.noHardlink.orEmpty())
             if (updateNews && update != null) {
                 reasons +=
                     SettingsHomeReason(
@@ -148,7 +182,7 @@ class SettingsHomePresenter internal constructor(
             accountPages = groups.filter { it.first == SettingsGroup.ACCOUNT }.flatMap { it.second },
             reasons = reasons,
             showFinishSetup = me.setupSkipped && me.role == Role.OWNER,
-            needsAttention = me.can(Need.SETTINGS) && items.isNotEmpty(),
+            needsAttention = me.can(Need.SETTINGS) && items.any { it.severity != "info" },
         )
     }
 

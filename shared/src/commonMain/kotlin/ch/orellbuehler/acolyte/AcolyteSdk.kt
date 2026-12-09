@@ -100,6 +100,8 @@ import ch.orellbuehler.acolyte.feature.settings.server.SettingsServerBackupsPres
 import ch.orellbuehler.acolyte.feature.settings.server.SettingsServerLogsPresenter
 import ch.orellbuehler.acolyte.feature.settings.signin.SettingsSignInPresenter
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsHealthChecksPresenter
+import ch.orellbuehler.acolyte.feature.settings.storage.SettingsStorageGroupsPresenter
+import ch.orellbuehler.acolyte.feature.settings.storage.SettingsStoragePresenter
 import ch.orellbuehler.acolyte.feature.sources.SettingsBridgePresenter
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceCheckPresenter
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceHealthPresenter
@@ -406,6 +408,10 @@ class AcolyteSdk internal constructor(
     fun settingsDownloaders(): SettingsDownloadersPresenter = SettingsDownloadersPresenter(session.api) { session.account }
 
     fun settingsDownloaderRules(): SettingsDownloaderRulesPresenter = SettingsDownloaderRulesPresenter(session.api) { session.account }
+
+    fun settingsStorage(): SettingsStoragePresenter = SettingsStoragePresenter(session.api) { session.account }
+
+    fun settingsStorageGroups(): SettingsStorageGroupsPresenter = SettingsStorageGroupsPresenter(session.api) { session.account }
 
     fun reauthGate(): ReauthGate = ReauthGate({ password, code -> session.reauth(password, code) }, { session.account })
 

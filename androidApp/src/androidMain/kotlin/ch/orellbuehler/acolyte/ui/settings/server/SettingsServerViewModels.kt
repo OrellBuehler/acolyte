@@ -176,6 +176,12 @@ class SettingsLogsViewModel(
         viewModelScope.launch { presenter.download() }
     }
 
+    fun setLevel(level: String) {
+        viewModelScope.launch { presenter.setLevel(level) }
+    }
+
+    fun dismissLevelError() = presenter.dismissLevelError()
+
     fun fileDelivered() = presenter.fileDelivered()
 
     fun dismissDownloadError() = presenter.dismissDownloadError()

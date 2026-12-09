@@ -32,6 +32,8 @@ enum DownloaderIssueKind: String, Hashable, Sendable {
     case kindCategory = "kindcategory"
     case afterImport = "afterimport"
     case afterImportSame = "afterimportsame"
+    case afterReplace = "afterreplace"
+    case afterReplaceSame = "afterreplacesame"
     case priority
     case path
     case ratio
@@ -196,6 +198,7 @@ struct DownloaderFormInfo: Hashable, Sendable {
     let seedHours: String
     let seedDelete: Bool
     let categoryAfterImport: String
+    let categoryAfterReplace: String
     let ownOnly: Bool
     let clearFinished: Bool
     let seeding: DownloaderSeedingKind
@@ -286,6 +289,8 @@ struct DownloaderRulesInfo: Hashable, Sendable {
     let flags: [DownloaderSwitchKind: Bool]
     let numbers: [DownloaderNumberKind: String]
     let deadOn: Bool
+    let showFailedNothing: Bool
+    let failedNothingWaits: Bool
     let dirty: Bool
     let canSave: Bool
     let saving: Bool
@@ -300,6 +305,8 @@ struct DownloaderRulesInfo: Hashable, Sendable {
         flags: [:],
         numbers: [:],
         deadOn: false,
+        showFailedNothing: false,
+        failedNothingWaits: false,
         dirty: false,
         canSave: false,
         saving: false,

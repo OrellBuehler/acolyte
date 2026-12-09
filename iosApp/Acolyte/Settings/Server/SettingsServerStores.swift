@@ -181,4 +181,9 @@ final class SettingsServerLogsStore {
     func release() { driver.release() }
 
     func dismissDownloadError() { driver.dismissDownloadError() }
+
+    func setLevel(_ level: String) {
+        let driver = self.driver
+        Task { await driver.setLevel(level) }
+    }
 }

@@ -654,11 +654,18 @@ struct MusicSettingsInfo: Hashable, Sendable {
     let emptyStatuses: Bool
     let hoursValid: Bool
     let canSave: Bool
+    let mayApply: Bool
+    let monitorNew: Bool
+    let applying: Bool
+    let applied: Int?
+    let applyError: ErrorInfo?
+    let canApply: Bool
 
     static let initial = MusicSettingsInfo(
         load: .loading, albumChoice: "all", newAlbums: "all", albumTypes: ["album", "ep"], secondaryTypes: ["studio"],
         statuses: ["official"], pressingRule: "common", url: "", hours: "24", canChange: false, saving: false, error: nil, justSaved: false,
-        dirty: false, emptyKinds: false, emptyExtra: false, emptyStatuses: false, hoursValid: true, canSave: false
+        dirty: false, emptyKinds: false, emptyExtra: false, emptyStatuses: false, hoursValid: true, canSave: false,
+        mayApply: false, monitorNew: false, applying: false, applied: nil, applyError: nil, canApply: false
     )
 }
 

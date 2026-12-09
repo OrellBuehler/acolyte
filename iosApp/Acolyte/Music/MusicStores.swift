@@ -237,6 +237,10 @@ final class MusicSettingsStore {
     func setUrl(_ text: String) { driver.setUrl(text) }
 
     func setHours(_ text: String) { driver.setHours(text) }
+
+    func setMonitorNew(_ on: Bool) { driver.setMonitorNew(on) }
+
+    func apply() async { await driver.apply() }
 }
 
 @MainActor

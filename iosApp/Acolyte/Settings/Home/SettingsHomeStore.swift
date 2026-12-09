@@ -20,6 +20,18 @@ final class SettingsHomeStore {
 
     func followLive() async { await driver.followLive() }
 
+    func markCopies(_ folder: Int64) {
+        let driver = self.driver
+        Task { await driver.markCopiesExpected(folder) }
+    }
+
+    func undoCopies() {
+        let driver = self.driver
+        Task { await driver.undoCopiesExpected() }
+    }
+
+    func dismissCopies() { driver.dismissCopies() }
+
     func search(_ query: String, texts: [SettingsSearchText]) -> [SettingsPageID] {
         driver.search(query, texts: texts).compactMap { SettingsPageID(rawValue: $0) }
     }

@@ -25,6 +25,7 @@ struct HealthView: View {
     @State private var tab: StatusPageTab = .status
     @State private var toast: String?
     @State private var toastToken = 0
+    @State private var undoFolder: Int64 = 0
 
     private var info: HealthInfo { store.info }
 
@@ -58,7 +59,7 @@ struct HealthView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if let toast {
-                NoteToast(text: toast, undo: nil)
+                NoteToast(text: toast, undo: undoAction)
             }
         }
         .sheet(item: bundleBinding) { file in
@@ -68,16 +69,33 @@ struct HealthView: View {
             guard let notice else { return }
             toast = StatusText.notice(notice)
             toastToken = notice.id
+            let folder = notice.row?.copies ?? 0
+            undoFolder = notice.kind == .copiesSet && folder > 0 ? folder : 0
             store.dismissNotice()
             let token = notice.id
             Task {
                 try? await Task.sleep(for: .seconds(4))
-                if toastToken == token { toast = nil }
+                if toastToken == token {
+                    toast = nil
+                    undoFolder = 0
+                }
             }
         }
         .task { await store.watch() }
         .task { await store.load() }
         .task { await store.followLive() }
+    }
+
+    private var undoAction: (() -> Void)? {
+        guard undoFolder > 0 else { return nil }
+        return { undoCopies() }
+    }
+
+    private func undoCopies() {
+        let folder = undoFolder
+        undoFolder = 0
+        toast = nil
+        store.undoCopies(folder)
     }
 
     private var bundleBinding: Binding<StatusFileInfo?> {

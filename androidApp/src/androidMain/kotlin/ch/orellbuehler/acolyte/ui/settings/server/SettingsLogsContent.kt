@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.settings.server.SETTINGS_LOGS_QUERY_MAX
+import ch.orellbuehler.acolyte.feature.settings.server.SETTINGS_LOG_LEVELS
 import ch.orellbuehler.acolyte.feature.settings.server.SettingsServerLogLineRow
 import ch.orellbuehler.acolyte.feature.settings.server.SettingsServerLogsFilter
 import ch.orellbuehler.acolyte.feature.settings.server.SettingsServerLogsState
@@ -74,6 +75,7 @@ import ch.orellbuehler.acolyte.ui.components.StatusContent
 import ch.orellbuehler.acolyte.ui.requests.Hint
 import ch.orellbuehler.acolyte.ui.requests.NotAllowed
 import ch.orellbuehler.acolyte.ui.requests.PickerField
+import ch.orellbuehler.acolyte.ui.requests.SettingsCard
 import ch.orellbuehler.acolyte.ui.settings.shareTransferredFile
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import java.time.Instant
@@ -166,6 +168,7 @@ private fun LogsList(
     LazyColumn(contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
         if (state.busy) item(key = "busy") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         state.status.error?.let { error -> item(key = "error") { NoticeBanner(serverErrorLine(error)) } }
+        if (state.showLevel) item(key = "level") { WriteLevelCard(state, viewModel) }
         if (state.filter.active) item(key = "filter") { ActiveFilter(state.filter, onClear = viewModel::clear) }
         item(key = "range") {
             Hint(
@@ -197,6 +200,36 @@ private fun LogsList(
         }
     }
 }
+
+@Composable
+private fun WriteLevelCard(
+    state: SettingsServerLogsState,
+    viewModel: SettingsLogsViewModel,
+) {
+    SettingsCard(stringResource(R.string.settings_server_logs_write_title), Modifier.padding(bottom = Spacing.Small)) {
+        PickerField(
+            stringResource(R.string.settings_server_logs_write_level),
+            SETTINGS_LOG_LEVELS.map { it to writeLevelLabel(it) },
+            state.writeLevel,
+            viewModel::setLevel,
+            enabled = state.canSetLevel,
+        )
+        Hint(stringResource(R.string.settings_server_logs_write_hint))
+        if (!state.isOwner) Hint(stringResource(R.string.settings_server_logs_write_owner_only))
+        state.levelError?.let { error -> NoticeBanner(serverErrorLine(error)) }
+    }
+}
+
+@Composable
+private fun writeLevelLabel(level: String): String =
+    stringResource(
+        when (level) {
+            "error" -> R.string.settings_server_logs_write_error
+            "warn" -> R.string.settings_server_logs_write_warn
+            "verbose" -> R.string.settings_server_logs_write_verbose
+            else -> R.string.settings_server_logs_write_info
+        },
+    )
 
 @Composable
 private fun ActiveFilter(
