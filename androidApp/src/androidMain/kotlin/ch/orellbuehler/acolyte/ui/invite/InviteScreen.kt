@@ -60,7 +60,7 @@ fun InviteScreen(
     BackHandler {
         if (state.plexUrl != null) viewModel.cancelPlex() else onClose()
     }
-    AuthFrame {
+    AuthFrame(discreet = state.discreet) {
         Heading(stringResource(R.string.invite_title), state.serverName)
         val error = state.error
         when {

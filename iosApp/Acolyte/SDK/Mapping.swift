@@ -100,7 +100,8 @@ enum Mapping {
             busy: s.busy,
             error: s.error.map { signInError($0) },
             certificate: s.certificate.map { certificate($0) },
-            plainHttp: s.plainHttp
+            plainHttp: s.plainHttp,
+            discreet: s.discreet
         )
     }
 
@@ -129,6 +130,7 @@ enum Mapping {
         case .password: SignInWay.password
         case .jellyfin: SignInWay.jellyfin
         case .emby: SignInWay.emby
+        case .silo: SignInWay.silo
         case .plex: SignInWay.plex
         case .oidc: SignInWay.oidc
         case .forwardAuth: SignInWay.forwardAuth

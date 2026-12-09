@@ -167,6 +167,10 @@ struct MySecurityView: View {
                 setupRows(setup, info: info)
             } else if account.twoFactor {
                 manageRows(info)
+            } else if !account.usesCookies {
+                Text(L10n.tr("myaccount.two.factor.browser.only"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textMuted)
             } else {
                 Button(L10n.tr("myaccount.two.factor.set.up")) { store.startTwoFactor() }
                     .disabled(info.busy)

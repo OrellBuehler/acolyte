@@ -29,6 +29,7 @@ internal object SettingsMediaServersLogic {
             "jellyseerr" to "Jellyseerr",
             "jellyfin" to "Jellyfin",
             "emby" to "Emby",
+            "silo" to "Silo",
             "plex" to "Plex",
         )
 
@@ -115,7 +116,7 @@ internal object SettingsMediaServersLogic {
 
     fun serverText(error: ApiError?): String = if (error != null && error.status > 0) plainMessage(error.message) else ""
 
-    fun ownsKind(kind: String): Boolean = kind == "plex" || kind == "jellyfin" || kind == "emby"
+    fun ownsKind(kind: String): Boolean = kind == "plex" || kind == "jellyfin" || kind == "emby" || kind == "silo"
 
     fun ownableLibraries(libraries: List<SettingsMediaServersLibrary>): List<SettingsMediaServersLibrary> =
         libraries.filter { it.kind == "movie" || it.kind == "show" }

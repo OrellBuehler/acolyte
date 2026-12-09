@@ -185,6 +185,7 @@ struct SettingsMediaServersFormSheet: View {
         if form.isPlex { return L10n.tr("settings.mediaservers.plex.token.hint") }
         if form.isSubsonic { return L10n.tr("settings.mediaservers.subsonic.hint") }
         if form.isKodi { return L10n.tr("settings.mediaservers.kodi.hint") }
+        if form.isSilo { return L10n.tr("settings.mediaservers.silo.hint") }
         return L10n.tr("settings.mediaservers.api.key.hint")
     }
 

@@ -18,6 +18,7 @@ internal enum class SettingsMediaServersKind(
     EMBY("emby", "Emby", "http://192.168.1.10:8096"),
     SUBSONIC("subsonic", "Navidrome / Subsonic", "http://192.168.1.10:4533"),
     KODI("kodi", "Kodi", "http://192.168.1.10:8080"),
+    SILO("silo", "Silo", "http://192.168.1.10:8090"),
     ;
 
     companion object {
@@ -139,7 +140,9 @@ data class SettingsMediaServersForm(
 
     val takesUsername: Boolean get() = isSubsonic || isKodi
 
-    val takesWebUrl: Boolean get() = kind == SettingsMediaServersKind.JELLYFIN.wire || kind == SettingsMediaServersKind.EMBY.wire
+    val isSilo: Boolean get() = kind == SettingsMediaServersKind.SILO.wire
+
+    val takesWebUrl: Boolean get() = !isPlex && !isSubsonic && !isKodi
 
     val takesPathMap: Boolean get() = !isSubsonic
 

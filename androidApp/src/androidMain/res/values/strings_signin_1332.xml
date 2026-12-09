@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_way_silo">Silo account</string>
+    <string name="invite_provider_silo">Silo</string>
+    <string name="settings_mediaservers_silo_hint">Make an API key in Silo with full access, not a scoped one: HolyArrs starts scans, and Silo has no scope for that. Use the address you open Silo at, not its Jellyfin port. Preview: Silo has no stable release yet, so a Silo update may break this. Kept encrypted; leave empty to keep the stored one.</string>
+    <string name="myaccount_tf_browser_only">Two-factor sign-in can only be set up in a browser session, not with an API key. Sign in with your name and password to set it up.</string>
+    <string name="approvals_title">Approve AI actions</string>
+    <string name="approvals_intro">An AI app you connected wants to do this as you. Nothing happens unless you approve it.</string>
+    <string name="approvals_none">Nothing is waiting</string>
+    <string name="approvals_none_body">When an AI app asks to do something for you, it shows up here.</string>
+    <string name="approvals_ask_movie">Ask for the movie %1$s</string>
+    <string name="approvals_ask_show">Ask for the show %1$s</string>
+    <string name="approvals_plugin_tool">Use the plugin tool %1$s</string>
+    <string name="approvals_via">From %1$s</string>
+    <string name="approvals_an_app">an AI app</string>
+    <string name="approvals_waits">Waits %1$d more min</string>
+    <string name="approvals_approve">Approve</string>
+    <string name="approvals_deny">Deny</string>
+    <string name="approvals_approved">Approved. Tell the AI app to go ahead.</string>
+    <string name="approvals_denied">Denied. The AI app can\'t do this.</string>
+    <string name="approvals_off">AI apps are off, so nothing can be approved. Ask the owner to turn them on in Settings.</string>
+</resources>
