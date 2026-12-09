@@ -187,6 +187,7 @@ internal fun hash(text: String): Long {
 internal fun homeNews(
     home: HomeAnswer?,
     asks: List<Ask>,
+    waitingAsks: Int,
     downloads: List<HomeDownload>,
     approver: Boolean,
     manager: Boolean,
@@ -203,7 +204,7 @@ internal fun homeNews(
                 nowMillis - at <= 3 * LocalTime.DAY_MILLIS && at <= nowMillis + 3_600_000L
             }.map { it.name }
             .distinct()
-    val waiting = if (approver && !kid) asks.count { it.state == "asked" } else 0
+    val waiting = if (approver && !kid) waitingAsks else 0
     val fresh = linkedMapOf<Long, String>()
     for (card in home?.arrived.orEmpty()) {
         val at = epochMillisOf(card.at) ?: continue

@@ -183,4 +183,9 @@
     <string name="requests_watchlist_many">Von den Plex-Merklisten von %1$d Personen</string>
     <string name="requests_watchlist_of">Von der Plex-Merkliste von %1$s</string>
     <string name="requests_watchlist_yours">Von deiner Plex-Merkliste</string>
+    <string name="requests_dl_refused">Import abgelehnt</string>
+    <string name="requests_dl_size_of">%1$s von %2$s</string>
+    <string name="requests_dl_waiting_import">Wartet auf den Import</string>
+    <string name="requests_stage_not_kept">Wird nicht aktuell gehalten</string>
+    <string name="requests_step_not_kept">Wird nicht aktuell gehalten, deshalb lädt nichts herunter</string>
 </resources>

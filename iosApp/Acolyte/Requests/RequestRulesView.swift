@@ -280,6 +280,12 @@ struct RequestRulesView: View {
                 }
             }
             .disabled(!(info.flagEnabled[.plexEveryone] ?? false))
+            Toggle(isOn: flag(.plexAdd)) {
+                VStack(alignment: .leading) {
+                    Text(L10n.tr("requests.rules.plex.add"))
+                    Text(L10n.tr("requests.rules.plex.add.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+                }
+            }
             Toggle(isOn: flag(.plexFriends)) {
                 VStack(alignment: .leading) {
                     Text(L10n.tr("requests.rules.plex.friends"))

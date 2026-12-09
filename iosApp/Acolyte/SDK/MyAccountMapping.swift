@@ -86,7 +86,14 @@ extension Mapping {
             mayChange: s.mayChange(user: u),
             maySeeDevices: s.maySeeDevices(user: u),
             isKid: s.isKid(user: u),
-            preset: PeoplePresetKind(rawValue: key(s.presetOf(user: u))) ?? .custom
+            preset: PeoplePresetKind(rawValue: key(s.presetOf(user: u))) ?? .custom,
+            folders: s.folderPicks(user: u).map { pick in
+                PeopleFolderPickInfo(
+                    kind: pick.kind,
+                    chosen: pick.chosen,
+                    options: pick.options.map { PeopleFolderChoiceInfo(id: $0.id, name: $0.shown) }
+                )
+            }
         )
     }
 
@@ -99,7 +106,7 @@ extension Mapping {
         let state: PeopleInviteStateKind
         if !i.usedAt.isEmpty && maxUses == 1 {
             state = .used
-        } else if full || expired {
+        } else if !i.usedAt.isEmpty || full || expired {
             state = .ended
         } else {
             state = .open

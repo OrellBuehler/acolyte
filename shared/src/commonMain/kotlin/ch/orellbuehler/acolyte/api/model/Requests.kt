@@ -44,6 +44,17 @@ data class AskStep(
 )
 
 @Serializable
+data class AskDownload(
+    val phase: String = "",
+    val downloads: Int = 0,
+    val size: Long = 0,
+    @SerialName("size_left") val sizeLeft: Long? = null,
+    @SerialName("size_done") val sizeDone: Long? = null,
+    val progress: Double = 0.0,
+    val eta: Long? = null,
+)
+
+@Serializable
 data class Ask(
     val id: Long = 0,
     val kind: String = "",
@@ -79,6 +90,7 @@ data class Ask(
     val adding: Boolean = false,
     val mine: Boolean = false,
     @SerialName("via_plugin") val viaPlugin: String = "",
+    val download: AskDownload? = null,
 )
 
 @Serializable
@@ -87,6 +99,7 @@ data class AskCounts(
     val processing: Int = 0,
     val done: Int = 0,
     val failed: Int = 0,
+    @SerialName("turned_down") val turnedDown: Int = 0,
 )
 
 @Serializable

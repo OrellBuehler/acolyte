@@ -428,6 +428,12 @@ private fun PlexCard(
             enabled = state.flagEnabled(SettingsFlag.PLEX_EVERYONE),
         )
         SwitchRow(
+            stringResource(R.string.requests_rules_plex_add),
+            state.flag(SettingsFlag.PLEX_ADD),
+            { viewModel.setFlag(SettingsFlag.PLEX_ADD, it) },
+            hint = stringResource(R.string.requests_rules_plex_add_hint),
+        )
+        SwitchRow(
             stringResource(R.string.requests_rules_plex_friends),
             state.flag(SettingsFlag.PLEX_FRIENDS),
             { viewModel.setFlag(SettingsFlag.PLEX_FRIENDS, it) },
