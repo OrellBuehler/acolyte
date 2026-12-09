@@ -74,7 +74,7 @@ struct TVPopularView: View {
     private func header(_ info: PopularInfo) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             TVChipRow {
-                TVTypeChips(type: info.type) { store.select($0) }
+                TVTypeChips(type: info.type, types: info.types) { store.select($0) }
             }
             if let error = info.load.error {
                 TVNoticeBanner(text: error.localized)
