@@ -139,6 +139,14 @@ private fun KindFields(
                 placeholder = "-1001234567890, @mychannel",
                 mono = true,
             )
+            TextBox(
+                stringResource(R.string.settings_server_thread_id),
+                form.threadId,
+                { set(SettingsServerAlertField.THREAD_ID, it) },
+                hint = stringResource(R.string.settings_server_thread_id_hint),
+                keyboard = KeyboardType.Number,
+                mono = true,
+            )
         }
         SettingsServerAlertKind.NTFY -> {
             TextBox(

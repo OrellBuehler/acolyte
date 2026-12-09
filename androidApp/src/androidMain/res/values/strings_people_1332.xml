@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_perm_needs">Needs %1$s</string>
+    <string name="people_remove">Remove</string>
+    <string name="people_notice_removed">Invite link removed</string>
+    <string name="people_folders">Request folders</string>
+    <string name="people_folders_about">Where this person\'s approved requests are saved. They never see it. Default uses the Request rules.</string>
+    <string name="people_folder_same">Default</string>
+    <string name="people_folder_movie">Movie folder</string>
+    <string name="people_folder_show">Show folder</string>
+    <string name="people_folder_music">Music folder</string>
+    <string name="myaccount_advanced">Advanced</string>
+    <string name="requests_rules_plex_add">Add requested titles to Plex watchlists</string>
+    <string name="requests_rules_plex_add_hint">Each person turns it on for themselves in My account. A title they added by hand is never taken off.</string>
+</resources>

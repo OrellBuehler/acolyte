@@ -218,7 +218,7 @@ struct DownloaderFormView: View {
                         text: form.secret,
                         placeholder: placeholder,
                         secure: true,
-                        hint: secretHint(kind) + " " + L10n.tr("acq.dl.secret.kept"),
+                        hint: secretHint(kind),
                         error: secretIssue
                     ) { store.setSecret($0) }
                     if kind.wire == "sabnzbd" { keyHelper(form) }
@@ -236,11 +236,12 @@ struct DownloaderFormView: View {
     }
 
     private func secretHint(_ kind: DownloaderKindInfo) -> String {
+        let kept = L10n.tr("acq.dl.secret.kept")
         switch kind.wire {
-        case "sabnzbd": L10n.tr("acq.dl.secret.sab")
-        case "qbittorrent": L10n.tr("acq.dl.secret.qbit")
-        case "aria2": L10n.tr("acq.dl.secret.aria2")
-        default: L10n.tr("acq.dl.secret.deluge")
+        case "sabnzbd": return L10n.tr("acq.dl.secret.sab") + " " + kept
+        case "qbittorrent": return L10n.tr("acq.dl.secret.qbit") + " " + L10n.tr("acq.dl.secret.qbit.none") + " " + kept
+        case "aria2": return L10n.tr("acq.dl.secret.aria2") + " " + kept
+        default: return L10n.tr("acq.dl.secret.deluge") + " " + kept
         }
     }
 
@@ -306,6 +307,12 @@ struct DownloaderFormView: View {
                 hint: L10n.tr("acq.dl.category.after.import.hint"),
                 error: issue(form, .afterImport, .afterImportSame)
             ) { store.setCategoryAfterImport($0) }
+            DownloaderField(
+                title: L10n.tr("acq.dl.category.after.replace"),
+                text: form.categoryAfterReplace,
+                hint: L10n.tr("acq.dl.category.after.replace.hint"),
+                error: issue(form, .afterReplace, .afterReplaceSame)
+            ) { store.setCategoryAfterReplace($0) }
         }
         if !form.usenet {
             Toggle(isOn: Binding(get: { form.ownOnly }, set: { store.setOwnOnly($0) })) {

@@ -6,7 +6,10 @@ import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.SettingsServerEndpoints
+import ch.orellbuehler.acolyte.api.SettingsSharedEndpoints
 import ch.orellbuehler.acolyte.api.clearTransfers
+import ch.orellbuehler.acolyte.api.model.SettingsUiChange
+import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
@@ -21,6 +24,8 @@ import kotlinx.coroutines.sync.withLock
 
 const val SETTINGS_LOGS_LIMIT = 100
 const val SETTINGS_LOGS_QUERY_MAX = 200
+
+val SETTINGS_LOG_LEVELS: List<String> = listOf("error", "warn", "info", "verbose")
 
 data class SettingsServerLogsFilter(
     val level: String = "",
@@ -51,7 +56,15 @@ data class SettingsServerLogsState(
     val downloading: Boolean = false,
     val downloadError: ApiError? = null,
     val file: SettingsServerFile? = null,
+    val writeLevel: String = "",
+    val isOwner: Boolean = false,
+    val levelSaving: Boolean = false,
+    val levelError: ApiError? = null,
 ) {
+    val showLevel: Boolean get() = writeLevel.isNotEmpty()
+
+    val canSetLevel: Boolean get() = isOwner && !levelSaving
+
     val rangeFrom: Int get() = offset + 1
 
     val rangeTo: Int get() = offset + lines.size
@@ -85,8 +98,33 @@ class SettingsServerLogsPresenter internal constructor(
             mutableState.update { it.copy(status = LoadStatus.ready, allowed = false) }
             return
         }
+        mutableState.update { it.copy(isOwner = me.can(Need.OWNER)) }
         val current = mutableState.value
         fetch(current.filter, current.offset)
+        loadLevel()
+    }
+
+    private suspend fun loadLevel() {
+        val settings = api.result(SettingsSharedEndpoints.uiSettings).valueOrNull() ?: return
+        mutableState.update { it.copy(writeLevel = settings.logLevel) }
+    }
+
+    suspend fun setLevel(level: String) {
+        if (level !in SETTINGS_LOG_LEVELS) return
+        val s = mutableState.value
+        if (!s.canSetLevel || s.writeLevel == level) return
+        mutableState.update { it.copy(levelSaving = true, levelError = null) }
+        when (val result = api.result(SettingsSharedEndpoints.changeUiSettings, SettingsUiChange(logLevel = level))) {
+            is ApiResult.Ok ->
+                mutableState.update {
+                    it.copy(levelSaving = false, writeLevel = result.value.logLevel.ifEmpty { level })
+                }
+            is ApiResult.Failed -> mutableState.update { it.copy(levelSaving = false, levelError = result.error) }
+        }
+    }
+
+    fun dismissLevelError() {
+        mutableState.update { it.copy(levelError = null) }
     }
 
     suspend fun applyFilter(

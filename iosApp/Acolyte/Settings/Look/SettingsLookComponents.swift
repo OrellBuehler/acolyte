@@ -135,6 +135,7 @@ enum SettingsLookWords {
         case .autoplayOff: L10n.tr("settings.look.appearance.autoplay.off")
         case .artLibrary: L10n.tr("settings.look.appearance.art.library")
         case .artTrending: L10n.tr("settings.look.appearance.art.trending")
+        case .discreetOn, .discreetOff: L10n.tr("settings.look.appearance.discreet.saved")
         }
     }
 

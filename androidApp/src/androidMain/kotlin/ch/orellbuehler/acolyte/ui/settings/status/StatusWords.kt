@@ -97,6 +97,7 @@ fun statusRowReason(row: SettingsStatusRow): String =
         SettingsStatusReason.KEY_KIT -> stringResource(R.string.settings_status_reason_key_kit)
         SettingsStatusReason.KEY_KIT_OWNER -> stringResource(R.string.settings_status_reason_key_kit_owner)
         SettingsStatusReason.METADATA_DOWN -> stringResource(R.string.settings_status_reason_metadata_down)
+        SettingsStatusReason.METADATA_OWN_KEY -> stringResource(R.string.settings_status_reason_metadata_own_key)
     }
 
 @Composable
@@ -220,6 +221,9 @@ fun statusNoticeText(notice: SettingsStatusNotice): String {
         when (notice.kind) {
             SettingsStatusNoticeKind.CHECKS_RAN -> stringResource(R.string.settings_status_notice_checks_ran)
             SettingsStatusNoticeKind.CHECKS_FAILED -> stringResource(R.string.settings_status_notice_checks_failed)
+            SettingsStatusNoticeKind.COPIES_SET -> stringResource(R.string.settings_status_notice_copies_set, name)
+            SettingsStatusNoticeKind.COPIES_UNDONE -> stringResource(R.string.settings_status_notice_copies_undone, name)
+            SettingsStatusNoticeKind.COPIES_FAILED -> stringResource(R.string.settings_status_notice_copies_failed, name)
             SettingsStatusNoticeKind.ROW_WORKING -> stringResource(R.string.settings_status_notice_row_working, name)
             SettingsStatusNoticeKind.ROW_WORD -> stringResource(R.string.settings_status_notice_row_word, name, word)
             SettingsStatusNoticeKind.ROW_CONNECTED -> stringResource(R.string.settings_status_notice_connected, name)

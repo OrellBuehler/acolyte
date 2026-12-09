@@ -206,6 +206,14 @@ final class QualityEditDriver: @unchecked Sendable {
         presenter.removeNever(id: id)
     }
 
+    func addKeep(_ id: String) {
+        presenter.addKeep(id: id)
+    }
+
+    func removeKeep(_ id: String) {
+        presenter.removeKeep(id: id)
+    }
+
     func addBlockedGroup(_ raw: String) {
         presenter.addBlockedGroup(raw: raw)
     }
@@ -256,6 +264,10 @@ final class QualityEditDriver: @unchecked Sendable {
 
     func setSkipWait(_ on: Bool) {
         presenter.setSkipWait(on: on)
+    }
+
+    func setProtocolFirst(_ on: Bool) {
+        presenter.setProtocolFirst(on: on)
     }
 
     func addTag(_ raw: String) {

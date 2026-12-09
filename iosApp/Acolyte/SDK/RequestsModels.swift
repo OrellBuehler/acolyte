@@ -36,6 +36,7 @@ enum StageKind: String, CaseIterable, Hashable, Sendable, Identifiable {
     case importing
     case needsDecision = "needsdecision"
     case looking
+    case notKept = "notkept"
     case processing
     case ready
     case declined
@@ -50,7 +51,32 @@ enum StepKindInfo: String, Hashable, Sendable {
     case waitingOnAdmin = "waitingonadmin"
     case waiting
     case notOut = "notout"
+    case notKept = "notkept"
     case idle = "none"
+}
+
+enum AskDownloadPhaseKind: String, Hashable, Sendable {
+    case waiting
+    case downloading
+    case stalled
+    case paused
+    case waitingToImport = "waitingtoimport"
+    case importing
+    case needsDecision = "needsdecision"
+    case importRefused = "importrefused"
+}
+
+struct AskDownloadInfo: Hashable, Sendable {
+    let phase: AskDownloadPhaseKind
+    let percent: Int
+    let size: Int64
+    let done: Int64
+    let etaSeconds: Int64
+    let showsPercent: Bool
+    let showsSize: Bool
+    let showsDone: Bool
+    let showsEta: Bool
+    let showsPhase: Bool
 }
 
 enum PendingKindInfo: String, Hashable, Sendable {
@@ -169,6 +195,7 @@ struct AskInfo: Hashable, Sendable, Identifiable {
     let tone: ToneKind
     let progress: Double
     let sharedCount: Int
+    let download: AskDownloadInfo?
 }
 
 struct RequestsNoteInfo: Hashable, Sendable {
@@ -542,6 +569,7 @@ enum SettingsFlagKind: String, Hashable, Sendable {
     case ownerAutoApprove = "ownerautoapprove"
     case plexWatchlists = "plexwatchlists"
     case plexEveryone = "plexeveryone"
+    case plexAdd = "plexadd"
     case plexFriends = "plexfriends"
     case pickMany = "pickmany"
     case skipOnServices = "skiponservices"

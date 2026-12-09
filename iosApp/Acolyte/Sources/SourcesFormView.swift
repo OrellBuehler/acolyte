@@ -256,8 +256,21 @@ struct SourceFormSheet: View {
                     .keyboardType(.numberPad)
                 field(L10n.tr("acq.src.timeout"), text(\.timeoutSeconds), problem: error(.timeout))
                     .keyboardType(.decimalPad)
+                if form.showSeedGoal { seedGoal }
             }
         }
+    }
+
+    @ViewBuilder
+    private var seedGoal: some View {
+        Text(L10n.tr("acq.src.seed.goal")).font(.subheadline.weight(.semibold))
+        Text(L10n.tr("acq.src.seed.goal.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+        field(L10n.tr("acq.src.seed.ratio"), text(\.seedRatio), problem: error(.seedRatio))
+            .keyboardType(.decimalPad)
+        field(L10n.tr("acq.src.seed.hours"), text(\.seedHours), problem: error(.seedHours))
+            .keyboardType(.decimalPad)
+        field(L10n.tr("acq.src.pack.hours"), text(\.packHours), problem: error(.packHours))
+            .keyboardType(.decimalPad)
     }
 
     private var proxy: some View {

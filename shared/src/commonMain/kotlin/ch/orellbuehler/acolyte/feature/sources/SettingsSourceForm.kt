@@ -2,6 +2,7 @@ package ch.orellbuehler.acolyte.feature.sources
 
 import ch.orellbuehler.acolyte.api.model.SettingsSourceInput
 import ch.orellbuehler.acolyte.api.model.SettingsSourceLimits
+import ch.orellbuehler.acolyte.api.model.SettingsSourceSeedGoal
 import ch.orellbuehler.acolyte.api.model.SettingsSourceUse
 import ch.orellbuehler.acolyte.api.model.SourceRef
 import ch.orellbuehler.acolyte.feature.library.LibraryLogic
@@ -29,6 +30,7 @@ object SettingsSourceSites {
             SettingsSourceBuiltIn("knaben", "Knaben", "https://api.knaben.org", false, false, everything, 2000, 100, 20, true),
             SettingsSourceBuiltIn("torrentscsv", "TorrentsCSV", "https://torrents-csv.com", false, false, everything, 2000, 100, 20, false),
             SettingsSourceBuiltIn("subsplease", "SubsPlease", "https://subsplease.org", false, false, listOf("tv"), 2000, 100, 20, true),
+            SettingsSourceBuiltIn("nyaa", "Nyaa", "https://nyaa.si", false, false, listOf("movie", "tv"), 5000, 200, 20, true),
             SettingsSourceBuiltIn("yts", "YTS", "https://movies-api.accel.li", false, false, listOf("movie"), 2500, 100, 20, true),
             SettingsSourceBuiltIn("iptorrents", "IPTorrents", "https://iptorrents.com", true, true, everything, 3000, 60, 30, true),
         )
@@ -50,6 +52,9 @@ enum class SettingsSourceProblem {
     SITE_USER,
     SITE_AGENT,
     LANGUAGES,
+    SEED_RATIO,
+    SEED_HOURS,
+    PACK_HOURS,
 }
 
 enum class SettingsSourceKeyKind {
@@ -93,6 +98,9 @@ data class SettingsSourceForm(
     val windowHours: String = "1",
     val gapMs: String = "0",
     val timeoutSeconds: String = "30",
+    val seedRatio: String = "",
+    val seedHours: String = "",
+    val packHours: String = "",
     val allowLocalNetwork: Boolean = false,
     val proxy: String = "",
     val proxyPassword: String = "",
@@ -104,6 +112,7 @@ data class SettingsSourceForm(
     val sendGone: Boolean = false,
     val originalProtocol: String = "",
     val originalDownloaderId: Long = 0,
+    val hadSeedGoal: Boolean = false,
 ) {
     val builtIn: SettingsSourceBuiltIn? get() = SettingsSourceSites.byId(site)
 
@@ -132,6 +141,8 @@ data class SettingsSourceForm(
     val showSearchUse: Boolean get() = !isRss
 
     val showSeeders: Boolean get() = protocolName == PROTOCOL_TORRENT
+
+    val showSeedGoal: Boolean get() = isSite || protocolName == PROTOCOL_TORRENT
 
     val sendProtocol: String get() = if (isSite) PROTOCOL_TORRENT else protocolName
 
@@ -221,6 +232,12 @@ data class SettingsSourceForm(
             out += SettingsSourceProblem.SITE_AGENT
         }
         if (codes(noLanguageLanguages).any { !LANGUAGE.matches(it) }) out += SettingsSourceProblem.LANGUAGES
+        if (showSeedGoal) {
+            val ratio = SettingsSourcesLogic.number(seedRatio)
+            if (seedRatio.isNotBlank() && (ratio == null || ratio < 0 || ratio > MAX_SEED_RATIO)) out += SettingsSourceProblem.SEED_RATIO
+            if (seedMinutes(seedHours) == INVALID) out += SettingsSourceProblem.SEED_HOURS
+            if (seedMinutes(packHours) == INVALID) out += SettingsSourceProblem.PACK_HOURS
+        }
         return out
     }
 
@@ -250,6 +267,7 @@ data class SettingsSourceForm(
                     windowSeconds = windowSeconds() ?: 0,
                     gapMs = intOf(gapMs, 0, MAX_GAP_MS) ?: 0,
                     timeoutMs = timeoutMs() ?: 0,
+                    seedGoal = seedGoal().takeIf { hadSeedGoal || it != SettingsSourceSeedGoal() },
                 ),
             allowLocalNetwork = allowLocalNetwork,
             proxy = proxy.trim(),
@@ -260,6 +278,27 @@ data class SettingsSourceForm(
             noLanguageLanguages = codes(noLanguageLanguages),
             downloaderId = downloaderId,
         )
+    }
+
+    private fun seedGoal(): SettingsSourceSeedGoal {
+        if (!showSeedGoal) return SettingsSourceSeedGoal()
+        val ratio = SettingsSourcesLogic.number(seedRatio)?.takeIf { it > 0 && it <= MAX_SEED_RATIO }
+        val minutes = seedMinutes(seedHours).takeIf { it != INVALID && it > 0 }
+        val pack = seedMinutes(packHours).takeIf { it != INVALID && it > 0 }
+        return SettingsSourceSeedGoal(ratio, minutes, pack)
+    }
+
+    private fun seedMinutes(text: String): Int {
+        if (text.isBlank()) return 0
+        val hours = SettingsSourcesLogic.number(text) ?: return INVALID
+        val minutes = (hours * MINUTES_PER_HOUR).roundToLong()
+        return if (hours < 0 || minutes > MAX_SEED_MINUTES) {
+            INVALID
+        } else if (hours == 0.0) {
+            0
+        } else {
+            maxOf(1L, minutes).toInt()
+        }
     }
 
     private fun priorityValue(): Int? {
@@ -297,6 +336,10 @@ data class SettingsSourceForm(
         const val MAX_WINDOW_SECONDS = 7 * 86400
         const val USER_MAX = 20
         const val AGENT_MAX = 500
+        const val MAX_SEED_RATIO = 1000.0
+        const val MAX_SEED_MINUTES = 525_600L
+        private const val INVALID = -1
+        private const val MINUTES_PER_HOUR = 60.0
         val ALL_KINDS: List<String> = listOf("movie", "tv", "music")
         private const val SECONDS_PER_HOUR = 3600.0
         private const val MILLIS = 1000.0
@@ -333,6 +376,13 @@ data class SettingsSourceForm(
                         "1"
                     },
                 gapMs = s.limits.gapMs.toString(),
+                seedRatio =
+                    s.limits.seedGoal
+                        ?.ratio
+                        ?.let { SettingsSourcesLogic.formatNumber(it) }
+                        .orEmpty(),
+                seedHours = hoursOf(s.limits.seedGoal?.minutes),
+                packHours = hoursOf(s.limits.seedGoal?.packMinutes),
                 timeoutSeconds = if (s.limits.timeoutMs > 0) SettingsSourcesLogic.formatNumber(s.limits.timeoutMs / MILLIS) else "30",
                 allowLocalNetwork = s.allowLocalNetwork,
                 proxy = s.proxy,
@@ -344,7 +394,13 @@ data class SettingsSourceForm(
                 downloaderId = s.downloaderId,
                 originalProtocol = s.protocolName,
                 originalDownloaderId = s.downloaderId,
+                hadSeedGoal = s.limits.seedGoal != null,
             )
+
+        private fun hoursOf(minutes: Int?): String {
+            if (minutes == null || minutes <= 0) return ""
+            return SettingsSourcesLogic.formatNumber((minutes / MINUTES_PER_HOUR * 100).roundToInt() / 100.0)
+        }
 
         fun codes(text: String): List<String> =
             text

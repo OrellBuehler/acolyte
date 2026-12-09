@@ -11,6 +11,8 @@ extension Mapping {
             showEveryone: s.showEveryone,
             autoplayTrailers: s.autoplayTrailers,
             signInArt: s.signInArt,
+            discreetSignin: s.discreetSignin,
+            signInArtEnabled: s.signInArtEnabled,
             everyoneSaving: s.everyoneSaving,
             everyoneError: error(s.everyoneError),
             canSeeStats: s.canSeeStats,

@@ -41,6 +41,7 @@ enum class SettingsServerAlertField {
     URL,
     BOT_TOKEN,
     CHAT_ID,
+    THREAD_ID,
     SERVER_URL,
     TOPIC,
     USER_KEY,
@@ -118,6 +119,7 @@ data class SettingsServerMomentGroup(
 
 const val SETTINGS_SERVER_NAME_MAX = 80
 const val SETTINGS_SERVER_TOPIC_MAX = 64
+const val SETTINGS_SERVER_THREAD_MAX = 18
 const val SETTINGS_SERVER_DEFAULT_PORT = 587
 
 data class SettingsServerAlertForm(
@@ -129,6 +131,7 @@ data class SettingsServerAlertForm(
     val url: String = "",
     val botToken: String = "",
     val chatId: String = "",
+    val threadId: String = "",
     val serverUrl: String = "",
     val topic: String = "",
     val userKey: String = "",
@@ -178,7 +181,9 @@ data class SettingsServerAlertForm(
                 SettingsServerAlertKind.EMAIL -> smtpHost.isNotBlank() && smtpFrom.isNotBlank()
             }
 
-    val canSave: Boolean get() = !saving && nameValid && portValid && (!isNew || requiredFilled)
+    val threadValid: Boolean get() = kind != SettingsServerAlertKind.TELEGRAM || threadId.trim().all { it.isDigit() }
+
+    val canSave: Boolean get() = !saving && nameValid && portValid && threadValid && (!isNew || requiredFilled)
 
     val canClearToken: Boolean get() = kind == SettingsServerAlertKind.NTFY && !isNew && appTokenStored
 
@@ -188,6 +193,7 @@ data class SettingsServerAlertForm(
             SettingsServerAlertField.URL -> url
             SettingsServerAlertField.BOT_TOKEN -> botToken
             SettingsServerAlertField.CHAT_ID -> chatId
+            SettingsServerAlertField.THREAD_ID -> threadId
             SettingsServerAlertField.SERVER_URL -> serverUrl
             SettingsServerAlertField.TOPIC -> topic
             SettingsServerAlertField.USER_KEY -> userKey
@@ -212,6 +218,7 @@ data class SettingsServerAlertForm(
             SettingsServerAlertField.URL -> copy(url = value)
             SettingsServerAlertField.BOT_TOKEN -> copy(botToken = value)
             SettingsServerAlertField.CHAT_ID -> copy(chatId = value)
+            SettingsServerAlertField.THREAD_ID -> copy(threadId = value.filter { it.isDigit() }.take(SETTINGS_SERVER_THREAD_MAX))
             SettingsServerAlertField.SERVER_URL -> copy(serverUrl = value)
             SettingsServerAlertField.TOPIC -> copy(topic = value.filter { it.isTopicChar() }.take(SETTINGS_SERVER_TOPIC_MAX))
             SettingsServerAlertField.USER_KEY -> copy(userKey = value)
@@ -256,7 +263,7 @@ data class SettingsServerAlertForm(
             )
         return when (kind) {
             SettingsServerAlertKind.DISCORD -> base.copy(url = url.trim())
-            SettingsServerAlertKind.TELEGRAM -> base.copy(botToken = botToken.trim(), chatId = chatId.trim())
+            SettingsServerAlertKind.TELEGRAM -> base.copy(botToken = botToken.trim(), chatId = chatId.trim(), threadId = threadId.trim())
             SettingsServerAlertKind.NTFY ->
                 base.copy(serverUrl = serverUrl.trim(), topic = topic.trim(), appToken = appToken.trim(), clearAppToken = clearAppToken)
             SettingsServerAlertKind.GOTIFY -> base.copy(serverUrl = serverUrl.trim(), appToken = appToken.trim())
@@ -286,6 +293,7 @@ data class SettingsServerAlertForm(
                 enabled = alert.enabled,
                 allowLocalNetwork = alert.allowLocalNetwork,
                 chatId = alert.chatId,
+                threadId = alert.threadId,
                 serverUrl = alert.serverUrl,
                 topic = alert.topic,
                 userKey = alert.userKey,

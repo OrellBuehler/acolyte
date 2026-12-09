@@ -89,6 +89,12 @@ struct SettingsLookAppearanceScreen: View {
                 hint: L10n.tr("settings.look.appearance.art.hint"),
                 isOn: Binding(get: { info.signInArt }, set: { store.setSignInArt($0) })
             )
+            .disabled(info.everyoneSaving || !info.signInArtEnabled)
+            SettingsLookSwitchRow(
+                title: L10n.tr("settings.look.appearance.discreet"),
+                hint: L10n.tr("settings.look.appearance.discreet.hint"),
+                isOn: Binding(get: { info.discreetSignin }, set: { store.setDiscreetSignin($0) })
+            )
             .disabled(info.everyoneSaving)
             if let error = info.everyoneError {
                 SettingsLookErrorText(error: error, prefixed: true)

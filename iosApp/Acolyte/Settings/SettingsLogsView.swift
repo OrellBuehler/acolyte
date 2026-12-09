@@ -86,6 +86,9 @@ struct SettingsLogsView: View {
             if let error = info.load.error {
                 NoticeBanner(text: SettingsServerWords.errorLine(error))
             }
+            if info.showLevel {
+                SettingsLogLevelSection(info: info) { store.setLevel($0) }
+            }
             if info.filter.active {
                 activeFilter
             }

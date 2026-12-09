@@ -65,6 +65,8 @@ enum Route: Hashable, Sendable, Identifiable {
     case settingsMusic
     case settingsCleanupRules
     case leavingSoon
+    case settingsStorage
+    case settingsStorageGroups
 
     var id: Self { self }
 

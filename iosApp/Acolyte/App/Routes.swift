@@ -257,6 +257,10 @@ struct RouteScreen: View {
             CleanupRulesView()
         case .leavingSoon:
             LeavingSoonView()
+        case .settingsStorage:
+            SettingsStorageView()
+        case .settingsStorageGroups:
+            SettingsStorageGroupsView()
         }
     }
 }

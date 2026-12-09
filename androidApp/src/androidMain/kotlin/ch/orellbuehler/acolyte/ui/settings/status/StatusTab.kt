@@ -47,6 +47,7 @@ import ch.orellbuehler.acolyte.ui.components.relativeTime
 import ch.orellbuehler.acolyte.ui.health.HealthViewModel
 import ch.orellbuehler.acolyte.ui.requests.Hint
 import ch.orellbuehler.acolyte.ui.requests.SettingsCard
+import ch.orellbuehler.acolyte.ui.settings.CopiesButton
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import ch.orellbuehler.acolyte.ui.theme.acolyte
 
@@ -140,8 +141,9 @@ private fun RowActions(
 ) {
     val fix = row.fix
     val check = row.check
-    if (!state.canAct || (fix == null && check == null)) return
+    if (!state.canAct || (fix == null && check == null && row.copies <= 0)) return
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+        if (row.copies > 0) CopiesButton(state.isBusy(row.key), { viewModel.markCopies(row.key) })
         if (check != null) {
             val label =
                 stringResource(
@@ -307,7 +309,7 @@ private fun StoragePlate(
             state.disks.isEmpty() -> Text(stringResource(R.string.settings_status_no_folders), style = MaterialTheme.typography.bodyMedium)
             else ->
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.Large)) {
-                    state.disks.forEach { disk -> DiskCard(disk, state, onOpen) }
+                    state.disks.forEach { disk -> DiskCard(disk, state, viewModel, onOpen) }
                 }
         }
         state.backups?.let { BackupsLine(it, state.keyKit) }
@@ -318,6 +320,7 @@ private fun StoragePlate(
 private fun DiskCard(
     disk: SettingsStatusDiskView,
     state: HealthState,
+    viewModel: HealthViewModel,
     onOpen: (Any) -> Unit,
 ) {
     val context = LocalContext.current
@@ -371,6 +374,7 @@ private fun DiskCard(
             val reason = statusRowReason(problem)
             if (reason.isNotBlank()) Text(reason, style = MaterialTheme.typography.bodyMedium)
             val fix = problem.fix
+            if (state.canAct && problem.copies > 0) CopiesButton(state.isBusy(problem.key), { viewModel.markCopies(problem.key) })
             if (state.canAct && fix != null) {
                 OutlinedButton(onClick = { onOpen(statusFixRoute(fix)) }) { Text(stringResource(R.string.settings_status_fix)) }
             }

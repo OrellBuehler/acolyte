@@ -27,6 +27,7 @@ enum SettingsPageID: String, CaseIterable, Hashable, Sendable, Identifiable {
     case metadata = "metadata"
     case health = "health"
     case backups = "backups"
+    case storage = "storage"
     case logs = "logs"
     case thisApp = "this_app"
     case danger = "danger"
@@ -66,6 +67,7 @@ enum SettingsPageID: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .metadata: "text.magnifyingglass"
         case .health: "checkmark.circle"
         case .backups: "archivebox"
+        case .storage: "internaldrive"
         case .logs: "doc.text"
         case .thisApp: "info.circle"
         case .danger: "exclamationmark.triangle"
@@ -100,6 +102,7 @@ enum SettingsPageID: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .metadata: .settingsMetadata
         case .health: .settingsHealth
         case .backups: .settingsBackups
+        case .storage: .settingsStorage
         case .logs: .settingsLogs
         case .thisApp: .settingsThisApp
         case .danger: .settingsDanger
@@ -170,6 +173,7 @@ struct SettingsReasonInfo: Identifiable, Hashable, Sendable {
     let title: String
     let body: String
     let count: Int
+    let copiesFolder: Int64
 
     var id: String { key }
 }
@@ -182,6 +186,9 @@ struct SettingsHomeInfo: Hashable, Sendable {
     let reasons: [SettingsReasonInfo]
     let showFinishSetup: Bool
     let needsAttention: Bool
+    let copiesBusy: Int64
+    let copiesUndo: Int64
+    let copiesError: ErrorInfo?
 
     var pages: [SettingsPageID] { groups.flatMap { $0.pages.map(\.page) } + accountPages }
 
@@ -192,7 +199,10 @@ struct SettingsHomeInfo: Hashable, Sendable {
         accountPages: [],
         reasons: [],
         showFinishSetup: false,
-        needsAttention: false
+        needsAttention: false,
+        copiesBusy: 0,
+        copiesUndo: 0,
+        copiesError: nil
     )
 }
 

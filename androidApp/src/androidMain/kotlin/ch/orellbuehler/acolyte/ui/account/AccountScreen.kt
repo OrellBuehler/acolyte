@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,6 +45,7 @@ import ch.orellbuehler.acolyte.live.LiveStatus
 import ch.orellbuehler.acolyte.session.Account
 import ch.orellbuehler.acolyte.session.Role
 import ch.orellbuehler.acolyte.session.SignInMethod
+import ch.orellbuehler.acolyte.session.plainAccountPage
 import ch.orellbuehler.acolyte.tls.CertificateInfo
 import ch.orellbuehler.acolyte.ui.LocalSdk
 import ch.orellbuehler.acolyte.ui.components.NoticeBanner
@@ -74,6 +77,7 @@ fun AccountScreen(
     val privacyUrl = stringResource(R.string.privacy_policy_url)
     var confirm by rememberSaveable { mutableStateOf(false) }
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
 
     ScreenScaffold(title = stringResource(R.string.section_account), onBack = onBack) { padding ->
         Column(
@@ -99,10 +103,16 @@ fun AccountScreen(
                 NavRow(stringResource(R.string.myaccount_profile)) { onOpen(AccountProfileRoute) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 NavRow(stringResource(R.string.myaccount_security)) { onOpen(AccountSecurityRoute) }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                NavRow(stringResource(R.string.myaccount_alerts)) { onOpen(AccountAlertsRoute) }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                NavRow(stringResource(R.string.myaccount_devices)) { onOpen(AccountDevicesRoute) }
+                if (account.plainAccountPage) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    AdvancedRow(advanced) { advanced = !advanced }
+                }
+                if (!account.plainAccountPage || advanced) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavRow(stringResource(R.string.myaccount_alerts)) { onOpen(AccountAlertsRoute) }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavRow(stringResource(R.string.myaccount_devices)) { onOpen(AccountDevicesRoute) }
+                }
                 if (account.aiAppsAvailable && account.can(Need.SETTINGS)) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     NavRow(stringResource(R.string.aiconnect_title)) { onOpen(AiConnectRoute) }
@@ -185,6 +195,24 @@ private fun TrustedCertificateRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         TextButton(onClick = onRemove) { Text(stringResource(CommonR.string.cert_remove)) }
+    }
+}
+
+@Composable
+private fun AdvancedRow(
+    open: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(Spacing.Large),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.myaccount_advanced), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(
+            if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

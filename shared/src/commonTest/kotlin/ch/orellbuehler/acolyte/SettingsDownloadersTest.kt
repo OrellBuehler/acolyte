@@ -242,7 +242,8 @@ class SettingsDownloadersTest {
     @Test
     fun qbittorrentSignInRules() {
         val form = SettingsDownloaderForm.starting(SettingsDownloaderKind.QBITTORRENT).copy(url = "http://nas:8090")
-        assertTrue(form.issues.contains(SettingsDownloaderIssue.SECRET))
+        assertTrue(form.issues.isEmpty())
+        assertTrue(form.copy(login = true, username = "ana").issues.contains(SettingsDownloaderIssue.SECRET))
         assertTrue(form.copy(login = true, secret = "pw").issues.contains(SettingsDownloaderIssue.USERNAME))
         assertTrue(form.copy(login = true, secret = "pw", username = "ana").issues.isEmpty())
         assertTrue(form.copy(secret = "key", categoryAfterImport = "holyarrs").issues.contains(SettingsDownloaderIssue.AFTER_IMPORT_SAME))

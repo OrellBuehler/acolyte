@@ -36,10 +36,11 @@ enum DownloadersWords {
         switch i {
         case .name: L10n.tr("acq.dl.issue.name")
         case .url: L10n.tr("acq.dl.issue.url")
-        case .category, .kindCategory, .afterImport: L10n.tr("acq.dl.issue.category")
+        case .category, .kindCategory, .afterImport, .afterReplace: L10n.tr("acq.dl.issue.category")
         case .categoryLabel: L10n.tr("acq.dl.issue.label")
         case .categoryFolder: L10n.tr("acq.dl.issue.folder")
         case .afterImportSame: L10n.tr("acq.dl.issue.after.same")
+        case .afterReplaceSame: L10n.tr("acq.dl.issue.replace.same")
         case .priority: L10n.tr("acq.dl.issue.priority")
         case .path: L10n.tr("acq.dl.issue.path")
         case .ratio: L10n.tr("acq.dl.issue.ratio")

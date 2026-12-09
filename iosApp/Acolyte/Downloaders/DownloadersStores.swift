@@ -53,6 +53,8 @@ final class DownloadersStore {
 
     func setCategoryAfterImport(_ value: String) { driver.setCategoryAfterImport(value) }
 
+    func setCategoryAfterReplace(_ value: String) { driver.setCategoryAfterReplace(value) }
+
     func setOwnOnly(_ on: Bool) { driver.setOwnOnly(on) }
 
     func addPathPair() { driver.addPathPair() }
@@ -151,6 +153,8 @@ final class DownloaderRulesStore {
     func setNumber(_ kind: DownloaderNumberKind, _ text: String) { driver.setNumber(kind, text) }
 
     func setDeadRule(_ on: Bool) { driver.setDeadRule(on) }
+
+    func setFailedNothing(_ wait: Bool) { driver.setFailedNothing(wait) }
 
     func discard() { driver.discard() }
 

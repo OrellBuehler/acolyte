@@ -57,6 +57,9 @@ enum SourceProblemKind: String, Hashable, Sendable {
     case siteUser = "siteuser"
     case siteAgent = "siteagent"
     case languages
+    case seedRatio = "seedratio"
+    case seedHours = "seedhours"
+    case packHours = "packhours"
 }
 
 enum SourceKeyKindInfo: String, Hashable, Sendable {
@@ -183,6 +186,9 @@ struct SourceFormInfo: Hashable, Sendable {
     var windowHours: String
     var gapMs: String
     var timeoutSeconds: String
+    var seedRatio: String
+    var seedHours: String
+    var packHours: String
     var allowLocalNetwork: Bool
     var proxy: String
     var proxyPassword: String
@@ -194,6 +200,7 @@ struct SourceFormInfo: Hashable, Sendable {
     var sendGone: Bool
     var originalProtocol: String
     var originalDownloaderId: Int64
+    var hadSeedGoal: Bool
     var isSite: Bool
     var isRss: Bool
     var showSiteFormat: Bool
@@ -205,6 +212,7 @@ struct SourceFormInfo: Hashable, Sendable {
     var showProtocol: Bool
     var showSearchUse: Bool
     var showSeeders: Bool
+    var showSeedGoal: Bool
     var sendProtocol: String
     var keyKind: SourceKeyKindInfo
     var addressHint: SourceAddressHintKind

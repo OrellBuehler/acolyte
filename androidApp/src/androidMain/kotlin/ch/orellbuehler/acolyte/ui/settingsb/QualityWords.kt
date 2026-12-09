@@ -80,6 +80,7 @@ fun qualityTraitRes(id: String): Int? =
         "executable" -> R.string.acq_q_trait_executable
         "password_protected" -> R.string.acq_q_trait_password_protected
         "disc_image" -> R.string.acq_q_trait_disc_image
+        "packed" -> R.string.acq_q_trait_packed
         else -> null
     }
 
@@ -258,6 +259,8 @@ fun qualityProblemRes(code: String): Int? =
         "term_200" -> R.string.acq_q_err_term_200
         "size_range" -> R.string.acq_q_err_size_range
         "cannot_be_must" -> R.string.acq_q_err_cannot_be_must
+        "cannot_be_keep" -> R.string.acq_q_err_cannot_be_keep
+        "keep_never" -> R.string.acq_q_err_keep_never
         else -> null
     }
 
@@ -276,7 +279,7 @@ fun qualityCardFor(field: String): String =
         "name", "kinds" -> "name"
         "steps", "good_enough_at", "good_enough_points" -> "steps"
         "traits", "order", "upgrade_min_points", "min_points", "proper_policy", "max_age_days" -> "traits"
-        "must_have", "never" -> "must"
+        "must_have", "never", "keep" -> "must"
         "size_limits" -> "size"
         "prefer", "wait_minutes_torrent", "wait_minutes_usenet" -> "waiting"
         "language", "wait_days" -> "language"
@@ -320,7 +323,13 @@ fun qualityLabel(
 fun qualityStepLabel(id: String): String = qualityLabel(qualityStepRes(id), id)
 
 @Composable
-fun qualityLanguageLabel(code: String): String = qualityLabel(qualityLanguageRes(code), code)
+fun qualityLanguageLabel(code: String): String = qualityLabel(qualityLanguageRes(code), qualityLanguageName(code))
+
+private fun qualityLanguageName(code: String): String {
+    val locale = Locale.forLanguageTag(code)
+    val name = locale.getDisplayLanguage(Locale.getDefault())
+    return if (name.isBlank() || name.equals(code, ignoreCase = true)) code else name.replaceFirstChar { it.titlecase(Locale.getDefault()) }
+}
 
 @Composable
 fun qualityKindLabel(kind: String): String = qualityLabel(qualityKindRes(kind), kind)
@@ -342,7 +351,7 @@ fun qualityProblemText(problem: SettingsPickRuleProblem): String {
     val res = qualityProblemRes(problem.code) ?: return problem.code
     return when (problem.code) {
         "not_trait", "lang_unknown" -> stringResource(res, problem.arg)
-        "cannot_be_must" -> stringResource(res, qualityBuiltInTraitLabel(problem.arg))
+        "cannot_be_must", "cannot_be_keep", "keep_never" -> stringResource(res, qualityBuiltInTraitLabel(problem.arg))
         else -> stringResource(res)
     }
 }

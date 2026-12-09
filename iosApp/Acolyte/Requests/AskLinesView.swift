@@ -41,6 +41,7 @@ struct AskLinesView: View {
                 .foregroundStyle(Theme.failText)
         } else if ask.state == "approved" {
             muted(RequestsWords.step(ask) ?? RequestsWords.keeps(ask))
+            if let line = RequestsWords.downloadLine(ask) { muted(line) }
             if approver, !ask.stepText.isEmpty { muted(ask.stepText) }
         }
     }

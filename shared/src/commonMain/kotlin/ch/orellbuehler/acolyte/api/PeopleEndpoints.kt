@@ -14,6 +14,9 @@ import ch.orellbuehler.acolyte.api.model.AccountKeyMake
 import ch.orellbuehler.acolyte.api.model.AccountKeys
 import ch.orellbuehler.acolyte.api.model.AccountMediaLink
 import ch.orellbuehler.acolyte.api.model.AccountSessions
+import ch.orellbuehler.acolyte.api.model.AskLimitBody
+import ch.orellbuehler.acolyte.api.model.AskLimitRow
+import ch.orellbuehler.acolyte.api.model.AskLimits
 import ch.orellbuehler.acolyte.api.model.PeopleChange
 import ch.orellbuehler.acolyte.api.model.PeopleChanged
 import ch.orellbuehler.acolyte.api.model.PeopleInviteBody
@@ -46,6 +49,8 @@ internal data object PeopleEndpoints : EndpointGroup() {
     val ssoUnlink = post("/api/v1/users/{id}/sso/unlink", PeopleSsoUnlink.serializer(), NoContent, Need.OWNER)
     val mediaLink = put("/api/v1/users/{id}/media-link", PeopleMediaLinkBody.serializer(), AccountMediaLink.serializer(), Need.OWNER)
     val mediaUnlink = delete("/api/v1/users/{id}/media-link/{kind}", NoContent, Need.OWNER)
+    val askLimits = get("/api/v1/ask-limits", AskLimits.serializer(), Need.USERS, Part.WISHLIST)
+    val setAskLimit = put("/api/v1/ask-limits/{id}", AskLimitBody.serializer(), AskLimitRow.serializer(), Need.USERS, Part.WISHLIST)
 
     val keys = get("/api/v1/auth/keys", AccountKeys.serializer(), Need.SETTINGS)
     val makeKey = post("/api/v1/auth/keys", AccountKeyMake.serializer(), AccountKeyMade.serializer(), Need.SETTINGS)

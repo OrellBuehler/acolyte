@@ -6,7 +6,7 @@ enum QualityAnchor {
         case "name", "kinds": "name"
         case "steps", "good_enough_at", "good_enough_points": "steps"
         case "traits", "order", "upgrade_min_points", "min_points", "proper_policy", "max_age_days": "traits"
-        case "must_have", "never": "must"
+        case "must_have", "never", "keep": "must"
         case "size_limits": "size"
         case "prefer", "wait_minutes_torrent", "wait_minutes_usenet": "waiting"
         case "language", "wait_days": "language"
@@ -466,14 +466,8 @@ struct QualityMustSection: View {
                 add: { store.addNever($0) }
             )
             QualityProblemLine(problem: info.problem("never"))
-            QualityChipBlock(
-                title: L10n.tr("acq.q.e.blocked.groups"),
-                items: info.form.blockedGroups,
-                label: { $0 },
-                remove: { store.removeBlockedGroup($0) }
-            )
-            QualityAddField(title: L10n.tr("acq.q.e.add.group")) { store.addBlockedGroup($0) }
-            QualityHint(text: L10n.tr("acq.q.e.blocked.hint"))
+            keep
+            blocked
             if !info.form.music {
                 devices
             }
@@ -482,6 +476,35 @@ struct QualityMustSection: View {
         }
         .id(QualityAnchor.id("must"))
         .disabled(!info.mayEdit)
+    }
+
+    @ViewBuilder
+    private var keep: some View {
+        QualityChipBlock(
+            title: L10n.tr("acq.q.e.keep"),
+            items: info.form.keep,
+            label: { QualityWords.traitLabel($0, mine: info.mine) },
+            remove: { store.removeKeep($0) }
+        )
+        QualityHint(text: L10n.tr("acq.q.e.keep.hint"))
+        QualityAddMenu(
+            title: L10n.tr("acq.q.e.add.keep"),
+            choices: info.traitChoices.filter { !info.form.keep.contains($0.id) },
+            add: { store.addKeep($0) }
+        )
+        QualityProblemLine(problem: info.problem("keep"))
+    }
+
+    @ViewBuilder
+    private var blocked: some View {
+        QualityChipBlock(
+            title: L10n.tr("acq.q.e.blocked.groups"),
+            items: info.form.blockedGroups,
+            label: { $0 },
+            remove: { store.removeBlockedGroup($0) }
+        )
+        QualityAddField(title: L10n.tr("acq.q.e.add.group")) { store.addBlockedGroup($0) }
+        QualityHint(text: L10n.tr("acq.q.e.blocked.hint"))
     }
 
     @ViewBuilder
@@ -607,6 +630,12 @@ struct QualityWaitingSection: View {
             }
             QualityHint(text: L10n.tr("acq.q.e.wins.tie"))
             QualityProblemLine(problem: info.problem("prefer"))
+            if info.form.showProtocolFirst {
+                Toggle(isOn: Binding(get: { info.form.protocolFirst }, set: { store.setProtocolFirst($0) })) {
+                    Text(L10n.tr("acq.q.e.protocol.first"))
+                }
+                QualityHint(text: L10n.tr("acq.q.e.protocol.first.hint"))
+            }
             QualityField(title: L10n.tr("acq.q.e.wait.torrent"), text: info.form.waitTorrent, kind: .whole) {
                 store.setWaitTorrent($0)
             }

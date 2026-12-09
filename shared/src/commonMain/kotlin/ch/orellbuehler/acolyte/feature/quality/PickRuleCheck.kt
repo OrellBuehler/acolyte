@@ -75,7 +75,10 @@ internal fun checkPickRuleBody(
     }
 
     listProblem(body.mustHave, own, "cannot_be_must")?.let { fail("must_have", it.first, it.second) }
-    listProblem(body.never, own + choices.safetyTraits, "cannot_be_never")?.let { fail("never", it.first, it.second) }
+    val neverAllowed = own + choices.safetyTraits + choices.optionalNever
+    listProblem(body.never, neverAllowed, "cannot_be_never")?.let { fail("never", it.first, it.second) }
+    listProblem(body.keep, own, "cannot_be_keep")?.let { fail("keep", it.first, it.second) }
+    body.keep.firstOrNull { it in body.never }?.let { fail("keep", "keep_never", it) }
 
     if (!inPoints(body.minPoints)) fail("min_points", "points")
     if (!inPoints(body.upgradeMinPoints)) fail("upgrade_min_points", "points")
@@ -113,6 +116,6 @@ private fun listProblem(
 ): Pair<String, String>? {
     if (values.toSet().size != values.size) return "trait_once" to ""
     val bad = values.firstOrNull { it !in allowed } ?: return null
-    if (bad in SettingsPickRuleChoices.safetyTraits) return cannot to bad
+    if (bad in SettingsPickRuleChoices.safetyTraits || bad in SettingsPickRuleChoices.optionalNever) return cannot to bad
     return if (isOwnTrait(bad)) "own_removed" to "" else "not_trait" to bad
 }

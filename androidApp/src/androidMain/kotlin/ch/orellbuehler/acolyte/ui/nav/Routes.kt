@@ -223,6 +223,12 @@ data object SettingsCleanupRulesRoute
 data object LeavingSoonRoute
 
 @Serializable
+data object SettingsStorageRoute
+
+@Serializable
+data object SettingsStorageGroupsRoute
+
+@Serializable
 data class PersonRoute(
     val id: String,
 )
@@ -424,6 +430,7 @@ object Routes {
     ): Any = MusicLibraryArtistRoute(titleId, tab)
 
     val settingsMusic: Any = SettingsMusicRoute
+    val settingsStorageGroups: Any = SettingsStorageGroupsRoute
     val settingsRequests: Any = RequestRulesRoute
     val settingsOutsideLists: Any = OutsideListsRoute
     val settingsNeverAdd: Any = NeverAddRoute
