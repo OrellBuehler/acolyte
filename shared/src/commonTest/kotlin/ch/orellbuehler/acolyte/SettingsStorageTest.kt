@@ -231,7 +231,8 @@ class SettingsStorageTest {
             assertEquals("Fast", s.places[0].folder)
             assertEquals("Movies", s.places[0].group)
             assertEquals(2, server.requests.count { it.path == "/api/v1/storage-groups/place" })
-            assertEquals(setOf("kind=movie", "kind=show"), server.requests.toList().filter { it.path == "/api/v1/storage-groups/place" }.map { it.query }.toSet())
+            val placed = server.requests.toList().filter { it.path == "/api/v1/storage-groups/place" }
+            assertEquals(setOf("kind=movie", "kind=show"), placed.map { it.query }.toSet())
         }
 
     @Test
