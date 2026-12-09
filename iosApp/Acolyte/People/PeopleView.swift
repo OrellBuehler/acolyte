@@ -96,14 +96,15 @@ struct PeopleView: View {
     private func newPeopleSection(_ info: PeopleListInfo, _ card: PeopleNewPeopleInfo) -> some View {
         Section {
             ForEach(card.options, id: \.self) { perm in
-                Toggle(
-                    PeopleText.permission(perm),
+                PermToggle(
+                    perm: perm,
+                    perms: Set(card.draft),
+                    enabled: card.canEdit,
                     isOn: Binding(
                         get: { card.draft.contains(perm) },
                         set: { store.toggleNewPeople(perm: perm, on: $0) }
                     )
                 )
-                .disabled(!card.canEdit)
             }
             if card.canEdit {
                 Button(L10n.tr("myaccount.save")) { store.saveNewPeople() }
@@ -127,10 +128,8 @@ struct PeopleView: View {
             ForEach(info.invites) { invite in
                 PeopleInviteRow(invite: invite)
                     .swipeActions(edge: .trailing) {
-                        if invite.state == .open {
-                            Button(L10n.tr("people.invite.revoke"), role: .destructive) {
-                                store.revokeInvite(invite.id)
-                            }
+                        Button(L10n.tr(invite.state == .open ? "people.invite.revoke" : "people.invite.remove"), role: .destructive) {
+                            store.revokeInvite(invite.id)
                         }
                     }
             }

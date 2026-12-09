@@ -16,7 +16,8 @@ import ch.orellbuehler.acolyte.api.model.RemovedAsks
 import ch.orellbuehler.acolyte.api.model.StoredParts
 
 internal data object RequestsEndpoints : EndpointGroup() {
-    val asks = get("/api/v1/asks", AskList.serializer(), Need.SIGNED_IN, Part.WISHLIST, query = listOf("state", "kind", "limit", "offset"))
+    val asks =
+        get("/api/v1/asks", AskList.serializer(), Need.SIGNED_IN, Part.WISHLIST, query = listOf("mine", "state", "kind", "limit", "offset"))
     val ask = get("/api/v1/asks/{id}", Ask.serializer(), Need.SIGNED_IN, Part.WISHLIST)
     val make = post("/api/v1/asks", NewAsk.serializer(), AskAnswer.serializer(), Need.ASK, Part.WISHLIST)
     val limit = get("/api/v1/asks/limit", AskLimit.serializer(), Need.ASK, Part.WISHLIST)

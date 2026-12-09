@@ -285,6 +285,19 @@ final class PeopleDriver: @unchecked Sendable, ReauthHosting {
         } catch {}
     }
 
+    func loadFolders() async {
+        do {
+            try await presenter.loadFolders()
+        } catch {}
+    }
+
+    func setFolder(userId: Int64, kind: String, folderId: Int64) async {
+        guard let user = find(userId) else { return }
+        do {
+            try await presenter.setFolder(user: user, kind: kind, folderId: folderId)
+        } catch {}
+    }
+
     func revokeInvite(_ id: String) async {
         guard let invite = presenter.state.value.invites.first(where: { $0.id == id }) else { return }
         do {

@@ -7008,6 +7008,23 @@
 "cert.remove.title" = "Remove trust?";
 "cert.remove.message" = "%@ is checked normally again. With a self-signed certificate you will be asked to trust it again.";
 "cert.remove.confirm" = "Remove";
+"requests.dl.size.of" = "%1$@ of %2$@";
+"requests.dl.waiting.import" = "Waiting to import";
+"requests.dl.refused" = "Import refused";
+"requests.stage.not.kept" = "Not kept up to date";
+"requests.step.not.kept" = "Not kept up to date, so nothing downloads";
+"requests.rules.plex.add" = "Add requested titles to Plex watchlists";
+"requests.rules.plex.add.hint" = "Each person turns it on for themselves in My account. A title they added by hand is never taken off.";
+"people.perm.needs" = "Needs %1$@";
+"people.invite.remove" = "Remove";
+"people.notice.invite.removed" = "Invite link removed";
+"people.folders" = "Request folders";
+"people.folders.about" = "Where this person's approved requests are saved. They never see it. Default uses the Request rules.";
+"people.folder.same" = "Default";
+"people.folder.movie" = "Movie folder";
+"people.folder.show" = "Show folder";
+"people.folder.music" = "Music folder";
+"myaccount.advanced" = "Advanced";
 
 "titles.allow.again" = "Allow again";
 "titles.allowed.again" = "%1$@ allowed again";

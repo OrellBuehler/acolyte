@@ -12,6 +12,7 @@ import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.Part
 import ch.orellbuehler.acolyte.api.RequestsEndpoints
 import ch.orellbuehler.acolyte.api.model.Ask
+import ch.orellbuehler.acolyte.api.model.AskCounts
 import ch.orellbuehler.acolyte.api.model.AskLimit
 import ch.orellbuehler.acolyte.api.model.HealthCheck
 import ch.orellbuehler.acolyte.api.model.HomeAnswer
@@ -281,6 +282,10 @@ class HomePresenter internal constructor(
     private var home: HomeAnswer? = null
     private var me: Me? = null
     private var asks: List<Ask>? = null
+    private var askCounts: AskCounts? = null
+    private var toApprove: List<Ask> = emptyList()
+    private var waitingTotal: Int = 0
+    private var waitingFailed = false
     private var limit: AskLimit? = null
     private var folders: List<LibraryFolder>? = null
     private var downloads: List<HomeDownload>? = null
@@ -309,6 +314,7 @@ class HomePresenter internal constructor(
             val account = account()
             val manager = account?.can(Need.MANAGE_LIBRARY) == true
             val canAsk = account != null && (account.can(Need.ASK) || account.can(Need.APPROVE)) && account.isOn(Part.WISHLIST)
+            val countWaiting = canAsk && account?.can(Need.APPROVE) == true && account.isKid == false
             val index = owned.get()
             val first =
                 coroutineScope {
@@ -328,7 +334,9 @@ class HomePresenter internal constructor(
                 }
             }
             coroutineScope {
-                val asksCall = async { if (canAsk) api.result(RequestsEndpoints.asks) else null }
+                val asksCall = async { if (canAsk) api.result(RequestsEndpoints.asks, "mine" to "1") else null }
+                val waitingCall =
+                    async { if (countWaiting) api.result(RequestsEndpoints.asks, "state" to "asked", "limit" to WAITING_ROWS) else null }
                 val asker = account?.allows(Need.ASK, Part.WISHLIST) == true && !manager
                 val limitCall = async { if (asker) api.result(RequestsEndpoints.limit) else null }
                 val foldersCall = async { if (manager) api.result(LibraryEndpoints.folders) else null }
@@ -352,7 +360,14 @@ class HomePresenter internal constructor(
                             null
                         }
                     }
-                asks = asksCall.await()?.let { (it as? ApiResult.Ok)?.value?.asks }
+                val mineAnswer = asksCall.await()?.let { (it as? ApiResult.Ok)?.value }
+                asks = mineAnswer?.asks
+                askCounts = mineAnswer?.counts
+                val waitingResult = waitingCall.await()
+                val waitingAnswer = waitingResult?.let { (it as? ApiResult.Ok)?.value }
+                waitingFailed = waitingResult is ApiResult.Failed
+                toApprove = waitingAnswer?.asks.orEmpty()
+                waitingTotal = maxOf(waitingAnswer?.total ?: 0, toApprove.size)
                 limit = limitCall.await()?.valueOrNull()
                 folders = foldersCall.await()?.valueOrNull()?.libraryFolders
                 downloads =
@@ -412,7 +427,7 @@ class HomePresenter internal constructor(
                 while (true) {
                     val answer = home
                     val downloading = answer?.askProgress?.isNotEmpty() == true
-                    val waitingCopy = asks.orEmpty().any { it.mine && it.state == "approved" }
+                    val waitingCopy = (askCounts?.processing ?: 0) > 0 || asks.orEmpty().any { it.mine && it.state == "approved" }
                     delay(if (downloading) FAST_POLL else SLOW_POLL)
                     if (downloading || waitingCopy || account()?.can(Need.MANAGE_LIBRARY) != true) refresh()
                 }
@@ -542,17 +557,17 @@ class HomePresenter internal constructor(
         val attentionTile = if (owner) AttentionTile(attentionRows, worst, unchecked, (attentionRows.drop(1).sumOf { it.count })) else null
 
         val allAsks = asks
-        val waiting = allAsks.orEmpty().filter { it.state == "asked" }
         val mine = allAsks.orEmpty().filter { it.mine && it.state != "available" }
+        val counts = askCounts
         val asksTile =
             if (canAsk) {
                 AsksTile(
                     approver = approver,
-                    waiting = waiting.size,
-                    posters = waiting.mapNotNull { it.poster }.take(3),
-                    open = mine.count { it.state != "turned_down" },
-                    declined = mine.count { it.state == "turned_down" },
-                    failed = allAsks == null,
+                    waiting = waitingTotal,
+                    posters = toApprove.mapNotNull { it.poster }.take(3),
+                    open = maxOf(mine.count { it.state != "turned_down" }, (counts?.pending ?: 0) + (counts?.processing ?: 0)),
+                    declined = maxOf(mine.count { it.state == "turned_down" }, counts?.turnedDown ?: 0),
+                    failed = allAsks == null || waitingFailed,
                 )
             } else {
                 null
@@ -734,6 +749,7 @@ class HomePresenter internal constructor(
                     homeNews(
                         answer,
                         asks.orEmpty(),
+                        waitingTotal,
                         list,
                         approver,
                         manager,
@@ -791,6 +807,7 @@ class HomePresenter internal constructor(
     private companion object {
         const val WELCOME_SEEN = "welcome.seen"
         const val DOWNLOAD_LIMIT = 100
+        const val WAITING_ROWS = 20
         const val PICTURES = 3
         const val COMING_MAX = 6
         const val LIVE_DELAY = 250L

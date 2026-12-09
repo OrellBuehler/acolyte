@@ -5,6 +5,7 @@ struct AccountView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmSignOut = false
     @State private var confirmRemoveTrust = false
+    @State private var advancedOpen = false
 
     var body: some View {
         List {
@@ -53,15 +54,14 @@ struct AccountView: View {
                         Label(L10n.tr("myaccount.security"), systemImage: "lock.shield")
                     }
                 }
-                NavigationLink {
-                    MyAlertsView()
-                } label: {
-                    Label(L10n.tr("myaccount.alerts"), systemImage: "bell")
-                }
-                NavigationLink {
-                    MyDevicesView(userId: nil, title: L10n.tr("myaccount.devices"))
-                } label: {
-                    Label(L10n.tr("myaccount.devices"), systemImage: "iphone.and.ipad")
+                if plainPage {
+                    DisclosureGroup(L10n.tr("myaccount.advanced"), isExpanded: $advancedOpen) {
+                        alertsLink
+                        devicesLink
+                    }
+                } else {
+                    alertsLink
+                    devicesLink
                 }
                 if account.mayConnectAiApps {
                     NavigationLink {
@@ -115,6 +115,26 @@ struct AccountView: View {
             Button(L10n.tr("account.sign.out"), role: .destructive) { model.signOut() }
         } message: {
             Text(L10n.tr("account.sign.out.message"))
+        }
+    }
+
+    private var plainPage: Bool {
+        account.role != .owner && account.role != .admin
+    }
+
+    private var alertsLink: some View {
+        NavigationLink {
+            MyAlertsView()
+        } label: {
+            Label(L10n.tr("myaccount.alerts"), systemImage: "bell")
+        }
+    }
+
+    private var devicesLink: some View {
+        NavigationLink {
+            MyDevicesView(userId: nil, title: L10n.tr("myaccount.devices"))
+        } label: {
+            Label(L10n.tr("myaccount.devices"), systemImage: "iphone.and.ipad")
         }
     }
 

@@ -70,6 +70,11 @@ enum PeopleRules {
         return next
     }
 
+    nonisolated static func needs(_ list: Set<String>, _ perm: String) -> [String] {
+        guard perm == "auto_approve_four_k" else { return [] }
+        return ["ask_four_k", "auto_approve"].filter { !list.contains($0) }
+    }
+
     nonisolated static func presetRating(_ preset: PeoplePresetKind) -> String {
         preset == .kid ? "PG" : ""
     }
@@ -247,6 +252,7 @@ struct MyDevicesInfo: Hashable, Sendable {
 
 enum PeopleNoticeKind: String, Hashable, Sendable {
     case inviteRevoked = "inviterevoked"
+    case inviteRemoved = "inviteremoved"
     case saved
     case turnedOff = "turnedoff"
     case turnedOn = "turnedon"
@@ -277,6 +283,19 @@ struct PeopleLinkInfo: Hashable, Sendable {
     let name: String
 }
 
+struct PeopleFolderChoiceInfo: Identifiable, Hashable, Sendable {
+    let id: Int64
+    let name: String
+}
+
+struct PeopleFolderPickInfo: Identifiable, Hashable, Sendable {
+    let kind: String
+    let chosen: Int64
+    let options: [PeopleFolderChoiceInfo]
+
+    var id: String { kind }
+}
+
 struct PeopleUserInfo: Identifiable, Hashable, Sendable {
     let id: Int64
     let name: String
@@ -295,6 +314,7 @@ struct PeopleUserInfo: Identifiable, Hashable, Sendable {
     let maySeeDevices: Bool
     let isKid: Bool
     let preset: PeoplePresetKind
+    let folders: [PeopleFolderPickInfo]
 
     func link(_ provider: String) -> PeopleLinkInfo? {
         links.first { $0.provider == provider }

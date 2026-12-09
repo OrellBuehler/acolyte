@@ -50,7 +50,24 @@ extension Mapping {
             stage: StageKind(rawValue: key(life.stage)) ?? .processing,
             tone: tone(life.tone),
             progress: Double(life.progress),
-            sharedCount: a.people.count
+            sharedCount: a.people.count,
+            download: a.downloadProgress.flatMap { askDownload($0) }
+        )
+    }
+
+    private static func askDownload(_ p: AskProgress) -> AskDownloadInfo? {
+        guard let phase = AskDownloadPhaseKind(rawValue: key(p.phase)) else { return nil }
+        return AskDownloadInfo(
+            phase: phase,
+            percent: Int(p.percent),
+            size: p.size,
+            done: p.done,
+            etaSeconds: p.etaSeconds,
+            showsPercent: p.showsPercent,
+            showsSize: p.showsSize,
+            showsDone: p.showsDone,
+            showsEta: p.showsEta,
+            showsPhase: p.showsPhase
         )
     }
 
@@ -342,7 +359,8 @@ extension Mapping {
         [
             (.searchOnApprove, SettingsFlag.searchOnApprove), (.ownerAutoApprove, SettingsFlag.ownerAutoApprove),
             (.plexWatchlists, SettingsFlag.plexWatchlists), (.plexEveryone, SettingsFlag.plexEveryone),
-            (.plexFriends, SettingsFlag.plexFriends), (.pickMany, SettingsFlag.pickMany), (.skipOnServices, SettingsFlag.skipOnServices),
+            (.plexAdd, SettingsFlag.plexAdd), (.plexFriends, SettingsFlag.plexFriends),
+            (.pickMany, SettingsFlag.pickMany), (.skipOnServices, SettingsFlag.skipOnServices),
         ]
     }
 
@@ -572,6 +590,7 @@ extension Mapping {
         case .importing: Stage.importing
         case .needsDecision: Stage.needsDecision
         case .looking: Stage.looking
+        case .notKept: Stage.notKept
         case .processing: Stage.processing
         case .ready: Stage.ready
         case .declined: Stage.declined
@@ -642,6 +661,7 @@ extension Mapping {
         case .ownerAutoApprove: SettingsFlag.ownerAutoApprove
         case .plexWatchlists: SettingsFlag.plexWatchlists
         case .plexEveryone: SettingsFlag.plexEveryone
+        case .plexAdd: SettingsFlag.plexAdd
         case .plexFriends: SettingsFlag.plexFriends
         case .pickMany: SettingsFlag.pickMany
         case .skipOnServices: SettingsFlag.skipOnServices

@@ -7,8 +7,10 @@ import androidx.compose.ui.res.stringResource
 import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.model.Ask
 import ch.orellbuehler.acolyte.common.R
+import ch.orellbuehler.acolyte.feature.downloads.DownloadFormat
 import ch.orellbuehler.acolyte.feature.requests.AlbumKind
 import ch.orellbuehler.acolyte.feature.requests.ApproverTab
+import ch.orellbuehler.acolyte.feature.requests.AskDownloadPhase
 import ch.orellbuehler.acolyte.feature.requests.AskFailure
 import ch.orellbuehler.acolyte.feature.requests.FOUR_K_LINE
 import ch.orellbuehler.acolyte.feature.requests.KindFilter
@@ -25,6 +27,7 @@ import ch.orellbuehler.acolyte.feature.requests.WaitTime
 import ch.orellbuehler.acolyte.feature.requests.askFailure
 import ch.orellbuehler.acolyte.feature.requests.askerNames
 import ch.orellbuehler.acolyte.feature.requests.deciderName
+import ch.orellbuehler.acolyte.feature.requests.downloadProgress
 import ch.orellbuehler.acolyte.feature.requests.fromWatchlistCount
 import ch.orellbuehler.acolyte.feature.requests.isArtist
 import ch.orellbuehler.acolyte.feature.requests.isFailed
@@ -33,6 +36,7 @@ import ch.orellbuehler.acolyte.feature.requests.stepKind
 import ch.orellbuehler.acolyte.feature.requests.waitTime
 import ch.orellbuehler.acolyte.ui.components.errorText
 import ch.orellbuehler.acolyte.ui.components.relativeTime
+import ch.orellbuehler.acolyte.ui.downloads.durationText
 
 @Composable
 fun memberTabLabel(tab: MemberTab): String =
@@ -68,6 +72,7 @@ fun stageLabel(stage: Stage): String =
             Stage.IMPORTING -> R.string.requests_stage_importing
             Stage.NEEDS_DECISION -> R.string.requests_stage_needs_decision
             Stage.LOOKING -> R.string.requests_stage_looking
+            Stage.NOT_KEPT -> R.string.requests_stage_not_kept
             Stage.PROCESSING -> R.string.requests_stage_processing
             Stage.READY -> R.string.requests_stage_ready
             Stage.DECLINED -> R.string.requests_stage_declined
@@ -238,6 +243,7 @@ fun stepText(ask: Ask): String? =
         StepKind.IMPORTING -> stringResource(R.string.requests_step_importing)
         StepKind.WAITING_ON_ADMIN -> stringResource(R.string.requests_step_admin)
         StepKind.NOT_OUT -> stringResource(R.string.requests_step_not_out)
+        StepKind.NOT_KEPT -> stringResource(R.string.requests_step_not_kept)
         StepKind.WAITING ->
             ask.step
                 ?.searchedAt
@@ -245,6 +251,35 @@ fun stepText(ask: Ask): String? =
                 ?.let { stringResource(R.string.requests_step_nothing_found, it) } ?: stringResource(R.string.requests_step_not_looked)
         StepKind.NONE -> null
     }
+
+@Composable
+fun downloadLine(ask: Ask): String? {
+    val progress = ask.downloadProgress ?: return null
+    val parts = mutableListOf<String>()
+    if (progress.showsPhase) {
+        parts +=
+            stringResource(
+                when (progress.phase) {
+                    AskDownloadPhase.WAITING -> R.string.downloads_word_queued
+                    AskDownloadPhase.DOWNLOADING -> R.string.downloads_word_downloading
+                    AskDownloadPhase.STALLED -> R.string.downloads_word_stalled
+                    AskDownloadPhase.PAUSED -> R.string.downloads_word_paused
+                    AskDownloadPhase.WAITING_TO_IMPORT -> R.string.requests_dl_waiting_import
+                    AskDownloadPhase.IMPORTING -> R.string.downloads_word_importing
+                    AskDownloadPhase.NEEDS_DECISION -> R.string.requests_stage_needs_decision
+                    AskDownloadPhase.IMPORT_REFUSED -> R.string.requests_dl_refused
+                },
+            )
+    }
+    if (progress.showsPercent) parts += "${progress.percent}%"
+    when {
+        progress.showsDone ->
+            parts += stringResource(R.string.requests_dl_size_of, DownloadFormat.size(progress.done), DownloadFormat.size(progress.size))
+        progress.showsSize -> parts += DownloadFormat.size(progress.size)
+    }
+    if (progress.showsEta) parts += stringResource(R.string.downloads_time_left, durationText(progress.etaSeconds))
+    return parts.joinToString(" · ").ifEmpty { null }
+}
 
 @Composable
 fun failedText(ask: Ask): String = ask.problem.ifBlank { stringResource(R.string.requests_failed_not_added) }
@@ -419,6 +454,7 @@ fun askLines(
         ask.isFailed -> lines += AskLine(failedText(ask), AskLineKind.FAIL)
         ask.state == "approved" -> {
             muted(stepText(ask) ?: keepsText(ask))
+            downloadLine(ask)?.let { muted(it) }
             if (approver && ask.step?.text?.isNotBlank() == true) muted(ask.step?.text.orEmpty())
         }
     }

@@ -35,6 +35,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import kotlin.time.Clock
 
 enum class PendingKind {
     APPROVE,
@@ -457,8 +458,17 @@ class RequestsPresenter internal constructor(
                     if (s.status.phase == Phase.READY && s.asks.any { it.inFlight }) read(quiet = true)
                 }
             }
+            var lastRead = 0L
             api.live.collect { event ->
                 when (event.topic) {
+                    in PROGRESS_TOPICS -> {
+                        val s = mutableState.value
+                        val now = Clock.System.now().toEpochMilliseconds()
+                        if (s.status.phase == Phase.READY && s.asks.any { it.inFlight } && now - lastRead >= PROGRESS_GAP_MILLIS) {
+                            lastRead = now
+                            read(quiet = true)
+                        }
+                    }
                     ASK_TOPIC -> patch(event)
                     ASK_REMOVED_TOPIC -> {
                         val id = (event.data as? JsonObject)?.get("id")?.jsonPrimitive?.longOrNull ?: return@collect
@@ -482,7 +492,8 @@ class RequestsPresenter internal constructor(
             if (!s.approver && !ask.mine) return@update s
             val index = s.asks.indexOfFirst { it.id == ask.id }
             if (index >= 0) {
-                s.copy(asks = s.asks.toMutableList().also { it[index] = ask })
+                val shown = if (ask.download == null && ask.state == APPROVED) ask.copy(download = s.asks[index].download) else ask
+                s.copy(asks = s.asks.toMutableList().also { it[index] = shown })
             } else {
                 s.copy(asks = listOf(ask) + s.asks, total = s.total + 1)
             }
@@ -582,6 +593,8 @@ class RequestsPresenter internal constructor(
         const val POLL_MILLIS = 15_000L
         const val ASK_TOPIC = "ask"
         const val ASK_REMOVED_TOPIC = "ask_removed"
+        const val PROGRESS_GAP_MILLIS = 10_000L
+        val PROGRESS_TOPICS = setOf("dl", "download", "import", "slot")
     }
 }
 
@@ -591,7 +604,14 @@ internal fun countsOf(asks: List<Ask>): AskCounts =
         processing = asks.count { it.approverTab == ApproverTab.PROCESSING },
         done = asks.count { it.approverTab == ApproverTab.DONE },
         failed = asks.count { it.isFailed },
+        turnedDown = asks.count { it.state == TURNED_DOWN },
     )
 
 internal operator fun AskCounts.plus(other: AskCounts): AskCounts =
-    AskCounts(pending + other.pending, processing + other.processing, done + other.done, failed + other.failed)
+    AskCounts(
+        pending + other.pending,
+        processing + other.processing,
+        done + other.done,
+        failed + other.failed,
+        turnedDown + other.turnedDown,
+    )

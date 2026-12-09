@@ -32,6 +32,8 @@ import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.model.Ask
 import ch.orellbuehler.acolyte.api.model.AskAsker
 import ch.orellbuehler.acolyte.api.model.AskCounts
+import ch.orellbuehler.acolyte.api.model.AskDownload
+import ch.orellbuehler.acolyte.api.model.AskStep
 import ch.orellbuehler.acolyte.api.model.CalendarRow
 import ch.orellbuehler.acolyte.api.model.DownloadRow
 import ch.orellbuehler.acolyte.api.model.PartView
@@ -311,6 +313,30 @@ class TvActivityScreensTest {
         shoot("requests-note")
         press("Undo")
         assertEquals("undo:[2]", log.calls.last())
+    }
+
+    @Test
+    fun requestsShowTheDownloadOfAnApprovedAsk() {
+        val download =
+            AskDownload(phase = "downloading", downloads = 1, size = 4_000_000_000, sizeDone = 1_700_000_000, progress = 0.42, eta = 720)
+        val approved =
+            ask(
+                4,
+                "Salt and Iron",
+                "approved",
+                kind = "show",
+                titleId = 9,
+            ).copy(step = AskStep("downloading"), download = download)
+        show { TvRequestsContent(memberState(listOf(approved)), RequestsLog(), canSearch = false) }
+        compose.onNodeWithText("42% · 1.7 GB of 4 GB · 12 min left").assertIsDisplayed()
+        shoot("requests-download")
+    }
+
+    @Test
+    fun requestsNotKeptIsSaidInWords() {
+        val approved = ask(5, "Northern Lights", "approved", titleId = 9).copy(step = AskStep("not_kept"))
+        show { TvRequestsContent(memberState(listOf(approved)), RequestsLog(), canSearch = false) }
+        compose.onNodeWithText("Not kept up to date, so nothing downloads").assertIsDisplayed()
     }
 
     @Test
