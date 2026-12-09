@@ -58,15 +58,30 @@ class DiscoverNav(
     val openSection: (Section) -> Unit,
     val openHidden: () -> Unit,
     val openStats: () -> Unit,
+    val addRef: (ref: String, source: String, name: String) -> Unit = { _, _, _ -> },
+    val askRef: (ref: String, source: String) -> Unit = { _, _ -> },
 ) {
     fun open(card: DiscoverCard) {
-        if (card.opensTitle) openTitle(card.kind.wire, card.tmdb)
+        if (card.opensTitle) {
+            openTitle(card.kind.wire, card.tmdb)
+        } else if (card.addsByRef) {
+            act(card)
+        }
     }
 
     fun act(card: DiscoverCard) {
         when (card.action) {
-            CardAction.ADD -> openTitle(card.kind.wire, card.tmdb)
-            CardAction.ASK -> ask(card.kind.wire, card.tmdb)
+            CardAction.ADD ->
+                if (card.addsByRef) {
+                    addRef(
+                        card.lookupRef,
+                        card.lookupSource,
+                        card.name,
+                    )
+                } else {
+                    openTitle(card.kind.wire, card.tmdb)
+                }
+            CardAction.ASK -> if (card.addsByRef) askRef(card.lookupRef, card.lookupSource) else ask(card.kind.wire, card.tmdb)
             null -> Unit
         }
     }
@@ -187,6 +202,7 @@ private fun CardSheetContent(
             mark = mark,
             markLabel = mark?.let { markText(it) }.orEmpty(),
             size = ImageSize.HERO,
+            whole = card.wholePoster,
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
         )
         Text(card.name, style = MaterialTheme.typography.headlineSmall)

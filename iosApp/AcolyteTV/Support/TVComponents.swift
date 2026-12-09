@@ -259,6 +259,29 @@ struct TVActionButton: View {
     }
 }
 
+struct TVCardArt: View {
+    let image: String?
+    let name: String
+    var whole = false
+
+    var body: some View {
+        if whole {
+            ZStack {
+                Color.black
+                AuthImage(source: image, size: .backdrop) { Color.clear }
+                    .scaleEffect(1.2)
+                    .blur(radius: 20)
+                Color.black.opacity(0.5)
+                AuthImage(source: image, size: .backdrop) { Color.clear }
+                    .scaledToFit()
+            }
+            .clipped()
+        } else {
+            AuthImage(source: image, size: .backdrop) { TVArtPlaceholder(name: name) }
+        }
+    }
+}
+
 struct TVBackdropCard: View {
     let title: String
     var subtitle: String?
@@ -272,13 +295,14 @@ struct TVBackdropCard: View {
     var badge: String?
     var menu: [TVMenuAction] = []
     var showsText = true
+    var whole = false
     var focus: TVFocusKey?
     let action: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.TV.textGap) {
             Button(action: action) {
-                AuthImage(source: image, size: .backdrop) { TVArtPlaceholder(name: title) }
+                TVCardArt(image: image, name: title, whole: whole)
                     .frame(width: Theme.TV.backdropWidth, height: Theme.TV.backdropHeight)
                     .overlay(alignment: .bottomLeading) {
                         if let logo {

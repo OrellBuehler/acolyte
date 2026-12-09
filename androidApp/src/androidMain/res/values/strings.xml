@@ -1225,8 +1225,8 @@
     <string name="title_releases_whole_show">To search, use Choose a release on a season or an episode.</string>
     <string name="title_remove">Remove</string>
     <string name="title_remove_version">Remove %1$s</string>
-    <string name="title_remove_version_movie">Stop keeping the %1$s Version of this movie? Files on disk are not touched.</string>
-    <string name="title_remove_version_show">Stop keeping the %1$s Version of this show? Files on disk are not touched.</string>
+    <string name="title_remove_version_movie">Remove the %1$s Version of this movie? Files on disk are not touched.</string>
+    <string name="title_remove_version_show">Remove the %1$s Version of this show? Files on disk are not touched.</string>
     <string name="title_rename_files">Rename files</string>
     <string name="title_rename_hint">Nothing changes until you press Rename.</string>
     <string name="title_rename_new">New: %1$s</string>

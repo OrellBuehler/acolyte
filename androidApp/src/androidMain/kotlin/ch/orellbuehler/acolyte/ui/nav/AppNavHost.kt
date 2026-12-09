@@ -70,6 +70,7 @@ import ch.orellbuehler.acolyte.ui.settingsb.SettingsSourceHealthScreen
 import ch.orellbuehler.acolyte.ui.settingsb.SettingsSourcesScreen
 import ch.orellbuehler.acolyte.ui.settingsb.SettingsSubtitlesScreen
 import ch.orellbuehler.acolyte.ui.shell.MoreScreen
+import ch.orellbuehler.acolyte.ui.title.AddShowRefSheet
 import ch.orellbuehler.acolyte.ui.title.TitleScreen
 
 @Composable
@@ -160,7 +161,11 @@ fun AppNavHost(
         composable<AccountRoute> { AccountScreen(account, onSignOut = onSignOut, onBack = back(Section.ACCOUNT), onOpen = open) }
         dialog<AskRoute> { entry ->
             val route = entry.toRoute<AskRoute>()
-            AskSheet(route.kind, route.tmdb, route.fourK, onClose = { nav.popBackStack() })
+            AskSheet(route.kind, route.tmdb, route.fourK, onClose = { nav.popBackStack() }, ref = route.ref, source = route.source)
+        }
+        dialog<AddShowRefRoute> { entry ->
+            val route = entry.toRoute<AddShowRefRoute>()
+            AddShowRefSheet(route.ref, route.source, route.name, onClose = { nav.popBackStack() })
         }
         dialog<AskMusicRoute> { entry ->
             val route = entry.toRoute<AskMusicRoute>()

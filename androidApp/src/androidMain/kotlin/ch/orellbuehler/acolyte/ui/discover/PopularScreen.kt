@@ -128,6 +128,7 @@ fun PopularScreen(
                         onGenre = null,
                         musicShown = true,
                         musicSelected = true,
+                        types = state.types,
                     )
                 },
                 modifier = Modifier.padding(padding),
@@ -159,6 +160,7 @@ fun PopularScreen(
                             onGenre = null,
                             musicShown = showMusic,
                             onMusic = { musicTab = true },
+                            types = state.types,
                         )
                     }
                     state.status.error?.let { item(key = "error") { ErrorBanner(it) } }

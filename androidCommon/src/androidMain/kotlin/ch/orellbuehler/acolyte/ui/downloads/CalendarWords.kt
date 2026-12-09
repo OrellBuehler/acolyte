@@ -92,6 +92,7 @@ fun dotText(dot: EntryDot): String =
             EntryDot.PROBLEM -> R.string.downloads_calendar_dot_problem
             EntryDot.MISSING -> R.string.downloads_calendar_dot_missing
             EntryDot.UPCOMING -> R.string.downloads_calendar_dot_upcoming
+            EntryDot.NOT_KEPT -> R.string.downloads_calendar_dot_not_kept
         },
     )
 
@@ -146,5 +147,6 @@ fun calendarFollowsLabel(follows: CalendarFollows): String =
             CalendarFollows.MINE -> R.string.downloads_calendar_mine
             CalendarFollows.EVERYONE -> R.string.downloads_calendar_everyone
             CalendarFollows.LIBRARY -> R.string.downloads_calendar_library
+            CalendarFollows.KEPT -> R.string.downloads_calendar_kept
         },
     )

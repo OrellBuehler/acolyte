@@ -154,7 +154,7 @@ struct CalendarView: View {
     private var agendaBody: some View {
         if store.info.days.isEmpty {
             DlInlineEmpty(
-                title: L10n.tr("downloads.calendar.empty.title"),
+                title: store.info.follows.emptyTitle,
                 message: L10n.tr("downloads.calendar.empty"),
                 systemImage: "calendar"
             )
@@ -178,7 +178,7 @@ struct CalendarView: View {
     private func entryRow(_ group: CalendarGroupInfo) -> some View {
         EntryRow(
             group: group,
-            busy: store.info.busy.contains("follow-\(group.leadTitleId)"),
+            busy: store.info.busy.contains(group.followKey),
             onFollow: { store.follow(group, on: !group.following) }
         )
         .contentShape(Rectangle())

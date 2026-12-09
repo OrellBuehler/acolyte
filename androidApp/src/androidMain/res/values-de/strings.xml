@@ -1223,8 +1223,8 @@
     <string name="title_releases_whole_show">Zum Suchen nutze «Release wählen» bei einer Staffel oder Folge.</string>
     <string name="title_remove">Entfernen</string>
     <string name="title_remove_version">%1$s entfernen</string>
-    <string name="title_remove_version_movie">Die Version %1$s dieses Films nicht mehr behalten? Dateien auf dem Datenträger bleiben unberührt.</string>
-    <string name="title_remove_version_show">Die Version %1$s dieser Serie nicht mehr behalten? Dateien auf dem Datenträger bleiben unberührt.</string>
+    <string name="title_remove_version_movie">Die Version %1$s dieses Films entfernen? Dateien auf dem Datenträger bleiben unberührt.</string>
+    <string name="title_remove_version_show">Die Version %1$s dieser Serie entfernen? Dateien auf dem Datenträger bleiben unberührt.</string>
     <string name="title_rename_files">Dateien umbenennen</string>
     <string name="title_rename_hint">Nichts ändert sich, bis du auf Umbenennen tippst.</string>
     <string name="title_rename_new">Neu: %1$s</string>

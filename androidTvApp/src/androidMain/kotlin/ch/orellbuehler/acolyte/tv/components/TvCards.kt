@@ -31,7 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -252,6 +254,7 @@ fun TvBackdropCard(
     menu: List<TvMenuAction> = emptyList(),
     showsText: Boolean = true,
     onFocus: (() -> Unit)? = null,
+    wholePoster: Boolean = false,
 ) {
     Column(modifier.width(TvMetrics.backdropWidth), verticalArrangement = Arrangement.spacedBy(TvMetrics.textGap)) {
         TvMenuHost(menu) { onLongClick ->
@@ -260,13 +263,31 @@ fun TvBackdropCard(
                 onLongClick = onLongClick,
                 modifier = Modifier.size(TvMetrics.backdropWidth, TvMetrics.backdropHeight).tvOnFocus(onFocus),
             ) {
-                ServerImage(
-                    source = image,
-                    contentDescription = title,
-                    size = ImageSize.BACKDROP,
-                    placeholderName = title,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                if (wholePoster && image != null) {
+                    ServerImage(
+                        source = image,
+                        contentDescription = null,
+                        size = ImageSize.POSTER,
+                        placeholderName = title,
+                        modifier = Modifier.fillMaxSize().scale(1.4f).blur(24.dp),
+                    )
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
+                    ServerImage(
+                        source = image,
+                        contentDescription = title,
+                        size = ImageSize.POSTER,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    ServerImage(
+                        source = image,
+                        contentDescription = title,
+                        size = ImageSize.BACKDROP,
+                        placeholderName = title,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
                 if (logo != null) {
                     Box(
                         Modifier

@@ -15,6 +15,7 @@ enum class CalendarFollows {
     MINE,
     EVERYONE,
     LIBRARY,
+    KEPT,
 }
 
 enum class CalendarLayout {
@@ -30,6 +31,7 @@ enum class EntryDot(
     PROBLEM(Tone.FAIL),
     MISSING(Tone.WAIT),
     UPCOMING(Tone.IDLE),
+    NOT_KEPT(Tone.IDLE),
 }
 
 enum class EntryTag {
@@ -96,7 +98,9 @@ data class CalendarGroup(
     val following: Boolean,
     val followers: List<String>,
     val canSearch: Boolean,
-)
+) {
+    val followKey: String get() = if (lead.titleId > 0) "follow-${lead.titleId}" else "follow-t${lead.tmdb}"
+}
 
 data class MonthCell(
     val day: Day,
@@ -167,6 +171,7 @@ object CalendarRules {
     ): Boolean =
         when (follows) {
             CalendarFollows.LIBRARY -> true
+            CalendarFollows.KEPT -> e.keepUpToDate
             CalendarFollows.MINE -> e.following
             CalendarFollows.EVERYONE -> e.following || e.followers.isNotEmpty()
         }
@@ -184,7 +189,7 @@ object CalendarRules {
     fun entryKey(e: CalendarRow): String =
         when (e.kind) {
             "album" -> "a${e.partId}"
-            "episode" -> "e${e.itemId}"
+            "episode" -> if (e.itemId > 0) "e${e.itemId}" else "t${e.tmdb}s${e.season}e${e.episode}"
             else -> "${e.titleId}${e.kind}"
         }
 
@@ -199,6 +204,7 @@ object CalendarRules {
         val states = (listOf(e.state) + e.versions.map { it.state }).filter { it.isNotEmpty() }
         if (states.any { it in GETTING }) return EntryDot.GETTING
         if (states.any { it in PROBLEM }) return EntryDot.PROBLEM
+        if (e.titleId > 0 && !e.keepUpToDate) return EntryDot.NOT_KEPT
         val day = entryDay(e, offset) ?: return EntryDot.UPCOMING
         return if (day < today) EntryDot.MISSING else EntryDot.UPCOMING
     }
@@ -326,7 +332,7 @@ object CalendarRules {
             val who =
                 when (e.kind) {
                     "album" -> "al${if (e.partId > 0) e.partId.toString() else e.album.ifEmpty { e.name }}"
-                    "episode" -> "ep${e.titleId}"
+                    "episode" -> if (e.titleId > 0) "ep${e.titleId}" else "ept${e.tmdb}"
                     else -> "mv${e.titleId}"
                 }
             val key = "${day.key}:$who"
@@ -423,7 +429,7 @@ object CalendarRules {
             poster = lead.poster.ifEmpty { null },
             following = lead.following,
             followers = lead.followers.filter { !it.me }.map { it.name },
-            canSearch = manager && dots.any { it != EntryDot.HAVE },
+            canSearch = manager && lead.titleId > 0 && dots.any { it != EntryDot.HAVE },
         )
     }
 
@@ -433,7 +439,8 @@ object CalendarRules {
             EntryDot.MISSING -> 1
             EntryDot.GETTING -> 2
             EntryDot.UPCOMING -> 3
-            EntryDot.HAVE -> 4
+            EntryDot.NOT_KEPT -> 4
+            EntryDot.HAVE -> 5
         }
 
     fun monthCells(
@@ -481,7 +488,7 @@ object CalendarRules {
     ): List<CalendarRow> {
         val seen = mutableSetOf<String>()
         return groups.flatMap { it.entries }.filter { e ->
-            if (dot(e, today, offset) != EntryDot.MISSING) return@filter false
+            if (e.titleId <= 0 || dot(e, today, offset) != EntryDot.MISSING) return@filter false
             val k =
                 when (e.kind) {
                     "episode" -> "e${e.itemId}"
