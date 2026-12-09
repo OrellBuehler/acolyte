@@ -236,4 +236,7 @@
     <string name="downloads_word_seeding">Seeding</string>
     <string name="downloads_word_stalled">Stalled</string>
     <string name="downloads_word_taken">Taken by another app</string>
+    <string name="downloads_problem_waiting_for_files">Waiting for files</string>
+    <string name="downloads_action_open_downloaders">Open Downloaders</string>
+    <string name="downloads_cannot_change">HolyArrs cannot change this one</string>
 </resources>

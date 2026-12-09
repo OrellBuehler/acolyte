@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="title_release_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <string name="title_release_files_show">Files</string>
+    <string name="title_release_files_loading">Reading the torrent file…</string>
+    <string name="title_release_files_more">The %1$d biggest of %2$d files</string>
+    <string name="title_release_files_none_usenet">Usenet releases list their files only once downloaded.</string>
+    <string name="title_release_files_none_magnet">This source gives only a magnet link, which carries no file list.</string>
+    <string name="title_release_files_none_grab_limit">This source limits grabs, so its torrent file is read only when you pick it.</string>
+    <string name="title_release_files_none_key_changed">The source\'s key changed. Search again to see the files.</string>
+    <string name="title_release_files_none_unreadable">The torrent file could not be read from the source.</string>
+    <string name="title_release_files_none_not_torrent">The source sent something that isn\'t a torrent file.</string>
+    <string name="title_release_other_words">Search other words</string>
+    <string name="title_release_words_label">Words to search for</string>
+    <string name="title_release_words_close">Search by the name again</string>
+    <string name="title_note_turn_seasons_on">Turn on the seasons you want to start looking.</string>
+    <string name="title_note_look_only">This Library folder is look only: HolyArrs never changes its files.</string>
+    <string name="title_note_sync_undone">Timing put back</string>
+    <string name="title_subtitles_undo_sync">Undo sync</string>
+    <string name="title_subtitles_clean_found_ask">Another app saved this subtitle. Clean it anyway? The original goes to the holding folder.</string>
+    <string name="title_subtitles_clean_found_all_ask">Subtitles saved by another app: %1$d. Clean them too? Their originals go to the holding folder.</string>
+    <string name="downloads_verb_warning">Warning</string>
+    <string name="downloads_history_removal_cancelled">Removal cancelled</string>
+    <string name="downloads_history_removal_kept">Removed from downloader</string>
+    <string name="downloads_history_removal_failed">Couldn\'t change the removal</string>
+    <string name="downloads_history_remove_keep">Remove (keep files)</string>
+    <string name="downloads_history_cancel_removal">Cancel removal</string>
+</resources>

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -59,6 +60,11 @@ private sealed interface SubForm {
         val row: SubtitleRowView,
     ) : SubForm
 
+    data class CleanFound(
+        val row: SubtitleRowView?,
+        val count: Int,
+    ) : SubForm
+
     data class Translate(
         val file: SubtitleFileView,
         val want: SubtitleRowView,
@@ -86,7 +92,18 @@ fun SubtitlesContent(
                 Text(stringResource(R.string.title_subtitles_search))
             }
             if (state.canCleanAll) {
-                OutlinedButton(onClick = { viewModel.launch { presenter.cleanAll() } }, enabled = state.busy != "clean") {
+                OutlinedButton(
+                    onClick = {
+                        if (state.foundCount >
+                            0
+                        ) {
+                            form = SubForm.CleanFound(null, state.foundCount)
+                        } else {
+                            viewModel.launch { presenter.cleanAll() }
+                        }
+                    },
+                    enabled = state.busy != "clean",
+                ) {
                     Text(stringResource(R.string.title_subtitles_clean_all))
                 }
             }
@@ -122,6 +139,11 @@ fun SubtitlesContent(
             SyncDialog(f.row, onDismiss = {
                 form = null
             }) { offset, from, to -> viewModel.launch { presenter.sync(f.row.id, offset, from, to) } }
+        is SubForm.CleanFound ->
+            CleanFoundDialog(f.row, f.count, onDismiss = { form = null }) {
+                form = null
+                viewModel.launch { if (f.row == null) presenter.cleanAll(found = true) else presenter.clean(f.row.id, found = true) }
+            }
         is SubForm.TurnDown ->
             ReasonDialog(
                 onDismiss = { form = null },
@@ -336,9 +358,20 @@ private fun FileSubtitles(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (TitleLogic.foundSrt(row)) {
+                        TextButton(
+                            onClick = { openForm(SubForm.CleanFound(row, 1)) },
+                        ) { Text(stringResource(R.string.title_subtitles_clean)) }
+                    }
                     if (TitleLogic.ourSubtitle(row)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
                             TextButton(onClick = { openForm(SubForm.Sync(row)) }) { Text(stringResource(R.string.title_subtitles_sync)) }
+                            if (TitleLogic.canUndoSync(row)) {
+                                TextButton(
+                                    onClick = { viewModel.launch { presenter.undoSync(row.id) } },
+                                    enabled = state.busy != "undo-${row.id}",
+                                ) { Text(stringResource(R.string.title_subtitles_undo_sync)) }
+                            }
                             if (row.relativePath.endsWith(".srt", true)) {
                                 TextButton(
                                     onClick = { viewModel.launch { presenter.clean(row.id) } },
@@ -526,6 +559,33 @@ private fun ChoiceList(
             }
         }
     }
+}
+
+@Composable
+private fun CleanFoundDialog(
+    row: SubtitleRowView?,
+    count: Int,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            Text(
+                if (row == null) {
+                    stringResource(R.string.title_subtitles_clean_found_all_ask, count)
+                } else {
+                    stringResource(R.string.title_subtitles_clean_found_ask)
+                },
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(if (row == null) R.string.title_subtitles_clean_all else R.string.title_subtitles_clean))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
 }
 
 @Composable

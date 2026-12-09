@@ -200,7 +200,7 @@ private fun episodeChip(
     val owned = have.firstOrNull { it.episode == episode.number } ?: return null
     return when (TitleLogic.episodeTone(owned)) {
         EpisodeTone.HAVE -> TvChipInfo(stringResource(R.string.tv_title_state_in_library), Tone.OK)
-        EpisodeTone.DOWNLOADING -> TvChipInfo(stringResource(R.string.tv_title_state_downloading), Tone.WAIT)
+        EpisodeTone.DOWNLOADING -> TvChipInfo(stringResource(R.string.tv_title_state_downloading), Tone.INFO)
         EpisodeTone.FAILED -> TvChipInfo(stringResource(R.string.tv_title_state_download_failed), Tone.FAIL)
         EpisodeTone.MISSING ->
             if (TitleLogic.notAired(owned, today)) null else TvChipInfo(stringResource(R.string.tv_title_state_not_downloaded), Tone.IDLE)

@@ -171,6 +171,13 @@ internal fun DownloadDetailSheet(
                     }
                 }
             }
+            if (item.cannotChange) {
+                Text(
+                    stringResource(CommonR.string.downloads_cannot_change),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (item.actions.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small), verticalAlignment = Alignment.CenterVertically) {
                     FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
