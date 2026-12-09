@@ -34,7 +34,7 @@ final class TitleDriver: @unchecked Sendable {
 
     func refresh() async { try? await presenter.refresh() }
 
-    func reloadOwned() async { try? await presenter.reloadOwned() }
+    func reloadOwned() async { try? await presenter.reloadOwned(filesChanged: false) }
 
     func retryOwned() async { try? await presenter.retryOwned() }
 
@@ -233,6 +233,8 @@ final class ShowSeasonsDriver: @unchecked Sendable {
     func packNext(_ season: Int) async { try? await presenter.packNext(season: Int32(season)) }
 
     func loadHistory() async { try? await presenter.loadHistory() }
+
+    func refreshLoaded() async { try? await presenter.refreshLoaded() }
 
     func makeEpisode(_ id: Int64) -> EpisodeDriver? {
         guard let episode = presenter.state.value.find(episodeId: id) else { return nil }

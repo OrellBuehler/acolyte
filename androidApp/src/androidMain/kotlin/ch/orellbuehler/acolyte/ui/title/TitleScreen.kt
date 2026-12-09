@@ -56,6 +56,7 @@ import ch.orellbuehler.acolyte.ui.LocalSdk
 import ch.orellbuehler.acolyte.ui.components.ErrorView
 import ch.orellbuehler.acolyte.ui.components.LoadingView
 import ch.orellbuehler.acolyte.ui.components.MessageView
+import ch.orellbuehler.acolyte.ui.components.NoticeBanner
 import ch.orellbuehler.acolyte.ui.nav.HistoryRoute
 import ch.orellbuehler.acolyte.ui.nav.Routes
 import ch.orellbuehler.acolyte.ui.nav.TitleRoute
@@ -214,6 +215,9 @@ private fun LazyListScope.titleContent(
     links: TitleNav,
 ) {
     item(key = "hero") { TitleHero(state, viewModel, links) }
+    if (state.partial) {
+        item(key = "partial") { NoticeBanner(stringResource(R.string.title_partial_note), Modifier.padding(horizontal = Spacing.Screen)) }
+    }
     if (state.isOwned) {
         stickyHeader(key = "tabs") { TitleTabs(state, viewModel) }
     }

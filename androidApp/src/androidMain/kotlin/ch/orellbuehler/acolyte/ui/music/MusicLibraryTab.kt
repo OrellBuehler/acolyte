@@ -62,6 +62,7 @@ class MusicLibraryActions(
     val act: (suspend MusicLibraryArtistPresenter.() -> Unit) -> Unit,
     val openSheet: (String) -> Unit,
     val askMove: (Long) -> Unit,
+    val deleteAlbum: (MusicLibAlbum) -> Unit,
 )
 
 private val Groups =
@@ -184,6 +185,8 @@ private fun LibraryStatusCard(
             }
             if (state.missingTracks > 0) {
                 Button(onClick = { actions.act { searchAll() } }) { Text(stringResource(R.string.music_lib_get_missing)) }
+            } else if (state.canFindBetter) {
+                Button(onClick = { actions.act { searchBetter() } }) { Text(stringResource(R.string.music_lib_find_better)) }
             }
         }
     }
@@ -277,6 +280,8 @@ private fun albumStateText(key: MusicAlbumStateKey): String =
             MusicAlbumStateKey.NOT_KEPT -> R.string.music_lib_state_not_kept
             MusicAlbumStateKey.PARTIAL -> R.string.music_lib_state_partial
             MusicAlbumStateKey.MISSING -> R.string.music_lib_state_missing
+            MusicAlbumStateKey.DOWNLOADING -> R.string.music_lib_state_downloading
+            MusicAlbumStateKey.FAILED -> R.string.music_lib_state_failed
         },
     )
 
@@ -319,6 +324,7 @@ private fun LibraryAlbumRow(
                 if (album.tracks > 0) parts += pluralStringResource(R.plurals.music_lib_row_tracks, album.tracks, album.tracks)
                 if (album.future) parts += stringResource(R.string.music_lib_not_out_yet)
                 if (album.dropped) parts += stringResource(R.string.music_lib_dropped)
+                if (album.edition) parts += stringResource(R.string.music_lib_edition)
                 parts += albumStateText(album.state)
                 Text(
                     parts.distinct().joinToString(" · "),
@@ -329,8 +335,22 @@ private fun LibraryAlbumRow(
                 )
             }
             if (album.tracks > 0) CountPill(album)
-            IconButton(onClick = { actions.act { searchAlbum(album.id) } }, enabled = album.missing > 0 && album.included) {
-                Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.music_lib_search_album))
+            if (!album.included) {
+                TextButton(onClick = { actions.act { includeAlbum(album.id) } }, enabled = !busy) {
+                    Text(stringResource(R.string.music_lib_include), maxLines = 1)
+                }
+            } else {
+                IconButton(onClick = { actions.act { searchAlbum(album.id) } }, enabled = album.missing > 0 || album.canFindBetter) {
+                    Icon(
+                        Icons.Rounded.Search,
+                        contentDescription =
+                            if (album.canFindBetter) {
+                                stringResource(R.string.music_lib_find_better_album, album.name)
+                            } else {
+                                stringResource(R.string.music_lib_search_album)
+                            },
+                    )
+                }
             }
             Icon(
                 Icons.Rounded.ExpandMore,
@@ -401,8 +421,16 @@ private fun LibraryTracks(
                 }
             }
         }
-        TextButton(onClick = { actions.nav.openLibraryAlbum(state.titleId, album.id) }) {
-            Text(stringResource(R.string.music_lib_open_album))
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+            TextButton(onClick = { actions.nav.openLibraryAlbum(state.titleId, album.id) }) {
+                Text(stringResource(R.string.music_lib_open_album))
+            }
+            if (album.included && album.tracks == 0) {
+                TextButton(onClick = { actions.act { refreshDetails() } }) { Text(stringResource(R.string.music_lib_refresh_details)) }
+            }
+            TextButton(onClick = { actions.deleteAlbum(album) }) {
+                Text(stringResource(R.string.music_lib_delete_album), color = MaterialTheme.acolyte.failText)
+            }
         }
     }
 }

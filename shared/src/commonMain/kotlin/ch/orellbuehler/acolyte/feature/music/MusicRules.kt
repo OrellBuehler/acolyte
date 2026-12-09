@@ -311,6 +311,10 @@ object MusicRules {
             "music_duplicate",
             "music_other_artist",
             "music_not_listed",
+            "music_no_release",
+            "music_recording_off",
+            "music_other_pressing",
+            "music_other_edition",
             "unmatched",
             "replaced_by_hand",
             -> reason

@@ -238,6 +238,8 @@ fun noticeText(notice: LibraryNotice): String {
         LibraryNoticeKind.HANDS_OFF_ON -> stringResource(R.string.library_notice_hands_off_on)
         LibraryNoticeKind.HANDS_OFF_OFF -> stringResource(R.string.library_notice_hands_off_off)
         LibraryNoticeKind.TITLE_DELETED -> stringResource(R.string.library_notice_title_deleted, notice.name)
+        LibraryNoticeKind.TAGS_CHANGED -> pluralStringResource(R.plurals.library_notice_tags, n, n)
+        LibraryNoticeKind.BETTER_SEARCHING -> pluralStringResource(R.plurals.library_notice_better, n, n)
         LibraryNoticeKind.FAILED -> stringResource(CommonR.string.error_unknown)
     }
 }

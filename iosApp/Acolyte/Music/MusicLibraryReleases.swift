@@ -3,6 +3,7 @@ import SwiftUI
 struct MusicLibraryReleases: View {
     let info: MusicLibraryArtistInfo
     let store: MusicLibraryArtistStore
+    let delete: @MainActor (MusicLibAlbumInfo) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
@@ -60,7 +61,7 @@ struct MusicLibraryReleases: View {
         ForEach(MusicLibGroupID.allCases, id: \.self) { group in
             let albums = info.shown.filter { $0.group == group }
             if !albums.isEmpty {
-                MusicLibraryReleaseGroup(group: group, albums: albums, info: info, store: store)
+                MusicLibraryReleaseGroup(group: group, albums: albums, info: info, store: store, delete: delete)
             }
         }
     }
@@ -71,6 +72,7 @@ struct MusicLibraryReleaseGroup: View {
     let albums: [MusicLibAlbumInfo]
     let info: MusicLibraryArtistInfo
     let store: MusicLibraryArtistStore
+    let delete: @MainActor (MusicLibAlbumInfo) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.small) {
@@ -79,7 +81,7 @@ struct MusicLibraryReleaseGroup: View {
                 .foregroundStyle(Theme.textMuted)
             VStack(spacing: 0) {
                 ForEach(albums) { album in
-                    MusicLibraryReleaseRow(album: album, info: info, store: store)
+                    MusicLibraryReleaseRow(album: album, info: info, store: store, delete: delete)
                     if album.id != albums.last?.id { Divider() }
                 }
             }
@@ -92,6 +94,7 @@ struct MusicLibraryReleaseRow: View {
     let album: MusicLibAlbumInfo
     let info: MusicLibraryArtistInfo
     let store: MusicLibraryArtistStore
+    let delete: @MainActor (MusicLibAlbumInfo) -> Void
     @Environment(\.openRoute) private var openRoute
 
     private var open: Bool { info.expanded.contains(album.id) }
@@ -100,6 +103,7 @@ struct MusicLibraryReleaseRow: View {
         var parts: [String] = []
         if !album.year.isEmpty { parts.append(album.year) }
         if album.tracks > 0 { parts.append(L10n.plural("music.lib.row.tracks", album.tracks)) }
+        if album.edition { parts.append(L10n.tr("music.lib.edition")) }
         parts.append(MusicLibraryArtistText.state(album.state))
         if album.dropped { parts.append(L10n.tr("music.lib.dropped")) }
         return parts.joined(separator: " · ")
@@ -129,6 +133,7 @@ struct MusicLibraryReleaseRow: View {
             }
             Spacer(minLength: 4)
             if album.tracks > 0 { countPill }
+            if info.canManage && !album.included { includeButton }
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Theme.textFaint)
@@ -160,6 +165,16 @@ struct MusicLibraryReleaseRow: View {
         .accessibilityLabel(keepLabel)
     }
 
+    private var includeButton: some View {
+        Button { store.includeAlbum(album.id) } label: {
+            Text(L10n.tr("music.lib.include"))
+                .font(.footnote.weight(.semibold))
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .disabled(info.busy.contains(album.id))
+    }
+
     private var countPill: some View {
         let tone: ToneKind = album.inLibrary >= album.tracks ? .ok : (album.inLibrary > 0 ? .wait : .idle)
         return Text("\(album.inLibrary) / \(album.tracks)")
@@ -186,6 +201,16 @@ struct MusicLibraryReleaseRow: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.accentText)
+                if info.canManage && album.included && album.tracks == 0 {
+                    Button(L10n.tr("music.lib.refresh.details")) { store.refreshDetails() }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accentText)
+                }
+                if info.canManage {
+                    Button(L10n.tr("music.lib.delete.album")) { delete(album) }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.failText)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -193,13 +218,17 @@ struct MusicLibraryReleaseRow: View {
         .padding(.bottom, Theme.Spacing.medium)
     }
 
+    private var searchTitle: String {
+        album.canFindBetter ? L10n.tr("music.lib.find.better") : L10n.tr("music.lib.search.album")
+    }
+
     private var searchButton: some View {
         Button { store.searchAlbum(album.id) } label: {
-            Label(L10n.tr("music.lib.search.album"), systemImage: "magnifyingglass")
+            Label(searchTitle, systemImage: "magnifyingglass")
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
-        .disabled(album.missing == 0 || info.working)
+        .disabled((album.missing == 0 && !album.canFindBetter) || info.working)
     }
 }
 

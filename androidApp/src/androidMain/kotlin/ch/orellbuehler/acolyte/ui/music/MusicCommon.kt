@@ -455,6 +455,10 @@ fun musicNoteText(note: MusicNote): String =
         MusicNoteKind.MATCHED -> pluralStringResource(R.plurals.music_note_matched, note.count, note.count)
         MusicNoteKind.NOT_MATCHED -> pluralStringResource(R.plurals.music_note_not_matched, note.count, note.count)
         MusicNoteKind.UNMATCHED -> stringResource(R.string.music_note_unmatched)
+        MusicNoteKind.INCLUDED -> stringResource(R.string.music_note_included, note.text)
+        MusicNoteKind.SEARCHING_BETTER -> pluralStringResource(R.plurals.library_notice_copies, note.count, note.count)
+        MusicNoteKind.EDITION_KEPT -> stringResource(R.string.music_note_edition_kept, note.text)
+        MusicNoteKind.EDITION_FAILED -> stringResource(R.string.music_note_edition_failed)
     }
 
 @Composable

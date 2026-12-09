@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_stats_list_files">Show the files</string>
+    <string name="library_stats_files_head">%1$s · %2$s</string>
+    <plurals name="library_stats_files_n">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="library_stats_check_now">Check now</string>
+    <string name="library_stats_checking">Checking…</string>
+    <string name="library_stats_show_more">Show more</string>
+    <string name="library_stats_group_missing">File missing</string>
+    <string name="library_stats_group_read">Checked</string>
+    <string name="library_stats_files_none">No files in this list.</string>
+    <string name="library_action_tags_add">Add tags</string>
+    <string name="library_action_tags_remove">Remove tags</string>
+    <string name="library_action_tags_replace">Replace tags</string>
+    <string name="library_tags_field">Tags</string>
+    <string name="library_tags_hint">Separate tags with commas.</string>
+    <string name="library_tags_replace_hint">Each title keeps only these tags. Leave the box empty to take every tag off.</string>
+    <string name="library_tags_yours">Your tags</string>
+    <plurals name="library_notice_tags">
+        <item quantity="one">Tags changed on %1$d title</item>
+        <item quantity="other">Tags changed on %1$d titles</item>
+    </plurals>
+    <string name="library_search_better_movie">Search all movies for better copies</string>
+    <string name="library_search_better_show">Search all shows for better copies</string>
+    <string name="library_search_better_music">Search all music for better copies</string>
+    <plurals name="library_search_better_title">
+        <item quantity="one">Search for a better copy of %1$d title?</item>
+        <item quantity="other">Search for better copies of %1$d titles?</item>
+    </plurals>
+    <plurals name="library_notice_better">
+        <item quantity="one">Searching for a better copy of %1$d title</item>
+        <item quantity="other">Searching for better copies of %1$d titles</item>
+    </plurals>
+    <string name="title_partial_note">Metadata is offline. This page shows what your Library has stored.</string>
+    <string name="music_lib_find_better">Find a better copy</string>
+    <string name="music_lib_find_better_album">Find a better copy of %1$s</string>
+    <string name="music_lib_include">Include</string>
+    <string name="music_lib_refresh_details">Refresh details</string>
+    <string name="music_lib_delete_album">Delete album</string>
+    <string name="music_lib_state_downloading">Downloading</string>
+    <string name="music_lib_state_failed">Failed</string>
+    <string name="music_lib_edition">Edition</string>
+    <string name="music_note_included">%1$s is now in the Library</string>
+    <string name="music_note_edition_kept">%1$s kept as its own album</string>
+    <string name="music_note_edition_failed">Couldn\'t keep this edition</string>
+    <string name="music_album_state_downloading">Downloading</string>
+    <string name="music_album_state_failed">Failed</string>
+    <string name="music_album_lib_include">Include</string>
+    <string name="music_album_lib_refresh_details">Refresh details</string>
+    <string name="music_album_lib_keep_both">Keep both</string>
+    <string name="music_album_lib_keep_both_note">Or keep both: this edition gets its own album, tracks and folder.</string>
+    <string name="music_album_lib_kept_edition">Kept as its own album</string>
+    <string name="music_lib_reason_no_release">The MusicBrainz release in its tags is none of this artist\'s albums</string>
+    <string name="music_lib_reason_recording_off">Its recording id is on no track of the followed pressing</string>
+    <string name="music_lib_reason_other_pressing">This recording is on the %1$s pressing, not the followed one</string>
+    <string name="music_lib_reason_other_edition">Its track already has a file; this copy is from the %1$s pressing</string>
+</resources>

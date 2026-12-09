@@ -5,6 +5,7 @@ import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.model.RenameApply
+import ch.orellbuehler.acolyte.api.model.RenamePreviewBody
 import ch.orellbuehler.acolyte.api.model.RenameStep
 import ch.orellbuehler.acolyte.api.onFailure
 import ch.orellbuehler.acolyte.api.onSuccess
@@ -59,6 +60,7 @@ data class LibraryRenameState(
 class LibraryRenamePresenter internal constructor(
     private val api: Api,
     private val account: () -> Account?,
+    private val titleIds: List<Long>? = null,
 ) {
     private val mutableState = MutableStateFlow(LibraryRenameState())
     private val lock = Mutex()
@@ -83,7 +85,15 @@ class LibraryRenamePresenter internal constructor(
                 )
             }
             if (art == null) art = TitleArt.load(api)
-            when (val result = api.result(LibraryEndpoints.renamePlan)) {
+            val plan =
+                if (titleIds ==
+                    null
+                ) {
+                    api.result(LibraryEndpoints.renamePlan)
+                } else {
+                    api.result(LibraryEndpoints.renamePreview, RenamePreviewBody(titleIds))
+                }
+            when (val result = plan) {
                 is ApiResult.Ok -> {
                     planHash = result.value.planHash
                     val steps = result.value.steps
@@ -128,7 +138,7 @@ class LibraryRenamePresenter internal constructor(
         if (planHash.isEmpty() || mutableState.value.running) return
         mutableState.update { it.copy(running = true, failure = RenameFailure.NONE, failureText = "", job = JobProgress(running = true)) }
         api
-            .result(LibraryEndpoints.rename, RenameApply(planHash))
+            .result(LibraryEndpoints.rename, RenameApply(planHash, titleIds))
             .onSuccess { started ->
                 val outcome =
                     LibraryJobs.follow(api, started.jobId) { job ->
