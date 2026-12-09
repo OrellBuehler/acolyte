@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="titles_allow_again">Allow again</string>
+    <string name="titles_allowed_again">%1$s allowed again</string>
+    <string name="titles_add_seasons_pilot">Pilot only (S01E01)</string>
+    <string name="titles_add_seasons_pilot_hint">Only the first episode of season 1. New seasons stay off; turn more episodes on later.</string>
+    <string name="titles_version_new_episodes">Episodes listed later</string>
+    <string name="titles_version_new_episodes_follow">Follow the show and this Version</string>
+    <string name="titles_version_new_episodes_want">Look for them</string>
+    <string name="titles_version_new_episodes_skip">Do not look for them</string>
+    <string name="titles_version_new_episodes_hint">For the episodes the show lists from now on, in this Version only.</string>
+    <string name="titles_details_from">Details from</string>
+    <string name="titles_details_from_hint">Where the details and episodes of this show come from.</string>
+    <string name="titles_import_seasons_have">Episodes I have, plus future ones</string>
+    <string name="titles_import_seasons_have_hint">Episodes you already have keep getting better copies, plus everything airing from today on. Missing past episodes are not searched.</string>
+    <string name="library_import_status_version">Another Version</string>
+    <string name="downloads_calendar_kept_hint">Dates in the Library that are kept up to date.</string>
+</resources>

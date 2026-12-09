@@ -229,6 +229,7 @@ private struct VersionForm: View {
     @State private var edition = ""
     @State private var audio = ""
     @State private var folderName = ""
+    @State private var newEpisodes = "follow"
     @State private var prepared = false
     @Environment(\.dismiss) private var dismiss
 
@@ -270,6 +271,15 @@ private struct VersionForm: View {
                     }
                 }
                 .tint(Theme.accent)
+                if info.isShow {
+                    ChoiceMenu(
+                        title: L10n.tr("titles.version.new.episodes"),
+                        value: TitleText.newEpisodes(newEpisodes),
+                        options: newEpisodeOptions,
+                        selected: Int64(TitleText.newEpisodeChoices.firstIndex(of: newEpisodes) ?? 0),
+                        hint: L10n.tr("titles.version.new.episodes.hint")
+                    ) { index in newEpisodes = TitleText.newEpisodeChoices[Int(index)] }
+                }
             }
             if let error = info.choicesError { Text(error.localized).foregroundStyle(Theme.failText) }
             Button(version == nil ? L10n.tr("title.add.version.button") : L10n.tr("title.save")) { save() }
@@ -281,6 +291,10 @@ private struct VersionForm: View {
         .overlay { FeedbackToast(feedback: info.feedback) }
     }
 
+    private var newEpisodeOptions: [(Int64, String)] {
+        TitleText.newEpisodeChoices.enumerated().map { (Int64($0.offset), TitleText.newEpisodes($0.element)) }
+    }
+
     private func prepare() {
         guard !prepared else { return }
         let info = store.info
@@ -289,6 +303,7 @@ private struct VersionForm: View {
             rules = version.pickRulesId
             keep = version.keepUpToDate
             audio = version.audioLanguages.joined(separator: ", ")
+            newEpisodes = TitleText.newEpisodeChoices.contains(version.newEpisodes) ? version.newEpisodes : "follow"
             prepared = true
             return
         }
@@ -322,19 +337,24 @@ private struct VersionForm: View {
         let edition = self.edition
         let audio = self.audio
         let folderName = self.folderName
+        let newEpisodes = store.info.isShow ? self.newEpisodes : "follow"
         let version = self.version
         let keepFileId = self.keepFileId
         let driver = store.driver
         Task {
             var ok = false
             if let version {
-                ok = await driver.changeVersion(version.id, label: label, rulesId: rules, keep: keep, audio: audio)
+                ok = await driver.changeVersion(version.id, label: label, rulesId: rules, keep: keep, audio: audio, newEpisodes: newEpisodes)
             } else if keepFileId > 0 {
                 ok = await driver.keepAndAdd(
-                    fileId: keepFileId, label: label, rulesId: rules, folderId: folder, keep: keep, edition: edition, audio: audio, folderName: folderName
+                    fileId: keepFileId, label: label, rulesId: rules, folderId: folder, keep: keep, edition: edition, audio: audio, folderName: folderName,
+                    newEpisodes: newEpisodes
                 )
             } else {
-                ok = await driver.addVersion(label: label, rulesId: rules, folderId: folder, keep: keep, edition: edition, audio: audio, folderName: folderName)
+                ok = await driver.addVersion(
+                    label: label, rulesId: rules, folderId: folder, keep: keep, edition: edition, audio: audio, folderName: folderName,
+                    newEpisodes: newEpisodes
+                )
             }
             if ok { dismiss() }
         }

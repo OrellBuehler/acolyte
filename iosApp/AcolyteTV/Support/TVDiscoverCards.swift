@@ -22,6 +22,7 @@ struct TVDiscoverCard: View {
                 badge: badge,
                 menu: menu,
                 showsText: showsText,
+                whole: card.wholePoster,
                 focus: focus
             ) { navigator.openCard(card) }
         } else {
@@ -39,15 +40,8 @@ struct TVDiscoverCard: View {
     }
 
     private var menu: [TVMenuAction] {
-        guard let action = card.action, let title = DiscoverText.action(card) else { return [] }
-        return [
-            TVMenuAction(id: "action", title: title, systemImage: "plus") {
-                switch action {
-                case .add: navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
-                case .ask: navigator.open(.ask(kind: card.kind.wire, tmdb: card.tmdb))
-                }
-            }
-        ]
+        guard let route = card.actionRoute, let title = DiscoverText.action(card) else { return [] }
+        return [TVMenuAction(id: "action", title: title, systemImage: "plus") { navigator.open(route) }]
     }
 }
 

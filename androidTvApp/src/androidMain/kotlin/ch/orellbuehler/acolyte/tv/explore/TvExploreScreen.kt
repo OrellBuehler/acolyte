@@ -114,7 +114,7 @@ fun TvExploreContent(
             pills = state.heroPills.map { tvHeroPillText(it) },
             header = {
                 Column {
-                    TvTypeChipRow(state.type, actions.select)
+                    TvTypeChipRow(state.type, actions.select, state.types)
                     state.status.error?.let { TvNoticeBanner(errorText(it), Modifier.tvPageInset()) }
                     if (state.sourceOff) TvNoticeBanner(stringResource(R.string.tv_discover_source_off), Modifier.tvPageInset())
                 }

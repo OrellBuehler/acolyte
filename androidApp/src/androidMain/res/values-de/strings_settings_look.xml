@@ -25,7 +25,7 @@
     <string name="settings_look_appearance_everyone_title">Für alle</string>
     <string name="settings_look_appearance_everyone_sub">Gilt für alle Personen auf diesem Server</string>
     <string name="settings_look_appearance_autoplay">Trailer selbst abspielen</string>
-    <string name="settings_look_appearance_autoplay_hint">Stumm, auf Entdecken. Nie für Kinder, bei weniger Bewegung oder langsamer Verbindung.</string>
+    <string name="settings_look_appearance_autoplay_hint">Startet stumm, auf Entdecken, auf Titelseiten und Karten der Mediathek. Nie für Kinder, auf Handys, bei weniger Bewegung oder langsamer Verbindung.</string>
     <string name="settings_look_appearance_art">Bilder der Bibliothek auf der Anmeldeseite zeigen</string>
     <string name="settings_look_appearance_art_hint">Alle können sie sehen, ohne Altersfilter</string>
     <string name="settings_look_appearance_autoplay_on">Trailer-Wiedergabe an</string>

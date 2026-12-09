@@ -1136,8 +1136,8 @@
 "title.releases.whole.show" = "Zum Suchen nutze «Release wählen» bei einer Staffel oder Folge.";
 "title.remove" = "Entfernen";
 "title.remove.version" = "%1$@ entfernen";
-"title.remove.version.movie" = "Die Version %1$@ dieses Films nicht mehr behalten? Dateien auf dem Datenträger bleiben unberührt.";
-"title.remove.version.show" = "Die Version %1$@ dieser Serie nicht mehr behalten? Dateien auf dem Datenträger bleiben unberührt.";
+"title.remove.version.movie" = "Die Version %1$@ dieses Films entfernen? Dateien auf dem Datenträger bleiben unberührt.";
+"title.remove.version.show" = "Die Version %1$@ dieser Serie entfernen? Dateien auf dem Datenträger bleiben unberührt.";
 "title.rename.files" = "Dateien umbenennen";
 "title.rename.hint" = "Nichts ändert sich, bis du auf Umbenennen tippst.";
 "title.rename.new" = "Neu: %1$@";
@@ -3168,7 +3168,7 @@
 "settings.look.appearance.everyone.title" = "Für alle";
 "settings.look.appearance.everyone.sub" = "Gilt für alle Personen auf diesem Server";
 "settings.look.appearance.autoplay" = "Trailer selbst abspielen";
-"settings.look.appearance.autoplay.hint" = "Stumm, auf Entdecken. Nie für Kinder, bei weniger Bewegung oder langsamer Verbindung.";
+"settings.look.appearance.autoplay.hint" = "Startet stumm, auf Entdecken, auf Titelseiten und Karten der Mediathek. Nie für Kinder, auf Handys, bei weniger Bewegung oder langsamer Verbindung.";
 "settings.look.appearance.art" = "Bilder der Bibliothek auf der Anmeldeseite zeigen";
 "settings.look.appearance.art.hint" = "Alle können sie sehen, ohne Altersfilter";
 "settings.look.appearance.autoplay.on" = "Trailer-Wiedergabe an";
@@ -7025,3 +7025,23 @@
 "people.folder.show" = "Serienordner";
 "people.folder.music" = "Musikordner";
 "myaccount.advanced" = "Erweitert";
+
+"titles.allow.again" = "Wieder erlauben";
+"titles.allowed.again" = "%1$@ wieder erlaubt";
+"titles.add.seasons.pilot" = "Nur die Pilotfolge (S01E01)";
+"titles.add.seasons.pilot.hint" = "Nur die erste Folge von Staffel 1. Neue Staffeln bleiben aus; weitere Folgen kannst du später einschalten.";
+"titles.version.new.episodes" = "Später gelistete Folgen";
+"titles.version.new.episodes.follow" = "Der Serie und dieser Version folgen";
+"titles.version.new.episodes.want" = "Danach suchen";
+"titles.version.new.episodes.skip" = "Nicht danach suchen";
+"titles.version.new.episodes.hint" = "Für die Folgen, die die Serie ab jetzt listet, nur in dieser Version.";
+"titles.details.from" = "Details von";
+"titles.details.from.hint" = "Woher die Details und Folgen dieser Serie kommen.";
+"titles.import.seasons.have" = "Vorhandene Folgen, plus künftige";
+"titles.import.seasons.have.hint" = "Folgen, die du schon hast, bekommen weiter bessere Kopien, dazu alles, was ab heute läuft. Fehlende ältere Folgen werden nicht gesucht.";
+"library.import.status.version" = "Weitere Version";
+"downloads.calendar.kept" = "Wird aktuell gehalten";
+"downloads.calendar.kept.hint" = "Termine in der Mediathek, die aktuell gehalten werden.";
+"downloads.calendar.dot.not.kept" = "Wird nicht aktuell gehalten";
+"downloads.calendar.nothing.kept" = "Hier wird nichts aktuell gehalten";
+"tv.phone.what.show" = "Diese Serie";

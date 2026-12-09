@@ -59,6 +59,7 @@ data class OwnedVersion(
     @SerialName("keep_up_to_date") val keepUpToDate: Boolean = false,
     val edition: String = "",
     @SerialName("audio_languages") val audioLanguages: List<String> = emptyList(),
+    @SerialName("new_episodes") val newEpisodes: String = "follow",
 )
 
 @Serializable
@@ -321,6 +322,7 @@ internal data class VersionInput(
     val edition: String? = null,
     @SerialName("audio_languages") val audioLanguages: List<String>? = null,
     @SerialName("folder_name") val folderName: String? = null,
+    @SerialName("new_episodes") val newEpisodes: String? = null,
 )
 
 @Serializable

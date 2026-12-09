@@ -86,7 +86,7 @@ fun TvPopularContent(
             pills = state.heroPills.map { tvHeroPillText(it, state.heroRank, state.heroService) },
             header = {
                 Column(Modifier.padding(top = TvMetrics.marginY)) {
-                    TvTypeChipRow(state.type, actions.select)
+                    TvTypeChipRow(state.type, actions.select, state.types)
                     state.status.error?.let { TvNoticeBanner(errorText(it), Modifier.tvPageInset()) }
                     if (state.sourceOff) TvNoticeBanner(stringResource(R.string.tv_discover_source_off), Modifier.tvPageInset())
                 }

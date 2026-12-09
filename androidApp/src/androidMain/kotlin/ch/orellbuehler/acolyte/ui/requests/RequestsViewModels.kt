@@ -128,8 +128,10 @@ class AskViewModel(
     kind: String,
     tmdb: String,
     fourK: Boolean,
+    ref: String = "",
+    source: String = "",
 ) : ViewModel() {
-    private val presenter = sdk.ask(kind, tmdb, fourK)
+    private val presenter = if (ref.isEmpty()) sdk.ask(kind, tmdb, fourK) else sdk.askShowRef(ref, source)
 
     val state: StateFlow<AskSheetState> = presenter.state
 
