@@ -1,9 +1,11 @@
 package ch.orellbuehler.acolyte.tv.signin
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -34,6 +36,7 @@ import ch.orellbuehler.acolyte.session.SignInWay
 import ch.orellbuehler.acolyte.tv.R
 import ch.orellbuehler.acolyte.tv.components.TvActionButton
 import ch.orellbuehler.acolyte.tv.components.TvCertificateDialog
+import ch.orellbuehler.acolyte.tv.components.TvChip
 import ch.orellbuehler.acolyte.tv.components.TvNoticeBanner
 import ch.orellbuehler.acolyte.tv.components.TvTextField
 import ch.orellbuehler.acolyte.tv.components.requestFocusSafely
@@ -57,7 +60,7 @@ fun TvSignInScreen(expired: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            TvBrandMark(size = 88)
+            if (!state.discreet) TvBrandMark(size = 88)
             if (state.plainHttp) TvNoticeBanner(stringResource(R.string.tv_signin_plain_http))
             when (state.step) {
                 SignInStep.SERVER, SignInStep.DONE -> ServerStep(state, expired, viewModel)
@@ -128,10 +131,18 @@ private fun CredentialsStep(
 ) {
     var name by rememberSaveable { mutableStateOf(state.userName) }
     var password by rememberSaveable { mutableStateOf("") }
+    var chosen by rememberSaveable { mutableStateOf(SignInWay.PASSWORD) }
     val ways = state.ways.filter { it != SignInWay.PLEX && it.inApp }
-    val way = if (SignInWay.PASSWORD in ways) SignInWay.PASSWORD else ways.firstOrNull() ?: SignInWay.PASSWORD
+    val way = if (chosen in ways) chosen else ways.firstOrNull() ?: SignInWay.PASSWORD
     val submit = { if (name.isNotEmpty() && password.isNotEmpty()) viewModel.signIn(name, password, way) }
     Heading(stringResource(R.string.tv_signin_title), state.serverName)
+    if (ways.size > 1) {
+        Row(Modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ways.forEach { option ->
+                TvChip(stringResource(option.label()), selected = option == way, onClick = { chosen = option }, enabled = !state.busy)
+            }
+        }
+    }
     TvTextField(name, { name = it }, stringResource(R.string.tv_signin_name))
     TvTextField(
         value = password,
@@ -150,6 +161,14 @@ private fun CredentialsStep(
     )
     TvActionButton(stringResource(R.string.tv_connect_change_server), viewModel::back, enabled = !state.busy)
 }
+
+private fun SignInWay.label(): Int =
+    when (this) {
+        SignInWay.JELLYFIN -> R.string.tv_signin_way_jellyfin
+        SignInWay.EMBY -> R.string.tv_signin_way_emby
+        SignInWay.SILO -> R.string.tv_signin_way_silo
+        else -> R.string.tv_signin_way_password
+    }
 
 @Composable
 private fun TwoFactorStep(

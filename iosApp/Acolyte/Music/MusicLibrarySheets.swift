@@ -5,6 +5,7 @@ enum MusicLibrarySheet: Identifiable {
     case unmatched
     case rename(RenameStore)
     case remove(RemoveStore)
+    case removeAlbum(RemoveStore)
 
     var id: String {
         switch self {
@@ -12,6 +13,7 @@ enum MusicLibrarySheet: Identifiable {
         case .unmatched: "unmatched"
         case .rename: "rename"
         case .remove: "remove"
+        case .removeAlbum: "removealbum"
         }
     }
 }
@@ -31,6 +33,8 @@ struct MusicLibrarySheetView: View {
             MusicLibraryRenameSheet(store: rename)
         case let .remove(remove):
             MusicLibraryRemoveSheet(store: remove, onDone: onRemoved)
+        case let .removeAlbum(remove):
+            MusicLibraryRemoveSheet(store: remove, onDone: {})
         }
     }
 }

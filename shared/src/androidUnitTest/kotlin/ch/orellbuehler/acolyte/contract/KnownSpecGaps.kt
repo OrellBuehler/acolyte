@@ -20,6 +20,7 @@ internal object KnownSpecGaps {
             GapsAccountKeys.problems +
             GapsDiscover.problems +
             GapsCleanup.problems +
+            GapsLibrary.problems +
             GapsSettings.problems +
             GapsTitles.problems +
             mapOf(
@@ -385,5 +386,7 @@ internal object KnownSpecGaps {
             "GET /api/v1/music/browse-tiles" to "needs the metadata service; a fresh server answers 503 music catalog not ready",
             "GET /api/v1/auth/ai-connect" to "held back in this release (404 while ai_apps is held) and needs the OAuth authorize query",
             "GET /api/v1/auth/setup/discover" to "answers 404 once the first-run setup is finished",
+            "GET /api/v1/ai/approvals" to
+                "held back in this release (404 while ai_apps is held); an API key gets 403 (browser sign-in only)",
         )
 }

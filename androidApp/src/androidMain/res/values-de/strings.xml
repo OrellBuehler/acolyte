@@ -4558,7 +4558,7 @@
     <string name="reauth_code">Zwei-Faktor-Code oder Backup-Code</string>
     <string name="reauth_confirm">Bestätigen</string>
     <string name="reauth_wrong">Falsches Passwort oder falscher Code.</string>
-    <string name="reauth_sign_in_again">Du hast dich über einen anderen Dienst angemeldet, deshalb gibt es kein HolyArrs-Passwort zu bestätigen. Melde dich ab und mit deinem Plex-, Jellyfin- oder Emby-Konto wieder an, um das zu tun.</string>
+    <string name="reauth_sign_in_again">Du hast dich über einen anderen Dienst angemeldet, deshalb gibt es kein HolyArrs-Passwort zu bestätigen. Melde dich ab und mit deinem Plex-, Jellyfin-, Emby- oder Silo-Konto wieder an, um das zu tun.</string>
     <string name="reauth_set_password">Dafür braucht es ein Passwort. Öffne Mein Konto und lege zuerst ein Passwort fest, dann versuche es erneut.</string>
     <string name="reauth_ok">OK</string>
     <string name="password_show">Passwort anzeigen</string>
@@ -4630,7 +4630,7 @@
     <string name="wizard_step">Schritt %1$d von %2$d</string>
     <string name="wizard_skip_setup">Einrichtung vorerst überspringen</string>
     <string name="wizard_servers_title">Medienserver verbinden</string>
-    <string name="wizard_servers_lead">Melde dich bei Plex, Jellyfin oder Emby an, um es als weiteren Zugang zu nutzen.</string>
+    <string name="wizard_servers_lead">Melde dich bei Plex, Jellyfin, Emby oder Silo an, um es als weiteren Zugang zu nutzen.</string>
     <string name="wizard_linked_as">Verknüpft als %1$s</string>
     <string name="wizard_connect_hint">Melde dich mit deinem %1$s-Konto an, um es zu verbinden</string>
     <string name="wizard_unlink">Trennen</string>

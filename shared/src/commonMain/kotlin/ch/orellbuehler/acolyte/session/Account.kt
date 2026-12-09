@@ -68,6 +68,8 @@ data class Account(
 
     val usesCookies: Boolean get() = method != SignInMethod.API_KEY
 
+    val aiApprovalsAvailable: Boolean get() = aiAppsAvailable && can(Need.SETTINGS) && usesCookies
+
     fun can(need: Need): Boolean =
         when {
             role == Role.OWNER -> true

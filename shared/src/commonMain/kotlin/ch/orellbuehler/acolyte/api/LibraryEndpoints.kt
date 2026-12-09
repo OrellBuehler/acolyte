@@ -45,6 +45,7 @@ import ch.orellbuehler.acolyte.api.model.RemovePlan
 import ch.orellbuehler.acolyte.api.model.Removed
 import ch.orellbuehler.acolyte.api.model.RenameApply
 import ch.orellbuehler.acolyte.api.model.RenamePlan
+import ch.orellbuehler.acolyte.api.model.RenamePreviewBody
 import ch.orellbuehler.acolyte.api.model.RestoreAnswer
 import ch.orellbuehler.acolyte.api.model.RestoreRequest
 import ch.orellbuehler.acolyte.api.model.ScanStarted
@@ -52,6 +53,8 @@ import ch.orellbuehler.acolyte.api.model.SearchBody
 import ch.orellbuehler.acolyte.api.model.ShowLookup
 import ch.orellbuehler.acolyte.api.model.SideFiles
 import ch.orellbuehler.acolyte.api.model.StartedJob
+import ch.orellbuehler.acolyte.api.model.StatsCheckBody
+import ch.orellbuehler.acolyte.api.model.StatsChecked
 import ch.orellbuehler.acolyte.api.model.SubtitleLanguages
 import ch.orellbuehler.acolyte.api.model.SubtitleSearchStarted
 import ch.orellbuehler.acolyte.api.model.TagList
@@ -150,11 +153,22 @@ internal data object LibraryEndpoints : EndpointGroup() {
     val subtitleLanguages = get("/api/v1/subtitles/languages", SubtitleLanguages.serializer(), Need.MANAGE_LIBRARY, Part.SUBTITLES)
 
     val renamePlan = get("/api/v1/rename", RenamePlan.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
+    val renamePreview =
+        post("/api/v1/rename/preview", RenamePreviewBody.serializer(), RenamePlan.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
     val rename = post("/api/v1/rename", RenameApply.serializer(), StartedJob.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
     val job = get("/api/v1/jobs/{id}", JobView.serializer(), Need.MANAGE_LIBRARY)
     val jobs = get("/api/v1/jobs", JobList.serializer(), Need.MANAGE_LIBRARY, query = listOf("limit"))
 
-    val stats = get("/api/v1/library/stats", LibraryStats.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
+    val stats =
+        get(
+            "/api/v1/library/stats",
+            LibraryStats.serializer(),
+            Need.MANAGE_LIBRARY,
+            Part.MEDIA,
+            query = listOf("after", "bucket", "fact", "kind"),
+        )
+    val statsCheck =
+        post("/api/v1/library/stats/check", StatsCheckBody.serializer(), StatsChecked.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
     val statsWatched = get("/api/v1/library/stats/watched", WatchedSummary.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
     val watchedCleanup =
         get("/api/v1/library/watched-cleanup", WatchedCleanup.serializer(), Need.USERS, Part.MEDIA, query = listOf("days", "people"))

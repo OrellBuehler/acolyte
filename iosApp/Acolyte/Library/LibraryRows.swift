@@ -310,7 +310,7 @@ struct LibraryGridItemLink<Content: View>: View {
                 selectMenu(canManage: info.canManage)
             }
         } else if item.canOpen {
-            NavigationLink(value: Route.title(kind: item.kind.rawValue, tmdb: item.tmdb)) {
+            NavigationLink(value: Route.libraryTitle(id: item.id, kind: item.kind.rawValue, tmdb: item.tmdb)) {
                 content()
             }
             .contextMenu {
@@ -345,6 +345,7 @@ struct LibraryGridBlock: View {
     let clear: @MainActor () -> Void
     let searchSubtitles: @MainActor () -> Void
     let searchMissing: @MainActor () -> Void
+    let searchBetter: @MainActor () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.small) {
@@ -356,6 +357,8 @@ struct LibraryGridBlock: View {
             }
             if !info.chips.isEmpty {
                 chipRow
+            }
+            if !info.chips.isEmpty || info.canSearchAllBetter {
                 actionRow
             }
         }
@@ -409,8 +412,10 @@ struct LibraryGridBlock: View {
 
     @ViewBuilder
     private var actionButtons: some View {
-        Button(L10n.tr("library.clear.filters")) {
-            clear()
+        if !info.chips.isEmpty {
+            Button(L10n.tr("library.clear.filters")) {
+                clear()
+            }
         }
         if info.canSearchSubtitles {
             Button(L10n.tr("library.search.subtitles"), systemImage: "captions.bubble") {
@@ -423,6 +428,20 @@ struct LibraryGridBlock: View {
                 searchMissing()
             }
             .disabled(info.working)
+        }
+        if info.canSearchAllBetter {
+            Button(betterTitle, systemImage: "magnifyingglass") {
+                searchBetter()
+            }
+            .disabled(info.working)
+        }
+    }
+
+    private var betterTitle: String {
+        switch info.kind {
+        case .show: L10n.tr("library.search.better.show")
+        case .artist: L10n.tr("library.search.better.music")
+        case .movie: L10n.tr("library.search.better.movie")
         }
     }
 

@@ -218,6 +218,8 @@ data class TitleState(
     val points: Map<Long, FilePoints> = emptyMap(),
     val users: List<TitleUser> = emptyList(),
     val busy: String = "",
+    val partial: Boolean = false,
+    val filesRev: Int = 0,
     val feedback: Feedback? = null,
 ) {
     val isShow: Boolean get() = kind == "show"

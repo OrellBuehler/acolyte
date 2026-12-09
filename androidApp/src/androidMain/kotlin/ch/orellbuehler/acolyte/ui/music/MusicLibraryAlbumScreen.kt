@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,7 +61,17 @@ fun MusicLibraryAlbumScreen(
             report = { nav.openRoute(Routes.reportProblem(id, state.artistName, albumId = albumId)) },
             history = { nav.openRoute(Routes.history(id)) },
             pressing = { pressing -> vm.run { changePressing(pressing) } },
+            include = { vm.run { include() } },
+            refreshDetails = { vm.run { refreshDetails() } },
+            keepBoth = { pressing -> vm.run { keepEdition(pressing) } },
         )
+    LaunchedEffect(state.keptEdition) {
+        val next = state.keptEdition
+        if (next != 0L) {
+            vm.presenter.editionOpened()
+            nav.openLibraryAlbum(id, next)
+        }
+    }
     ScreenScaffold(
         title = state.name,
         onBack = onBack,

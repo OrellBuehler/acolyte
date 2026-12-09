@@ -7,6 +7,7 @@ import ch.orellbuehler.acolyte.api.MusicEndpoints
 import ch.orellbuehler.acolyte.api.MusicPaths
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.Part
+import ch.orellbuehler.acolyte.api.TitleEndpoints
 import ch.orellbuehler.acolyte.api.model.AlbumChangeBody
 import ch.orellbuehler.acolyte.api.model.MusicAlbumDetail
 import ch.orellbuehler.acolyte.api.model.SearchBody
@@ -64,6 +65,8 @@ data class MusicLibraryAlbumState(
     val note: MusicNote? = null,
     val removed: Boolean = false,
     val deleteAtOnce: Boolean = false,
+    val edition: Boolean = false,
+    val keptEdition: Long = 0,
 ) {
     val problem: MusicProblem get() = if (status.phase == Phase.FAILED) musicProblem(status.error) else MusicProblem.NONE
 
@@ -146,6 +149,7 @@ class MusicLibraryAlbumPresenter internal constructor(
                 dropped = a.dropped,
                 included = a.included,
                 keep = a.keepUpToDate,
+                edition = a.edition,
                 stateKey = musicAlbumState(a.state, MusicRules.isFuture(a.releaseDate, today())),
                 trackCount = a.tracks,
                 inLibrary = a.inLibrary,
@@ -242,6 +246,52 @@ class MusicLibraryAlbumPresenter internal constructor(
                         note = notes.next(MusicNoteKind.PRESSING_FAILED, result.error.message),
                     )
                 }
+        }
+    }
+
+    suspend fun include() {
+        val s = mutableState.value
+        if (s.included || s.busy) return
+        mutableState.update { it.copy(busy = true) }
+        when (val result = api.result(MusicEndpoints.changeAlbum, AlbumChangeBody(include = true), "id" to albumId)) {
+            is ApiResult.Ok -> {
+                mutableState.update { it.copy(busy = false, note = notes.next(MusicNoteKind.INCLUDED, s.name)) }
+                reloadDetail()
+                loadTracks()
+            }
+            is ApiResult.Failed -> mutableState.update { it.copy(busy = false, note = notes.failed(result.error)) }
+        }
+    }
+
+    suspend fun keepEdition(pressingId: Long) {
+        val s = mutableState.value
+        if (s.busy) return
+        mutableState.update { it.copy(busy = true) }
+        when (val result = api.result(MusicEndpoints.changeAlbum, AlbumChangeBody(keepEdition = pressingId), "id" to albumId)) {
+            is ApiResult.Ok ->
+                mutableState.update {
+                    it.copy(busy = false, keptEdition = result.value.id, note = notes.next(MusicNoteKind.EDITION_KEPT, result.value.name))
+                }
+            is ApiResult.Failed ->
+                mutableState.update { it.copy(busy = false, note = notes.next(MusicNoteKind.EDITION_FAILED, result.error.message)) }
+        }
+    }
+
+    fun editionOpened() {
+        mutableState.update { it.copy(keptEdition = 0) }
+    }
+
+    suspend fun refreshDetails() {
+        val s = mutableState.value
+        if (s.titleId <= 0 || s.busy) return
+        mutableState.update { it.copy(busy = true) }
+        when (val result = api.result(TitleEndpoints.refresh, "id" to s.titleId)) {
+            is ApiResult.Ok -> {
+                mutableState.update { it.copy(busy = false, note = notes.next(MusicNoteKind.REFRESHING, s.artistName)) }
+                reloadDetail()
+                loadTracks()
+            }
+            is ApiResult.Failed -> mutableState.update { it.copy(busy = false, note = notes.failed(result.error)) }
         }
     }
 

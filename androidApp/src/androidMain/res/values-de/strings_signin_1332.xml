@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_way_silo">Silo-Konto</string>
+    <string name="invite_provider_silo">Silo</string>
+    <string name="settings_mediaservers_silo_hint">Erstelle in Silo einen API-Schlüssel mit vollem Zugriff, keinen eingeschränkten: HolyArrs startet Scans, und Silo hat dafür keine eigene Berechtigung. Nimm die Adresse, unter der du Silo öffnest, nicht den Jellyfin-Port. Vorschau: Silo hat noch keine stabile Version, ein Silo-Update kann das deshalb stören. Verschlüsselt gespeichert; leer lassen, um den gespeicherten zu behalten.</string>
+    <string name="myaccount_tf_browser_only">Die Zwei-Faktor-Anmeldung lässt sich nur in einer Browser-Sitzung einrichten, nicht mit einem API-Schlüssel. Melde dich dafür mit Name und Passwort an.</string>
+    <string name="approvals_title">KI-Aktionen bestätigen</string>
+    <string name="approvals_intro">Eine KI-App, die du verbunden hast, möchte das in deinem Namen tun. Ohne deine Zustimmung passiert nichts.</string>
+    <string name="approvals_none">Nichts wartet</string>
+    <string name="approvals_none_body">Wenn eine KI-App etwas für dich tun möchte, erscheint es hier.</string>
+    <string name="approvals_ask_movie">Den Film %1$s anfragen</string>
+    <string name="approvals_ask_show">Die Serie %1$s anfragen</string>
+    <string name="approvals_plugin_tool">Das Plugin-Werkzeug %1$s verwenden</string>
+    <string name="approvals_via">Von %1$s</string>
+    <string name="approvals_an_app">eine KI-App</string>
+    <string name="approvals_waits">Wartet noch %1$d Min.</string>
+    <string name="approvals_approve">Zustimmen</string>
+    <string name="approvals_deny">Ablehnen</string>
+    <string name="approvals_approved">Zugestimmt. Sag der KI-App, dass sie weitermachen kann.</string>
+    <string name="approvals_denied">Abgelehnt. Die KI-App kann das nicht tun.</string>
+    <string name="approvals_off">KI-Apps sind aus, deshalb gibt es nichts zu bestätigen. Bitte die Besitzerin oder den Besitzer, sie in den Einstellungen einzuschalten.</string>
+</resources>

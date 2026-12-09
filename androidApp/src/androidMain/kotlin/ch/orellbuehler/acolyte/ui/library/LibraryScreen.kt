@@ -80,6 +80,7 @@ import ch.orellbuehler.acolyte.feature.library.LibraryLayout
 import ch.orellbuehler.acolyte.feature.library.LibraryPresenter
 import ch.orellbuehler.acolyte.feature.library.LibraryState
 import ch.orellbuehler.acolyte.feature.library.StatusFilter
+import ch.orellbuehler.acolyte.feature.library.TagsMode
 import ch.orellbuehler.acolyte.nav.LibraryTool
 import ch.orellbuehler.acolyte.ui.LocalSdk
 import ch.orellbuehler.acolyte.ui.components.NoticeBanner
@@ -95,6 +96,7 @@ import ch.orellbuehler.acolyte.ui.nav.MusicRoute
 import ch.orellbuehler.acolyte.ui.nav.Routes
 import ch.orellbuehler.acolyte.ui.nav.SearchRoute
 import ch.orellbuehler.acolyte.ui.nav.StatsRoute
+import ch.orellbuehler.acolyte.ui.nav.TitleRoute
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import ch.orellbuehler.acolyte.ui.theme.acolyte
 
@@ -106,6 +108,11 @@ private enum class LibraryDialog {
     RULES,
     MOVE,
     CANNOT_OPEN,
+    TAGS_ADD,
+    TAGS_REMOVE,
+    TAGS_REPLACE,
+    BETTER,
+    RENAME,
 }
 
 private typealias LibraryModel = PresenterViewModel<LibraryPresenter>
@@ -136,7 +143,7 @@ fun LibraryScreen(
         when {
             state.selecting -> model.presenter.toggle(item.id)
             item.kind == LibraryKind.ARTIST -> open(Routes.musicLibraryArtist(item.id))
-            item.canOpen -> open(Routes.title(item.kind.wire, item.tmdb))
+            item.canOpen -> open(TitleRoute(item.kind.wire, item.tmdb, item.id))
             else -> dialog = LibraryDialog.CANNOT_OPEN
         }
     }
@@ -202,7 +209,7 @@ fun LibraryScreen(
                     }
                 }
                 if (state.kind == LibraryKind.ARTIST) MusicUnmatchedNote(open)
-                ChipsRow(state, model, onMissing = { dialog = LibraryDialog.MISSING })
+                ChipsRow(state, model, onMissing = { dialog = LibraryDialog.MISSING }, onBetter = { dialog = LibraryDialog.BETTER })
                 if (state.searchFailed) NoticeBanner(stringResource(R.string.library_search_failed))
                 StatusContent(
                     status = state.status,
@@ -335,9 +342,10 @@ private fun ChipsRow(
     state: LibraryState,
     model: LibraryModel,
     onMissing: () -> Unit,
+    onBetter: () -> Unit,
 ) {
     val showMissing = state.canManage && state.filter.status == StatusFilter.MISSING && state.missingCount > 0
-    if (state.chips.isEmpty() && !showMissing && !state.canSearchSubtitles) return
+    if (state.chips.isEmpty() && !showMissing && !state.canSearchSubtitles && !state.canSearchAllBetter) return
     LazyRow(
         contentPadding = PaddingValues(horizontal = Spacing.Screen),
         horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
@@ -361,6 +369,21 @@ private fun ChipsRow(
             item(key = "subs") {
                 OutlinedButton(onClick = { model.run { searchSubtitles() } }, enabled = !state.working) {
                     Text(stringResource(R.string.library_search_subtitles))
+                }
+            }
+        }
+        if (state.canSearchAllBetter) {
+            item(key = "better") {
+                OutlinedButton(onClick = onBetter, enabled = !state.working) {
+                    Text(
+                        stringResource(
+                            when (state.kind) {
+                                LibraryKind.SHOW -> R.string.library_search_better_show
+                                LibraryKind.ARTIST -> R.string.library_search_better_music
+                                else -> R.string.library_search_better_movie
+                            },
+                        ),
+                    )
                 }
             }
         }
@@ -662,6 +685,19 @@ private fun SelectBar(
                             pick { model.run { reviewCopies() } }
                         })
                     }
+                    DropdownMenuItem(text = { Text(stringResource(R.string.library_rename_title)) }, onClick = {
+                        pick { onDialog(LibraryDialog.RENAME) }
+                    })
+                    HorizontalDivider()
+                    DropdownMenuItem(text = { Text(stringResource(R.string.library_action_tags_add)) }, onClick = {
+                        pick { onDialog(LibraryDialog.TAGS_ADD) }
+                    })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.library_action_tags_remove)) }, onClick = {
+                        pick { onDialog(LibraryDialog.TAGS_REMOVE) }
+                    })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.library_action_tags_replace)) }, onClick = {
+                        pick { onDialog(LibraryDialog.TAGS_REPLACE) }
+                    })
                     HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.library_action_remove), color = MaterialTheme.colorScheme.error) },
@@ -718,6 +754,18 @@ private fun LibraryDialogs(
                 onConfirm = { model.run { searchAllMissing() } },
                 onDismiss = onDismiss,
             )
+        LibraryDialog.BETTER ->
+            ConfirmDialog(
+                title = pluralStringResource(R.plurals.library_search_better_title, state.betterCount, state.betterCount),
+                text = stringResource(R.string.library_search_missing_note),
+                confirm = stringResource(R.string.library_search),
+                onConfirm = { model.run { searchAllBetter() } },
+                onDismiss = onDismiss,
+            )
+        LibraryDialog.TAGS_ADD -> TagsDialog(TagsMode.ADD, state, model, onDismiss)
+        LibraryDialog.TAGS_REMOVE -> TagsDialog(TagsMode.REMOVE, state, model, onDismiss)
+        LibraryDialog.TAGS_REPLACE -> TagsDialog(TagsMode.REPLACE, state, model, onDismiss)
+        LibraryDialog.RENAME -> LibraryRenameSelectedDialog(state.selected, onDismiss)
         LibraryDialog.RULES ->
             OptionDialog(stringResource(R.string.library_action_quality), state.ruleOptions.map { it.id to it.label }, onDismiss) { id ->
                 model.run { setRules(id) }

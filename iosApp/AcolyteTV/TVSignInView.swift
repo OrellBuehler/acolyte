@@ -7,7 +7,9 @@ struct TVSignInView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 40) {
-                TVBrandMark(size: 140)
+                if !store.info.discreet {
+                    TVBrandMark(size: 140)
+                }
                 if store.info.plainHttp {
                     TVNoticeBanner(text: L10n.tr("signin.plain.http"))
                 }
@@ -96,14 +98,26 @@ private struct TVCredentialsStep: View {
     let store: ConnectStore
     @State private var name = ""
     @State private var password = ""
+    @State private var chosen: SignInWayKind = .password
+
+    private var ways: [SignInWayKind] {
+        info.ways.filter { $0 != .plex && $0 != .oidc && $0 != .forwardAuth }
+    }
 
     private var way: SignInWayKind {
-        let ways = info.ways.filter { $0 != .plex && $0 != .oidc && $0 != .forwardAuth }
+        if ways.contains(chosen) { return chosen }
         return ways.contains(.password) ? .password : (ways.first ?? .password)
     }
 
     var body: some View {
         TVHeading(title: L10n.tr("signin.title"), subtitle: info.serverName)
+        if ways.count > 1 {
+            TVChipRow {
+                ForEach(ways) { option in
+                    TVChip(title: option.label, selected: option == way) { chosen = option }
+                }
+            }
+        }
         TextField(L10n.tr("signin.name"), text: $name)
             .textContentType(.username)
             .textInputAutocapitalization(.never)

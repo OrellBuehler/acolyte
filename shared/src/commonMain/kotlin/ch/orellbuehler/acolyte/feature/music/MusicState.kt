@@ -29,6 +29,10 @@ enum class MusicNoteKind {
     MATCHED,
     NOT_MATCHED,
     UNMATCHED,
+    INCLUDED,
+    SEARCHING_BETTER,
+    EDITION_KEPT,
+    EDITION_FAILED,
 }
 
 data class MusicNote(

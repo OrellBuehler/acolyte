@@ -115,6 +115,8 @@ enum LibraryText {
         case .handsOffOn: return L10n.tr("library.notice.hands.off.on")
         case .handsOffOff: return L10n.tr("library.notice.hands.off.off")
         case .titleDeleted: return L10n.format("library.notice.title.deleted", notice.name)
+        case .tagsChanged: return plural("library.notice.tags", n)
+        case .betterSearching: return plural("library.notice.better", n)
         case .failed: return L10n.tr("error.unknown")
         }
     }

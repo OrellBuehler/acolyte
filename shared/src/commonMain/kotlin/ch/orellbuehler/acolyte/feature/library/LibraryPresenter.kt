@@ -7,6 +7,7 @@ import ch.orellbuehler.acolyte.api.CleanupEndpoints
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.Part
+import ch.orellbuehler.acolyte.api.SearchSettingsEndpoints
 import ch.orellbuehler.acolyte.api.model.AnyoneWatched
 import ch.orellbuehler.acolyte.api.model.CopySearchRequest
 import ch.orellbuehler.acolyte.api.model.CopySelection
@@ -165,6 +166,8 @@ data class LibraryState(
     val canFindCopies: Boolean = false,
     val canSetAudio: Boolean = false,
     val missingCount: Int = 0,
+    val betterCount: Int = 0,
+    val tagOptions: List<String> = emptyList(),
     val canSearchSubtitles: Boolean = false,
     val deletedCount: Int = 0,
     val leavingCount: Int = 0,
@@ -175,7 +178,12 @@ data class LibraryState(
     val isEmpty: Boolean get() = status.phase == Phase.READY && total == 0
     val nothingMatches: Boolean get() = status.phase == Phase.READY && total > 0 && items.isEmpty()
     val selectedCount: Int get() = selected.size
-    val canSaveFilter: Boolean get() = filter.isActive
+    val canSaveFilter: Boolean get() = filter.isActive || (sort to descending) != LibraryLogic.defaultSort(kind)
+    val canSearchAllBetter: Boolean
+        get() =
+            canManage &&
+                betterCount > 0 &&
+                (filter.status == StatusFilter.BETTER || (kind == LibraryKind.ARTIST && !filter.isActive && query.isEmpty() && !grouped))
     val activeFilterCount: Int get() = filter.activeCount
 }
 
@@ -208,14 +216,33 @@ class LibraryPresenter internal constructor(
         val me = account()
         val kinds = kindsFor(me)
         val owner = owner(me)
+        val music = me?.shows(Section.MUSIC) == true
         val kind =
-            initialKind?.takeIf { it in kinds } ?: prefs.lastKind(owner)?.takeIf { it in kinds } ?: kinds.firstOrNull() ?: LibraryKind.MOVIE
-        val (sort, descending) = LibraryLogic.defaultSort(kind)
+            initialKind?.takeIf { it in kinds || (it == LibraryKind.ARTIST && music) }
+                ?: prefs.lastKind(owner)?.takeIf { it in kinds }
+                ?: kinds.firstOrNull()
+                ?: LibraryKind.MOVIE
+        val (sort, descending) = sortFor(owner, kind)
         mutableState.value = LibraryState(kind = kind, sort = sort, descending = descending, layout = layoutFor(me, kind))
         rebuild()
     }
 
     private fun owner(me: Account?): String = "${me?.userId ?: 0}@${me?.serverName.orEmpty()}"
+
+    private fun sortFor(
+        owner: String,
+        kind: LibraryKind,
+    ): Pair<LibrarySort, Boolean> =
+        prefs.sort(owner, kind)?.let { saved ->
+            LibrarySort.entries.firstOrNull { it.name == saved.sort }?.takeIf { it in LibraryLogic.kindSorts.getValue(kind) }?.let {
+                it to saved.descending
+            }
+        } ?: LibraryLogic.defaultSort(kind)
+
+    private fun rememberSort() {
+        val current = mutableState.value
+        prefs.saveSort(owner(account()), current.kind, SavedSort(current.sort.name, current.descending))
+    }
 
     private fun kindsFor(me: Account?): List<LibraryKind> {
         me ?: return listOf(LibraryKind.MOVIE, LibraryKind.SHOW)
@@ -294,7 +321,7 @@ class LibraryPresenter internal constructor(
         if (current.kind == kind || kind !in current.kinds) return
         val me = account()
         prefs.saveLastKind(owner(me), kind)
-        val (sort, descending) = LibraryLogic.defaultSort(kind)
+        val (sort, descending) = sortFor(owner(me), kind)
         picked = emptySet()
         serverIds = null
         mutableState.update {
@@ -341,11 +368,13 @@ class LibraryPresenter internal constructor(
         mutableState.update {
             if (it.sort == sort) it.copy(descending = !it.descending) else it.copy(sort = sort, descending = !sort.ascending)
         }
+        rememberSort()
         rebuild()
     }
 
     fun setDescending(descending: Boolean) {
         mutableState.update { it.copy(descending = descending) }
+        rememberSort()
         rebuild()
     }
 
@@ -405,9 +434,10 @@ class LibraryPresenter internal constructor(
     fun saveFilter(name: String) {
         val clean = name.trim().take(LibraryPrefs.MAX_NAME)
         val current = mutableState.value
-        if (clean.isEmpty() || !current.filter.isActive) return
+        if (clean.isEmpty() || !current.canSaveFilter) return
         val owner = owner(account())
-        val list = prefs.filters(owner, current.kind).filter { it.name != clean } + SavedFilter(clean, current.filter)
+        val saved = SavedFilter(clean, current.filter, SavedSort(current.sort.name, current.descending))
+        val list = prefs.filters(owner, current.kind).filter { it.name != clean } + saved
         prefs.saveFilters(owner, current.kind, list)
         mutableState.update { it.copy(notice = notices.make(LibraryNoticeKind.FILTER_SAVED, name = clean)) }
         rebuild()
@@ -416,6 +446,11 @@ class LibraryPresenter internal constructor(
     fun applySavedFilter(name: String) {
         val current = mutableState.value
         val saved = prefs.filters(owner(account()), current.kind).firstOrNull { it.name == name } ?: return
+        val sort = saved.sort?.let { s -> LibrarySort.entries.firstOrNull { it.name == s.sort } }
+        if (sort != null && sort in LibraryLogic.kindSorts.getValue(current.kind)) {
+            mutableState.update { it.copy(sort = sort, descending = saved.sort.descending) }
+            rememberSort()
+        }
         updateFilter { saved.filter }
     }
 
@@ -635,6 +670,61 @@ class LibraryPresenter internal constructor(
         }
     }
 
+    suspend fun searchAllBetter() {
+        val current = mutableState.value
+        mutableState.update { it.copy(working = true) }
+        val result = api.result(SearchSettingsEndpoints.better, MissingSearch(current.kind.wire))
+        mutableState.update {
+            it.copy(
+                working = false,
+                notice =
+                    when (result) {
+                        is ApiResult.Ok -> notices.make(LibraryNoticeKind.BETTER_SEARCHING, count = current.betterCount)
+                        is ApiResult.Failed -> notices.failed(result.error)
+                    },
+            )
+        }
+    }
+
+    suspend fun loadTagOptions() {
+        if (mutableState.value.tagOptions.isNotEmpty()) return
+        val tags =
+            api
+                .result(LibraryEndpoints.tags)
+                .valueOrNull()
+                ?.tags
+                .orEmpty()
+                .map { it.label }
+        mutableState.update { it.copy(tagOptions = tags) }
+    }
+
+    suspend fun retagSelected(
+        mode: TagsMode,
+        tags: List<String>,
+    ) {
+        val chosen = LibraryLogic.cleanTags(tags)
+        if (chosen.isEmpty() && mode != TagsMode.REPLACE) return
+        runBulk(LibraryNoticeKind.TAGS_CHANGED) { title ->
+            when (val read = api.result(LibraryEndpoints.titleVersions, "id" to title.id)) {
+                is ApiResult.Failed -> read
+                is ApiResult.Ok -> {
+                    val was = read.value.tags
+                    val next = LibraryLogic.retag(was, chosen, mode)
+                    if (LibraryLogic.sameTags(was, next)) {
+                        read
+                    } else {
+                        api.result(
+                            LibraryEndpoints.change,
+                            TitleChange(tags = next),
+                            "id" to title.id,
+                        )
+                    }
+                }
+            }
+        }
+        mutableState.update { it.copy(tagOptions = emptyList()) }
+    }
+
     suspend fun searchSubtitles() {
         val kind = if (mutableState.value.kind == LibraryKind.SHOW) "episode" else "movie"
         mutableState.update { it.copy(working = true) }
@@ -813,7 +903,7 @@ class LibraryPresenter internal constructor(
         val tools = me?.libraryTools.orEmpty()
         mutableState.update {
             it.copy(
-                kinds = kindsFor(me),
+                kinds = if (kind == LibraryKind.ARTIST) listOf(LibraryKind.ARTIST) else kindsFor(me),
                 musicEntry = me?.shows(Section.MUSIC) == true,
                 canManage = manage,
                 showsPosterState = me != null && (me.can(Need.MANAGE_LIBRARY) || me.can(Need.APPROVE)),
@@ -893,7 +983,14 @@ class LibraryPresenter internal constructor(
                 chips = chips,
                 grouped = grouped,
                 canGroup = canGroup,
-                savedFilters = saved.reversed().map { s -> SavedFilterOption(s.name, s.filter == f) },
+                savedFilters =
+                    saved.reversed().map { s ->
+                        SavedFilterOption(
+                            s.name,
+                            s.filter == f &&
+                                (s.sort == null || (s.sort.sort == current.sort.name && s.sort.descending == current.descending)),
+                        )
+                    },
                 selecting = it.selecting && manage,
                 selected = selected,
                 moveOptions =
@@ -914,6 +1011,7 @@ class LibraryPresenter internal constructor(
                     kind == LibraryKind.MOVIE && pickedNow.any { t -> t.mainCopy?.let { c -> !c.isProtected && c.fileId > 0 } == true },
                 canSetAudio = kind != LibraryKind.ARTIST,
                 missingCount = kindTitles.count { t -> LibraryLogic.missing(t) },
+                betterCount = kindTitles.count { t -> LibraryLogic.matches(t, StatusFilter.BETTER) },
                 canSearchSubtitles = manage && f.subs && items.isNotEmpty(),
             )
         }

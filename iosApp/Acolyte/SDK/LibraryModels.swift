@@ -57,6 +57,8 @@ enum LibraryNoticeKindID: String, Hashable, Sendable {
     case handsOffOn = "handsoffon"
     case handsOffOff = "handsoffoff"
     case titleDeleted = "titledeleted"
+    case tagsChanged = "tagschanged"
+    case betterSearching = "bettersearching"
     case failed
 }
 

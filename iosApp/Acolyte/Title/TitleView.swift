@@ -53,6 +53,11 @@ struct TitleView: View {
                         if info.isOwned && info.ownedId > 0 {
                             TitleKeepRow(libraryId: info.ownedId)
                         }
+                        if info.partial {
+                            NoticeBanner(text: L10n.tr("title.partial.note"))
+                                .padding(.horizontal, Theme.Spacing.screen)
+                                .padding(.vertical, Theme.Spacing.small)
+                        }
                         Section {
                             if info.tab == .library && info.isOwned {
                                 TitleLibraryView(info: info, store: store)

@@ -36,6 +36,7 @@ internal data class SettingsSignInWire(
     val plex: SettingsSignInWayWire = SettingsSignInWayWire(),
     val jellyfin: SettingsSignInWayWire = SettingsSignInWayWire(),
     val emby: SettingsSignInWayWire = SettingsSignInWayWire(),
+    val silo: SettingsSignInWayWire = SettingsSignInWayWire(),
     @SerialName("plex_owner") val plexOwner: SettingsSignInPlexOwnerWire = SettingsSignInPlexOwnerWire(),
     @SerialName("allowed_hosts") val allowedHosts: List<String> = emptyList(),
     @SerialName("seen_address") val seenAddress: String = "",
@@ -65,6 +66,7 @@ internal data class SettingsSignInChange(
     val plex: SettingsSignInWayChange? = null,
     val jellyfin: SettingsSignInWayChange? = null,
     val emby: SettingsSignInWayChange? = null,
+    val silo: SettingsSignInWayChange? = null,
     @SerialName("allowed_hosts") val allowedHosts: List<String>? = null,
     @SerialName("confirm_everyone") val confirmEveryone: Boolean? = null,
 )

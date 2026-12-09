@@ -42,6 +42,7 @@ import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.music.MusicArtistPresenter
+import ch.orellbuehler.acolyte.feature.music.MusicLibAlbum
 import ch.orellbuehler.acolyte.feature.music.MusicLibraryArtistPresenter
 import ch.orellbuehler.acolyte.feature.music.MusicLibraryArtistState
 import ch.orellbuehler.acolyte.ui.LocalSdk
@@ -125,6 +126,7 @@ fun MusicLibraryArtistScreen(
     var tabKey by rememberSaveable { mutableStateOf(tab) }
     var sheet by rememberSaveable { mutableStateOf("") }
     var moveFolder by rememberSaveable { mutableLongStateOf(0L) }
+    var deleting by remember { mutableStateOf<MusicLibAlbum?>(null) }
     MusicNoteEffect(state.note, snackbar)
     WhileVisible { viewModel.presenter.watch() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reloadQuiet() }
@@ -159,6 +161,7 @@ fun MusicLibraryArtistScreen(
                                     act = viewModel::run,
                                     openSheet = { sheet = it },
                                     askMove = { moveFolder = it },
+                                    deleteAlbum = { deleting = it },
                                 )
                             MusicLibraryTab(state, actions)
                         } else {
@@ -171,6 +174,12 @@ fun MusicLibraryArtistScreen(
         }
     }
     LibrarySheets(viewModel, state, sheet, { sheet = "" })
+    deleting?.let { album ->
+        MusicAlbumToolSheet(MusicAlbumTool.DELETE, state.titleId, album.id, album.name) { removed ->
+            deleting = null
+            if (removed) viewModel.reloadQuiet()
+        }
+    }
     if (moveFolder != 0L) {
         val folder = state.folders.firstOrNull { it.id == moveFolder }
         AlertDialog(

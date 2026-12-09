@@ -29,6 +29,9 @@ import ch.orellbuehler.acolyte.feature.title.TrailerSource
 import ch.orellbuehler.acolyte.ui.nav.TitleRoute
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -145,6 +148,13 @@ class TitleViewModel(
 
     init {
         launch { presenter.load() }
+        launch {
+            presenter.state
+                .map { it.filesRev }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { seasonsPresenter?.refreshLoaded() }
+        }
     }
 
     fun launch(block: suspend () -> Unit): Job = viewModelScope.launch { block() }

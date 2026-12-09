@@ -411,7 +411,9 @@ extension Mapping {
             dropped: a.dropped,
             state: musicEnum(a.state, MusicAlbumStateID.noTracks),
             future: a.future,
-            cover: a.cover
+            cover: a.cover,
+            better: Int(a.better),
+            edition: a.edition
         )
     }
 
@@ -497,7 +499,8 @@ extension Mapping {
             removed: s.removed,
             progress: s.progress,
             customQuality: s.customQuality,
-            waitingForTracks: s.waitingForTracks
+            waitingForTracks: s.waitingForTracks,
+            betterCount: Int(s.betterCount)
         )
     }
 
@@ -546,7 +549,9 @@ extension Mapping {
             removed: s.removed,
             problem: musicEnum(s.problem, MusicProblemKind.none),
             complete: s.complete,
-            deleteAtOnce: s.deleteAtOnce
+            deleteAtOnce: s.deleteAtOnce,
+            edition: s.edition,
+            keptEdition: s.keptEdition
         )
     }
 

@@ -338,6 +338,8 @@ internal data class ArtistChoicesBody(
 internal data class AlbumChangeBody(
     @SerialName("keep_up_to_date") val keepUpToDate: Boolean? = null,
     @SerialName("pressing_id") val pressingId: Long? = null,
+    val include: Boolean? = null,
+    @SerialName("keep_edition") val keepEdition: Long? = null,
 )
 
 @Serializable
@@ -361,6 +363,7 @@ data class MusicAlbumSummary(
     @SerialName("better_wanted") val betterWanted: Int = 0,
     @SerialName("not_out_yet") val notOutYet: Int = 0,
     val state: String = "",
+    val edition: Boolean = false,
 )
 
 @Serializable
@@ -448,6 +451,7 @@ data class MusicLeftoverMusic(
     @SerialName("album_name") val albumName: String = "",
     @SerialName("track_id") val trackId: Long = 0,
     val owner: String = "",
+    val pressing: String = "",
 )
 
 @Serializable

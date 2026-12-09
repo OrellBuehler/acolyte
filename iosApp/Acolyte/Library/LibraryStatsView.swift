@@ -33,6 +33,25 @@ final class LibraryStatsStore {
         await driver.refresh()
     }
 
+    func openFiles(kind: String, fact: String, bucket: String, total: Int) {
+        let driver = self.driver
+        Task { await driver.openFiles(kind: kind, fact: fact, bucket: bucket, total: total) }
+    }
+
+    func closeFiles() {
+        driver.closeFiles()
+    }
+
+    func loadMoreFiles() {
+        let driver = self.driver
+        Task { await driver.loadMoreFiles() }
+    }
+
+    func checkFiles() {
+        let driver = self.driver
+        Task { await driver.checkFiles() }
+    }
+
     func askRemoval(_ title: LibraryWatchedTitleInfo) {
         removal = title
     }
@@ -182,6 +201,11 @@ struct LibraryStatsView: View {
         .background(Theme.background)
         .navigationTitle(L10n.tr("library.stats"))
         .libraryNotice(store.info.notice) { store.dismissNotice($0) }
+        .sheet(isPresented: Binding(get: { store.info.files != nil }, set: { if !$0 { store.closeFiles() } })) {
+            if let files = store.info.files {
+                LibraryStatsFilesSheet(store: store, files: files)
+            }
+        }
         .sheet(item: Bindable(store).removalSheet) { title in
             LibraryStatsRemoveSheet(title: title) { deleteFiles, neverAdd in
                 store.removeWatched(id: title.id, deleteFiles: deleteFiles, neverAdd: neverAdd)
@@ -231,7 +255,9 @@ private struct LibraryStatsFilesTab: View {
                     if let kind = store.info.current {
                         tiles(kind)
                         ForEach(kind.facts) { fact in
-                            LibraryStatsFactCard(fact: fact)
+                            LibraryStatsFactCard(fact: fact) { bucket in
+                                store.openFiles(kind: kind.kind, fact: fact.name, bucket: bucket.value, total: bucket.files)
+                            }
                         }
                     }
                 }
@@ -250,12 +276,24 @@ private struct LibraryStatsFilesTab: View {
         .pickerStyle(.segmented)
     }
 
+    private func uncheckedList(_ kind: LibraryStatsKindInfo) -> (@MainActor () -> Void)? {
+        guard kind.unchecked > 0 else { return nil }
+        let store = self.store
+        return {
+            store.openFiles(kind: kind.kind, fact: kind.uncheckedFact, bucket: "unchecked", total: kind.unchecked)
+        }
+    }
+
     private func tiles(_ kind: LibraryStatsKindInfo) -> some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Theme.Spacing.medium) {
             LibraryStatsTile(title: L10n.tr("library.stats.tile.titles"), value: kind.titles.formatted())
             LibraryStatsTile(title: L10n.tr("library.stats.tile.files"), value: kind.files.formatted())
             LibraryStatsTile(title: L10n.tr("library.stats.tile.disk"), value: LibraryText.bytes(kind.bytes))
-            LibraryStatsTile(title: L10n.tr("library.stats.tile.unchecked"), value: kind.unchecked.formatted())
+            LibraryStatsTile(
+                title: L10n.tr("library.stats.tile.unchecked"),
+                value: kind.unchecked.formatted(),
+                list: uncheckedList(kind)
+            )
         }
     }
 }
@@ -263,19 +301,34 @@ private struct LibraryStatsFilesTab: View {
 private struct LibraryStatsTile: View {
     let title: String
     let value: String
+    var list: (@MainActor () -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
-            Text(value)
-                .font(.title2.weight(.bold))
-                .foregroundStyle(Theme.text)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(title)
-                .font(.footnote)
-                .foregroundStyle(Theme.textMuted)
-                .lineLimit(2)
+        HStack(alignment: .center, spacing: Theme.Spacing.small) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
+                Text(value)
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(Theme.text)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(title)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textMuted)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            if let list {
+                Button {
+                    list()
+                } label: {
+                    Image(systemName: "list.bullet")
+                        .font(.body)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel(L10n.tr("library.stats.list.files"))
+            }
         }
         .padding(Theme.Spacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -286,6 +339,7 @@ private struct LibraryStatsTile: View {
 
 private struct LibraryStatsFactCard: View {
     let fact: LibraryStatsFactInfo
+    let list: @MainActor (LibraryStatsBucketInfo) -> Void
 
     var body: some View {
         LibraryStatsCard {
@@ -294,7 +348,7 @@ private struct LibraryStatsFactCard: View {
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
             ForEach(fact.buckets) { bucket in
-                LibraryStatsBucketRow(fact: fact.name, bucket: bucket)
+                LibraryStatsBucketRow(fact: fact.name, bucket: bucket) { list(bucket) }
             }
         }
     }
@@ -303,6 +357,7 @@ private struct LibraryStatsFactCard: View {
 private struct LibraryStatsBucketRow: View {
     let fact: String
     let bucket: LibraryStatsBucketInfo
+    let list: @MainActor () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
@@ -315,6 +370,17 @@ private struct LibraryStatsBucketRow: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textMuted)
                     .monospacedDigit()
+                if bucket.files > 0 {
+                    Button {
+                        list()
+                    } label: {
+                        Image(systemName: "list.bullet")
+                            .font(.footnote)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .accessibilityLabel(L10n.tr("library.stats.list.files"))
+                }
             }
             ProgressView(value: min(max(bucket.share, 0), 1))
                 .tint(Theme.accent)

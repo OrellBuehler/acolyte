@@ -22,14 +22,17 @@ enum MusicAlbumText {
         case .notKept: L10n.tr("music.album.state.not.kept")
         case .partial: L10n.tr("music.album.state.partial")
         case .missing: L10n.tr("music.album.state.missing")
+        case .downloading: L10n.tr("music.album.state.downloading")
+        case .failed: L10n.tr("music.album.state.failed")
         }
     }
 
     static func stateTone(_ key: MusicAlbumStateID) -> ToneKind {
         switch key {
         case .complete: .ok
-        case .partial, .missing, .notOutYet: .wait
+        case .partial, .missing, .notOutYet, .downloading: .wait
         case .notIncluded, .noTracks, .notKept: .idle
+        case .failed: .fail
         }
     }
 

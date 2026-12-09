@@ -6,6 +6,8 @@ struct MusicLibraryAlbumActions {
     let rename: @MainActor () -> Void
     let delete: @MainActor () -> Void
     let report: @MainActor () -> Void
+    let include: @MainActor () -> Void
+    let refreshDetails: @MainActor () -> Void
 }
 
 struct MusicLibraryAlbumMenu: View {
@@ -28,6 +30,13 @@ struct MusicLibraryAlbumMenu: View {
 
     @ViewBuilder
     private var manageItems: some View {
+        if info.included {
+            Button(L10n.tr("music.album.lib.refresh.details")) { actions.refreshDetails() }
+                .disabled(info.busy)
+        } else {
+            Button(L10n.tr("music.album.lib.include")) { actions.include() }
+                .disabled(info.busy)
+        }
         Button(L10n.tr("music.album.lib.search.now")) { actions.search() }
         Toggle(L10n.tr("music.album.lib.keep"), isOn: Binding(get: { info.keep }, set: { _ in actions.toggleKeep() }))
             .disabled(!info.included || info.busy)
@@ -212,7 +221,11 @@ struct MusicLibraryAlbumCard: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.text)
             keepToggle
-            if info.pressings.count > 1 { edition }
+            if info.edition {
+                keptEdition
+            } else if info.pressings.count > 1 {
+                edition
+            }
         }
         .padding(Theme.Spacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -223,6 +236,12 @@ struct MusicLibraryAlbumCard: View {
 
     private var buttons: some View {
         HStack(spacing: Theme.Spacing.small) {
+            if !info.included {
+                Button(L10n.tr("music.album.lib.include")) { actions.include() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accentFill)
+                    .disabled(info.busy)
+            }
             Button(L10n.tr("music.album.lib.search.now")) { actions.search() }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accentFill)
@@ -251,6 +270,23 @@ struct MusicLibraryAlbumCard: View {
         let how = info.byRule ? L10n.tr("music.album.lib.by.rule") : L10n.tr("music.album.lib.by.hand")
         guard let current = info.pressings.first(where: { $0.chosen }) else { return how }
         return "\(how) · \(MusicAlbumText.pressing(current))"
+    }
+
+    private var keptDetail: String {
+        let how = L10n.tr("music.album.lib.kept.edition")
+        guard let current = info.pressings.first(where: { $0.chosen }) else { return how }
+        return "\(how) · \(MusicAlbumText.pressing(current))"
+    }
+
+    private var keptEdition: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(L10n.tr("music.album.lib.edition"))
+                .foregroundStyle(Theme.text)
+            Text(keptDetail)
+                .font(.footnote)
+                .foregroundStyle(Theme.textMuted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var edition: some View {

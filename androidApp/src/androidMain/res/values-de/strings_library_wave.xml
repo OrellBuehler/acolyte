@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_stats_list_files">Dateien anzeigen</string>
+    <string name="library_stats_files_head">%1$s · %2$s</string>
+    <plurals name="library_stats_files_n">
+        <item quantity="one">%1$d Datei</item>
+        <item quantity="other">%1$d Dateien</item>
+    </plurals>
+    <string name="library_stats_check_now">Jetzt prüfen</string>
+    <string name="library_stats_checking">Wird geprüft …</string>
+    <string name="library_stats_show_more">Mehr anzeigen</string>
+    <string name="library_stats_group_missing">Datei fehlt</string>
+    <string name="library_stats_group_read">Geprüft</string>
+    <string name="library_stats_files_none">Keine Dateien in dieser Liste.</string>
+    <string name="library_action_tags_add">Tags hinzufügen</string>
+    <string name="library_action_tags_remove">Tags entfernen</string>
+    <string name="library_action_tags_replace">Tags ersetzen</string>
+    <string name="library_tags_field">Tags</string>
+    <string name="library_tags_hint">Tags mit Kommas trennen.</string>
+    <string name="library_tags_replace_hint">Jeder Titel behält nur diese Tags. Leer lassen, um alle Tags zu entfernen.</string>
+    <string name="library_tags_yours">Deine Tags</string>
+    <plurals name="library_notice_tags">
+        <item quantity="one">Tags bei %1$d Titel geändert</item>
+        <item quantity="other">Tags bei %1$d Titeln geändert</item>
+    </plurals>
+    <string name="library_search_better_movie">Alle Filme nach besseren Kopien durchsuchen</string>
+    <string name="library_search_better_show">Alle Serien nach besseren Kopien durchsuchen</string>
+    <string name="library_search_better_music">Alle Musik nach besseren Kopien durchsuchen</string>
+    <plurals name="library_search_better_title">
+        <item quantity="one">Nach einer besseren Kopie von %1$d Titel suchen?</item>
+        <item quantity="other">Nach besseren Kopien von %1$d Titeln suchen?</item>
+    </plurals>
+    <plurals name="library_notice_better">
+        <item quantity="one">Suche nach einer besseren Kopie von %1$d Titel</item>
+        <item quantity="other">Suche nach besseren Kopien von %1$d Titeln</item>
+    </plurals>
+    <string name="title_partial_note">Die Metadaten sind offline. Diese Seite zeigt, was deine Bibliothek gespeichert hat.</string>
+    <string name="music_lib_find_better">Bessere Kopie suchen</string>
+    <string name="music_lib_find_better_album">Bessere Kopie von %1$s suchen</string>
+    <string name="music_lib_include">Einbeziehen</string>
+    <string name="music_lib_refresh_details">Details aktualisieren</string>
+    <string name="music_lib_delete_album">Album löschen</string>
+    <string name="music_lib_state_downloading">Lädt herunter</string>
+    <string name="music_lib_state_failed">Fehlgeschlagen</string>
+    <string name="music_lib_edition">Ausgabe</string>
+    <string name="music_note_included">%1$s ist jetzt in der Bibliothek</string>
+    <string name="music_note_edition_kept">%1$s als eigenes Album behalten</string>
+    <string name="music_note_edition_failed">Diese Ausgabe konnte nicht behalten werden</string>
+    <string name="music_album_state_downloading">Lädt herunter</string>
+    <string name="music_album_state_failed">Fehlgeschlagen</string>
+    <string name="music_album_lib_include">Einbeziehen</string>
+    <string name="music_album_lib_refresh_details">Details aktualisieren</string>
+    <string name="music_album_lib_keep_both">Beide behalten</string>
+    <string name="music_album_lib_keep_both_note">Oder beide behalten: Diese Ausgabe bekommt ein eigenes Album, eigene Titel und einen eigenen Ordner.</string>
+    <string name="music_album_lib_kept_edition">Als eigenes Album behalten</string>
+    <string name="music_lib_reason_no_release">Die MusicBrainz-Veröffentlichung aus den Tags ist keines der Alben des Künstlers</string>
+    <string name="music_lib_reason_recording_off">Die Aufnahme-ID steht auf keinem Titel der gefolgten Pressung</string>
+    <string name="music_lib_reason_other_pressing">Diese Aufnahme ist auf der Pressung %1$s, nicht auf der gefolgten</string>
+    <string name="music_lib_reason_other_edition">Der Titel hat schon eine Datei; diese Kopie stammt von der Pressung %1$s</string>
+</resources>

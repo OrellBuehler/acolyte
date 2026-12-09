@@ -11,6 +11,7 @@ import ch.orellbuehler.acolyte.feature.account.AccountKeysPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountProfilePresenter
 import ch.orellbuehler.acolyte.feature.account.AccountSecurityPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountWizardPresenter
+import ch.orellbuehler.acolyte.feature.account.AiApprovalsPresenter
 import ch.orellbuehler.acolyte.feature.account.AiConnectPresenter
 import ch.orellbuehler.acolyte.feature.account.PeoplePresenter
 import ch.orellbuehler.acolyte.feature.account.ReauthGate
@@ -188,7 +189,10 @@ class AcolyteSdk internal constructor(
 
     fun librarySubtitles(): LibrarySubtitlesPresenter = LibrarySubtitlesPresenter(session.api)
 
-    fun libraryRename(): LibraryRenamePresenter = LibraryRenamePresenter(session.api) { session.account }
+    fun libraryRename(): LibraryRenamePresenter = LibraryRenamePresenter(session.api, { session.account })
+
+    fun libraryRenameTitles(titleIds: List<Long>): LibraryRenamePresenter =
+        LibraryRenamePresenter(session.api, { session.account }, titleIds)
 
     fun libraryImport(): LibraryImportPresenter =
         LibraryImportPresenter(session.api) { session.account?.libraryTools?.contains(LibraryTool.LIBRARY_FOLDERS) == true }
@@ -436,6 +440,8 @@ class AcolyteSdk internal constructor(
     fun people(): PeoplePresenter = PeoplePresenter(session.api, { session.account }, reauthGate())
 
     fun aiConnect(link: String): AiConnectPresenter = AiConnectPresenter(session.api, { session.account }, reauthGate(), link)
+
+    fun aiApprovals(): AiApprovalsPresenter = AiApprovalsPresenter(session.api)
 
     fun apiKeys(): AccountKeysPresenter = AccountKeysPresenter(session.api, reauthGate(), false)
 

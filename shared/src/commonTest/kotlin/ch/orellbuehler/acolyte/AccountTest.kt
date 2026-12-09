@@ -98,4 +98,15 @@ class AccountTest {
         val admin = account("admin", listOf("manage_library"), mustTwoFactor = true)
         assertEquals(listOf(Section.ACCOUNT), admin.sections)
     }
+
+    @Test
+    fun onlyCookieSessionsOfStaffMayApproveAiActions() {
+        val staff = account("admin", listOf("settings"))
+        assertTrue(staff.aiApprovalsAvailable)
+        assertFalse(account("member", listOf("ask")).aiApprovalsAvailable)
+        val keyed = staff.copy(method = SignInMethod.API_KEY)
+        assertFalse(keyed.aiApprovalsAvailable)
+        assertFalse(keyed.usesCookies)
+        assertFalse(staff.copy(held = listOf("ai_apps")).aiApprovalsAvailable)
+    }
 }

@@ -12,6 +12,9 @@ struct LibraryView: View {
     @State private var audioText = ""
     @State private var showUnopenable = false
     @State private var unopenableName = ""
+    @State private var tagsMode: LibraryTagsModeID?
+    @State private var showRename = false
+    @State private var confirmBetter = false
     @State private var gridWidth: CGFloat = 0
 
     init(kind: LibraryKindID?) {
@@ -68,6 +71,7 @@ struct LibraryView: View {
             toolbarContent
         }
         .modifier(dialogs)
+        .modifier(LibraryWaveDialogs(store: store, tagsMode: $tagsMode, showRename: $showRename, confirmBetter: $confirmBetter))
         .libraryNotice(info.notice) { store.dismissNotice($0) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             selectBar
@@ -95,7 +99,7 @@ struct LibraryView: View {
     }
 
     private var showsBlock: Bool {
-        info.load.error != nil || info.searchFailed || !info.chips.isEmpty
+        info.load.error != nil || info.searchFailed || !info.chips.isEmpty || info.canSearchAllBetter
     }
 
     private func clearAll() {
@@ -130,7 +134,8 @@ struct LibraryView: View {
             remove: { chip in dropChip(chip) },
             clear: { clearAll() },
             searchSubtitles: { store.searchSubtitles() },
-            searchMissing: { confirmMissing = true }
+            searchMissing: { confirmMissing = true },
+            searchBetter: { confirmBetter = true }
         )
     }
 
@@ -232,7 +237,9 @@ struct LibraryView: View {
                 audio: {
                     audioText = ""
                     showAudio = true
-                }
+                },
+                rename: { showRename = true },
+                tags: { mode in tagsMode = mode }
             )
         }
     }
