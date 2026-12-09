@@ -162,7 +162,7 @@ class RequestsProgressTest {
         withContext(Dispatchers.Default) { withTimeout(10_000) { state.first { it.asks.isEmpty() } } }
     }
 
-    private fun readsOf(server: FakeServer) = server.requests.count { it.method == "GET" && it.path == "/api/v1/asks" }
+    private fun readsOf(server: FakeServer) = server.requests.toList().count { it.method == "GET" && it.path == "/api/v1/asks" }
 
     private val downloading =
         ""","step":{"kind":"downloading"},"download":{"phase":"downloading","size":100,"size_done":10,"progress":0.1}"""
