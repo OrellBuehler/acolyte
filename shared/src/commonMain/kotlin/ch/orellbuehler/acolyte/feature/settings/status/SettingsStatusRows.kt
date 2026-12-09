@@ -76,6 +76,7 @@ enum class SettingsStatusReason {
     KEY_KIT,
     KEY_KIT_OWNER,
     METADATA_DOWN,
+    METADATA_OWN_KEY,
 }
 
 enum class SettingsStatusFix {
@@ -121,6 +122,7 @@ data class SettingsStatusRow(
     val lastRun: String = "",
     val nextRun: String = "",
     val lastResult: String = "",
+    val copies: Long = 0,
 ) {
     val needsAttention: Boolean get() = tone == Tone.FAIL || tone == Tone.WAIT
 
@@ -259,6 +261,7 @@ internal data class SettingsStatusInput(
     val metadataUp: Boolean? = null,
     val metadataAt: String = "",
     val nowMillis: Long = 0,
+    val metadataOwnKey: Boolean = false,
 )
 
 internal data class SettingsStatusJobTone(
@@ -534,6 +537,7 @@ internal object SettingsStatusRules {
                     realTime(c.checkedAt).ifEmpty { realTime(c.since) },
                     fix,
                     SettingsStatusCheck(SettingsStatusCheckKind.CHECKS),
+                    copies = if (c.kind == "library_folder" && c.state == "warning") linkId(c.key) ?: 0 else 0,
                 )
         }
         for (l in input.lists) {
@@ -621,14 +625,30 @@ internal object SettingsStatusRules {
                 }
         }
         input.metadataUp?.let { up ->
+            val ownKey = !up && input.metadataOwnKey
             rows +=
                 SettingsStatusRow(
                     SettingsStatusGroup.METADATA,
                     "metadata",
                     SettingsStatusTitle.METADATA,
-                    tone = if (up) Tone.OK else Tone.FAIL,
-                    word = if (up) SettingsStatusWord.WORKING else SettingsStatusWord.BROKEN,
-                    reasonKind = if (up) SettingsStatusReason.NONE else SettingsStatusReason.METADATA_DOWN,
+                    tone =
+                        when {
+                            up -> Tone.OK
+                            ownKey -> Tone.WAIT
+                            else -> Tone.FAIL
+                        },
+                    word =
+                        when {
+                            up -> SettingsStatusWord.WORKING
+                            ownKey -> SettingsStatusWord.WARNING
+                            else -> SettingsStatusWord.BROKEN
+                        },
+                    reasonKind =
+                        when {
+                            up -> SettingsStatusReason.NONE
+                            ownKey -> SettingsStatusReason.METADATA_OWN_KEY
+                            else -> SettingsStatusReason.METADATA_DOWN
+                        },
                     at = input.metadataAt,
                 )
         }

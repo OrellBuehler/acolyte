@@ -41,8 +41,9 @@ class QualityWordsTest {
 
     @Test
     fun everyLanguageResolves() {
-        assertEquals(26, SettingsPickRuleChoices.languages.size)
-        check(SettingsPickRuleChoices.languages, "acq_q_lang_", ::qualityLanguageRes)
+        assertEquals(57, SettingsPickRuleChoices.languages.size)
+        check(SettingsPickRuleChoices.languages.take(26), "acq_q_lang_", ::qualityLanguageRes)
+        SettingsPickRuleChoices.languages.drop(26).forEach { assertNull(qualityLanguageRes(it), it) }
     }
 
     @Test

@@ -140,7 +140,7 @@ class SettingsHomeTest {
         val groups = SettingsHomeLogic.groups(SettingsCatalog.groups(account("owner", listOf("settings"))), answer)
         val system = groups.first { it.group == SettingsGroup.SYSTEM }
         assertEquals(SettingsHomeStanding.ATTENTION, system.standing)
-        assertEquals(2, system.count)
+        assertEquals(1, system.count)
     }
 
     @Test

@@ -38,6 +38,7 @@ enum SettingsServerFieldInfo: String, Hashable, Sendable {
     case url
     case botToken = "bottoken"
     case chatId = "chatid"
+    case threadId = "threadid"
     case serverUrl = "serverurl"
     case topic
     case userKey = "userkey"
@@ -95,6 +96,7 @@ struct SettingsServerFormInfo: Hashable, Sendable {
     let url: String
     let botToken: String
     let chatId: String
+    let threadId: String
     let serverUrl: String
     let topic: String
     let userKey: String
@@ -312,6 +314,12 @@ struct SettingsServerLogsInfo: Hashable, Sendable {
     let downloading: Bool
     let downloadError: ErrorInfo?
     let file: SettingsServerFileInfo?
+    let writeLevel: String
+    let isOwner: Bool
+    let levelSaving: Bool
+    let levelError: ErrorInfo?
+    let showLevel: Bool
+    let canSetLevel: Bool
 
     static let initial = SettingsServerLogsInfo(
         load: .loading,
@@ -328,6 +336,12 @@ struct SettingsServerLogsInfo: Hashable, Sendable {
         noLogFile: false,
         downloading: false,
         downloadError: nil,
-        file: nil
+        file: nil,
+        writeLevel: "",
+        isOwner: false,
+        levelSaving: false,
+        levelError: nil,
+        showLevel: false,
+        canSetLevel: false
     )
 }

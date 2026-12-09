@@ -35,6 +35,7 @@ data class SettingsPickRuleForm(
     val traits: List<SettingsPickRuleTrait> = emptyList(),
     val mustHave: List<String> = emptyList(),
     val never: List<String> = emptyList(),
+    val keep: List<String> = emptyList(),
     val blockedGroups: List<String> = emptyList(),
     val devices: List<String> = emptyList(),
     val order: String = "quality_then_points",
@@ -50,6 +51,7 @@ data class SettingsPickRuleForm(
     val waitTorrent: String = "0",
     val waitUsenet: String = "0",
     val skipWait: Boolean = false,
+    val protocolFirst: Boolean = false,
     val tags: List<String> = emptyList(),
     val languages: List<String> = emptyList(),
     val frenchVersions: List<String> = emptyList(),
@@ -77,7 +79,9 @@ data class SettingsPickRuleForm(
 
     val traitChoices: List<String> get() = SettingsPickRuleChoices.traitsFor(kinds)
 
-    val neverChoices: List<String> get() = traitChoices + SettingsPickRuleChoices.safetyTraits
+    val neverChoices: List<String> get() = traitChoices + SettingsPickRuleChoices.safetyTraits + SettingsPickRuleChoices.optionalNever
+
+    val showProtocolFirst: Boolean get() = prefer != "either"
 }
 
 data class SettingsPickRuleSynced(
@@ -195,6 +199,7 @@ internal fun PickBody.toForm(
         traits = traits.map { SettingsPickRuleTrait(it.trait, it.points.toString()) },
         mustHave = mustHave,
         never = never,
+        keep = keep,
         blockedGroups = blockedGroups,
         devices = devices,
         order = order,
@@ -210,6 +215,7 @@ internal fun PickBody.toForm(
         waitTorrent = waitTorrent.toString(),
         waitUsenet = waitUsenet.toString(),
         skipWait = skipWait,
+        protocolFirst = protocolFirst,
         tags = tags,
         languages = languages,
         frenchVersions = frenchVersions,
@@ -228,6 +234,7 @@ internal fun SettingsPickRuleForm.toBody(): PickBody {
         traits = traits.map { t -> TraitEntry(t.trait, whole(t.points), base.traits.firstOrNull { it.trait == t.trait }?.extra ?: EMPTY) },
         mustHave = mustHave,
         never = never,
+        keep = keep,
         blockedGroups = blockedGroups,
         minPoints = whole(minPoints),
         sizeLimits = applySizes(this, base),
@@ -235,6 +242,7 @@ internal fun SettingsPickRuleForm.toBody(): PickBody {
         waitTorrent = whole(waitTorrent),
         waitUsenet = whole(waitUsenet),
         skipWait = skipWait,
+        protocolFirst = protocolFirst,
         languages = languages,
         originalOk = originalOk,
         languageWait = whole(languageWait),
@@ -263,6 +271,25 @@ internal fun toggleKind(
     if (kind == "music") return listOf("music")
     val next = kinds.filter { it != "music" }.toSet() + kind
     return SettingsPickRuleChoices.kinds.filter { it in next }
+}
+
+internal fun moveTrait(
+    form: SettingsPickRuleForm,
+    to: String,
+    trait: String,
+): SettingsPickRuleForm {
+    val current =
+        when (to) {
+            "must_have" -> form.mustHave
+            "never" -> form.never
+            else -> form.keep
+        }
+    if (trait.isEmpty() || trait in current) return form
+    return when (to) {
+        "must_have" -> form.copy(mustHave = form.mustHave + trait, never = form.never - trait)
+        "never" -> form.copy(never = form.never + trait, mustHave = form.mustHave - trait, keep = form.keep - trait)
+        else -> form.copy(keep = form.keep + trait, never = form.never - trait)
+    }
 }
 
 internal fun moveStep(

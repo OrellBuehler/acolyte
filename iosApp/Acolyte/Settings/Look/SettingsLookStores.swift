@@ -36,6 +36,11 @@ final class SettingsLookAppearanceStore {
         let driver = self.driver
         Task { await driver.setSignInArt(on) }
     }
+
+    func setDiscreetSignin(_ on: Bool) {
+        let driver = self.driver
+        Task { await driver.setDiscreetSignin(on) }
+    }
 }
 
 @MainActor

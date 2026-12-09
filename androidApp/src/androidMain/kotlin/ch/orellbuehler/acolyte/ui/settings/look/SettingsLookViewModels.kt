@@ -35,6 +35,10 @@ class SettingsLookAppearanceViewModel(
     fun setSignInArt(on: Boolean) {
         viewModelScope.launch { presenter.setSignInArt(on) }
     }
+
+    fun setDiscreetSignin(on: Boolean) {
+        viewModelScope.launch { presenter.setDiscreetSignin(on) }
+    }
 }
 
 class SettingsLookDefaultsViewModel(

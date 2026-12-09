@@ -133,6 +133,8 @@ enum class SettingsDownloaderIssue {
     KIND_CATEGORY,
     AFTER_IMPORT,
     AFTER_IMPORT_SAME,
+    AFTER_REPLACE,
+    AFTER_REPLACE_SAME,
     PRIORITY,
     PATH,
     RATIO,
@@ -239,6 +241,7 @@ data class SettingsDownloaderForm(
     val seedHours: String = "",
     val seedDeleteFiles: Boolean = false,
     val categoryAfterImport: String = "",
+    val categoryAfterReplace: String = "",
     val ownOnly: Boolean = false,
     val clearFinished: Boolean = true,
     val original: DownloaderInfo? = null,
@@ -274,6 +277,11 @@ data class SettingsDownloaderForm(
     val canFetchKey: Boolean get() = kind == SettingsDownloaderKind.SABNZBD.wire && looksLikeAddress(url)
 
     val hasSecret: Boolean get() = original?.secret?.isNotEmpty() == true
+
+    val noSignIn: Boolean get() = kind == SettingsDownloaderKind.QBITTORRENT.wire && !login && secret.isBlank()
+
+    private val dropsKey: Boolean
+        get() = noSignIn && original?.username?.isNotEmpty() == true
 
     val issues: List<SettingsDownloaderIssue> get() = computeIssues()
 
@@ -320,6 +328,8 @@ data class SettingsDownloaderForm(
             writable = writable,
             tags = tags,
             categoryAfterImport = if (kind == SettingsDownloaderKind.QBITTORRENT.wire) categoryAfterImport.trim() else null,
+            categoryAfterReplace = if (kind == SettingsDownloaderKind.QBITTORRENT.wire) categoryAfterReplace.trim() else null,
+            clearSecret = if (dropsKey) true else null,
             clearFinished = if (usenet) clearFinished else null,
             ownOnly = if (usenet) null else ownOnly,
             afterSeeding = if (seedingFields == SettingsDownloaderSeedingFields.NONE) null else seeding(),
@@ -363,6 +373,17 @@ data class SettingsDownloaderForm(
                 }
             }
         }
+        if (kind == SettingsDownloaderKind.QBITTORRENT.wire) {
+            val replace = categoryAfterReplace.trim()
+            if (replace.isNotEmpty()) {
+                val own = listOf(main, categoryMovies.trim(), categoryShows.trim(), categoryMusic.trim())
+                if (categoryIssue(replace, kind) != null) {
+                    found += SettingsDownloaderIssue.AFTER_REPLACE
+                } else if (own.any { it.equals(replace, true) }) {
+                    found += SettingsDownloaderIssue.AFTER_REPLACE_SAME
+                }
+            }
+        }
         val level = priority.trim().toIntOrNull()
         if (priority.isNotBlank() && (level == null || level < 1 || level > PRIORITY_MAX)) found += SettingsDownloaderIssue.PRIORITY
         val pairs = pathMap.filter { it.theirs.isNotBlank() || it.ours.isNotBlank() }
@@ -381,7 +402,7 @@ data class SettingsDownloaderForm(
         if (kind == SettingsDownloaderKind.QBITTORRENT.wire) {
             if (login && username.isBlank()) found += SettingsDownloaderIssue.USERNAME
             val waySwitched = original?.let { login != it.username.isNotEmpty() } ?: false
-            if ((isNew || waySwitched) && secret.isBlank()) found += SettingsDownloaderIssue.SECRET
+            if (login && secret.isBlank() && (isNew || waySwitched || !hasSecret)) found += SettingsDownloaderIssue.SECRET
         }
         if (kind == SettingsDownloaderKind.SABNZBD.wire && isNew && secret.isBlank()) found += SettingsDownloaderIssue.SECRET
         return found
@@ -432,6 +453,7 @@ data class SettingsDownloaderForm(
                     },
                 seedDeleteFiles = info.afterSeeding.deleteFiles,
                 categoryAfterImport = info.categoryAfterImport,
+                categoryAfterReplace = info.categoryAfterReplace,
                 ownOnly = info.ownOnly,
                 clearFinished = info.clearFinished,
                 original = info,

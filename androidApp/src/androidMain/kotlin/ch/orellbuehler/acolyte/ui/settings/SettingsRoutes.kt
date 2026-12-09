@@ -24,8 +24,12 @@ import ch.orellbuehler.acolyte.ui.nav.SettingsPartsRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsRemoteAccessRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsSchedulesRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsSignInRoute
+import ch.orellbuehler.acolyte.ui.nav.SettingsStorageGroupsRoute
+import ch.orellbuehler.acolyte.ui.nav.SettingsStorageRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsThisAppRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsTitleDefaultsRoute
+import ch.orellbuehler.acolyte.ui.settings.storage.SettingsStorageGroupsScreen
+import ch.orellbuehler.acolyte.ui.settings.storage.SettingsStorageScreen
 
 fun NavGraphBuilder.settingsRoutes(nav: NavHostController) {
     val pop: () -> Unit = { nav.popBackStack() }
@@ -46,6 +50,8 @@ fun NavGraphBuilder.settingsRoutes(nav: NavHostController) {
     composable<SettingsDangerRoute> { SettingsDangerScreen(pop, open) }
     composable<SettingsSchedulesRoute> { SettingsSchedulesScreen(pop, open) }
     composable<SettingsMediaServersRoute> { SettingsMediaServersScreen(pop, open) }
+    composable<SettingsStorageRoute> { SettingsStorageScreen(pop) }
+    composable<SettingsStorageGroupsRoute> { SettingsStorageGroupsScreen(pop) }
 }
 
 @Composable

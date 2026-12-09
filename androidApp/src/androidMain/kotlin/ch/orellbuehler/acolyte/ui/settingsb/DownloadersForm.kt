@@ -276,7 +276,10 @@ private fun SignInFields(
             form.secret,
             stringResource(label),
             viewModel::setSecret,
-            hint = stringResource(what) + " " + stringResource(R.string.acq_dl_secret_kept),
+            hint =
+                stringResource(what) + " " +
+                    (if (kind == SettingsDownloaderKind.QBITTORRENT) stringResource(R.string.acq_dl_secret_qbit_none) + " " else "") +
+                    stringResource(R.string.acq_dl_secret_kept),
             error = secretIssue,
             placeholder = secretPlaceholder,
             password = true,
@@ -389,6 +392,13 @@ private fun CategoryFields(
             viewModel::setCategoryAfterImport,
             hint = stringResource(R.string.acq_dl_category_after_import_hint),
             error = issueText(form, SettingsDownloaderIssue.AFTER_IMPORT, SettingsDownloaderIssue.AFTER_IMPORT_SAME),
+        )
+        Field(
+            form.categoryAfterReplace,
+            stringResource(R.string.acq_dl_category_after_replace),
+            viewModel::setCategoryAfterReplace,
+            hint = stringResource(R.string.acq_dl_category_after_replace_hint),
+            error = issueText(form, SettingsDownloaderIssue.AFTER_REPLACE, SettingsDownloaderIssue.AFTER_REPLACE_SAME),
         )
     }
     if (!form.usenet) {

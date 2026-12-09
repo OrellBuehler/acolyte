@@ -46,6 +46,7 @@ data class SettingsDownloaderBody(
     val tags: List<String>? = null,
     @SerialName("after_seeding") val afterSeeding: SettingsDownloaderSeeding? = null,
     @SerialName("category_after_import") val categoryAfterImport: String? = null,
+    @SerialName("category_after_replace") val categoryAfterReplace: String? = null,
     @SerialName("own_only") val ownOnly: Boolean? = null,
 )
 

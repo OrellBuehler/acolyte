@@ -63,6 +63,8 @@ class DownloadersViewModel(
 
     fun setCategoryAfterImport(value: String) = presenter.setCategoryAfterImport(value)
 
+    fun setCategoryAfterReplace(value: String) = presenter.setCategoryAfterReplace(value)
+
     fun setOwnOnly(on: Boolean) = presenter.setOwnOnly(on)
 
     fun addPathPair() = presenter.addPathPair()
@@ -171,6 +173,8 @@ class DownloaderRulesViewModel(
     ) = presenter.setNumber(kind, text)
 
     fun setDeadRule(on: Boolean) = presenter.setDeadRule(on)
+
+    fun setFailedNothing(wait: Boolean) = presenter.setFailedNothing(wait)
 
     fun discard() = presenter.discard()
 

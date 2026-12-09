@@ -7,6 +7,8 @@ enum SettingsLookSavedKind: String, Hashable, Sendable {
     case autoplayOff = "autoplayoff"
     case artLibrary = "artlibrary"
     case artTrending = "arttrending"
+    case discreetOn = "discreeton"
+    case discreetOff = "discreetoff"
 }
 
 struct SettingsLookAppearanceInfo: Hashable, Sendable {
@@ -17,6 +19,8 @@ struct SettingsLookAppearanceInfo: Hashable, Sendable {
     let showEveryone: Bool
     let autoplayTrailers: Bool
     let signInArt: Bool
+    let discreetSignin: Bool
+    let signInArtEnabled: Bool
     let everyoneSaving: Bool
     let everyoneError: ErrorInfo?
     let canSeeStats: Bool
@@ -33,6 +37,8 @@ struct SettingsLookAppearanceInfo: Hashable, Sendable {
         showEveryone: false,
         autoplayTrailers: true,
         signInArt: false,
+        discreetSignin: false,
+        signInArtEnabled: true,
         everyoneSaving: false,
         everyoneError: nil,
         canSeeStats: false,

@@ -66,13 +66,17 @@ import ch.orellbuehler.acolyte.ui.components.EmptyView
 import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
 import ch.orellbuehler.acolyte.ui.components.StatusChip
 import ch.orellbuehler.acolyte.ui.components.StatusContent
+import ch.orellbuehler.acolyte.ui.nav.Routes
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 private typealias FoldersModel = PresenterViewModel<LibraryFoldersPresenter>
 
 @Composable
-fun LibraryFoldersScreen(onBack: () -> Unit) {
+fun LibraryFoldersScreen(
+    onBack: () -> Unit,
+    onOpen: (Any) -> Unit,
+) {
     val sdk = LocalSdk.current
     val model: FoldersModel = viewModel(key = "library-folders") { PresenterViewModel(sdk.libraryFolders()) { load() } }
     val state by model.presenter.state.collectAsStateWithLifecycle()
@@ -120,6 +124,7 @@ fun LibraryFoldersScreen(onBack: () -> Unit) {
                         }
                     }
                     groups(state) { editing = it }
+                    item { StorageGroupsLink { onOpen(Routes.settingsStorageGroups) } }
                     state.importFolders?.let { item { ImportFoldersCard(state, model) } }
                     state.sideFiles?.let { item { SideFilesCard(state, model) } }
                 }
@@ -147,6 +152,20 @@ private fun LazyListScope.groups(
             )
         }
         items(group.folders, key = { it.folder.id }) { row -> FolderCard(row, state.canEdit) { onEdit(row.folder.id) } }
+    }
+}
+
+@Composable
+private fun StorageGroupsLink(onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(Spacing.Large), verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
+            Text(stringResource(R.string.settings_storage_groups_title), style = MaterialTheme.typography.titleMedium)
+            MutedText(stringResource(R.string.settings_storage_groups_desc))
+        }
     }
 }
 
@@ -202,6 +221,9 @@ private fun FolderCard(
             if (row.health == FolderHealth.OK) MutedText(stringResource(R.string.library_folders_health_ok_hint))
             if (folder.healthReason.isNotEmpty()) MutedText(folder.healthReason)
             if (folder.freeSpace > 0) MutedText(stringResource(R.string.library_folders_free, LibraryFormat.bytes(folder.freeSpace)))
+            if (folder.storageGroup.isNotEmpty()) {
+                MutedText(stringResource(R.string.settings_storage_groups_folder_group, folder.storageGroup))
+            }
             val rules = if (row.rulesIsDefault) stringResource(R.string.library_folders_quality_default) else row.rulesName
             MutedText(stringResource(R.string.library_folders_quality) + ": " + rules)
             if (folder.titleTags.isNotEmpty()) {

@@ -9,6 +9,7 @@ internal data class SettingsStatusAnswer(
     val unset: Map<String, List<String>> = emptyMap(),
     val known: List<String> = emptyList(),
     @SerialName("metadata_up") val metadataUp: Boolean = true,
+    @SerialName("no_hardlink") val noHardlink: Map<String, Long> = emptyMap(),
 )
 
 @Serializable

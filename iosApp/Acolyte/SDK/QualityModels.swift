@@ -210,6 +210,7 @@ struct QualityFormInfo: Hashable, Sendable {
     let traits: [QualityTraitPointsInfo]
     let mustHave: [String]
     let never: [String]
+    let keep: [String]
     let blockedGroups: [String]
     let devices: [String]
     let order: String
@@ -226,6 +227,8 @@ struct QualityFormInfo: Hashable, Sendable {
     let waitTorrent: String
     let waitUsenet: String
     let skipWait: Bool
+    let protocolFirst: Bool
+    let showProtocolFirst: Bool
     let tags: [String]
     let languages: [String]
     let frenchVersions: [String]
@@ -245,6 +248,7 @@ struct QualityFormInfo: Hashable, Sendable {
         traits: [],
         mustHave: [],
         never: [],
+        keep: [],
         blockedGroups: [],
         devices: [],
         order: "",
@@ -261,6 +265,8 @@ struct QualityFormInfo: Hashable, Sendable {
         waitTorrent: "",
         waitUsenet: "",
         skipWait: false,
+        protocolFirst: false,
+        showProtocolFirst: false,
         tags: [],
         languages: [],
         frenchVersions: [],

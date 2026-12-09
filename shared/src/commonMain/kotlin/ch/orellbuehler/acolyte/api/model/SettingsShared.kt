@@ -80,18 +80,22 @@ data class SettingsUpdateInfo(
 data class SettingsUiSettings(
     @SerialName("autoplay_trailers") val autoplayTrailers: Boolean = true,
     @SerialName("signin_library_art") val signInLibraryArt: Boolean = false,
+    @SerialName("discreet_signin") val discreetSignin: Boolean = false,
     @SerialName("artwork_cache_gb") val artworkCacheGb: Int = 5,
     @SerialName("history_routine_days") val historyRoutineDays: Int = 30,
     @SerialName("history_other_days") val historyOtherDays: Int = 0,
     @SerialName("count_install") val countInstall: Boolean = true,
+    @SerialName("log_level") val logLevel: String = "",
 )
 
 @Serializable
 internal data class SettingsUiChange(
     @SerialName("autoplay_trailers") val autoplayTrailers: Boolean? = null,
     @SerialName("signin_library_art") val signInLibraryArt: Boolean? = null,
+    @SerialName("discreet_signin") val discreetSignin: Boolean? = null,
     @SerialName("artwork_cache_gb") val artworkCacheGb: Int? = null,
     @SerialName("history_routine_days") val historyRoutineDays: Int? = null,
     @SerialName("history_other_days") val historyOtherDays: Int? = null,
     @SerialName("count_install") val countInstall: Boolean? = null,
+    @SerialName("log_level") val logLevel: String? = null,
 )

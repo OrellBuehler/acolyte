@@ -66,6 +66,7 @@ fun SettingsLookAppearanceScreen(
     val autoplayOff = stringResource(R.string.settings_look_appearance_autoplay_off)
     val artLibrary = stringResource(R.string.settings_look_appearance_art_library)
     val artTrending = stringResource(R.string.settings_look_appearance_art_trending)
+    val discreetSaved = stringResource(R.string.settings_look_appearance_discreet_saved)
     LaunchedEffect(state.savedCount) {
         val text =
             when (state.saved) {
@@ -74,6 +75,7 @@ fun SettingsLookAppearanceScreen(
                 SettingsLookAppearanceSaved.AUTOPLAY_OFF -> autoplayOff
                 SettingsLookAppearanceSaved.ART_LIBRARY -> artLibrary
                 SettingsLookAppearanceSaved.ART_TRENDING -> artTrending
+                SettingsLookAppearanceSaved.DISCREET_ON, SettingsLookAppearanceSaved.DISCREET_OFF -> discreetSaved
                 SettingsLookAppearanceSaved.NONE -> null
             }
         if (state.savedCount > 0 && text != null) snackbar.showSnackbar(text)
@@ -130,6 +132,13 @@ private fun EveryoneCard(
             state.signInArt,
             viewModel::setSignInArt,
             hint = stringResource(R.string.settings_look_appearance_art_hint),
+            enabled = !state.everyoneSaving && state.signInArtEnabled,
+        )
+        SwitchRow(
+            stringResource(R.string.settings_look_appearance_discreet),
+            state.discreetSignin,
+            viewModel::setDiscreetSignin,
+            hint = stringResource(R.string.settings_look_appearance_discreet_hint),
             enabled = !state.everyoneSaving,
         )
         state.everyoneError?.let { LookErrorText(it, prefixed = true) }

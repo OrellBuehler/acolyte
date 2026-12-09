@@ -203,6 +203,19 @@ fun QualityMustNeverCard(
         }
         QualityProblemLine(state.problem("never"))
         HorizontalDivider()
+        Text(stringResource(R.string.acq_q_e_keep), style = MaterialTheme.typography.labelLarge)
+        Hint(stringResource(R.string.acq_q_e_keep_hint))
+        TraitChips(form.keep, state, state.mayEdit) { presenter.removeKeep(it) }
+        if (state.mayEdit) {
+            QualityDropdown(
+                label = stringResource(R.string.acq_q_e_add_keep),
+                text = "",
+                items = qualityTraitItems(state.traitChoices.filter { it.id !in form.keep }),
+                onSelect = presenter::addKeep,
+            )
+        }
+        QualityProblemLine(state.problem("keep"))
+        HorizontalDivider()
         Text(stringResource(R.string.acq_q_e_blocked_groups), style = MaterialTheme.typography.labelLarge)
         if (form.blockedGroups.isEmpty()) {
             Hint(stringResource(R.string.acq_q_e_nothing_yet))
@@ -376,6 +389,15 @@ fun QualityWaitingCard(
         }
         Hint(stringResource(R.string.acq_q_e_wins_tie))
         QualityProblemLine(state.problem("prefer"))
+        if (form.showProtocolFirst) {
+            SwitchRow(
+                title = stringResource(R.string.acq_q_e_protocol_first),
+                checked = form.protocolFirst,
+                onChange = presenter::setProtocolFirst,
+                hint = stringResource(R.string.acq_q_e_protocol_first_hint),
+                enabled = state.mayEdit,
+            )
+        }
         QualityField(
             label = stringResource(R.string.acq_q_e_wait_torrent),
             value = form.waitTorrent,

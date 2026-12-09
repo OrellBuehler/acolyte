@@ -61,6 +61,8 @@ final class DownloadersDriver: @unchecked Sendable {
 
     func setCategoryAfterImport(_ value: String) { presenter.setCategoryAfterImport(value: value) }
 
+    func setCategoryAfterReplace(_ value: String) { presenter.setCategoryAfterReplace(value: value) }
+
     func setOwnOnly(_ on: Bool) { presenter.setOwnOnly(on: on) }
 
     func addPathPair() { presenter.addPathPair() }
@@ -159,6 +161,8 @@ final class DownloaderRulesDriver: @unchecked Sendable {
     }
 
     func setDeadRule(_ on: Bool) { presenter.setDeadRule(on: on) }
+
+    func setFailedNothing(_ wait: Bool) { presenter.setFailedNothing(wait: wait) }
 
     func discard() { presenter.discard() }
 

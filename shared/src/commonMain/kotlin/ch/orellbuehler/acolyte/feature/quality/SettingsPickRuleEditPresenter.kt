@@ -273,13 +273,17 @@ class SettingsPickRuleEditPresenter internal constructor(
 
     fun setProperAge(text: String) = edit { it.copy(properAge = intText(text, false)) }
 
-    fun addMustHave(id: String) = edit { if (id.isNotEmpty() && id !in it.mustHave) it.copy(mustHave = it.mustHave + id) else it }
+    fun addMustHave(id: String) = edit { moveTrait(it, "must_have", id) }
 
     fun removeMustHave(id: String) = edit { it.copy(mustHave = it.mustHave - id) }
 
-    fun addNever(id: String) = edit { if (id.isNotEmpty() && id !in it.never) it.copy(never = it.never + id) else it }
+    fun addNever(id: String) = edit { moveTrait(it, "never", id) }
 
     fun removeNever(id: String) = edit { it.copy(never = it.never - id) }
+
+    fun addKeep(id: String) = edit { moveTrait(it, "keep", id) }
+
+    fun removeKeep(id: String) = edit { it.copy(keep = it.keep - id) }
 
     fun addBlockedGroup(raw: String) = edit { it.copy(blockedGroups = addBlockedGroup(it.blockedGroups, raw)) }
 
@@ -351,6 +355,8 @@ class SettingsPickRuleEditPresenter internal constructor(
     fun setWaitUsenet(text: String) = edit { it.copy(waitUsenet = intText(text, false)) }
 
     fun setSkipWait(on: Boolean) = edit { it.copy(skipWait = on) }
+
+    fun setProtocolFirst(on: Boolean) = edit { it.copy(protocolFirst = on) }
 
     fun addTag(raw: String) = edit { it.copy(tags = addTags(it.tags, raw)) }
 

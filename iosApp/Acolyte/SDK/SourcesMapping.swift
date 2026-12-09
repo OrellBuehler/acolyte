@@ -97,6 +97,9 @@ extension Mapping {
             windowHours: f.windowHours,
             gapMs: f.gapMs,
             timeoutSeconds: f.timeoutSeconds,
+            seedRatio: f.seedRatio,
+            seedHours: f.seedHours,
+            packHours: f.packHours,
             allowLocalNetwork: f.allowLocalNetwork,
             proxy: f.proxy,
             proxyPassword: f.proxyPassword,
@@ -108,6 +111,7 @@ extension Mapping {
             sendGone: f.sendGone,
             originalProtocol: f.originalProtocol,
             originalDownloaderId: f.originalDownloaderId,
+            hadSeedGoal: f.hadSeedGoal,
             isSite: f.isSite,
             isRss: f.isRss,
             showSiteFormat: f.showSiteFormat,
@@ -119,6 +123,7 @@ extension Mapping {
             showProtocol: f.showProtocol,
             showSearchUse: f.showSearchUse,
             showSeeders: f.showSeeders,
+            showSeedGoal: f.showSeedGoal,
             sendProtocol: f.sendProtocol,
             keyKind: SourceKeyKindInfo(rawValue: key(f.keyKind)) ?? .none,
             addressHint: SourceAddressHintKind(rawValue: key(f.addressHint)) ?? .feed,
@@ -151,6 +156,9 @@ extension Mapping {
             windowHours: f.windowHours,
             gapMs: f.gapMs,
             timeoutSeconds: f.timeoutSeconds,
+            seedRatio: f.seedRatio,
+            seedHours: f.seedHours,
+            packHours: f.packHours,
             allowLocalNetwork: f.allowLocalNetwork,
             proxy: f.proxy,
             proxyPassword: f.proxyPassword,
@@ -161,7 +169,8 @@ extension Mapping {
             downloaderId: f.downloaderId,
             sendGone: f.sendGone,
             originalProtocol: f.originalProtocol,
-            originalDownloaderId: f.originalDownloaderId
+            originalDownloaderId: f.originalDownloaderId,
+            hadSeedGoal: f.hadSeedGoal
         )
     }
 
