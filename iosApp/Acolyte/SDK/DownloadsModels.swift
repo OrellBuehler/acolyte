@@ -1206,6 +1206,7 @@ enum CalendarFollowsKind: String, CaseIterable, Hashable, Sendable, Identifiable
     case mine
     case everyone
     case library
+    case kept
 
     var id: String { rawValue }
 }
@@ -1221,6 +1222,7 @@ enum EntryDotKind: String, Hashable, Sendable {
     case problem
     case missing
     case upcoming
+    case notKept = "notkept"
 
     var tone: ToneKind {
         switch self {
@@ -1229,6 +1231,7 @@ enum EntryDotKind: String, Hashable, Sendable {
         case .problem: .fail
         case .missing: .wait
         case .upcoming: .idle
+        case .notKept: .idle
         }
     }
 }
@@ -1303,7 +1306,7 @@ struct CalendarGroupInfo: Identifiable, Hashable, Sendable {
     let following: Bool
     let followers: [String]
     let canSearch: Bool
-    let leadTitleId: Int64
+    let followKey: String
     let leadName: String
     let leadKey: String
     let entries: [CalendarEntryInfo]

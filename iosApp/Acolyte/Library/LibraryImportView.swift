@@ -60,6 +60,10 @@ final class LibraryImportStore {
         driver.setFilter(status)
     }
 
+    func setSeasons(_ choice: String) {
+        driver.setSeasons(choice)
+    }
+
     func setQuery(_ text: String) {
         driver.setQuery(text)
     }
@@ -145,6 +149,7 @@ enum LibraryImportText {
     static func status(_ status: LibraryImportStatusID, kind: LibraryFolderKindID) -> String? {
         switch status {
         case .matched: L10n.tr("library.import.status.matched")
+        case .version: L10n.tr("library.import.status.version")
         case .unsure: L10n.tr("library.import.status.unsure")
         case .unmatched: L10n.tr("library.import.status.unmatched")
         case .notLookedUp: L10n.tr("library.import.status.not.looked.up")
@@ -157,7 +162,7 @@ enum LibraryImportText {
 
     static func tone(_ status: LibraryImportStatusID) -> ToneKind {
         switch status {
-        case .matched: .ok
+        case .matched, .version: .ok
         case .unsure: .wait
         case .unmatched: .fail
         case .inLibrary: .info
@@ -168,10 +173,32 @@ enum LibraryImportText {
     static func pill(_ row: LibraryImportRowInfo, kind: LibraryFolderKindID) -> String? {
         guard let label = status(row.status, kind: kind) else { return nil }
         guard row.status == .matched || row.status == .unsure, let pick = row.pick, pick.score >= 0, pick.score < 0.9 else {
-            return label
+            return row.version.isEmpty ? label : label + " · " + row.version
         }
         let percent = Int((pick.score * 100).rounded())
         return L10n.format("library.import.status.score", label, percent)
+    }
+
+    static func seasons(_ choice: String) -> String {
+        switch choice {
+        case "all": L10n.tr("title.add.seasons.all")
+        case "latest": L10n.tr("title.add.seasons.latest")
+        case "have": L10n.tr("titles.import.seasons.have")
+        case "pilot": L10n.tr("titles.add.seasons.pilot")
+        case "none": L10n.tr("title.add.seasons.none")
+        default: L10n.tr("title.add.seasons.future")
+        }
+    }
+
+    static func seasonsHint(_ choice: String) -> String {
+        switch choice {
+        case "all": L10n.tr("title.add.seasons.all.hint")
+        case "latest": L10n.tr("title.add.seasons.latest.hint")
+        case "have": L10n.tr("titles.import.seasons.have.hint")
+        case "pilot": L10n.tr("titles.add.seasons.pilot.hint")
+        case "none": L10n.tr("title.add.seasons.none.hint")
+        default: L10n.tr("title.add.seasons.future.hint")
+        }
     }
 
     static func choice(_ pick: LibraryImportPickInfo) -> String {
@@ -429,6 +456,11 @@ struct LibraryImportView: View {
             if plan.kind == .movie, plan.looseMovies > 0 || plan.looseTop > 0 || store.info.undoFiles > 0 {
                 LibraryImportTidyNotice(store: store, plan: plan)
             }
+            if store.info.asksSeasons {
+                LibraryImportSeasons(seasons: store.info.seasons, choices: store.info.seasonChoices, busy: store.info.busy) {
+                    store.setSeasons($0)
+                }
+            }
             if store.info.rows.isEmpty, store.info.query.isEmpty, store.info.statusFilter == "all" {
                 Text(L10n.tr("library.import.none"))
                     .font(.callout)
@@ -574,6 +606,41 @@ private struct LibraryImportChips: View {
     private func title(_ option: LibraryImportStatusOptionInfo) -> String {
         guard let status = option.status else { return L10n.tr("library.filter.all") }
         return LibraryImportText.status(status, kind: kind) ?? option.id
+    }
+}
+
+private struct LibraryImportSeasons: View {
+    let seasons: String
+    let choices: [String]
+    let busy: Bool
+    let select: @MainActor (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
+            Text(L10n.tr("title.add.seasons"))
+                .font(.subheadline.weight(.semibold))
+            Menu {
+                ForEach(choices, id: \.self) { choice in
+                    Button {
+                        select(choice)
+                    } label: {
+                        if choice == seasons {
+                            Label(LibraryImportText.seasons(choice), systemImage: "checkmark")
+                        } else {
+                            Text(LibraryImportText.seasons(choice))
+                        }
+                    }
+                }
+            } label: {
+                Text(LibraryImportText.seasons(seasons))
+                    .font(.subheadline.weight(.semibold))
+            }
+            .disabled(busy)
+            Text(LibraryImportText.seasonsHint(seasons))
+                .font(.footnote)
+                .foregroundStyle(Theme.textMuted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

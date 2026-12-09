@@ -187,6 +187,7 @@ extension Mapping {
         case .mine: CalendarFollows.mine
         case .everyone: CalendarFollows.everyone
         case .library: CalendarFollows.library
+        case .kept: CalendarFollows.kept
         }
     }
 
@@ -740,7 +741,7 @@ extension Mapping {
             following: g.following,
             followers: g.followers,
             canSearch: g.canSearch,
-            leadTitleId: g.lead.titleId,
+            followKey: g.followKey,
             leadName: g.lead.name,
             leadKey: rules.entryKey(e: g.lead),
             entries: entries

@@ -307,6 +307,8 @@ data class TitleState(
 
     val canAdd: Boolean get() = access.manage && access.kindOn && owned == null && !neverAdd && ready
 
+    val canAllowAgain: Boolean get() = access.manage && access.kindOn && owned == null && neverAdd && ready && tmdb.isNotEmpty()
+
     val canCheckReleases: Boolean get() = canAdd
 
     val askOffer: AskOffer?

@@ -51,6 +51,7 @@ enum class FeedbackKind {
     ADDED,
     LOOK_ONLY,
     TURN_SEASONS_ON,
+    ALLOWED_AGAIN,
 }
 
 data class Feedback(

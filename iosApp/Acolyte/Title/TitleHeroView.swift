@@ -143,6 +143,12 @@ private struct HeroActionsView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.accent)
                 }
+                if info.canAllowAgain {
+                    Button { store.run { await $0.allowAgain() } } label: { Label(L10n.tr("titles.allow.again"), systemImage: "checkmark") }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.accent)
+                        .disabled(info.busy == "allow")
+                }
                 if let offer = info.askOffer {
                     Button { openRoute(.ask(kind: info.kind, tmdb: info.tmdb)) } label: {
                         Text(askText(offer))

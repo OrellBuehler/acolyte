@@ -291,6 +291,12 @@ private fun HeroActions(
             Text(stringResource(R.string.title_add_to_library), modifier = Modifier.padding(start = Spacing.XSmall))
         }
     }
+    if (state.canAllowAgain) {
+        Button(onClick = { viewModel.launch { presenter.allowAgain() } }, enabled = state.busy != "allow") {
+            Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.titles_allow_again), modifier = Modifier.padding(start = Spacing.XSmall))
+        }
+    }
     state.askOffer?.let { offer ->
         val label =
             when (offer) {

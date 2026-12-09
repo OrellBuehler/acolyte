@@ -185,9 +185,11 @@ fun AskSheet(
     tmdb: String,
     fourK: Boolean,
     onClose: () -> Unit,
+    ref: String = "",
+    source: String = "",
 ) {
     val sdk = LocalSdk.current
-    val viewModel = viewModel(key = "ask-$kind-$tmdb-$fourK") { AskViewModel(sdk, kind, tmdb, fourK) }
+    val viewModel = viewModel(key = "ask-$kind-$tmdb-$fourK-$ref") { AskViewModel(sdk, kind, tmdb, fourK, ref, source) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     RouteSheet(onClose) {
         val outcome = state.outcome

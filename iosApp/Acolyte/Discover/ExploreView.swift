@@ -15,6 +15,7 @@ struct ExploreView: View {
             MusicExploreContent {
                 TypePicker(
                     type: store.info.type,
+                    types: store.info.types,
                     select: { type in
                         musicTab = false
                         store.select(type)
@@ -44,6 +45,7 @@ struct ExploreView: View {
                 LazyVStack(alignment: .leading, spacing: Theme.Spacing.small) {
                     TypePicker(
                         type: store.info.type,
+                        types: store.info.types,
                         select: { store.select($0) },
                         genre: { navigator.open(.genre(type: store.info.type, genre: $0)) },
                         musicShown: musicShown,
@@ -145,6 +147,7 @@ private struct ExploreRow: View {
 
 struct TypePicker: View {
     let type: ExploreTypeID
+    var types: [ExploreTypeID] = ExploreTypeID.allCases
     let select: (ExploreTypeID) -> Void
     var genre: ((Int) -> Void)?
     var musicShown = false
@@ -182,7 +185,7 @@ struct TypePicker: View {
 
     private var picker: some View {
         Picker(L10n.tr("discover.type.all"), selection: selection) {
-            ForEach(ExploreTypeID.allCases) { Text(DiscoverText.type($0)).tag($0.rawValue) }
+            ForEach(types) { Text(DiscoverText.type($0)).tag($0.rawValue) }
             if musicShown {
                 Text(L10n.tr("section.music")).tag("music")
             }

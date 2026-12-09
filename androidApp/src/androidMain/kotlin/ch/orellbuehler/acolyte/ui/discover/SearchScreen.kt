@@ -537,7 +537,7 @@ private fun CardGrid(
 ) {
     val wrapped =
         CardEvents(
-            open = { card -> if (card.opensTitle) events.open(card) else onSearch(card.name) },
+            open = { card -> if (card.opensTitle || card.addsByRef) events.open(card) else onSearch(card.name) },
             longPress = events.longPress,
             act = events.act,
         )

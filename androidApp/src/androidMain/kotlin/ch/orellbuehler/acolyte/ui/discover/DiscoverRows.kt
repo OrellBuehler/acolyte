@@ -86,6 +86,7 @@ fun TitleWideCard(
         onClick = { events.open(card) },
         modifier = if (fill) modifier.fillMaxWidth() else modifier,
         width = if (fill) Dp.Unspecified else WideCardWidth,
+        whole = card.wholePoster,
     )
 }
 

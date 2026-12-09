@@ -37,7 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -154,10 +156,29 @@ fun CardArt(
     fresh: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    whole: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(modifier.clip(RoundedCornerShape(Radius.Card)).background(MaterialTheme.acolyte.placeholder)) {
-        ServerImage(source = image, contentDescription = null, size = size, placeholderName = name, modifier = Modifier.fillMaxSize())
+        if (whole && image != null) {
+            ServerImage(
+                source = image,
+                contentDescription = null,
+                size = ImageSize.POSTER,
+                placeholderName = name,
+                modifier = Modifier.fillMaxSize().scale(1.4f).blur(24.dp),
+            )
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
+            ServerImage(
+                source = image,
+                contentDescription = null,
+                size = ImageSize.POSTER,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            ServerImage(source = image, contentDescription = null, size = size, placeholderName = name, modifier = Modifier.fillMaxSize())
+        }
         if (logo != null) {
             Box(
                 Modifier
@@ -201,6 +222,7 @@ fun WideCard(
     onAction: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    whole: Boolean = false,
 ) {
     Column(
         modifier
@@ -217,6 +239,7 @@ fun WideCard(
             fresh = fresh,
             actionLabel = actionLabel,
             onAction = onAction,
+            whole = whole,
             size = if (width > 320.dp) ImageSize.HERO else ImageSize.BACKDROP,
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
         )

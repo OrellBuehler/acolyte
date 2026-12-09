@@ -238,6 +238,7 @@ private fun LazyListScope.plan(
             )
             if (plan.warning.isNotEmpty()) NoticeBanner(plan.warning)
             if (plan.kind == "movie") TidyNotice(state, model)
+            if (state.asksSeasons) ImportSeasons(state, model.presenter::setSeasons)
             if (plan.more && plan.next.isNotEmpty()) {
                 MutedText(stringResource(R.string.library_import_more, plan.next))
                 OutlinedButton(onClick = onScanRest, enabled = !state.busy) { Text(stringResource(R.string.library_import_scan_rest)) }
@@ -347,6 +348,7 @@ fun importStatusLabel(
     stringResource(
         when (status) {
             "matched" -> R.string.library_import_status_matched
+            "version" -> R.string.library_import_status_version
             "unsure" -> R.string.library_import_status_unsure
             "unmatched" -> R.string.library_import_status_unmatched
             "not_looked_up" -> R.string.library_import_status_not_looked_up
@@ -359,7 +361,7 @@ fun importStatusLabel(
 
 private fun importTone(status: String): Tone =
     when (status) {
-        "matched", "in_library" -> Tone.OK
+        "matched", "version", "in_library" -> Tone.OK
         "unsure" -> Tone.WAIT
         "unmatched" -> Tone.FAIL
         else -> Tone.IDLE
@@ -379,6 +381,8 @@ private fun ImportRowItem(
     val pill =
         if ((row.status == "matched" || row.status == "unsure") && score in 0.0..0.899) {
             stringResource(R.string.library_import_status_score, label, (score * 100).roundToInt())
+        } else if (row.version.isNotEmpty()) {
+            "$label · ${row.version}"
         } else {
             label
         }
