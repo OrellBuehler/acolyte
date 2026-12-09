@@ -882,6 +882,7 @@ extension CalendarFollowsKind {
         case .mine: L10n.tr("downloads.calendar.mine")
         case .everyone: L10n.tr("downloads.calendar.everyone")
         case .library: L10n.tr("downloads.calendar.library")
+        case .kept: L10n.tr("downloads.calendar.kept")
         }
     }
 
@@ -890,6 +891,14 @@ extension CalendarFollowsKind {
         case .mine: L10n.tr("downloads.calendar.mine.hint")
         case .everyone: L10n.tr("downloads.calendar.everyone.hint")
         case .library: L10n.tr("downloads.calendar.library.hint")
+        case .kept: L10n.tr("downloads.calendar.kept.hint")
+        }
+    }
+
+    var emptyTitle: String {
+        switch self {
+        case .mine, .everyone, .library: L10n.tr("downloads.calendar.empty.title")
+        case .kept: L10n.tr("downloads.calendar.nothing.kept")
         }
     }
 }
@@ -902,6 +911,7 @@ extension EntryDotKind {
         case .problem: L10n.tr("downloads.calendar.dot.problem")
         case .missing: L10n.tr("downloads.calendar.dot.missing")
         case .upcoming: L10n.tr("downloads.calendar.dot.upcoming")
+        case .notKept: L10n.tr("downloads.calendar.dot.not.kept")
         }
     }
 }

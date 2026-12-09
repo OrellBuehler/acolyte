@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="titles_allow_again">Wieder erlauben</string>
+    <string name="titles_allowed_again">%1$s wieder erlaubt</string>
+    <string name="titles_add_seasons_pilot">Nur die Pilotfolge (S01E01)</string>
+    <string name="titles_add_seasons_pilot_hint">Nur die erste Folge von Staffel 1. Neue Staffeln bleiben aus; weitere Folgen kannst du später einschalten.</string>
+    <string name="titles_version_new_episodes">Später gelistete Folgen</string>
+    <string name="titles_version_new_episodes_follow">Der Serie und dieser Version folgen</string>
+    <string name="titles_version_new_episodes_want">Danach suchen</string>
+    <string name="titles_version_new_episodes_skip">Nicht danach suchen</string>
+    <string name="titles_version_new_episodes_hint">Für die Folgen, die die Serie ab jetzt listet, nur in dieser Version.</string>
+    <string name="titles_details_from">Details von</string>
+    <string name="titles_details_from_hint">Woher die Details und Folgen dieser Serie kommen.</string>
+    <string name="titles_import_seasons_have">Vorhandene Folgen, plus künftige</string>
+    <string name="titles_import_seasons_have_hint">Folgen, die du schon hast, bekommen weiter bessere Kopien, dazu alles, was ab heute läuft. Fehlende ältere Folgen werden nicht gesucht.</string>
+    <string name="library_import_status_version">Weitere Version</string>
+    <string name="downloads_calendar_kept_hint">Termine in der Mediathek, die aktuell gehalten werden.</string>
+</resources>

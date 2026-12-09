@@ -1,5 +1,7 @@
 package ch.orellbuehler.acolyte.feature.discover
 
+import ch.orellbuehler.acolyte.api.Part
+import ch.orellbuehler.acolyte.session.Account
 import ch.orellbuehler.acolyte.session.SecureStore
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -22,6 +24,15 @@ enum class ExploreType(
 
     companion object {
         fun of(wire: String): ExploreType = entries.firstOrNull { it.wire == wire } ?: ALL
+
+        fun shown(account: Account?): List<ExploreType> =
+            entries.filter {
+                when (it) {
+                    ALL -> true
+                    MOVIES -> account?.isOn(Part.MOVIES) != false
+                    SHOWS -> account?.isOn(Part.SHOWS) != false
+                }
+            }
     }
 }
 

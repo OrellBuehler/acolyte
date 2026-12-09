@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_calendar_kept">Wird aktuell gehalten</string>
+    <string name="downloads_calendar_dot_not_kept">Wird nicht aktuell gehalten</string>
+    <string name="downloads_calendar_nothing_kept">Hier wird nichts aktuell gehalten</string>
+</resources>

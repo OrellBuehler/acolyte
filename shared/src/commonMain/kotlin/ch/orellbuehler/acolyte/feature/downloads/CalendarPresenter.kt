@@ -187,6 +187,12 @@ class CalendarPresenter internal constructor(
         }
     }
 
+    private fun <T> ApiResult<T>.map(transform: (T) -> Boolean): ApiResult<Boolean> =
+        when (this) {
+            is ApiResult.Ok -> ApiResult.Ok(transform(value))
+            is ApiResult.Failed -> this
+        }
+
     private suspend fun loadMonth(
         month: Month,
         quiet: Boolean,
@@ -267,28 +273,32 @@ class CalendarPresenter internal constructor(
         on: Boolean,
     ) {
         val id = group.lead.titleId
-        val key = "follow-$id"
+        val tmdb = group.lead.tmdb
+        if (id <= 0 && tmdb.isEmpty()) return
+        val key = group.followKey
         mutableState.update { it.copy(busy = it.busy + key, actionError = null) }
-        val result =
-            if (on) {
-                api.result(TitleEndpoints.followTitleOn, "id" to id)
-            } else {
-                api.result(TitleEndpoints.followTitleOff, "id" to id)
+        val result: ApiResult<Boolean> =
+            when {
+                id > 0 && on -> api.result(TitleEndpoints.followTitleOn, "id" to id).map { it.following }
+                id > 0 -> api.result(TitleEndpoints.followTitleOff, "id" to id).map { it.following }
+                on -> api.result(TitleEndpoints.followShowOn, "tmdb_id" to tmdb).map { it.following }
+                else -> api.result(TitleEndpoints.followShowOff, "tmdb_id" to tmdb).map { it.following }
             }
         mutableState.update { it.copy(busy = it.busy - key) }
         result
-            .onSuccess { answer ->
+            .onSuccess { following ->
+                val same: (CalendarRow) -> Boolean = { if (id > 0) it.titleId == id else it.titleId == 0L && it.tmdb == tmdb }
                 for ((month, rows) in loaded.toMap()) {
-                    loaded[month] = rows.map { if (it.titleId == id) it.copy(following = answer.following) else it }
+                    loaded[month] = rows.map { if (same(it)) it.copy(following = following) else it }
                 }
                 noticeId++
                 mutableState.update {
                     it.copy(
-                        myFollows = (it.myFollows + if (answer.following) 1 else -1).coerceAtLeast(0),
+                        myFollows = (it.myFollows + if (following) 1 else -1).coerceAtLeast(0),
                         notice =
                             CalendarNotice(
                                 noticeId,
-                                if (answer.following) CalendarNoticeKind.FOLLOWED else CalendarNoticeKind.UNFOLLOWED,
+                                if (following) CalendarNoticeKind.FOLLOWED else CalendarNoticeKind.UNFOLLOWED,
                                 group.lead.name,
                             ),
                     )
