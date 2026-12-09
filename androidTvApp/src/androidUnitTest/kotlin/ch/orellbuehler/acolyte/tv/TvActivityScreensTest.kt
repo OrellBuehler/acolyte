@@ -545,6 +545,7 @@ class TvActivityScreensTest {
         detail = null,
         bar = bar,
         tone = tone,
+        cannotChange = false,
         progress = progress,
         moving = true,
         history = false,

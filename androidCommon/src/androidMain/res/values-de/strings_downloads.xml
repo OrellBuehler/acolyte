@@ -236,4 +236,7 @@
     <string name="downloads_word_seeding">Seedet</string>
     <string name="downloads_word_stalled">Steckt fest</string>
     <string name="downloads_word_taken">Von einer anderen App übernommen</string>
+    <string name="downloads_problem_waiting_for_files">Warten auf Dateien</string>
+    <string name="downloads_action_open_downloaders">Downloader öffnen</string>
+    <string name="downloads_cannot_change">HolyArrs kann diesen nicht ändern</string>
 </resources>

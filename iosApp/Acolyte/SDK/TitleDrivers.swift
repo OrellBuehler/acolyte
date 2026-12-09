@@ -156,6 +156,10 @@ final class TitleDriver: @unchecked Sendable {
         AddTitleDriver(presenter: presenter.add(choose: false, checkId: 0, release: nil))
     }
 
+    func makeAddChoosing() -> AddTitleDriver {
+        AddTitleDriver(presenter: presenter.add(choose: true, checkId: 0, release: nil))
+    }
+
     func makeAdd(after releases: ReleasesDriver) -> AddTitleDriver {
         let state = releases.current
         return AddTitleDriver(presenter: presenter.add(choose: true, checkId: state.checkId, release: state.picked))
@@ -305,15 +309,31 @@ final class ReleasesDriver: @unchecked Sendable {
 
     func setResolution(_ resolution: Int) { presenter.setResolution(resolution: Int32(resolution)) }
 
-    func setSource(_ source: String) { presenter.setSource(source: source) }
+    func setSource(_ id: Int64) async { try? await presenter.setSource(sourceId: id) }
 
     func setLanguage(_ language: String) { presenter.setLanguage(language: language) }
 
     func setQuery(_ query: String) { presenter.setQuery(query: query) }
 
-    func clearFilters() { presenter.clearFilters() }
+    func clearFilters() async { try? await presenter.clearFilters() }
 
     func showMore() async { try? await presenter.showMore() }
+
+    func toggleFiles(_ id: Int64) async {
+        guard let release = presenter.state.value.find(releaseId: id) else { return }
+        try? await presenter.toggleFiles(release: release)
+    }
+
+    func retryFiles(_ id: Int64) async {
+        guard let release = presenter.state.value.find(releaseId: id) else { return }
+        try? await presenter.retryFiles(release: release)
+    }
+
+    func openWords() { presenter.openWords() }
+
+    func closeWords() { presenter.closeWords() }
+
+    func setWords(_ words: String) { presenter.setWords(words: words) }
 
     func setRules(_ id: Int64) { presenter.setRules(rulesId: id) }
 }
@@ -433,9 +453,11 @@ final class SubtitlesDriver: @unchecked Sendable {
         )
     }
 
-    func clean(_ id: Int64) async { try? await presenter.clean(subtitleId: id) }
+    func clean(_ id: Int64, found: Bool) async { try? await presenter.clean(subtitleId: id, found: found) }
 
-    func cleanAll() async { try? await presenter.cleanAll() }
+    func cleanAll(found: Bool) async { try? await presenter.cleanAll(found: found) }
+
+    func undoSync(_ id: Int64) async { _ = try? await presenter.undoSync(subtitleId: id) }
 
     func turnDown(_ id: Int64, reason: String) async { _ = try? await presenter.turnDown(subtitleId: id, reason: reason) }
 }

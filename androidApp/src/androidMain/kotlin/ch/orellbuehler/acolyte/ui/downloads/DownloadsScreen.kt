@@ -98,6 +98,7 @@ import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
 import ch.orellbuehler.acolyte.ui.components.ServerImage
 import ch.orellbuehler.acolyte.ui.components.StatusContent
 import ch.orellbuehler.acolyte.ui.components.errorText
+import ch.orellbuehler.acolyte.ui.nav.Routes
 import ch.orellbuehler.acolyte.ui.theme.Radius
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import ch.orellbuehler.acolyte.ui.theme.acolyte
@@ -192,6 +193,7 @@ fun DownloadsScreen(
             DownloadAction.REMOVE -> viewModel.presenter.removePlan(listOf(item.key))?.let { sheet = DownloadsSheet.Remove(it) }
             DownloadAction.MARK_FAILED -> sheet = DownloadsSheet.MarkFailed(item.key, item.name)
             DownloadAction.PRIORITY -> sheet = DownloadsSheet.Priority(item.key)
+            DownloadAction.OPEN_DOWNLOADERS -> onOpenRoute(Routes.settingsDownloaders)
             DownloadAction.SEEDING_RULES, DownloadAction.SET_LOCATION, DownloadAction.SPEED_LIMITS ->
                 sheet = DownloadsSheet.Steer(action, listOf(item.key))
             else -> viewModel.act(item.key, action)
@@ -542,15 +544,7 @@ private fun InlineEmpty(
 }
 
 @Composable
-internal fun barColor(tone: BarTone): Color {
-    val c = MaterialTheme.acolyte
-    return when (tone) {
-        BarTone.GO, BarTone.DONE -> c.ok
-        BarTone.QUEUED -> c.info
-        BarTone.HELD -> c.wait
-        BarTone.BAD -> c.idle
-    }
-}
+internal fun barColor(tone: BarTone): Color = MaterialTheme.acolyte.dot(tone.tone)
 
 @Composable
 internal fun toneColor(tone: Tone): Color = MaterialTheme.acolyte.text(tone) ?: MaterialTheme.acolyte.dot(tone)
@@ -619,7 +613,7 @@ private fun DownloadRowCard(
             val facts = downloadFactsLine(item)
             if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1)
         }
-        if (item.actions.isNotEmpty() && !selecting) RowMenu(item, busy, onAction)
+        if ((item.actions.isNotEmpty() || item.cannotChange) && !selecting) RowMenu(item, busy, onAction)
     }
 }
 
@@ -631,10 +625,23 @@ private fun RowMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, enabled = !busy) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.downloads_more_actions))
+        IconButton(onClick = { open = true }, enabled = !busy && item.actions.isNotEmpty()) {
+            Icon(
+                Icons.Rounded.MoreVert,
+                contentDescription =
+                    stringResource(if (item.actions.isEmpty()) CommonR.string.downloads_cannot_change else R.string.downloads_more_actions),
+            )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (item.cannotChange) {
+                Text(
+                    stringResource(CommonR.string.downloads_cannot_change),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Spacing.Medium, vertical = Spacing.XSmall),
+                )
+                if (item.actions.isNotEmpty()) HorizontalDivider()
+            }
             item.actions.forEach { action ->
                 if (action == DownloadAction.RECHECK || action == DownloadAction.MARK_FAILED) HorizontalDivider()
                 DropdownMenuItem(

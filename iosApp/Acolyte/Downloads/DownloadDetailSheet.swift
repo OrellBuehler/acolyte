@@ -59,6 +59,11 @@ struct DownloadDetailSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
                 header(item)
+                if item.cannotChange {
+                    Text(L10n.tr("downloads.cannot.change"))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textMuted)
+                }
                 actions(item)
                 if !item.decisions.isEmpty {
                     decisions(item)
@@ -99,7 +104,7 @@ struct DownloadDetailSheet: View {
                 }
                 if !item.history {
                     ProgressView(value: min(max(item.progress, 0), 1))
-                        .tint(item.bar.color)
+                        .tint(Theme.dotColor(item.barTone))
                         .padding(.top, Theme.Spacing.xSmall)
                 }
             }

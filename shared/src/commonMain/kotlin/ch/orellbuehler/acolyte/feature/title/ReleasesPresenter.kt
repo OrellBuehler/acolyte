@@ -9,9 +9,11 @@ import ch.orellbuehler.acolyte.api.model.ChooseBody
 import ch.orellbuehler.acolyte.api.model.LookupMovie
 import ch.orellbuehler.acolyte.api.model.PickRule
 import ch.orellbuehler.acolyte.api.model.ReleaseCheckBody
+import ch.orellbuehler.acolyte.api.model.ReleaseFileEntry
 import ch.orellbuehler.acolyte.api.model.SearchBody
 import ch.orellbuehler.acolyte.api.model.TitleRelease
 import ch.orellbuehler.acolyte.api.model.TitleReleasePage
+import ch.orellbuehler.acolyte.api.model.TitleReleaseSource
 import ch.orellbuehler.acolyte.api.model.TurnDownBody
 import ch.orellbuehler.acolyte.api.onFailure
 import ch.orellbuehler.acolyte.api.onSuccess
@@ -50,6 +52,22 @@ enum class ReleaseEmpty {
     NO_MATCH,
 }
 
+enum class ReleaseFilesStatus {
+    LOADING,
+    READY,
+    FAILED,
+}
+
+data class ReleaseFilesEntry(
+    val releaseId: Long,
+    val status: ReleaseFilesStatus,
+    val files: List<ReleaseFileEntry> = emptyList(),
+    val total: Int = 0,
+    val reason: String = "",
+) {
+    val retryable: Boolean get() = status == ReleaseFilesStatus.FAILED || (status == ReleaseFilesStatus.READY && reason == "unreadable")
+}
+
 data class ReleasesState(
     val scope: ReleaseScope,
     val show: Boolean,
@@ -59,7 +77,7 @@ data class ReleasesState(
     val allTab: Boolean = false,
     val sort: ReleaseSort = ReleaseSort.BEST,
     val resolution: Int = 0,
-    val source: String = "",
+    val sourceId: Long = 0,
     val language: String = "",
     val query: String = "",
     val limit: Int = 100,
@@ -73,6 +91,10 @@ data class ReleasesState(
     val picked: TitleRelease? = null,
     val done: Boolean = false,
     val feedback: Feedback? = null,
+    val filesOpen: Long = 0,
+    val fileLists: List<ReleaseFilesEntry> = emptyList(),
+    val wordsOpen: Boolean = false,
+    val words: String = "",
 ) {
     val check: Boolean get() = scope.kind == ReleaseScopeKind.CHECK
 
@@ -90,7 +112,20 @@ data class ReleasesState(
 
     val resolutions: List<Int> get() = TitleLogic.resolutionsOf(all)
 
-    val sources: List<String> get() = TitleLogic.sourcesOf(all)
+    val sources: List<TitleReleaseSource> get() = page?.sources.orEmpty().ifEmpty { TitleLogic.sourcesOf(all) }
+
+    val canSearchWords: Boolean get() = !check && !wholeShow
+
+    val typedWords: String get() = words.trim().replace(Regex("\\s+"), " ")
+
+    val wordsOk: Boolean
+        get() = typedWords.count { it.isLetterOrDigit() } >= MIN_WORD_CHARS && typedWords.length <= MAX_WORDS
+
+    val canSearch: Boolean get() = !running && (!wordsOpen || wordsOk) && (!check || rulesId > 0)
+
+    fun filesOf(releaseId: Long): ReleaseFilesEntry? = fileLists.firstOrNull { it.releaseId == releaseId }
+
+    fun isSent(release: TitleRelease): Boolean = release.id in sent || release.state == "chosen"
 
     val languages: List<String> get() = TitleLogic.languagesOf(all)
 
@@ -100,14 +135,14 @@ data class ReleasesState(
             val filtered =
                 base.filter { r ->
                     (resolution == 0 || r.read?.resolution == resolution) &&
-                        (source.isEmpty() || r.sourceName == source) &&
+                        (sourceId == 0L || r.sourceId == sourceId) &&
                         (language.isEmpty() || language in r.read?.languages.orEmpty()) &&
                         (query.isBlank() || TitleLogic.nameMatches(r.name, query))
                 }
             return TitleLogic.sortReleases(filtered, sort)
         }
 
-    val filtering: Boolean get() = resolution != 0 || source.isNotEmpty() || language.isNotEmpty() || query.isNotBlank()
+    val filtering: Boolean get() = resolution != 0 || sourceId != 0L || language.isNotEmpty() || query.isNotBlank()
 
     val canShowMore: Boolean get() = total > all.size && limit < MAX_LIMIT
 
@@ -130,6 +165,8 @@ data class ReleasesState(
 
     internal companion object {
         const val MAX_LIMIT = 500
+        const val MIN_WORD_CHARS = 3
+        const val MAX_WORDS = 120
     }
 }
 
@@ -179,26 +216,47 @@ class ReleasesPresenter internal constructor(
     }
 
     suspend fun reload() {
-        lock.withLock {
-            mutableState.update { it.copy(status = it.status.started()) }
-            val s = current
-            val result =
-                if (s.check) {
-                    api.result(TitleEndpoints.checkResults, "id" to s.checkId)
-                } else {
-                    api.result(
-                        TitleEndpoints.releases,
-                        "id" to titleId,
-                        "limit" to s.limit,
-                        "offset" to 0,
-                        "season" to s.scope.season.takeIf { s.scope.kind == ReleaseScopeKind.SEASON },
-                        "item_id" to s.scope.itemId.takeIf { s.scope.kind == ReleaseScopeKind.EPISODE },
+        lock.withLock { loadPage() }
+    }
+
+    private suspend fun loadPage() {
+        mutableState.update { it.copy(status = it.status.started()) }
+        val s = current
+        val result =
+            if (s.check) {
+                api.result(TitleEndpoints.checkResults, "id" to s.checkId)
+            } else {
+                api.result(
+                    TitleEndpoints.releases,
+                    "id" to titleId,
+                    "limit" to s.limit,
+                    "offset" to 0,
+                    "season" to s.scope.season.takeIf { s.scope.kind == ReleaseScopeKind.SEASON },
+                    "item_id" to s.scope.itemId.takeIf { s.scope.kind == ReleaseScopeKind.EPISODE },
+                    "source_id" to s.sourceId.takeIf { it > 0 && !s.check },
+                )
+            }
+        when (result) {
+            is ApiResult.Ok -> {
+                if (current.sourceId != s.sourceId) return
+                val page = result.value
+                val lost = s.sourceId != 0L && !s.check && page.sources.isNotEmpty() && page.sources.none { it.id == s.sourceId }
+                mutableState.update { st ->
+                    st.copy(
+                        status = LoadStatus.ready,
+                        page = page,
+                        starting = false,
+                        sent =
+                            st.sent
+                                .filter { id ->
+                                    page.releases.firstOrNull { it.id == id }?.let { it.state == "chosen" } ?: true
+                                }.toSet(),
+                        sourceId = if (lost) 0 else st.sourceId,
                     )
                 }
-            when (result) {
-                is ApiResult.Ok -> mutableState.update { it.copy(status = LoadStatus.ready, page = result.value, starting = false) }
-                is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(result.error), starting = false) }
+                if (lost) loadPage()
             }
+            is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(result.error), starting = false) }
         }
     }
 
@@ -217,7 +275,7 @@ class ReleasesPresenter internal constructor(
 
     suspend fun search() {
         val s = current
-        if (s.wholeShow || s.running) return
+        if (s.wholeShow || s.running || (s.wordsOpen && !s.wordsOk)) return
         mutableState.update { it.copy(starting = true, feedback = null) }
         if (s.check) {
             val m = movie
@@ -238,11 +296,12 @@ class ReleasesPresenter internal constructor(
                 }
             }
         } else {
+            val words = s.typedWords.takeIf { s.wordsOpen && s.wordsOk && it != s.titleName }
             val body =
                 when (s.scope.kind) {
-                    ReleaseScopeKind.SEASON -> SearchBody(season = s.scope.season, choose = false)
-                    ReleaseScopeKind.EPISODE -> SearchBody(slotId = s.scope.slotId.takeIf { it > 0 }, choose = false)
-                    else -> SearchBody(choose = false)
+                    ReleaseScopeKind.SEASON -> SearchBody(season = s.scope.season, choose = false, words = words)
+                    ReleaseScopeKind.EPISODE -> SearchBody(slotId = s.scope.slotId.takeIf { it > 0 }, choose = false, words = words)
+                    else -> SearchBody(choose = false, words = words)
                 }
             val result = api.result(LibraryEndpoints.search, body, "id" to titleId)
             if (result is ApiResult.Failed) {
@@ -275,7 +334,9 @@ class ReleasesPresenter internal constructor(
                         c.sending -> feedback.next(FeedbackKind.SENDING, c.warnings.firstOrNull().orEmpty(), c.warnings.size)
                         else -> feedback.next(FeedbackKind.SENT, c.warnings.firstOrNull().orEmpty(), c.warnings.size)
                     }
-                mutableState.update { it.copy(busy = 0, sent = it.sent + release.id, feedback = note, done = c.notSent.isEmpty()) }
+                val sentNow = if (c.notSent.isEmpty()) s.sent + release.id else s.sent
+                mutableState.update { it.copy(busy = 0, sent = sentNow, feedback = note, done = c.notSent.isEmpty()) }
+                if (c.notSent.isNotEmpty()) reload()
                 onChanged()
             }
             is ApiResult.Failed -> {
@@ -314,18 +375,65 @@ class ReleasesPresenter internal constructor(
 
     fun setResolution(resolution: Int) = mutableState.update { it.copy(resolution = resolution) }
 
-    fun setSource(source: String) = mutableState.update { it.copy(source = source) }
+    suspend fun setSource(sourceId: Long) {
+        if (sourceId == current.sourceId) return
+        mutableState.update { it.copy(sourceId = sourceId) }
+        if (!current.check) reload()
+    }
 
     fun setLanguage(language: String) = mutableState.update { it.copy(language = language) }
 
     fun setQuery(query: String) = mutableState.update { it.copy(query = query) }
 
-    fun clearFilters() = mutableState.update { it.copy(resolution = 0, source = "", language = "", query = "", allTab = true) }
+    suspend fun clearFilters() {
+        val reload = current.sourceId != 0L && !current.check
+        mutableState.update { it.copy(resolution = 0, sourceId = 0, language = "", query = "", allTab = true) }
+        if (reload) reload()
+    }
 
     suspend fun showMore() {
         mutableState.update { it.copy(limit = minOf(ReleasesState.MAX_LIMIT, it.limit + 100)) }
         reload()
     }
+
+    suspend fun toggleFiles(release: TitleRelease) {
+        val s = current
+        if (s.filesOpen == release.id) {
+            mutableState.update { it.copy(filesOpen = 0) }
+            return
+        }
+        mutableState.update { it.copy(filesOpen = release.id) }
+        if (s.filesOf(release.id)?.retryable == false) return
+        loadFiles(release)
+    }
+
+    suspend fun retryFiles(release: TitleRelease) {
+        mutableState.update { it.copy(filesOpen = release.id) }
+        loadFiles(release)
+    }
+
+    private suspend fun loadFiles(release: TitleRelease) {
+        putFiles(ReleaseFilesEntry(release.id, ReleaseFilesStatus.LOADING))
+        when (val result = api.result(TitleEndpoints.releaseFiles, "id" to release.id)) {
+            is ApiResult.Ok ->
+                putFiles(
+                    ReleaseFilesEntry(release.id, ReleaseFilesStatus.READY, result.value.files, result.value.total, result.value.reason),
+                )
+            is ApiResult.Failed -> putFiles(ReleaseFilesEntry(release.id, ReleaseFilesStatus.FAILED))
+        }
+    }
+
+    private fun putFiles(entry: ReleaseFilesEntry) =
+        mutableState.update { it.copy(fileLists = it.fileLists.filter { f -> f.releaseId != entry.releaseId } + entry) }
+
+    fun openWords() =
+        mutableState.update {
+            if (it.canSearchWords) it.copy(wordsOpen = true, words = it.words.ifEmpty { it.titleName }) else it
+        }
+
+    fun closeWords() = mutableState.update { it.copy(wordsOpen = false, words = "") }
+
+    fun setWords(words: String) = mutableState.update { it.copy(words = words.take(ReleasesState.MAX_WORDS)) }
 
     fun setRules(rulesId: Long) {
         if (rulesId == current.rulesId) return

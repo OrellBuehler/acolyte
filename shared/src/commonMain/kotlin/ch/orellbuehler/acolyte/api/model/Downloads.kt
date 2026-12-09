@@ -72,6 +72,7 @@ data class DownloadRow(
     @SerialName("live_key") val liveKey: String = "",
     @SerialName("limit_down") val limitDown: Long = 0,
     @SerialName("limit_up") val limitUp: Long = 0,
+    @Transient val placed: String = "",
 )
 
 @Serializable
@@ -283,6 +284,11 @@ data class RemoveAnswer(
     val id: Long = 0,
     val state: String = "",
     @SerialName("client_note") val clientNote: String = "",
+)
+
+@Serializable
+data class RemovalCancelled(
+    val cancelled: Boolean = false,
 )
 
 @Serializable

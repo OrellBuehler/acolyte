@@ -91,6 +91,7 @@ fun ProblemKind.label(): Int =
         ProblemKind.NO_FULL_COPY -> R.string.downloads_problem_no_full_copy
         ProblemKind.NO_PEERS -> R.string.downloads_problem_no_peers
         ProblemKind.TRACKER_WARNING -> R.string.downloads_problem_tracker_warning
+        ProblemKind.WAITING_FOR_FILES -> R.string.downloads_problem_waiting_for_files
     }
 
 @Composable
@@ -159,6 +160,7 @@ fun DownloadAction.label(): Int =
         DownloadAction.SET_LOCATION -> R.string.downloads_action_location
         DownloadAction.SPEED_LIMITS -> R.string.downloads_action_speeds
         DownloadAction.MARK_FAILED -> R.string.downloads_action_mark_failed
+        DownloadAction.OPEN_DOWNLOADERS -> R.string.downloads_action_open_downloaders
     }
 
 @StringRes

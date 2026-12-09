@@ -138,6 +138,13 @@ class HistoryViewModel(
         viewModelScope.launch { presenter.findAnother(key) }
     }
 
+    fun settleRemoval(
+        key: String,
+        cancel: Boolean,
+    ) {
+        viewModelScope.launch { presenter.settleRemoval(key, cancel) }
+    }
+
     fun openTitle(
         titleId: Long,
         open: (DownloadTitleLink) -> Unit,
@@ -167,18 +174,7 @@ fun HistoryScreen(
     var openKey by remember { mutableStateOf<String?>(null) }
     var searching by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
-    val notice =
-        state.notice?.let {
-            stringResource(
-                if (it ==
-                    HistoryNotice.REPLACING
-                ) {
-                    R.string.downloads_history_replacing
-                } else {
-                    R.string.downloads_history_no_release
-                },
-            )
-        }
+    val notice = state.notice?.let { stringResource(it.label()) }
     LaunchedEffect(state.noticeId) {
         if (notice != null) {
             snackbar.showSnackbar(notice)
@@ -453,12 +449,22 @@ private fun lineText(line: HistoryLine): String {
     return if (line.text.isNotEmpty()) "$text · ${line.text}" else text
 }
 
+private fun HistoryNotice.label(): Int =
+    when (this) {
+        HistoryNotice.REPLACING -> R.string.downloads_history_replacing
+        HistoryNotice.NO_RELEASE -> R.string.downloads_history_no_release
+        HistoryNotice.REMOVAL_CANCELLED -> R.string.downloads_history_removal_cancelled
+        HistoryNotice.REMOVAL_KEPT -> R.string.downloads_history_removal_kept
+        HistoryNotice.REMOVAL_FAILED -> R.string.downloads_history_removal_failed
+    }
+
 internal fun HistoryVerb.label(): Int =
     when (this) {
         HistoryVerb.IMPORTED -> R.string.downloads_verb_imported
         HistoryVerb.PARTLY_IMPORTED -> R.string.downloads_verb_partly_imported
         HistoryVerb.UPGRADED -> R.string.downloads_verb_upgraded
         HistoryVerb.LOW_ON_SPACE -> R.string.downloads_verb_low_on_space
+        HistoryVerb.WARNING -> R.string.downloads_verb_warning
         HistoryVerb.NEEDS_DECISION -> R.string.downloads_verb_needs_decision
         HistoryVerb.NEEDS_YOU -> R.string.downloads_verb_needs_you
         HistoryVerb.STOPPED_LOOKING -> R.string.downloads_verb_stopped_looking
@@ -631,6 +637,16 @@ private fun HistorySheet(
                             ),
                         )
                     }
+                }
+                if (item.refusedRemoval > 0) {
+                    Button(
+                        onClick = { viewModel.settleRemoval(item.key, false) },
+                        enabled = item.key !in state.busy,
+                    ) { Text(stringResource(R.string.downloads_history_remove_keep)) }
+                    OutlinedButton(
+                        onClick = { viewModel.settleRemoval(item.key, true) },
+                        enabled = item.key !in state.busy,
+                    ) { Text(stringResource(R.string.downloads_history_cancel_removal)) }
                 }
                 if (item.head.titleId > 0) {
                     OutlinedButton(

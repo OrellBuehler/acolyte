@@ -51,6 +51,9 @@ final class HistoryStore {
             switch notice {
             case .replacing: toasts.show(L10n.tr("downloads.history.replacing"), tone: .info)
             case .noRelease: toasts.show(L10n.tr("downloads.history.no.release"), tone: .wait)
+            case .removalCancelled: toasts.show(L10n.tr("downloads.history.removal.cancelled"), tone: .info)
+            case .removalKept: toasts.show(L10n.tr("downloads.history.removal.kept"), tone: .info)
+            case .removalFailed: toasts.show(L10n.tr("downloads.history.removal.failed"), tone: .wait)
             }
             driver.consumeNotice()
         }
@@ -82,6 +85,11 @@ final class HistoryStore {
     func findAnother(_ key: String) {
         let driver = self.driver
         Task { await driver.findAnother(key: key) }
+    }
+
+    func settleRemoval(_ key: String, cancel: Bool) {
+        let driver = self.driver
+        Task { await driver.settleRemoval(key: key, cancel: cancel) }
     }
 
     func openTitle(_ titleId: Int64) {

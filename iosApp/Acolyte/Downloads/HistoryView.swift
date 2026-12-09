@@ -340,6 +340,14 @@ private struct DlHistorySheet: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(store.info.busy.contains(item.key))
                 }
+                if item.refusedRemoval > 0 {
+                    Button(L10n.tr("downloads.history.remove.keep")) { store.settleRemoval(item.key, cancel: false) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(store.info.busy.contains(item.key))
+                    Button(L10n.tr("downloads.history.cancel.removal")) { store.settleRemoval(item.key, cancel: true) }
+                        .buttonStyle(.bordered)
+                        .disabled(store.info.busy.contains(item.key))
+                }
                 if item.titleId > 0 {
                     Button(L10n.tr("downloads.action.open")) { onOpenTitle(item.titleId) }
                         .buttonStyle(.bordered)

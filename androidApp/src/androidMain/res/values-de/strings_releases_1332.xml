@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="title_release_files">
+        <item quantity="one">%d Datei</item>
+        <item quantity="other">%d Dateien</item>
+    </plurals>
+    <string name="title_release_files_show">Dateien</string>
+    <string name="title_release_files_loading">Torrent-Datei wird gelesen…</string>
+    <string name="title_release_files_more">Die %1$d grössten von %2$d Dateien</string>
+    <string name="title_release_files_none_usenet">Usenet-Releases zeigen ihre Dateien erst nach dem Download.</string>
+    <string name="title_release_files_none_magnet">Diese Quelle gibt nur einen Magnet-Link, der keine Dateiliste enthält.</string>
+    <string name="title_release_files_none_grab_limit">Diese Quelle begrenzt Downloads, daher wird die Torrent-Datei erst beim Auswählen gelesen.</string>
+    <string name="title_release_files_none_key_changed">Der Schlüssel der Quelle hat sich geändert. Suche erneut, um die Dateien zu sehen.</string>
+    <string name="title_release_files_none_unreadable">Die Torrent-Datei konnte nicht von der Quelle gelesen werden.</string>
+    <string name="title_release_files_none_not_torrent">Die Quelle hat etwas gesendet, das keine Torrent-Datei ist.</string>
+    <string name="title_release_other_words">Mit anderen Wörtern suchen</string>
+    <string name="title_release_words_label">Suchwörter</string>
+    <string name="title_release_words_close">Wieder nach dem Namen suchen</string>
+    <string name="title_note_turn_seasons_on">Schalte die gewünschten Staffeln ein, damit die Suche beginnt.</string>
+    <string name="title_note_look_only">Dieser Mediathek-Ordner ist nur zum Ansehen: HolyArrs ändert dort nie Dateien.</string>
+    <string name="title_note_sync_undone">Timing zurückgesetzt</string>
+    <string name="title_subtitles_undo_sync">Synchronisation rückgängig</string>
+    <string name="title_subtitles_clean_found_ask">Eine andere App hat diesen Untertitel gespeichert. Trotzdem bereinigen? Das Original kommt in den Halteordner.</string>
+    <string name="title_subtitles_clean_found_all_ask">Von einer anderen App gespeicherte Untertitel: %1$d. Auch diese bereinigen? Ihre Originale kommen in den Halteordner.</string>
+    <string name="downloads_verb_warning">Warnung</string>
+    <string name="downloads_history_removal_cancelled">Entfernen abgebrochen</string>
+    <string name="downloads_history_removal_kept">Aus dem Downloader entfernt</string>
+    <string name="downloads_history_removal_failed">Entfernen konnte nicht geändert werden</string>
+    <string name="downloads_history_remove_keep">Entfernen (Dateien behalten)</string>
+    <string name="downloads_history_cancel_removal">Entfernen abbrechen</string>
+</resources>

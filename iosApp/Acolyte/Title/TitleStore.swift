@@ -128,6 +128,8 @@ final class TitleStore {
 
     func openAdd() { sheet = .add(AddTitleStore(driver: driver.makeAdd())) }
 
+    func openAddChoosing() { sheet = .add(AddTitleStore(driver: driver.makeAddChoosing())) }
+
     func openAdd(after releases: ReleasesStore) { sheet = .add(AddTitleStore(driver: driver.makeAdd(after: releases.driver))) }
 
     func openAddAll() { sheet = .add(AddTitleStore(driver: driver.makeAddAll())) }

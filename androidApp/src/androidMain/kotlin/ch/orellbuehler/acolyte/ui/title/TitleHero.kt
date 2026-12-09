@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -298,12 +297,6 @@ private fun HeroActions(
             Text(stringResource(R.string.titles_allow_again), modifier = Modifier.padding(start = Spacing.XSmall))
         }
     }
-    if (state.canCheckReleases) {
-        OutlinedButton(onClick = { viewModel.openCheck() }) {
-            Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.title_check_releases), modifier = Modifier.padding(start = Spacing.XSmall))
-        }
-    }
     state.askOffer?.let { offer ->
         val label =
             when (offer) {
@@ -404,6 +397,7 @@ private fun actionText(
         when (action) {
             TitleAction.SEARCH -> R.string.title_search_now
             TitleAction.CHOOSE_RELEASE -> R.string.title_choose_release
+            TitleAction.CHECK_RELEASES -> R.string.title_check_releases
             TitleAction.RENAME -> R.string.title_rename_files
             TitleAction.ADD_VERSION -> R.string.title_add_version
             TitleAction.SETTINGS -> R.string.title_settings
@@ -427,6 +421,7 @@ private fun runAction(
     when (action) {
         TitleAction.SEARCH -> viewModel.launch { presenter.searchNow() }
         TitleAction.CHOOSE_RELEASE -> viewModel.openReleases(ReleaseScope(ReleaseScopeKind.WHOLE))
+        TitleAction.CHECK_RELEASES -> if (state.isShow) viewModel.openAdd(choose = true) else viewModel.openCheck()
         TitleAction.RENAME -> viewModel.openRename()
         TitleAction.ADD_VERSION -> {
             presenter.selectTab(TitleTab.LIBRARY)

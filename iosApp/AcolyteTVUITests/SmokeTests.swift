@@ -27,6 +27,12 @@ final class SmokeTests: XCTestCase {
     private func step(_ app: XCUIApplication, _ test: String, _ name: String, _ button: XCUIRemote.Button? = nil, wait: TimeInterval = 1.3) {
         if let button { XCUIRemote.shared.press(button) }
         Thread.sleep(forTimeInterval: wait)
+        if button != nil {
+            let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true"))
+            for _ in 0..<4 where focused.count == 0 {
+                Thread.sleep(forTimeInterval: 1)
+            }
+        }
         counter += 1
         let tag = test + "-" + String(format: "%02d", counter) + "-" + name
         XCTAssertTrue(app.state == .runningForeground, "the app is not running at \(tag)")

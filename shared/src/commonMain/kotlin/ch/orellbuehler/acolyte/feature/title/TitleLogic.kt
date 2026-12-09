@@ -14,6 +14,7 @@ import ch.orellbuehler.acolyte.api.model.TitleKindDefaults
 import ch.orellbuehler.acolyte.api.model.TitleLeftover
 import ch.orellbuehler.acolyte.api.model.TitleRelease
 import ch.orellbuehler.acolyte.api.model.TitleReleaseReason
+import ch.orellbuehler.acolyte.api.model.TitleReleaseSource
 import ch.orellbuehler.acolyte.api.model.TitleScore
 import ch.orellbuehler.acolyte.api.model.TitleVideo
 import ch.orellbuehler.acolyte.feature.Tone
@@ -559,12 +560,16 @@ object TitleLogic {
             .distinct()
             .sortedDescending()
 
-    fun sourcesOf(list: List<TitleRelease>): List<String> =
+    fun sourcesOf(list: List<TitleRelease>): List<TitleReleaseSource> =
         list
-            .map { it.sourceName }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .sorted()
+            .filter { it.sourceName.isNotEmpty() }
+            .distinctBy { it.sourceId }
+            .map { TitleReleaseSource(it.sourceId, it.sourceName) }
+            .sortedBy { it.name.lowercase() }
+
+    fun fileCount(release: TitleRelease): Int = release.files.coerceAtLeast(0)
+
+    fun canListFiles(release: TitleRelease): Boolean = release.protocolName == "torrent" && release.id > 0
 
     fun languagesOf(list: List<TitleRelease>): List<String> {
         val counts = mutableMapOf<String, Int>()
@@ -712,8 +717,28 @@ object TitleLogic {
         return null
     }
 
+    fun emptySearch(owned: OwnedTitle): FeedbackKind {
+        if (owned.kind != "show") return FeedbackKind.NOTHING_TO_SEARCH
+        if (!owned.keepUpToDate) return FeedbackKind.TURN_SHOW_ON
+        val seasons = owned.show?.seasons.orEmpty()
+
+        fun missesAired(season: OwnedSeason) = season.number != 0 && season.inLibrary < season.episodes - season.notOutYet
+        val offMissing = seasons.any { !it.keepUpToDate && missesAired(it) }
+        val onMissing = seasons.any { it.keepUpToDate && missesAired(it) }
+        return if (offMissing && !onMissing) FeedbackKind.TURN_SEASONS_ON else FeedbackKind.NOTHING_TO_SEARCH
+    }
+
     fun ourSubtitle(row: SubtitleRowView): Boolean =
         row.place == "beside" && row.state == "present" && (row.origin == "fetched" || row.origin == "by_hand")
+
+    fun foundSrt(row: SubtitleRowView): Boolean =
+        row.place == "beside" && row.state == "present" && row.origin == "found" && row.relativePath.endsWith(".srt", true)
+
+    fun canUndoSync(row: SubtitleRowView): Boolean =
+        row.sync
+            ?.original
+            .orEmpty()
+            .isNotEmpty()
 
     fun presentSubtitles(rows: List<SubtitleRowView>): List<SubtitleRowView> {
         val order = mapOf("built_in" to 0, "beside" to 1, "wish" to 2)

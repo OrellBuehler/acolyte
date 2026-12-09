@@ -80,6 +80,7 @@ enum class ProblemKind {
     NO_FULL_COPY,
     NO_PEERS,
     TRACKER_WARNING,
+    WAITING_FOR_FILES,
 }
 
 data class RowProblem(
@@ -132,12 +133,14 @@ data class RowNote(
     val detail: RowDetail? = null,
 )
 
-enum class BarTone {
-    GO,
-    QUEUED,
-    HELD,
-    BAD,
-    DONE,
+enum class BarTone(
+    val tone: Tone,
+) {
+    GO(Tone.INFO),
+    QUEUED(Tone.IDLE),
+    HELD(Tone.WAIT),
+    BAD(Tone.IDLE),
+    DONE(Tone.OK),
 }
 
 enum class DownloadKindFilter(
@@ -189,6 +192,7 @@ enum class DownloadAction {
     SET_LOCATION,
     SPEED_LIMITS,
     MARK_FAILED,
+    OPEN_DOWNLOADERS,
 }
 
 enum class UsenetPriority(
@@ -268,6 +272,15 @@ object DownloadRules {
         }
     }
 
+    fun didFail(r: DownloadRow): Boolean = r.phase == "failed" || r.phase == "vanished"
+
+    fun waitingForFiles(r: DownloadRow): Boolean = r.phase == "waiting_to_import" && r.text.startsWith("Waiting for the files to arrive;")
+
+    fun showsReview(
+        r: DownloadRow,
+        hasDecision: Boolean,
+    ): Boolean = hasDecision && !r.active && r.phase != "needs_a_decision" && !waitingForFiles(r)
+
     fun inHistory(r: DownloadRow): Boolean =
         stageOf(r).let {
             it == QueueStage.DONE ||
@@ -291,7 +304,7 @@ object DownloadRules {
     fun kindOf(r: DownloadRow): String = r.kind.ifEmpty { if (r.clientItem) "" else "movie" }
 
     fun statusWord(r: DownloadRow): StatusWord {
-        if (r.phase == "failed" || r.phase == "vanished") return StatusWord.FAILED
+        if (didFail(r)) return StatusWord.FAILED
         val stage = stageOf(r)
         if ((stage == QueueStage.DONE || stage == QueueStage.SEEDING) && partialPack(r)) return StatusWord.PACK_WAITING
         return when (stage) {
@@ -311,6 +324,7 @@ object DownloadRules {
     fun problemOf(r: DownloadRow): RowProblem? {
         val stage = stageOf(r)
         if (stage == QueueStage.DONE || stage == QueueStage.PAUSED) return null
+        if (waitingForFiles(r)) return RowProblem(ProblemKind.WAITING_FOR_FILES, Tone.WAIT)
         val failed = stage == QueueStage.FAILED
         val protocol = protocolOf(r)
         if (protocol == "usenet") {
@@ -357,6 +371,34 @@ object DownloadRules {
     fun filesGone(im: ImportRecord?): Boolean {
         val res = im?.result.orEmpty().filter { it.outcome != "skipped" }
         return res.isNotEmpty() && res.all { it.outcome == "gone" || (it.outcome == "failed" && NOT_FOUND.containsMatchIn(it.error)) }
+    }
+
+    fun placedFolder(im: ImportRecord?): String {
+        val paths =
+            im
+                ?.plan
+                .orEmpty()
+                .map { it.targetPath }
+                .filter { it.isNotEmpty() }
+                .distinct()
+        return if (paths.isEmpty()) "" else commonFolder(paths)
+    }
+
+    fun commonFolder(paths: List<String>): String {
+        val first = paths.first()
+        val sep = if (first.contains('\\') && !first.contains('/')) "\\" else "/"
+        val split = paths.map { p -> p.split(Regex("[\\\\/]")).dropLast(1) }
+        val out = mutableListOf<String>()
+        var i = 0
+        while (split.all { i < it.size && it[i] == split[0][i] }) {
+            out += split[0][i]
+            i++
+        }
+        val named = out.filter { it.isNotEmpty() }
+        val drive = Regex("^[a-zA-Z]:$").matches(named.firstOrNull().orEmpty())
+        val share = out.getOrNull(0) == "" && out.getOrNull(1) == ""
+        val root = if (drive || share) 1 else 0
+        return if (named.size > root) out.joinToString(sep) else ""
     }
 
     fun failReason(im: ImportRecord?): RowDetail? {
@@ -437,6 +479,7 @@ object DownloadRules {
             QueueStage.QUEUED -> BarTone.QUEUED
             QueueStage.PAUSED, QueueStage.STALLED -> BarTone.HELD
             QueueStage.DECIDE, QueueStage.FAILED -> BarTone.BAD
+            QueueStage.DONE, QueueStage.SEEDING -> BarTone.DONE
             else -> BarTone.GO
         }
 
@@ -640,6 +683,15 @@ object DownloadRules {
 
     fun clientOk(r: DownloadRow): Boolean = r.canAct && !r.clientLocked
 
+    fun mayRemove(r: DownloadRow): Boolean = r.canAct && (!r.clientLocked || r.downloaderGone || r.state == "failed")
+
+    fun saysCannotChange(r: DownloadRow): Boolean = (!r.canAct || r.clientLocked) && !r.canImport && r.importFolder.isEmpty()
+
+    fun opensDownloaders(
+        r: DownloadRow,
+        settings: Boolean,
+    ): Boolean = settings && r.clientLocked && !r.downloaderGone
+
     fun mayEdit(
         r: DownloadRow,
         canSettings: Boolean,
@@ -669,7 +721,8 @@ object DownloadRules {
         }
         if (r.canImport && r.id > 0) out += DownloadAction.IMPORT_AGAIN
         if (opensTitle(r)) out += DownloadAction.OPEN_TITLE
-        if (r.canAct) out += DownloadAction.REMOVE
+        if (mayRemove(r)) out += DownloadAction.REMOVE
+        if (opensDownloaders(r, canSettings)) out += DownloadAction.OPEN_DOWNLOADERS
         if (!r.canAct) return out
         val torrent = protocolOf(r) == "torrent"
         if (client && torrent && controllable(r.downloaderKind)) out += listOf(DownloadAction.RECHECK, DownloadAction.REANNOUNCE)
@@ -825,10 +878,7 @@ object DownloadRules {
     ): List<DownloadRow> {
         val ids = rows.filter { it.id > 0 }.map { it.id }.toSet()
         val waiting = decisions.filter { it.downloadId > 0 && it.downloadId in ids }.map { it.downloadId }.toSet()
-        val merged =
-            rows.map { r ->
-                if (r.id in waiting && !r.active && r.phase != "needs_a_decision") r.copy(phase = "needs_a_decision") else r
-            }
+        val merged = rows.map { r -> if (r.id in waiting && showsReview(r, true)) r.copy(phase = "needs_a_decision") else r }
         return merged + decisions.filter { !(it.downloadId > 0 && it.downloadId in ids) }.map { decisionRow(it) }
     }
 

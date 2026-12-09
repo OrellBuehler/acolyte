@@ -137,6 +137,7 @@ private struct TitleToolbar: View {
         switch action {
         case .search: L10n.tr("title.search.now")
         case .chooserelease: L10n.tr("title.choose.release")
+        case .checkreleases: L10n.tr("title.check.releases")
         case .rename: L10n.tr("title.rename.files")
         case .addversion: L10n.tr("title.add.version")
         case .settings: L10n.tr("title.settings")
@@ -154,6 +155,8 @@ private struct TitleToolbar: View {
         switch action {
         case .search: store.run { await $0.searchNow() }
         case .chooserelease: store.openReleases(.whole)
+        case .checkreleases:
+            if store.info.isShow { store.openAddChoosing() } else { store.openReleases(.check) }
         case .rename: store.openRename()
         case .addversion:
             store.selectTab(.library)

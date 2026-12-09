@@ -149,10 +149,6 @@ private struct HeroActionsView: View {
                         .tint(Theme.accent)
                         .disabled(info.busy == "allow")
                 }
-                if info.canCheckReleases {
-                    Button { store.openReleases(.check) } label: { Label(L10n.tr("title.check.releases"), systemImage: "square.grid.2x2") }
-                        .buttonStyle(.bordered)
-                }
                 if let offer = info.askOffer {
                     Button { openRoute(.ask(kind: info.kind, tmdb: info.tmdb)) } label: {
                         Text(askText(offer))

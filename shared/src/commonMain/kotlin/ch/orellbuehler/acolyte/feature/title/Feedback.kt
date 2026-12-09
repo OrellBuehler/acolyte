@@ -36,6 +36,7 @@ enum class FeedbackKind {
     SUBTITLE_SAVED,
     TRANSLATING,
     TIMING_FIXED,
+    SYNC_UNDONE,
     CLEANED,
     NOTHING_TO_CLEAN,
     SUBTITLE_TURNED_DOWN,
@@ -50,6 +51,8 @@ enum class FeedbackKind {
     DELETED_FOR_GOOD,
     RELINKED,
     ADDED,
+    LOOK_ONLY,
+    TURN_SEASONS_ON,
     ALLOWED_AGAIN,
 }
 
@@ -71,5 +74,8 @@ internal class FeedbackCounter {
         error: ApiError? = null,
     ): Feedback = Feedback(++serial, kind, text, count, error)
 
-    fun failed(error: ApiError): Feedback = next(FeedbackKind.FAILED, error = error)
+    fun failed(error: ApiError): Feedback =
+        if (error.isLookOnly()) next(FeedbackKind.LOOK_ONLY, error = error) else next(FeedbackKind.FAILED, error = error)
 }
+
+internal fun ApiError.isLookOnly(): Boolean = status == 409 && message.contains("look-only", ignoreCase = true)

@@ -26,6 +26,7 @@ import ch.orellbuehler.acolyte.api.model.MatchPickBody
 import ch.orellbuehler.acolyte.api.model.MatchRunAnswer
 import ch.orellbuehler.acolyte.api.model.MatchView
 import ch.orellbuehler.acolyte.api.model.PriorityBody
+import ch.orellbuehler.acolyte.api.model.RemovalCancelled
 import ch.orellbuehler.acolyte.api.model.RemoveAnswer
 import ch.orellbuehler.acolyte.api.model.RemoveBody
 import ch.orellbuehler.acolyte.api.model.ShareLimitsBody
@@ -65,6 +66,7 @@ internal data object DownloadsEndpoints : EndpointGroup() {
     val recheck = post("$OWN/recheck", ok, m)
     val reannounce = post("$OWN/reannounce", ok, m)
     val remove = post("$OWN/remove", RemoveBody.serializer(), RemoveAnswer.serializer(), m)
+    val cancelRemoval = post("$OWN/cancel-removal", RemovalCancelled.serializer(), m)
     val importAgain = post("$OWN/import", ok, m)
     val edition = put("$OWN/edition", EditionBody.serializer(), EditionAnswer.serializer(), m, Part.MEDIA)
     val detail = get("$OWN/detail", DownloadDetail.serializer(), m)

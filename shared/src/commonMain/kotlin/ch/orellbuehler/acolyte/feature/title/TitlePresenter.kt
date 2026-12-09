@@ -385,10 +385,7 @@ class TitlePresenter internal constructor(
         count: Int = 0,
         text: String = owned.name,
     ): Feedback {
-        val ids = answer.jobIds
-        if (ids.isEmpty() && owned.show != null) {
-            return feedback.next(if (owned.keepUpToDate) FeedbackKind.NOTHING_TO_SEARCH else FeedbackKind.TURN_SHOW_ON)
-        }
+        if (answer.jobIds.isEmpty() && answer.importsAgain == 0) return feedback.next(TitleLogic.emptySearch(owned))
         return feedback.next(kind, text, count)
     }
 
@@ -937,6 +934,7 @@ class TitlePresenter internal constructor(
             s.details?.seasons.orEmpty(),
         ) { id ->
             afterAdded(id)
+            if (choose && s.isShow) selectTab(TitleTab.LIBRARY)
         }
     }
 
@@ -1054,4 +1052,4 @@ data class TrailerSource(
     val playable: Boolean get() = hls.isNotEmpty() || mp4.isNotEmpty() || relay.isNotEmpty()
 }
 
-internal fun ApiError.isNeedsForce(): Boolean = code == ApiErrorCode.CONFLICT
+internal fun ApiError.isNeedsForce(): Boolean = code == ApiErrorCode.CONFLICT && !isLookOnly()

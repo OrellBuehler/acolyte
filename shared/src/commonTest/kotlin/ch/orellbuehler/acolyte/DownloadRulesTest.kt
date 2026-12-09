@@ -238,9 +238,11 @@ class DownloadRulesTest {
         assertFalse(DownloadAction.MARK_FAILED in DownloadRules.actions(outside, canSettings = true))
         val locked = qbit.copy(clientLocked = true)
         assertEquals(
-            listOf(DownloadAction.OPEN_TITLE, DownloadAction.REMOVE, DownloadAction.MARK_FAILED),
+            listOf(DownloadAction.OPEN_TITLE, DownloadAction.MARK_FAILED),
             DownloadRules.actions(locked, false),
         )
+        assertTrue(DownloadAction.OPEN_DOWNLOADERS in DownloadRules.actions(locked, true))
+        assertTrue(DownloadAction.REMOVE in DownloadRules.actions(locked.copy(state = "failed"), false))
         val failedJob =
             DownloadRow(
                 phase = "failed",

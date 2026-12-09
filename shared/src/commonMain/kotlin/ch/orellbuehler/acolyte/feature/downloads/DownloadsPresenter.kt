@@ -590,7 +590,7 @@ class DownloadsPresenter internal constructor(
                 listOf(DownloadAction.FORCE_START, DownloadAction.SEEDING_RULES, DownloadAction.SET_LOCATION, DownloadAction.SPEED_LIMITS)
         }
         if (rows.any { DownloadRules.retryable(it) && DownloadRules.mayEdit(it, settings) }) out += DownloadAction.RETRY
-        if (rows.any { it.canAct }) out += DownloadAction.REMOVE
+        if (rows.any { DownloadRules.mayRemove(it) }) out += DownloadAction.REMOVE
         return out
     }
 
@@ -726,7 +726,7 @@ class DownloadsPresenter internal constructor(
     }
 
     fun removePlan(keys: List<String>): DownloadRemovePlan? {
-        val all = rowsOf(keys).filter { it.canAct }
+        val all = rowsOf(keys).filter { DownloadRules.mayRemove(it) }
         if (all.isEmpty()) return null
         val settings = canSettings
         val rows = if (settings) all else all.filter { !it.outside }

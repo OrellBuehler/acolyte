@@ -17,6 +17,7 @@ import ch.orellbuehler.acolyte.api.model.OwnedSeason
 import ch.orellbuehler.acolyte.api.model.OwnedVersion
 import ch.orellbuehler.acolyte.api.model.PackNext
 import ch.orellbuehler.acolyte.api.model.ReleaseCheckBody
+import ch.orellbuehler.acolyte.api.model.ReleaseFiles
 import ch.orellbuehler.acolyte.api.model.RenameBody
 import ch.orellbuehler.acolyte.api.model.SubtitleChoices
 import ch.orellbuehler.acolyte.api.model.SubtitleChooseBody
@@ -123,8 +124,9 @@ internal data object TitleEndpoints : EndpointGroup() {
             TitleReleasePage.serializer(),
             Need.MANAGE_LIBRARY,
             Part.TITLE,
-            query = listOf("limit", "offset", "item_id", "season"),
+            query = listOf("limit", "offset", "item_id", "season", "source_id"),
         )
+    val releaseFiles = get("/api/v1/release-files/{id}", ReleaseFiles.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
     val choose = post("/api/v1/releases/{id}/choose", ChooseBody.serializer(), TitleChoice.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
     val turnDown =
         post("/api/v1/releases/{id}/turn-down", TurnDownBody.serializer(), TitleRelease.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
@@ -170,10 +172,20 @@ internal data object TitleEndpoints : EndpointGroup() {
             Need.MANAGE_LIBRARY,
             Part.SUBTITLES,
         )
-    val subtitleClean = post("/api/v1/subtitles/{id}/clean", SubtitleCleaned.serializer(), Need.MANAGE_LIBRARY, Part.SUBTITLES)
+    val subtitleSyncUndo =
+        post("/api/v1/subtitles/{id}/sync/undo", SubtitleRowView.serializer(), Need.MANAGE_LIBRARY, Part.SUBTITLES)
+    val subtitleClean =
+        post("/api/v1/subtitles/{id}/clean", SubtitleCleaned.serializer(), Need.MANAGE_LIBRARY, Part.SUBTITLES, query = listOf("found"))
     val subtitleTurnDown =
         post("/api/v1/subtitles/{id}/turn-down", SubtitleReasonBody.serializer(), NoContent, Need.MANAGE_LIBRARY, Part.SUBTITLES)
-    val subtitlesClean = post("/api/v1/titles/{id}/subtitles/clean", SubtitlesCleaned.serializer(), Need.MANAGE_LIBRARY, Part.SUBTITLES)
+    val subtitlesClean =
+        post(
+            "/api/v1/titles/{id}/subtitles/clean",
+            SubtitlesCleaned.serializer(),
+            Need.MANAGE_LIBRARY,
+            Part.SUBTITLES,
+            query = listOf("found"),
+        )
 
     val leftovers = get("/api/v1/titles/{id}/leftovers", TitleLeftovers.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
     val match =

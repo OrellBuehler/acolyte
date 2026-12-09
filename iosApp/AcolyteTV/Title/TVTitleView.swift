@@ -8,6 +8,8 @@ struct TVTrailerItem: Identifiable {
 struct TVTitleView: View {
     @State private var store: TitleStore
     @Environment(TVRouter.self) private var router
+    @Environment(\.resetFocus) private var resetFocus
+    @Namespace private var focusSpace
 
     init(kind: String, tmdb: String, libraryId: Int64) {
         _store = State(initialValue: TitleStore(kind: kind, tmdb: tmdb, libraryId: libraryId, openLibrary: false))
@@ -23,6 +25,13 @@ struct TVTitleView: View {
             content(info)
         }
         .toolbarVisibility(.hidden, for: .tabBar)
+        .focusScope(focusSpace)
+        .task(id: info.load.phase == .ready) {
+            guard info.load.phase == .ready else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            resetFocus(in: focusSpace)
+        }
         .fullScreenCover(item: trailerItem) { item in
             TVTrailerPlayerView(source: item.source, store: store)
         }

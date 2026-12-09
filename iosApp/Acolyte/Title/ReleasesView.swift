@@ -48,13 +48,20 @@ struct ReleasesView: View {
                             Text(info.running ? L10n.tr("title.searching") : (info.total > 0 ? L10n.tr("title.search.again") : L10n.tr("title.search.now")))
                         }
                     }
-                    .disabled(info.running || (info.check && info.rulesId == 0))
+                    .disabled(!info.canSearch)
+                    if info.canSearchWords {
+                        if info.wordsOpen {
+                            wordsField(info)
+                        } else {
+                            Button(L10n.tr("title.release.other.words")) { store.driver.openWords() }
+                        }
+                    }
                 }
                 if let error = info.load.error { NoticeBanner(text: error.localized) }
                 if info.rulesChanged { NoticeBanner(text: L10n.tr("title.releases.rules.changed")) }
                 if info.running { Text(L10n.tr("title.releases.asking")).font(.footnote) }
             }
-            if info.allCount > 0 { tools(info) }
+            if info.allCount > 0 || info.filtering { tools(info) }
             Section {
                 if info.load.phase == .loading {
                     ProgressView()
@@ -90,9 +97,9 @@ struct ReleasesView: View {
                 }
             }
             if info.sources.count > 1 {
-                Picker(L10n.tr("title.source"), selection: Binding(get: { info.source }, set: { store.driver.setSource($0) })) {
-                    Text(L10n.tr("title.all.sources")).tag("")
-                    ForEach(info.sources, id: \.self) { Text($0).tag($0) }
+                Picker(L10n.tr("title.source"), selection: Binding(get: { info.sourceId }, set: { id in store.run { await $0.setSource(id) } })) {
+                    Text(L10n.tr("title.all.sources")).tag(Int64(0))
+                    ForEach(info.sources) { Text($0.name).tag($0.id) }
                 }
             }
             if !info.languages.isEmpty {
@@ -104,6 +111,25 @@ struct ReleasesView: View {
             TextField(L10n.tr("title.filter.name"), text: Binding(get: { info.query }, set: { store.driver.setQuery($0) }))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+        }
+    }
+
+    private func wordsField(_ info: ReleasesInfo) -> some View {
+        let invalid = !info.wordsOk && !info.words.allSatisfy(\.isWhitespace)
+        return HStack {
+            TextField(L10n.tr("title.release.words.label"), text: Binding(get: { info.words }, set: { store.driver.setWords($0) }))
+                .foregroundStyle(invalid ? Theme.failText : Theme.text)
+                .submitLabel(.search)
+                .onSubmit {
+                    if info.canSearch { store.run { await $0.search() } }
+                }
+            Button {
+                store.driver.closeWords()
+            } label: {
+                Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.textFaint)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(L10n.tr("title.release.words.close"))
         }
     }
 
@@ -127,7 +153,7 @@ struct ReleasesView: View {
             Button(L10n.format("title.releases.show.hidden", info.allCount - info.goodCount)) { store.driver.setAllTab(true) }
         case .nomatch:
             Text(L10n.tr("title.releases.no.match")).font(.headline)
-            Button(L10n.tr("title.clear.filters")) { store.driver.clearFilters() }
+            Button(L10n.tr("title.clear.filters")) { store.run { await $0.clearFilters() } }
         case ReleaseEmptyKind.none:
             EmptyView()
         }
@@ -149,7 +175,7 @@ private struct ReleaseRow: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        let sent = info.sent.contains(release.id) || release.state == "chosen"
+        let sent = info.sent.contains(release.id)
         let armed = info.armed.contains(release.id)
         VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -167,6 +193,12 @@ private struct ReleaseRow: View {
             Text(facts)
                 .font(.footnote)
                 .foregroundStyle((release.seeders ?? 5) < 5 && release.protocolName == "torrent" ? Theme.failText : Theme.textMuted)
+            if release.canListFiles {
+                filesButton
+                if info.filesOpen == release.id {
+                    ReleaseFilesList(entry: info.filesOf(release.id), onRetry: retryFiles)
+                }
+            }
             ForEach(Array((all ? release.reasons : Array(release.keyReasons.prefix(2))).enumerated()), id: \.offset) { _, reason in
                 Text("· " + reason).font(.footnote).lineLimit(3)
             }
@@ -210,10 +242,30 @@ private struct ReleaseRow: View {
         .padding(.vertical, Theme.Spacing.xSmall)
     }
 
+    private var filesButton: some View {
+        Button {
+            let id = release.id
+            store.run { await $0.toggleFiles(id) }
+        } label: {
+            HStack(spacing: Theme.Spacing.xSmall) {
+                Text(release.fileCount > 0 ? L10n.plural("title.release.files", release.fileCount) : L10n.tr("title.release.files.show"))
+                Image(systemName: info.filesOpen == release.id ? "chevron.up" : "chevron.down")
+            }
+        }
+        .font(.footnote)
+        .buttonStyle(.borderless)
+    }
+
+    private func retryFiles() {
+        let id = release.id
+        store.run { await $0.retryFiles(id) }
+    }
+
     private var facts: String {
         var out = [TitleText.bytes(release.size)]
         if let seeders = release.seeders { out.append(L10n.plural("title.seeders", seeders)) }
         if !release.sourceName.isEmpty { out.append(release.sourceName) }
+        if release.fileCount > 0 && !release.canListFiles { out.append(L10n.plural("title.release.files", release.fileCount)) }
         out.append(release.protocolName == "usenet" ? "Usenet" : L10n.tr("title.torrent"))
         if release.passed { out.append(L10n.plural("title.release.points", release.points)) }
         if let published = release.publishedAt {
@@ -229,5 +281,59 @@ private struct ReleaseRow: View {
             }
         }
         return out.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+private struct ReleaseFilesList: View {
+    let entry: ReleaseFilesInfo?
+    let onRetry: @MainActor () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            rows
+            if entry?.retryable == true {
+                Button(L10n.tr("common.retry"), action: onRetry)
+                    .font(.footnote)
+                    .buttonStyle(.borderless)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var rows: some View {
+        if let entry, entry.status != .loading {
+            if entry.status == .failed {
+                note(L10n.tr("title.release.files.none.unreadable"))
+            } else if !entry.reason.isEmpty {
+                note(reasonText(entry.reason))
+            } else {
+                ForEach(Array(entry.files.enumerated()), id: \.offset) { _, file in
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.small) {
+                        Text(file.path).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(TitleText.bytes(file.size)).font(.footnote).foregroundStyle(Theme.textMuted)
+                    }
+                }
+                if entry.total > entry.files.count {
+                    note(L10n.format("title.release.files.more", entry.files.count, entry.total))
+                }
+            }
+        } else {
+            note(L10n.tr("title.release.files.loading"))
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.footnote).foregroundStyle(Theme.textMuted)
+    }
+
+    private func reasonText(_ reason: String) -> String {
+        switch reason {
+        case "usenet": L10n.tr("title.release.files.none.usenet")
+        case "magnet": L10n.tr("title.release.files.none.magnet")
+        case "grab_limit": L10n.tr("title.release.files.none.grab.limit")
+        case "key_changed": L10n.tr("title.release.files.none.key.changed")
+        case "not_torrent": L10n.tr("title.release.files.none.not.torrent")
+        default: L10n.tr("title.release.files.none.unreadable")
+        }
     }
 }

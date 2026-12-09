@@ -44,7 +44,9 @@ enum class HistoryStep(
     ASKED(listOf("ask_made", "ai_ask_made")),
     APPROVED(listOf("ask_approved", "ai_ask_approved")),
     ADDED(listOf("title_added", "list_synced", "version_changed", "gate_opened")),
-    SUBTITLES(listOf("subtitle_saved", "subtitle_upgraded", "subtitle_synced", "subtitle_translated", "subtitle_cleaned")),
+    SUBTITLES(
+        listOf("subtitle_saved", "subtitle_upgraded", "subtitle_synced", "subtitle_sync_undone", "subtitle_translated", "subtitle_cleaned"),
+    ),
     REPORTED(listOf("report_*")),
     DECIDE(listOf("needs_decision", "stopped_looking")),
     SYSTEM(listOf("sign*", "api_key_*", "settings_changed", "secrets_imported", "account_changed", "backup_used", "health_recovered")),
@@ -80,6 +82,7 @@ enum class HistoryVerb(
     PARTLY_IMPORTED(Tone.WAIT),
     UPGRADED(Tone.INFO),
     LOW_ON_SPACE(Tone.FAIL),
+    WARNING(Tone.WAIT),
     NEEDS_DECISION(Tone.WAIT),
     NEEDS_YOU(Tone.WAIT),
     STOPPED_LOOKING(Tone.IDLE),
@@ -264,6 +267,7 @@ data class HistoryItem(
     val failed: Boolean,
     val needsYou: Boolean,
     val libraryLink: LibraryLink = LibraryLink.NONE,
+    val refusedRemoval: Long = 0,
 )
 
 data class HistoryDay(
@@ -474,6 +478,18 @@ object HistoryRules {
                 }
         }
 
+    fun refusedRemoval(head: EventRecord): Long =
+        if (head.kind == "download_not_removed" && bool(head.data, "removal_refused")) maxOf(head.downloadId, 0L) else 0L
+
+    fun isWarning(e: EventRecord): Boolean = e.kind == "free_space_low" || (e.kind == "health_broken" && str(e.data, "state") == "warning")
+
+    fun verbOfEvent(e: EventRecord): HistoryVerb = if (isWarning(e)) HistoryVerb.WARNING else verbOf(e.kind)
+
+    fun checkMessage(d: JsonObject?): String {
+        val message = str(d, "message")
+        return if (str(d, "check") == "update") message.replace(Regex("\\s*\\([^)]*\\)$"), "") else message
+    }
+
     fun isDownloadStep(e: EventRecord): Boolean = e.downloadId > 0 && exactGroup(e.kind) in DOWNLOAD_GROUPS
 
     fun steps(events: List<EventRecord>): List<DownloadStep> {
@@ -569,7 +585,7 @@ object HistoryRules {
         events: List<EventRecord>,
         steps: List<DownloadStep>,
     ): HistoryVerb {
-        if (steps.isEmpty()) return verbOf(events.first().kind)
+        if (steps.isEmpty()) return verbOfEvent(events.first())
         if (steps.any { it.state == StepState.FAILED }) return HistoryVerb.FAILED
         if (steps.any { it.state == StepState.NEEDS }) return HistoryVerb.NEEDS_YOU
         val kinds = events.map { it.kind }.toSet()
@@ -673,6 +689,8 @@ object HistoryRules {
             "file_hold_failed" -> HistoryLine(HistoryLineKind.HOLD_FAILED)
             "holding_cleaned" -> HistoryLine(HistoryLineKind.HOLDING_CLEANED)
             "free_space_low" -> HistoryLine(HistoryLineKind.LOW_SPACE, plainWhy(str(d, "reason").ifEmpty { str(d, "message") }))
+            "health_broken" ->
+                HistoryLine(HistoryLineKind.REASON, plainWhy(checkMessage(d).ifEmpty { withoutTitle(e.summary, e.titleName) }))
             "needs_decision" -> if (reason.isNotEmpty()) HistoryLine(HistoryLineKind.REASON, reason) else summary(e)
             "stopped_looking" -> HistoryLine(HistoryLineKind.STOPPED_LOOKING, reason)
             "health_recovered" -> HistoryLine(HistoryLineKind.WORKING_AGAIN, str(d, "subject"))

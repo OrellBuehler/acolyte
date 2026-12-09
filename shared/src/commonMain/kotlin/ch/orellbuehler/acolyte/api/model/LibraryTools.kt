@@ -78,6 +78,7 @@ data class ReleaseView(
     val protocol: String = "",
     val state: String = "",
     @SerialName("source_name") val sourceName: String = "",
+    val files: Int = 0,
     val version: String = "",
     @SerialName("title_id") val titleId: Long? = null,
     @SerialName("title_name") val titleName: String = "",

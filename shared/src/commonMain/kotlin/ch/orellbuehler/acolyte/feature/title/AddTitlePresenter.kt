@@ -300,7 +300,7 @@ class AddTitlePresenter internal constructor(
                                 }
                             mutableState.update { it.copy(feedback = note) }
                         }
-                    } else {
+                    } else if (!s.isShow) {
                         openPick = true
                         api.result(LibraryEndpoints.search, SearchBody(choose = false), "id" to id)
                     }

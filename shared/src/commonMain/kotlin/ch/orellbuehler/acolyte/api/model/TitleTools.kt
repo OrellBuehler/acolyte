@@ -12,6 +12,26 @@ data class TitleReleasePage(
     @SerialName("running_job_ids") val runningJobIds: List<Long> = emptyList(),
     @SerialName("rules_changed") val rulesChanged: Boolean = false,
     @SerialName("last_search") val lastSearch: TitleLastSearch? = null,
+    val sources: List<TitleReleaseSource> = emptyList(),
+)
+
+@Serializable
+data class TitleReleaseSource(
+    val id: Long = 0,
+    val name: String = "",
+)
+
+@Serializable
+data class ReleaseFileEntry(
+    val path: String = "",
+    val size: Long = 0,
+)
+
+@Serializable
+data class ReleaseFiles(
+    val files: List<ReleaseFileEntry> = emptyList(),
+    val total: Int = 0,
+    val reason: String = "",
 )
 
 @Serializable
@@ -31,8 +51,10 @@ data class TitleRelease(
     val seeders: Int? = null,
     @SerialName("protocol") val protocolName: String = "",
     val state: String = "",
+    @SerialName("source_id") val sourceId: Long = 0,
     @SerialName("source_name") val sourceName: String = "",
     @SerialName("info_url") val infoUrl: String = "",
+    val files: Int = 0,
     @SerialName("slot_ids") val slotIds: List<Long> = emptyList(),
     @SerialName("published_at") val publishedAt: String = "",
     val outcome: String = "",
@@ -347,6 +369,16 @@ data class SubtitleRowView(
     val made: String = "",
     val picture: Boolean = false,
     @SerialName("track_index") val trackIndex: Int? = null,
+    val sync: SubtitleSyncInfo? = null,
+)
+
+@Serializable
+data class SubtitleSyncInfo(
+    @SerialName("from_subtitle_id") val fromSubtitleId: Long = 0,
+    @SerialName("offset_ms") val offsetMs: Long = 0,
+    @SerialName("from_fps") val fromFps: Double = 0.0,
+    @SerialName("to_fps") val toFps: Double = 0.0,
+    val original: String = "",
 )
 
 @Serializable

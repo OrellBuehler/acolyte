@@ -215,7 +215,6 @@ extension Mapping {
             askIsMine: s.askIsMine,
             canAdd: s.canAdd,
             canAllowAgain: s.canAllowAgain,
-            canCheckReleases: s.canCheckReleases,
             askOffer: s.askOffer.flatMap { AskOfferKind(rawValue: key($0)) },
             fourKOffer: s.fourKOffer.flatMap { AskOfferKind(rawValue: key($0)) },
             primaryRuns: s.primaryRuns,
@@ -402,6 +401,8 @@ extension Mapping {
             protocolName: r.protocolName,
             state: r.state,
             sourceName: r.sourceName,
+            fileCount: Int(TitleLogic.shared.fileCount(release: r)),
+            canListFiles: TitleLogic.shared.canListFiles(release: r),
             infoURL: r.infoUrl,
             publishedAt: Format.date(iso: r.publishedAt),
             passed: r.passed,
@@ -419,6 +420,7 @@ extension Mapping {
 
     static func releases(_ s: ReleasesState) -> ReleasesInfo {
         let last = s.page?.lastSearch
+        let sent = Set(s.all.filter { s.isSent(release: $0) }.map { $0.id })
         return ReleasesInfo(
             load: load(s.status),
             scope: ReleaseScopeValue(rawValue: key(s.scope.kind)) ?? .whole,
@@ -434,11 +436,12 @@ extension Mapping {
             goodCount: Int(s.goodCount),
             sort: ReleaseSortKind(rawValue: key(s.sort)) ?? .best,
             resolution: Int(s.resolution),
-            source: s.source,
+            sourceId: s.sourceId,
             language: s.language,
             query: s.query,
+            filtering: s.filtering,
             resolutions: s.resolutions.map { Int($0.int32Value) },
-            sources: s.sources,
+            sources: s.sources.map { ReleaseSourceInfo(id: $0.id, name: $0.name) },
             languages: s.languages,
             shown: s.shown.map(release),
             empty: ReleaseEmptyKind(rawValue: key(s.empty)) ?? ReleaseEmptyKind.none,
@@ -448,14 +451,32 @@ extension Mapping {
             rulesChanged: s.page?.rulesChanged ?? false,
             canShowMore: s.canShowMore,
             armed: Set(s.armed.map { $0.int64Value }),
-            sent: Set(s.sent.map { $0.int64Value }),
+            sent: sent,
             busy: s.busy,
             rules: s.rules.map(rules),
             rulesId: s.rulesId,
             checkId: s.checkId,
             pickedId: s.picked?.id,
             done: s.done,
+            filesOpen: s.filesOpen,
+            fileLists: s.fileLists.map(releaseFiles),
+            wordsOpen: s.wordsOpen,
+            words: s.words,
+            canSearchWords: s.canSearchWords,
+            wordsOk: s.wordsOk,
+            canSearch: s.canSearch,
             feedback: feedback(s.feedback)
+        )
+    }
+
+    static func releaseFiles(_ e: ReleaseFilesEntry) -> ReleaseFilesInfo {
+        ReleaseFilesInfo(
+            releaseId: e.releaseId,
+            status: ReleaseFilesStatusKind(rawValue: key(e.status)) ?? .failed,
+            files: e.files.map { ReleaseFileInfo(path: $0.path, size: $0.size) },
+            total: Int(e.total),
+            reason: e.reason,
+            retryable: e.retryable
         )
     }
 
@@ -537,7 +558,9 @@ extension Mapping {
             nextTryAt: Format.date(iso: r.nextTryAt),
             made: r.made,
             picture: r.picture,
-            ours: TitleLogic.shared.ourSubtitle(row: r)
+            ours: TitleLogic.shared.ourSubtitle(row: r),
+            foundSrt: TitleLogic.shared.foundSrt(row: r),
+            canUndoSync: TitleLogic.shared.canUndoSync(row: r)
         )
     }
 
@@ -599,6 +622,7 @@ extension Mapping {
             wishCodes: s.wishCodes,
             missingCount: Int(s.missingCount),
             canCleanAll: s.canCleanAll,
+            foundCount: Int(s.foundCount),
             files: files,
             languages: s.languages.map { SubtitleLanguageInfo(code: $0.code, name: $0.name) },
             translator: s.translator,

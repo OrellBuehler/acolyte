@@ -456,6 +456,12 @@ final class HistoryDriver: @unchecked Sendable {
         } catch {}
     }
 
+    func settleRemoval(key: String, cancel: Bool) async {
+        do {
+            try await presenter.settleRemoval(key: key, cancel: cancel)
+        } catch {}
+    }
+
     func consumeNotice() {
         presenter.consumeNotice()
     }

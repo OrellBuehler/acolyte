@@ -9,7 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -35,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +49,8 @@ import ch.orellbuehler.acolyte.api.model.TitleRelease
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.title.ReleaseEmpty
+import ch.orellbuehler.acolyte.feature.title.ReleaseFilesEntry
+import ch.orellbuehler.acolyte.feature.title.ReleaseFilesStatus
 import ch.orellbuehler.acolyte.feature.title.ReleaseScopeKind
 import ch.orellbuehler.acolyte.feature.title.ReleaseSort
 import ch.orellbuehler.acolyte.feature.title.ReleasesPresenter
@@ -105,31 +113,53 @@ fun ReleasesContent(
             ) { presenter.setAllTab(it) }
         }
         if (!state.wholeShow) {
-            Button(onClick = { viewModel.launch { presenter.search() } }, enabled = !state.running && (!state.check || state.rulesId > 0)) {
-                if (state.running) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text(
-                    stringResource(
-                        if (state.running) {
-                            R.string.title_searching
-                        } else if (state.total >
-                            0
-                        ) {
-                            R.string.title_search_again
-                        } else {
-                            R.string.title_search_now
-                        },
-                    ),
-                    modifier = Modifier.padding(start = Spacing.XSmall),
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                Button(onClick = { viewModel.launch { presenter.search() } }, enabled = state.canSearch) {
+                    if (state.running) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text(
+                        stringResource(
+                            if (state.running) {
+                                R.string.title_searching
+                            } else if (state.total >
+                                0
+                            ) {
+                                R.string.title_search_again
+                            } else {
+                                R.string.title_search_now
+                            },
+                        ),
+                        modifier = Modifier.padding(start = Spacing.XSmall),
+                    )
+                }
+                if (state.canSearchWords && !state.wordsOpen) {
+                    TextButton(onClick = presenter::openWords) { Text(stringResource(R.string.title_release_other_words)) }
+                }
+            }
+            if (state.canSearchWords && state.wordsOpen) {
+                OutlinedTextField(
+                    value = state.words,
+                    onValueChange = presenter::setWords,
+                    label = { Text(stringResource(R.string.title_release_words_label)) },
+                    singleLine = true,
+                    isError = state.words.isNotBlank() && !state.wordsOk,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { if (state.canSearch) viewModel.launch { presenter.search() } }),
+                    trailingIcon = {
+                        IconButton(onClick = presenter::closeWords) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.title_release_words_close))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
         state.status.error?.let { ErrorBanner(it) }
         if (state.page?.rulesChanged == true) NoticeBanner(stringResource(R.string.title_releases_rules_changed))
         if (state.running) Text(stringResource(R.string.title_releases_asking), style = MaterialTheme.typography.bodySmall)
-        if (state.all.isNotEmpty()) ReleaseTools(state, presenter)
+        if (state.all.isNotEmpty() || state.filtering) ReleaseTools(state, presenter, viewModel)
         when {
             state.status.phase == Phase.LOADING -> CircularProgressIndicator()
-            state.empty != ReleaseEmpty.NONE -> ReleaseEmptyView(state, presenter)
+            state.empty != ReleaseEmpty.NONE -> ReleaseEmptyView(state, presenter, viewModel)
             else -> state.shown.forEach { release -> ReleaseRow(release, state, presenter, viewModel) }
         }
         if (state.canShowMore) {
@@ -144,6 +174,7 @@ fun ReleasesContent(
 private fun ReleaseTools(
     state: ReleasesState,
     presenter: ReleasesPresenter,
+    viewModel: TitleViewModel,
 ) {
     val sorts =
         listOf(
@@ -174,10 +205,10 @@ private fun ReleaseTools(
     if (state.sources.size > 1) {
         ChoiceRow(
             stringResource(R.string.title_source),
-            state.source.ifBlank { stringResource(R.string.title_all_sources) },
-            listOf(-1L to stringResource(R.string.title_all_sources)) + state.sources.mapIndexed { i, s -> i.toLong() to s },
-            if (state.source.isBlank()) -1L else state.sources.indexOf(state.source).toLong(),
-        ) { presenter.setSource(if (it < 0) "" else state.sources[it.toInt()]) }
+            state.sources.firstOrNull { it.id == state.sourceId }?.name ?: stringResource(R.string.title_all_sources),
+            listOf(0L to stringResource(R.string.title_all_sources)) + state.sources.map { it.id to it.name },
+            state.sourceId,
+        ) { id -> viewModel.launch { presenter.setSource(id) } }
     }
     if (state.languages.isNotEmpty()) {
         ChoiceRow(
@@ -206,6 +237,7 @@ private fun ReleaseTools(
 private fun ReleaseEmptyView(
     state: ReleasesState,
     presenter: ReleasesPresenter,
+    viewModel: TitleViewModel,
 ) {
     val last = state.page?.lastSearch
     val whenText = last?.at?.let { relativeTime(it) }.orEmpty()
@@ -243,7 +275,7 @@ private fun ReleaseEmptyView(
         if (state.empty ==
             ReleaseEmpty.NO_MATCH
         ) {
-            TextButton(onClick = presenter::clearFilters) { Text(stringResource(R.string.title_clear_filters)) }
+            TextButton(onClick = { viewModel.launch { presenter.clearFilters() } }) { Text(stringResource(R.string.title_clear_filters)) }
         }
     }
 }
@@ -260,7 +292,7 @@ private fun ReleaseRow(
     val loc = locale()
     var showAll by remember(release.id) { mutableStateOf(false) }
     var menu by remember(release.id) { mutableStateOf(false) }
-    val sent = release.id in state.sent || release.state == "chosen"
+    val sent = state.isSent(release)
     val uri = LocalUriHandler.current
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -287,6 +319,12 @@ private fun ReleaseRow(
             val facts = mutableListOf(formatBytes(release.size, loc))
             release.seeders?.let { facts += pluralStringResource(R.plurals.title_seeders, it, it) }
             if (release.sourceName.isNotBlank()) facts += release.sourceName
+            val fileCount = TitleLogic.fileCount(release)
+            if (fileCount > 0 &&
+                !TitleLogic.canListFiles(release)
+            ) {
+                facts += pluralStringResource(R.plurals.title_release_files, fileCount, fileCount)
+            }
             facts += if (release.protocolName == "usenet") "Usenet" else stringResource(R.string.title_torrent)
             if (release.passed) facts += pluralStringResource(R.plurals.title_release_points, release.points, release.points)
             ageText(release.publishedAt)?.let { facts += it }
@@ -302,6 +340,25 @@ private fun ReleaseRow(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
             )
+            if (TitleLogic.canListFiles(release)) {
+                val open = state.filesOpen == release.id
+                TextButton(onClick = { viewModel.launch { presenter.toggleFiles(release) } }) {
+                    val fileCount = TitleLogic.fileCount(release)
+                    Text(
+                        if (fileCount > 0) {
+                            pluralStringResource(R.plurals.title_release_files, fileCount, fileCount)
+                        } else {
+                            stringResource(R.string.title_release_files_show)
+                        },
+                    )
+                    Icon(
+                        if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                if (open) ReleaseFiles(state.filesOf(release.id)) { viewModel.launch { presenter.retryFiles(release) } }
+            }
             val reasons = TitleLogic.keyReasons(release.reasons)
             (if (showAll) release.reasons else reasons.take(2)).forEach { reason ->
                 Text("· " + reason.text, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -375,6 +432,54 @@ private fun ReleaseRow(
         }
     }
 }
+
+@Composable
+private fun ReleaseFiles(
+    entry: ReleaseFilesEntry?,
+    onRetry: () -> Unit,
+) {
+    val loc = locale()
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        when {
+            entry == null || entry.status == ReleaseFilesStatus.LOADING ->
+                Text(stringResource(R.string.title_release_files_loading), style = MaterialTheme.typography.bodySmall)
+            entry.status == ReleaseFilesStatus.FAILED ->
+                Text(stringResource(R.string.title_release_files_none_unreadable), style = MaterialTheme.typography.bodySmall)
+            entry.reason.isNotEmpty() ->
+                Text(stringResource(filesNone(entry.reason)), style = MaterialTheme.typography.bodySmall)
+            else -> {
+                entry.files.forEach { file ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                        Text(file.path, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        Text(
+                            formatBytes(file.size, loc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (entry.total > entry.files.size) {
+                    Text(
+                        stringResource(R.string.title_release_files_more, entry.files.size, entry.total),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        if (entry?.retryable == true) TextButton(onClick = onRetry) { Text(stringResource(R.string.common_retry)) }
+    }
+}
+
+private fun filesNone(reason: String): Int =
+    when (reason) {
+        "usenet" -> R.string.title_release_files_none_usenet
+        "magnet" -> R.string.title_release_files_none_magnet
+        "grab_limit" -> R.string.title_release_files_none_grab_limit
+        "key_changed" -> R.string.title_release_files_none_key_changed
+        "not_torrent" -> R.string.title_release_files_none_not_torrent
+        else -> R.string.title_release_files_none_unreadable
+    }
 
 @Composable
 private fun ageText(published: String): String? {
