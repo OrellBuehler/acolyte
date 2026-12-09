@@ -500,6 +500,8 @@ struct TitleInfo: Hashable, Sendable {
     let hides: [HideInfo]
     let busy: String
     let feedback: FeedbackInfo?
+    var partial = false
+    var filesRev = 0
     var ownedOn: String = ""
 
     static func initial(kind: String, tmdb: String) -> TitleInfo {

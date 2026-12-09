@@ -272,6 +272,10 @@ final class MusicLibraryArtistDriver: @unchecked Sendable {
 
     func searchAlbum(_ albumId: Int64) async { do { try await presenter.searchAlbum(albumId: albumId) } catch {} }
 
+    func searchBetter() async { do { try await presenter.searchBetter() } catch {} }
+
+    func includeAlbum(_ albumId: Int64) async { do { try await presenter.includeAlbum(albumId: albumId) } catch {} }
+
     func searchTrack(albumId: Int64, slotId: Int64, name: String) async {
         do { try await presenter.searchTrack(albumId: albumId, slotId: slotId, name: name) } catch {}
     }
@@ -317,6 +321,14 @@ final class MusicLibraryAlbumDriver: @unchecked Sendable {
     func toggleKeep() async { do { try await presenter.toggleKeep() } catch {} }
 
     func changePressing(_ id: Int64) async { do { try await presenter.changePressing(id: id) } catch {} }
+
+    func include() async { do { try await presenter.include() } catch {} }
+
+    func keepEdition(_ pressingId: Int64) async { do { try await presenter.keepEdition(pressingId: pressingId) } catch {} }
+
+    func editionOpened() { presenter.editionOpened() }
+
+    func refreshDetails() async { do { try await presenter.refreshDetails() } catch {} }
 
     func searchNow() async { do { try await presenter.searchNow() } catch {} }
 

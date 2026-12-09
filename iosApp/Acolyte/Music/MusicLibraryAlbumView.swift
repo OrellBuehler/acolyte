@@ -27,7 +27,9 @@ struct MusicLibraryAlbumView: View {
             toggleKeep: { store.toggleKeep() },
             rename: { sheet = .rename(store.makeRename()) },
             delete: { sheet = .remove(store.makeRemove()) },
-            report: { openRoute(.reportProblem(titleId: ownerId, name: info.artistName, albumId: albumId)) }
+            report: { openRoute(.reportProblem(titleId: ownerId, name: info.artistName, albumId: albumId)) },
+            include: { store.include() },
+            refreshDetails: { store.refreshDetails() }
         )
     }
 
@@ -51,10 +53,16 @@ struct MusicLibraryAlbumView: View {
                 titleVisibility: .visible,
                 presenting: pending
             ) { pressing in
+                Button(L10n.tr("music.album.lib.keep.both")) { store.keepEdition(pressing.id) }
                 Button(L10n.tr("music.album.lib.use.edition")) { store.changePressing(pressing.id) }
                 Button(L10n.tr("common.cancel"), role: .cancel) {}
             } message: { _ in
-                Text(L10n.tr("music.album.lib.follow.edition.body"))
+                Text(L10n.tr("music.album.lib.follow.edition.body") + "\n" + L10n.tr("music.album.lib.keep.both.note"))
+            }
+            .onChange(of: info.keptEdition) { _, next in
+                guard next != 0 else { return }
+                store.editionOpened()
+                openRoute(.musicLibraryAlbum(titleId: ownerId, albumId: next))
             }
             .musicNote(info.note)
             .task { await store.watch() }

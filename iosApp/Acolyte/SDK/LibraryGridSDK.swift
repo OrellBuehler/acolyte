@@ -214,6 +214,9 @@ struct LibraryInfo: Hashable, Sendable {
     var selectedCount = 0
     var canSaveFilter = false
     var activeFilterCount = 0
+    var betterCount = 0
+    var canSearchAllBetter = false
+    var tagOptions: [String] = []
 
     static let initial = LibraryInfo()
 }
@@ -344,7 +347,10 @@ extension Mapping {
             nothingMatches: s.nothingMatches,
             selectedCount: Int(s.selectedCount),
             canSaveFilter: s.canSaveFilter,
-            activeFilterCount: Int(s.activeFilterCount)
+            activeFilterCount: Int(s.activeFilterCount),
+            betterCount: Int(s.betterCount),
+            canSearchAllBetter: s.canSearchAllBetter,
+            tagOptions: s.tagOptions
         )
     }
 }
@@ -462,6 +468,24 @@ final class LibraryDriver: @unchecked Sendable {
     func searchSubtitles() async {
         do {
             try await presenter.searchSubtitles()
+        } catch {}
+    }
+
+    func searchAllBetter() async {
+        do {
+            try await presenter.searchAllBetter()
+        } catch {}
+    }
+
+    func loadTagOptions() async {
+        do {
+            try await presenter.loadTagOptions()
+        } catch {}
+    }
+
+    func retagSelected(_ mode: LibraryTagsModeID, _ tags: [String]) async {
+        do {
+            try await presenter.retagSelected(mode: Mapping.kotlinTagsMode(mode), tags: tags)
         } catch {}
     }
 

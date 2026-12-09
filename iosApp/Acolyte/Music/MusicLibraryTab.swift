@@ -10,6 +10,8 @@ enum MusicLibraryArtistText {
         case .notKept: L10n.tr("music.lib.state.not.kept")
         case .partial: L10n.tr("music.lib.state.partial")
         case .missing: L10n.tr("music.lib.state.missing")
+        case .downloading: L10n.tr("music.lib.state.downloading")
+        case .failed: L10n.tr("music.lib.state.failed")
         }
     }
 
@@ -63,6 +65,10 @@ enum MusicLibraryArtistText {
         case "music_duplicate": L10n.tr("music.lib.reason.duplicate")
         case "music_other_artist": L10n.format("music.lib.reason.other.artist", file.owner)
         case "music_not_listed": L10n.tr("music.lib.reason.not.listed")
+        case "music_no_release": L10n.tr("music.lib.reason.no.release")
+        case "music_recording_off": L10n.tr("music.lib.reason.recording.off")
+        case "music_other_pressing": L10n.format("music.lib.reason.other.pressing", file.owner)
+        case "music_other_edition": L10n.format("music.lib.reason.other.edition", file.owner)
         case "unmatched", "replaced_by_hand": L10n.tr("music.lib.reason.by.hand")
         default: L10n.tr("music.lib.reason.no.album")
         }
@@ -88,7 +94,9 @@ struct MusicLibraryTabContent: View {
                 }
                 MusicLibraryStatusCard(info: info, store: store)
                 if info.unmatched > 0 { unmatchedRow }
-                MusicLibraryReleases(info: info, store: store)
+                MusicLibraryReleases(info: info, store: store) { album in
+                    sheet = .removeAlbum(store.makeRemoveAlbum(album))
+                }
                 MusicLibrarySettings(info: info, store: store, sheet: $sheet)
                 historyRow
             }
@@ -180,6 +188,13 @@ struct MusicLibraryStatusCard: View {
             if info.missingTracks > 0 {
                 Button { store.searchAll() } label: {
                     Label(L10n.tr("music.lib.get.missing"), systemImage: "magnifyingglass")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .disabled(info.working)
+            } else if info.canFindBetter {
+                Button { store.searchBetter() } label: {
+                    Label(L10n.tr("music.lib.find.better"), systemImage: "magnifyingglass")
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)

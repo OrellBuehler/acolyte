@@ -123,8 +123,9 @@ final class SDKClient: @unchecked Sendable {
         LibrarySubtitlesDriver(presenter: sdk.librarySubtitles())
     }
 
-    func makeLibraryRename() -> LibraryRenameDriver {
-        LibraryRenameDriver(presenter: sdk.libraryRename())
+    func makeLibraryRename(titleIds: [Int64]? = nil) -> LibraryRenameDriver {
+        guard let titleIds else { return LibraryRenameDriver(presenter: sdk.libraryRename()) }
+        return LibraryRenameDriver(presenter: sdk.libraryRenameTitles(titleIds: titleIds.map { KotlinLong(value: $0) }))
     }
 
     func makeLibraryImport() -> LibraryImportDriver {

@@ -224,6 +224,8 @@ final class ShowSeasonsDriver: @unchecked Sendable {
 
     func loadHistory() async { try? await presenter.loadHistory() }
 
+    func refreshLoaded() async { try? await presenter.refreshLoaded() }
+
     func makeEpisode(_ id: Int64) -> EpisodeDriver? {
         guard let episode = presenter.state.value.find(episodeId: id) else { return nil }
         return EpisodeDriver(presenter: title.episode(episode: episode))
