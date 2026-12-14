@@ -189,6 +189,7 @@ class SubtitlesPresenter internal constructor(
                                 it.hearingImpaired,
                                 it.forced,
                                 it.translateFrom.ifEmpty { null },
+                                it.audio.ifEmpty { null },
                             )
                         },
                     itemId = item,

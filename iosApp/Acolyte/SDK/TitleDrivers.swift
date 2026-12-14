@@ -424,7 +424,7 @@ final class SubtitlesDriver: @unchecked Sendable {
     func removeWant(_ index: Int) { presenter.removeWant(index: Int32(index)) }
 
     func updateWant(_ index: Int, _ want: SubtitleWantInfo) {
-        let value = SubtitleWant(language: want.language, hearingImpaired: want.hearingImpaired, forced: want.forced, translateFrom: want.translateFrom)
+        let value = SubtitleWant(language: want.language, hearingImpaired: want.hearingImpaired, forced: want.forced, translateFrom: want.translateFrom, audio: want.audio)
         presenter.updateWant(index: Int32(index), want: value)
     }
 
