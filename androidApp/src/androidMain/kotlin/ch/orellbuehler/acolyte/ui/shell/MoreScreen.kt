@@ -71,8 +71,8 @@ fun MoreScreen(
                 item(key = "decide-card") { DecideCard(badge.decide, onOpenDecisions) }
             }
             account.moreGroups.forEach { group ->
-                group.group.title?.let { title -> item(key = group.group.name) { SectionHeader(stringResource(title)) } }
-                items(group.sections, key = { it.name }) { section ->
+                group.group.title?.let { title -> item(key = "group:${group.group.name}") { SectionHeader(stringResource(title)) } }
+                items(group.sections, key = { "section:${it.name}" }) { section ->
                     SectionRow(
                         account,
                         section,
