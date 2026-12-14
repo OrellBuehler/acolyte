@@ -46,9 +46,9 @@ internal object KnownSpecGaps {
                     "internal/music/explore_new_music_page.go decodes {name, artist, release_date}",
                 "POST /api/v1/artists body.follow: sent by the model but not in the spec" to
                     "internal/music/music.go reads follow (default true) to put the artist on the calendar",
-                "GET /api/v1/titles: query parameter 'grid' is not in the spec (it has [q])" to
+                "GET /api/v1/titles: query parameter 'grid' is not in the spec (it has [q, kind])" to
                     "presence flag read with Query().Has(\"grid\") in cmd/holyarrs/wire_titles.go; the Library grid shape",
-                "GET /api/v1/titles: query parameter 'brief' is not in the spec (it has [q])" to
+                "GET /api/v1/titles: query parameter 'brief' is not in the spec (it has [q, kind])" to
                     "presence flag in cmd/holyarrs/titles_brief.go; ids and posters only",
                 "PUT /api/v1/titles/{id}/versions/{vid} body.audio_languages: sent by the model but not in the spec" to
                     "VersionChange.AudioLanguages in internal/mediafiles/routes_versions.go",

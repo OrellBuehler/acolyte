@@ -11,7 +11,5 @@ internal object GapsCleanup {
                 "mediaservers/routes_cleanup.go readRule decodes the rule; the spec has no request body",
             "PUT /api/v1/titles/{id}/keep: sends a body but the spec takes none" to
                 "mediaservers/routes_cleanup.go putKeep decodes {keep}; the spec has no request body",
-            "PUT /api/v1/settings/files body.delete_at_once: sent by the model but not in the spec" to
-                "importer/rules.go FileRules has delete_at_once; the spec's FileRules lags",
         )
 }
