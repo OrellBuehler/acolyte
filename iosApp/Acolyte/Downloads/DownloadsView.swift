@@ -252,15 +252,20 @@ struct DownloadsView: View {
                 Label(L10n.tr("downloads.add"), systemImage: "plus")
             }
         }
-        if store.info.manager {
-            Menu {
+        Menu {
+            if store.info.manager {
                 Button(L10n.tr("downloads.select"), systemImage: "checkmark.circle") { startSelecting() }
                 Button(L10n.tr("downloads.start.all"), systemImage: "play") { store.startAll() }
                 Button(L10n.tr("downloads.pause.all"), systemImage: "pause") { store.pauseAll() }
                 Button(L10n.tr("downloads.speed.limit.menu"), systemImage: "speedometer") { ask(.speed) }
-            } label: {
-                Label(L10n.tr("downloads.all.menu"), systemImage: "ellipsis.circle")
             }
+            Button(
+                store.info.refreshing ? L10n.tr("downloads.check.again.busy") : L10n.tr("downloads.check.again"),
+                systemImage: "arrow.clockwise"
+            ) { store.checkAgain() }
+            .disabled(store.info.refreshing)
+        } label: {
+            Label(L10n.tr("downloads.all.menu"), systemImage: "ellipsis.circle")
         }
     }
 

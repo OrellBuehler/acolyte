@@ -401,6 +401,26 @@ extension TrackerOptionInfo {
     }
 }
 
+extension DlLabelKind {
+    var title: String {
+        switch self {
+        case .who: L10n.tr("downloads.filter.requested.by")
+        case .category: L10n.tr("downloads.filter.category")
+        case .tag: L10n.tr("downloads.filter.tags")
+        }
+    }
+}
+
+extension LabelOptionInfo {
+    func display(_ kind: DlLabelKind) -> String {
+        switch fixed {
+        case .automatic: L10n.tr("downloads.filter.automatic")
+        case .missing: kind == .tag ? L10n.tr("downloads.filter.no.tags") : L10n.tr("downloads.filter.no.category")
+        case nil: gone ? L10n.format("downloads.filter.deleted.person", label) : label
+        }
+    }
+}
+
 extension ClientNoteInfo {
     var message: String {
         switch kind {
@@ -421,6 +441,7 @@ extension DownloadItemInfo {
     var factsLine: String {
         var facts: [String] = []
         if size > 0 { facts.append(DlFormat.size(size)) }
+        if copies.count > 1 { facts.append(L10n.format("downloads.group.seeding", copies.count)) }
         if !history { facts.append("\(DlFormat.percent(progress))%") }
         if moving && speed >= 1000 {
             facts.append(L10n.format("downloads.speed.down", DlFormat.speed(speed)))

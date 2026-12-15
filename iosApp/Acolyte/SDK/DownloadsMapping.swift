@@ -162,6 +162,14 @@ extension Mapping {
         }
     }
 
+    static func kotlinLabelKind(_ k: DlLabelKind) -> LabelKind {
+        switch k {
+        case .who: LabelKind.who
+        case .category: LabelKind.category
+        case .tag: LabelKind.tag
+        }
+    }
+
     static func kotlinDetailTab(_ t: DetailTabKind) -> DetailTab {
         switch t {
         case .info: DetailTab.info
@@ -220,6 +228,8 @@ extension Mapping {
             subs: subs,
             trackers: trackers,
             trackerIssues: Int(s.trackerIssues),
+            labelOptions: labelOptions(s.labelOptions),
+            refreshing: s.refreshing,
             empty: empty,
             notes: notes,
             statusLine: statusLine(s.statusLine),
@@ -309,9 +319,38 @@ extension Mapping {
             kind: DlKindFilter(rawValue: key(f.kind)) ?? .all,
             network: DlNetworkFilter(rawValue: key(f.network)) ?? .any,
             tracker: f.tracker,
+            who: f.labels.who,
+            category: f.labels.category,
+            tag: f.labels.tag,
             sort: sort,
             filtersOn: Int(f.filtersOn)
         )
+    }
+
+    static func labelOptions(_ o: LabelOptions) -> LabelOptionsInfo {
+        LabelOptionsInfo(
+            who: o.who.map { labelOption($0) },
+            category: o.category.map { labelOption($0) },
+            tag: o.tag.map { labelOption($0) }
+        )
+    }
+
+    static func labelOption(_ o: LabelOption) -> LabelOptionInfo {
+        LabelOptionInfo(
+            key: o.key,
+            fixed: o.fixed.flatMap { DlLabelFixed(rawValue: key($0)) },
+            label: o.label,
+            count: Int(o.count),
+            gone: o.gone
+        )
+    }
+
+    static func compareLine(_ l: CompareLine) -> CompareLineInfo {
+        CompareLineInfo(side: DlCompareSide(rawValue: key(l.side)) ?? .onDisk, facts: l.facts, name: l.name)
+    }
+
+    static func downloadCopy(_ c: DownloadCopy) -> DownloadCopyInfo {
+        DownloadCopyInfo(key: c.key, tracker: c.tracker, downloader: c.downloader, word: StatusWordKind(rawValue: key(c.word)) ?? .done)
     }
 
     static func downloadsNotice(_ n: DownloadsNotice?) -> DownloadsNoticeInfo? {
@@ -365,7 +404,8 @@ extension Mapping {
             speed: row.speed,
             upSpeed: row.upSpeed,
             eta: row.eta,
-            decisions: decisionGroups(i.decisions)
+            decisions: decisionGroups(i.decisions),
+            copies: i.copies.map { downloadCopy($0) }
         )
     }
 
@@ -430,6 +470,7 @@ extension Mapping {
             retryAt: d.retryAt,
             reading: d.reading,
             hasCopy: d.hasCopy,
+            compare: DecisionCompare.shared.lines(d: d).map { compareLine($0) },
             kind: d.kind,
             importFile: d.importFile,
             packTotal: d.pack.count,

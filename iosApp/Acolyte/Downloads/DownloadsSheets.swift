@@ -21,6 +21,9 @@ struct DownloadsFiltersSheet: View {
                     }
                 }
                 trackerSection
+                ForEach(DlLabelKind.allCases, id: \.self) { kind in
+                    labelSection(kind)
+                }
                 sortSection
                 Section {
                     Button(L10n.tr("downloads.filter.clear")) { store.clearFilters() }
@@ -51,6 +54,27 @@ struct DownloadsFiltersSheet: View {
                 ForEach(store.info.trackers) { option in
                     DlChoiceRow(text: option.display, trailing: String(option.count), selected: store.info.filter.tracker == option.key) {
                         store.setTracker(option.key)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func labelSection(_ kind: DlLabelKind) -> some View {
+        let options = store.info.labelOptions.options(kind)
+        if !options.isEmpty {
+            Section(kind.title) {
+                DlChoiceRow(text: L10n.tr("downloads.filter.everything"), selected: store.info.filter.pick(kind).isEmpty) {
+                    store.setLabel(kind, "")
+                }
+                ForEach(options) { option in
+                    DlChoiceRow(
+                        text: option.display(kind),
+                        trailing: String(option.count),
+                        selected: store.info.filter.pick(kind) == option.key
+                    ) {
+                        store.setLabel(kind, option.key)
                     }
                 }
             }

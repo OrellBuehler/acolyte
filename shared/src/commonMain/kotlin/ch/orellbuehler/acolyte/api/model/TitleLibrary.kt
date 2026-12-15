@@ -61,6 +61,8 @@ data class OwnedVersion(
     val edition: String = "",
     @SerialName("audio_languages") val audioLanguages: List<String> = emptyList(),
     @SerialName("new_episodes") val newEpisodes: String = "follow",
+    @SerialName("downloader_id") val downloaderId: Long = 0,
+    val category: String = "",
 )
 
 @Serializable
@@ -325,6 +327,8 @@ internal data class VersionInput(
     @SerialName("audio_languages") val audioLanguages: List<String>? = null,
     @SerialName("folder_name") val folderName: String? = null,
     @SerialName("new_episodes") val newEpisodes: String? = null,
+    @SerialName("downloader_id") val downloaderId: Long? = null,
+    val category: String? = null,
 )
 
 @Serializable
