@@ -18,8 +18,9 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 class TvSignInViewModel(
     private val sdk: AcolyteSdk,
+    private val deviceName: String,
 ) : ViewModel() {
-    private val flow = MutableStateFlow(sdk.signIn())
+    private val flow = MutableStateFlow(sdk.signIn(deviceName))
 
     val state: StateFlow<SignInState> =
         flow.flatMapLatest { it.state }.stateIn(viewModelScope, SharingStarted.Eagerly, flow.value.state.value)
@@ -27,7 +28,7 @@ class TvSignInViewModel(
     fun restartIfDone() {
         if (flow.value.state.value.step != SignInStep.DONE) return
         flow.value.close()
-        flow.value = sdk.signIn()
+        flow.value = sdk.signIn(deviceName)
     }
 
     fun connect(address: String) = run { connect(address) }

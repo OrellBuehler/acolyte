@@ -8,9 +8,13 @@ final class ConnectStore {
     private(set) var plexWaiting = false
     private(set) var resetCode = ""
 
-    private let driver = SDKClient.shared.makeSignIn()
+    private let driver: SignInDriver
     @ObservationIgnored private var plexTask: Task<Void, Never>?
     @ObservationIgnored private var plexRun = 0
+
+    init(appSignInDevice: String? = nil) {
+        driver = SDKClient.shared.makeSignIn(appSignInDevice: appSignInDevice)
+    }
 
     func watch() async {
         await driver.watch { [weak self] value in

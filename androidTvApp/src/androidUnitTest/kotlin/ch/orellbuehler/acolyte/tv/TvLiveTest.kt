@@ -18,8 +18,10 @@ import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.requestFocus
 import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.session.MemoryStore
+import ch.orellbuehler.acolyte.session.SessionState
 import ch.orellbuehler.acolyte.tv.nav.TvApp
 import ch.orellbuehler.acolyte.ui.SessionViewModel
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -94,6 +96,8 @@ class TvLiveTest {
         waitForText("Explore")
         compose.onAllNodesWithText("Settings").onFirst().assertIsDisplayed()
         compose.waitForIdle()
+        val account = (sdk.session.state.value as SessionState.SignedIn).account
+        assertTrue("the TV signs in with an app sign-in", account.appSignIn)
         shoot("live-home")
         press("Settings")
         waitForText("Signed in as")

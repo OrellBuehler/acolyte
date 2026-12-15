@@ -9,6 +9,7 @@ import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.api.model.AccountFollow
 import ch.orellbuehler.acolyte.api.model.AccountSession
 import ch.orellbuehler.acolyte.api.model.AccountSsoLink
+import ch.orellbuehler.acolyte.api.model.AppToken
 import ch.orellbuehler.acolyte.feature.account.AccountDevicesPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountProfilePresenter
 import ch.orellbuehler.acolyte.feature.account.AccountSecurityPresenter
@@ -126,6 +127,8 @@ class AccountDevicesViewModel(
     fun end(session: AccountSession) = viewModelScope.launch { presenter.end(session) }
 
     fun endAll() = viewModelScope.launch { presenter.endAll() }
+
+    fun removeAppToken(token: AppToken) = viewModelScope.launch { presenter.removeAppToken(token) }
 
     fun consume() = presenter.consume()
 }
