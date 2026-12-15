@@ -17,6 +17,7 @@ enum class Need(
     ASK("ask"),
     ASK_FOUR_K("ask_four_k"),
     AUTO_APPROVE("auto_approve"),
+    AUTO_APPROVE_SHOWS("auto_approve_shows"),
     AUTO_APPROVE_FOUR_K("auto_approve_four_k"),
     APPROVE("approve"),
     MANAGE_LIBRARY("manage_library"),

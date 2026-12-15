@@ -175,6 +175,8 @@ data class LookupMovie(
     val ask: TitleAsk? = null,
     @SerialName("ask_4k") val ask4k: TitleAsk? = null,
     @SerialName("has_4k") val has4k: Boolean = false,
+    val copies: List<String>? = null,
+    @SerialName("line_asks") val lineAsks: Map<String, TitleAsk> = emptyMap(),
     val hidden: Boolean = false,
     val genres: List<String> = emptyList(),
 )
@@ -198,6 +200,7 @@ data class LookupShow(
     @SerialName("owned_on") val ownedOn: List<String> = emptyList(),
     val seasons: List<AskShowSeason> = emptyList(),
     val ask: TitleAsk? = null,
+    val copies: List<String>? = null,
     val hidden: Boolean = false,
     val backdrop: String = "",
     val genres: List<String> = emptyList(),

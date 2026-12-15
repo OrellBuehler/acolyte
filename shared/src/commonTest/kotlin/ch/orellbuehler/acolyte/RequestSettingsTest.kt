@@ -139,6 +139,7 @@ class RequestSettingsTest {
             presenter.setRef("ana/favourites")
             presenter.setSeasons(ListSeasons.FUTURE)
             presenter.setNewSeasons(false)
+            presenter.setMakeRequests(true)
             val s = presenter.state.value
             assertTrue(s.needsTraktKey)
             assertEquals(2L, s.draft.libraryFolderId)
@@ -153,7 +154,7 @@ class RequestSettingsTest {
             assertEquals(
                 """{"name":"Fav","kind":"trakt_list","title_kind":"show","ref":"ana/favourites",""" +
                     """"library_folder_id":2,"pick_rules_id":0,""" +
-                    """"keep_up_to_date":true,"search_on_add":false,"seasons":"future","new_seasons":"all",""" +
+                    """"keep_up_to_date":true,"search_on_add":false,"make_requests":true,"seasons":"future","new_seasons":"all",""" +
                     """"enabled":true,"sync_every_hours":12}""",
                 server.request("POST", "/api/v1/outside-lists").body,
             )

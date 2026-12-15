@@ -208,6 +208,7 @@ data class TitleState(
     val watchLinks: List<TitleWatchLink> = emptyList(),
     val outcome: TitleSearchOutcome? = null,
     val fourKOn: Boolean = false,
+    val showCopyLines: List<String> = emptyList(),
     val held: List<HeldFile> = emptyList(),
     val credits: List<TitleCredit> = emptyList(),
     val folders: List<LibraryFolder> = emptyList(),
@@ -330,7 +331,13 @@ data class TitleState(
                     else -> AskOffer.ASK_TOO
                 }
             }
-            return if (isShow && seasonsToAsk.isNotEmpty()) AskOffer.SEASONS else null
+            return if (isShow && (seasonsToAsk.isNotEmpty() || showCopyMissing)) AskOffer.SEASONS else null
+        }
+
+    val showCopyMissing: Boolean
+        get() {
+            val copies = show?.copies ?: return false
+            return showCopyLines.any { it !in copies }
         }
 
     val seasonsToAsk: List<Int>
@@ -342,7 +349,7 @@ data class TitleState(
     val fourKOffer: AskOffer?
         get() {
             val m = movie
-            if (!access.mayAsk || !fourKOn || isShow || neverAdd || m == null || m.has4k) return null
+            if (!access.mayAsk || !fourKOn || isShow || neverAdd || m == null || m.copies?.contains("4k") ?: m.has4k) return null
             if (m.ask4k?.mine == true) return AskOffer.ASKED
             return if (owned != null || m.ask?.mine == true) AskOffer.ASK else null
         }

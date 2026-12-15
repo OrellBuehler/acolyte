@@ -238,6 +238,7 @@ private fun ListRow(
                         )
                     },
                 )
+                if (list.makeRequests) AssistChip(onClick = {}, label = { Text(stringResource(R.string.requests_outside_requests_chip)) })
                 if (!list.enabled) AssistChip(onClick = {}, label = { Text(stringResource(R.string.requests_outside_off)) })
                 if (list.lastError.isNotBlank()) {
                     AssistChip(
@@ -337,13 +338,19 @@ private fun ListForm(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            SwitchRow(
+                stringResource(R.string.requests_outside_make_requests),
+                draft.makeRequests,
+                viewModel::setMakeRequests,
+                hint = stringResource(R.string.requests_outside_make_requests_hint),
+            )
             if (state.draftFolders.isEmpty()) {
                 FailText(
                     stringResource(
                         if (state.isShowList) R.string.requests_outside_no_show_folder else R.string.requests_outside_no_movie_folder,
                     ),
                 )
-            } else {
+            } else if (!draft.makeRequests) {
                 PickerField(
                     stringResource(R.string.requests_outside_folder),
                     state.draftFolders.map { it.id to if (it.label.isNotBlank()) "${it.label} (${it.path})" else it.path },
@@ -351,12 +358,14 @@ private fun ListForm(
                     viewModel::setFolder,
                 )
             }
-            PickerField(
-                stringResource(R.string.requests_quality),
-                listOf(0L to stringResource(R.string.requests_outside_folder_own)) + state.draftRules.map { it.id to it.name },
-                draft.pickRulesId,
-                viewModel::setPickRules,
-            )
+            if (!draft.makeRequests) {
+                PickerField(
+                    stringResource(R.string.requests_quality),
+                    listOf(0L to stringResource(R.string.requests_outside_folder_own)) + state.draftRules.map { it.id to it.name },
+                    draft.pickRulesId,
+                    viewModel::setPickRules,
+                )
+            }
             if (state.isShowList) {
                 PickerField(
                     stringResource(R.string.requests_outside_seasons),
@@ -399,21 +408,26 @@ private fun ListForm(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            SwitchRow(
-                stringResource(R.string.requests_outside_keep),
-                draft.keepUpToDate,
-                viewModel::setKeepUpToDate,
-                hint = stringResource(if (state.isShowList) R.string.requests_outside_keep_show else R.string.requests_outside_keep_movie),
-            )
-            SwitchRow(
-                stringResource(R.string.requests_outside_search),
-                draft.searchOnAdd,
-                viewModel::setSearchOnAdd,
-                hint =
-                    stringResource(
-                        if (state.isShowList) R.string.requests_outside_search_show else R.string.requests_outside_search_movie,
-                    ),
-            )
+            if (!draft.makeRequests) {
+                SwitchRow(
+                    stringResource(R.string.requests_outside_keep),
+                    draft.keepUpToDate,
+                    viewModel::setKeepUpToDate,
+                    hint =
+                        stringResource(
+                            if (state.isShowList) R.string.requests_outside_keep_show else R.string.requests_outside_keep_movie,
+                        ),
+                )
+                SwitchRow(
+                    stringResource(R.string.requests_outside_search),
+                    draft.searchOnAdd,
+                    viewModel::setSearchOnAdd,
+                    hint =
+                        stringResource(
+                            if (state.isShowList) R.string.requests_outside_search_show else R.string.requests_outside_search_movie,
+                        ),
+                )
+            }
             SwitchRow(stringResource(R.string.requests_outside_enabled), draft.enabled, viewModel::setEnabled)
             if (state.needsTraktKey) FailText(stringResource(R.string.requests_outside_needs_trakt))
             state.formError?.let { FailText(askErrorText(it)) }
