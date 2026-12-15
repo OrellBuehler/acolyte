@@ -71,7 +71,7 @@ object TitlePageExtras {
     private fun distinct(values: List<String>): String = values.filter { it.isNotEmpty() }.distinct().joinToString(", ")
 
     fun heldRows(copy: HeldBetterCopy): List<HeldFactRow> {
-        val release = copy.release
+        val release = copy.candidate
         val now = release.read
 
         fun read(f: (ch.orellbuehler.acolyte.api.model.TitleReleaseRead) -> String) = copy.files.map { it.read?.let(f).orEmpty() }

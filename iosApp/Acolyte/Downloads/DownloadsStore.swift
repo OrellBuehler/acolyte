@@ -77,6 +77,10 @@ final class DownloadsStore {
         driver.setTracker(tracker)
     }
 
+    func setLabel(_ kind: DlLabelKind, _ key: String) {
+        driver.setLabel(kind, key)
+    }
+
     func setSort(_ sort: DlSortInfo?) {
         driver.setSort(sort)
     }
@@ -131,6 +135,11 @@ final class DownloadsStore {
     func pauseAll() {
         let driver = self.driver
         Task { await driver.pauseAll() }
+    }
+
+    func checkAgain() {
+        let driver = self.driver
+        Task { await driver.checkAgain() }
     }
 
     func removePlan(keys: [String]) -> RemovePlanInfo? {

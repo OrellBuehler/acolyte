@@ -10,7 +10,7 @@ data class HeldBetterList(
 
 @Serializable
 data class HeldBetterCopy(
-    val release: TitleRelease = TitleRelease(),
+    @SerialName("release") val candidate: TitleRelease = TitleRelease(),
     @SerialName("slot_id") val slotId: Long = 0,
     @SerialName("slot_ids") val slotIds: List<Long> = emptyList(),
     val version: String = "",

@@ -98,9 +98,9 @@ private fun HeldBetterCopyView(
     viewModel: TitleViewModel,
 ) {
     val loc = locale()
-    var confirm by rememberSaveable(copy.release.id) { mutableStateOf(false) }
+    var confirm by rememberSaveable(copy.candidate.id) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
-        Text(copy.release.name, style = MaterialTheme.typography.titleSmall)
+        Text(copy.candidate.name, style = MaterialTheme.typography.titleSmall)
         val target = listOf(copy.version, copy.episode).filter { it.isNotBlank() }.joinToString(" · ")
         if (target.isNotBlank()) {
             Text(
@@ -138,11 +138,11 @@ private fun HeldBetterCopyView(
         Button(
             onClick = {
                 viewModel.launch {
-                    val sent = viewModel.presenter.replaceWithHeld(copy, force = confirm || copy.release.needsForce)
+                    val sent = viewModel.presenter.replaceWithHeld(copy, force = confirm || copy.candidate.needsForce)
                     if (!sent) confirm = true else viewModel.close()
                 }
             },
-            enabled = state.busy != "held-${copy.release.id}",
+            enabled = state.busy != "held-${copy.candidate.id}",
         ) { Text(stringResource(if (confirm) R.string.titlepage_better_anyway else R.string.titlepage_better_replace)) }
         HorizontalDivider(Modifier.padding(top = Spacing.Small))
     }

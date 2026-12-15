@@ -231,6 +231,8 @@ internal data class VersionAudioChange(
     @SerialName("pick_rules_id") val pickRulesId: Long? = null,
     @SerialName("keep_up_to_date") val keepUpToDate: Boolean? = null,
     @SerialName("new_episodes") val newEpisodes: String? = null,
+    @SerialName("downloader_id") val downloaderId: Long? = null,
+    val category: String? = null,
 )
 
 @Serializable

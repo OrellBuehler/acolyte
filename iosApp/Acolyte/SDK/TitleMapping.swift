@@ -94,6 +94,8 @@ extension Mapping {
             edition: v.edition,
             audioLanguages: v.audioLanguages,
             newEpisodes: v.newEpisodes,
+            downloaderId: v.downloaderId,
+            category: v.category,
             lookOnly: v.lookOnly,
             hasFiles: hasFiles
         )
@@ -108,7 +110,7 @@ extension Mapping {
         let rows = TitlePageExtras.shared.heldRows(copy: copy).map { row in
             HeldFactInfo(kind: heldFactKind(row.kind), was: row.was, now: row.now, wasBytes: row.wasBytes, nowBytes: row.nowBytes)
         }
-        return HeldBetterInfo(id: copy.release.id, name: copy.release.name, target: target, needsForce: copy.release.needsForce, rows: rows)
+        return HeldBetterInfo(id: copy.candidate.id, name: copy.candidate.name, target: target, needsForce: copy.candidate.needsForce, rows: rows)
     }
 
     static func trailerRow(_ row: TrailerRow?) -> TrailerRowInfo? {
@@ -337,6 +339,7 @@ extension Mapping {
             showOffHint: s.showOffHint,
             kindFolders: s.kindFolders.map(folder),
             kindRules: s.kindRules.map(rules),
+            downloaders: s.downloaders.map { RulesInfo(id: $0.id, name: $0.name) },
             presetIds: s.qualityPresets.map(\.id),
             groups: (s.episodeGroups?.groups ?? []).map { GroupInfo(id: $0.id, name: $0.name, seasons: Int($0.seasons), episodes: Int($0.episodes)) },
             choicesLoaded: s.choicesLoaded,

@@ -5,6 +5,7 @@ import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.DiscoverEndpoints
+import ch.orellbuehler.acolyte.api.DownloadsLinkEndpoints
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.OutsideListsEndpoints
 import ch.orellbuehler.acolyte.api.RequestsEndpoints
@@ -355,6 +356,7 @@ class TitlePresenter internal constructor(
         coroutineScope {
             val folders = async { api.result(LibraryEndpoints.folders) }
             val rules = async { api.result(LibraryEndpoints.pickRules) }
+            val downloaders = async { api.result(DownloadsLinkEndpoints.downloaders).valueOrNull()?.downloaders }
             val groups =
                 async {
                     val id = s.owned?.id
@@ -367,6 +369,7 @@ class TitlePresenter internal constructor(
                 it.copy(
                     folders = f.valueOrNull()?.libraryFolders ?: it.folders,
                     rules = r.valueOrNull()?.pickRules ?: it.rules,
+                    downloaders = downloaders.await() ?: it.downloaders,
                     episodeGroups = groups.await() ?: it.episodeGroups,
                     choicesLoaded = error == null,
                     choicesError = error,
@@ -540,8 +543,8 @@ class TitlePresenter internal constructor(
             } else {
                 ChooseBody(force = force, slotIds = ids)
             }
-        busy("held-${copy.release.id}") {
-            when (val result = api.result(TitleEndpoints.choose, body, "id" to copy.release.id)) {
+        busy("held-${copy.candidate.id}") {
+            when (val result = api.result(TitleEndpoints.choose, body, "id" to copy.candidate.id)) {
                 is ApiResult.Ok -> {
                     val c = result.value
                     sent = c.notSent.isEmpty()
@@ -773,11 +776,24 @@ class TitlePresenter internal constructor(
         audioLanguages: String,
         folderName: String,
         newEpisodes: String,
+        downloaderId: Long? = null,
+        category: String? = null,
     ): Boolean =
         versionWrite(label) { owned ->
             api.result(
                 TitleEndpoints.addVersion,
-                versionInput(label, rulesId, folderId, keepUpToDate, edition, audioLanguages, folderName, newEpisodes),
+                versionInput(
+                    label,
+                    rulesId,
+                    folderId,
+                    keepUpToDate,
+                    edition,
+                    audioLanguages,
+                    folderName,
+                    newEpisodes,
+                    downloaderId,
+                    category,
+                ),
                 "id" to owned.id,
             )
         }
@@ -792,11 +808,24 @@ class TitlePresenter internal constructor(
         audioLanguages: String,
         folderName: String,
         newEpisodes: String,
+        downloaderId: Long? = null,
+        category: String? = null,
     ): Boolean =
         versionWrite(label) { owned ->
             api.result(
                 TitleEndpoints.keepAndAdd,
-                versionInput(label, rulesId, folderId, keepUpToDate, edition, audioLanguages, folderName, newEpisodes),
+                versionInput(
+                    label,
+                    rulesId,
+                    folderId,
+                    keepUpToDate,
+                    edition,
+                    audioLanguages,
+                    folderName,
+                    newEpisodes,
+                    downloaderId,
+                    category,
+                ),
                 "id" to owned.id,
                 "fid" to fileId,
             )
@@ -811,6 +840,8 @@ class TitlePresenter internal constructor(
         audioLanguages: String,
         folderName: String,
         newEpisodes: String,
+        downloaderId: Long? = null,
+        category: String? = null,
     ) = VersionInput(
         label = label.trim(),
         pickRulesId = rulesId.takeIf { it > 0 },
@@ -820,6 +851,8 @@ class TitlePresenter internal constructor(
         audioLanguages = TitleLogic.languageCodes(audioLanguages),
         folderName = folderName.trim().ifEmpty { null },
         newEpisodes = VersionChoices.toSend(newEpisodes, VersionChoices.FOLLOW),
+        downloaderId = downloaderId?.takeIf { it > 0 },
+        category = category?.trim()?.takeIf { it.isNotEmpty() },
     )
 
     private suspend fun versionWrite(
@@ -848,6 +881,8 @@ class TitlePresenter internal constructor(
         keepUpToDate: Boolean,
         audioLanguages: String,
         newEpisodes: String,
+        downloaderId: Long? = null,
+        category: String? = null,
     ): Boolean {
         val owned = current.owned ?: return false
         var ok = false
@@ -858,6 +893,8 @@ class TitlePresenter internal constructor(
                     pickRulesId = rulesId.takeIf { it > 0 },
                     keepUpToDate = keepUpToDate,
                     audioLanguages = TitleLogic.languageCodes(audioLanguages),
+                    downloaderId = downloaderId?.coerceAtLeast(0),
+                    category = category?.trim(),
                     newEpisodes =
                         VersionChoices.toSend(
                             newEpisodes,

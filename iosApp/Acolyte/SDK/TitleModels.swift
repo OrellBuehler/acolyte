@@ -331,6 +331,8 @@ struct TitleVersionInfo: Identifiable, Hashable, Sendable {
     let edition: String
     let audioLanguages: [String]
     let newEpisodes: String
+    let downloaderId: Int64
+    let category: String
     var lookOnly = false
     var hasFiles = false
 }
@@ -591,6 +593,7 @@ struct TitleInfo: Hashable, Sendable {
     let showOffHint: Bool
     let kindFolders: [FolderInfo]
     let kindRules: [RulesInfo]
+    let downloaders: [RulesInfo]
     let presetIds: [Int64]
     let groups: [GroupInfo]
     let choicesLoaded: Bool
@@ -638,7 +641,7 @@ struct TitleInfo: Hashable, Sendable {
             addedAt: nil, gateNote: false, gateReason: "", gateOpensAt: nil, releaseGate: "", gateDelayDays: 0, libraryFolderId: 0,
             slotCards: [], versions: [], movieFileHeading: true, activeDownloads: [], history: [], heldCount: 0, heldUntil: nil,
             ownedSeasons: [], seasonPick: nil, episodeOrder: "aired", episodeGroupId: "", episodeGroupName: "", packWindow: 0,
-            detailsSource: "", detailsSources: [], getAllMissing: false, showOffHint: false, kindFolders: [], kindRules: [], presetIds: [], groups: [], choicesLoaded: false,
+            detailsSource: "", detailsSources: [], getAllMissing: false, showOffHint: false, kindFolders: [], kindRules: [], downloaders: [], presetIds: [], groups: [], choicesLoaded: false,
             choicesError: nil, renameCount: 0, leftoverCount: 0, points: [:], users: [], hides: [], busy: "", feedback: nil
         )
     }

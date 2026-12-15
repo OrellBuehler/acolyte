@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_check_again">Erneut prüfen</string>
+    <string name="downloads_check_again_busy">Liest jeden Downloader…</string>
+    <string name="downloads_filter_requested_by">Angefragt von</string>
+    <string name="downloads_filter_category">Kategorie</string>
+    <string name="downloads_filter_tags">Tags</string>
+    <string name="downloads_filter_automatic">Automatisch hinzugefügt</string>
+    <string name="downloads_filter_no_category">Keine Kategorie</string>
+    <string name="downloads_filter_no_tags">Keine Tags</string>
+    <string name="downloads_filter_deleted_person">%1$s (gelöscht)</string>
+    <string name="downloads_decide_on_disk">Auf der Festplatte</string>
+    <string name="downloads_decide_downloaded">Heruntergeladen</string>
+    <string name="downloads_group_title">Tracker (%1$d)</string>
+    <string name="acq_dl_auto_title">Automatische Downloads</string>
+    <string name="acq_dl_auto_grab">Selbständig herunterladen</string>
+    <string name="acq_dl_auto_grab_hint">Aus: Suchen zeigen weiterhin, was sie finden. Es wird erst heruntergeladen, wenn du es wählst.</string>
+    <string name="acq_dl_remove_stalled">Auch blockierte und tote Torrents entfernen</string>
+    <string name="acq_dl_remove_stalled_hint">Aus lässt sie weiter seeden. Ein Torrent mit dem Tag holyarrs-keep gilt nie als blockiert.</string>
+    <string name="acq_dl_auto_import">Passende Downloads von aussen importieren</string>
+    <string name="acq_dl_auto_import_hint">Fertige Torrents in einer HolyArrs-Kategorie, die zu einem Titel deiner Mediathek passen, werden importiert. Vorhandene Kopien werden nicht ersetzt.</string>
+    <string name="title_version_downloader">Herunterladen mit</string>
+    <string name="title_version_downloader_auto">Automatisch (normale Zuweisung)</string>
+    <string name="title_version_downloader_hint">Ein hier gewählter Downloader hat Vorrang vor dem der Quelle. Downloads, die er nicht annimmt, werden weiterhin automatisch zugewiesen.</string>
+    <string name="title_version_category">Kategorie</string>
+    <string name="title_version_category_hint">Leer lassen, um die Kategorie des Downloaders zu nutzen. In SABnzbd und NZBGet die Kategorie zuerst dort anlegen.</string>
+</resources>

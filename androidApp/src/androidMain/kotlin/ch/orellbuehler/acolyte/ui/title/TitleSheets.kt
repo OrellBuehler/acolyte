@@ -406,6 +406,10 @@ private fun VersionForm(
     var audio by rememberSaveable { mutableStateOf(version?.audioLanguages.orEmpty().joinToString(", ")) }
     var folderName by rememberSaveable { mutableStateOf("") }
     var newEpisodes by rememberSaveable { mutableStateOf(VersionChoices.newEpisodes(version?.newEpisodes.orEmpty())) }
+    var downloader by rememberSaveable(state.downloaders) {
+        mutableLongStateOf(version?.downloaderId?.takeIf { id -> state.downloaders.any { it.id == id } } ?: 0L)
+    }
+    var category by rememberSaveable { mutableStateOf(version?.category.orEmpty()) }
     val problem = TitleLogic.labelProblem(label, taken)
     val editionProblem = TitleLogic.editionProblem(edition)
     SheetTitle(
@@ -485,6 +489,23 @@ private fun VersionForm(
                 )
             }
         }
+        if (state.downloaders.isNotEmpty() || downloader != 0L) {
+            ChoiceRow(
+                stringResource(R.string.title_version_downloader),
+                state.downloaders.firstOrNull { it.id == downloader }?.name ?: stringResource(R.string.title_version_downloader_auto),
+                listOf(0L to stringResource(R.string.title_version_downloader_auto)) + state.downloaders.map { it.id to it.name },
+                downloader,
+                hint = stringResource(R.string.title_version_downloader_hint),
+            ) { downloader = it }
+        }
+        OutlinedTextField(
+            value = category,
+            onValueChange = { category = it.take(64) },
+            label = { Text(stringResource(R.string.title_version_category)) },
+            supportingText = { Text(stringResource(R.string.title_version_category_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
         SettingSwitch(stringResource(R.string.title_keep_up_to_date), stringResource(R.string.title_version_keep_hint), keep) { keep = it }
         if (state.isShow) {
             val words = VersionChoices.newEpisodes.map { versionNewEpisodesText(it) }
@@ -512,7 +533,8 @@ private fun VersionForm(
                         val presenter = viewModel.presenter
                         val ok =
                             when {
-                                version != null -> presenter.changeVersion(version.id, label, rules, keep, audio, newEpisodes)
+                                version != null ->
+                                    presenter.changeVersion(version.id, label, rules, keep, audio, newEpisodes, downloader, category)
                                 keepFileId > 0 ->
                                     presenter.keepAndAdd(
                                         keepFileId,
@@ -524,8 +546,22 @@ private fun VersionForm(
                                         audio,
                                         folderName,
                                         newEpisodes,
+                                        downloader,
+                                        category,
                                     )
-                                else -> presenter.addVersion(label, rules, folder, keep, edition, audio, folderName, newEpisodes)
+                                else ->
+                                    presenter.addVersion(
+                                        label,
+                                        rules,
+                                        folder,
+                                        keep,
+                                        edition,
+                                        audio,
+                                        folderName,
+                                        newEpisodes,
+                                        downloader,
+                                        category,
+                                    )
                             }
                         if (ok) viewModel.close()
                     }
