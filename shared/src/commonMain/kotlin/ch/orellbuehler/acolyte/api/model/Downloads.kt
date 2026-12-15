@@ -57,6 +57,9 @@ data class DownloadRow(
     @SerialName("downloader_id") val downloaderId: Long = 0,
     val hash: String = "",
     val category: String = "",
+    val tags: List<String> = emptyList(),
+    val automatic: Boolean = false,
+    val group: String = "",
     @SerialName("requested_by") val requestedBy: String = "",
     @SerialName("source_name") val sourceName: String = "",
     @SerialName("source_id") val sourceId: Long = 0,
@@ -73,6 +76,7 @@ data class DownloadRow(
     @SerialName("limit_down") val limitDown: Long = 0,
     @SerialName("limit_up") val limitUp: Long = 0,
     @Transient val placed: String = "",
+    @Transient val members: List<DownloadRow> = emptyList(),
 )
 
 @Serializable
@@ -220,6 +224,8 @@ data class Decision(
     @SerialName("release_id") val releaseId: Long = 0,
     @SerialName("release_name") val releaseName: String = "",
     @SerialName("has_copy") val hasCopy: Boolean = false,
+    val copy: DecisionCopy? = null,
+    val incoming: DecisionCopy? = null,
     val since: String = "",
     @SerialName("retry_at") val retryAt: String = "",
     val kind: String = "",
@@ -231,6 +237,31 @@ data class Decision(
     @SerialName("import_file") val importFile: String = "",
     @SerialName("import_folder") val importFolder: String = "",
     val reading: Boolean = false,
+)
+
+@Serializable
+data class DecisionCopy(
+    val name: String = "",
+    val size: Long = 0,
+    val read: DecisionRead? = null,
+    val runtime: Int = 0,
+)
+
+@Serializable
+data class DecisionRead(
+    val resolution: Int = 0,
+    val source: String = "",
+    val codec: String = "",
+    val hdr: List<String> = emptyList(),
+    val channels: String = "",
+    val atmos: Boolean = false,
+    val languages: List<String> = emptyList(),
+    val edition: List<String> = emptyList(),
+    val group: String = "",
+    val proper: Boolean = false,
+    val format: String = "",
+    val bitrate: Int = 0,
+    @SerialName("bit_depth") val bitDepth: Int = 0,
 )
 
 @Serializable
@@ -606,6 +637,9 @@ data class DownloaderSettings(
     @SerialName("remove_search_again") val removeSearchAgain: Boolean = true,
     @SerialName("downloads_sab_outside") val downloadsSabOutside: Boolean = true,
     @SerialName("downloads_auto_add") val downloadsAutoAdd: Boolean = false,
+    @SerialName("downloads_auto_import") val downloadsAutoImport: Boolean = false,
+    @SerialName("auto_downloads") val autoDownloads: Boolean = true,
+    @SerialName("remove_stalled") val removeStalled: Boolean = true,
     @SerialName("dead_metadata_minutes") val deadMetadataMinutes: Double = 0.0,
     @SerialName("crawl_kbps") val crawlKbps: Double = 0.0,
     @SerialName("crawl_hours") val crawlHours: Double = 0.0,

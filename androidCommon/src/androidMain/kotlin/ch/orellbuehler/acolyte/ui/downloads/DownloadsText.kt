@@ -349,7 +349,17 @@ fun downloadsEmptyWords(
 ): EmptyWords {
     val f = state.filter
     return when (empty.kind) {
-        DownloadsEmptyKind.NO_MATCHES -> EmptyWords(stringResource(R.string.downloads_empty_matches, f.query), null)
+        DownloadsEmptyKind.NO_MATCHES ->
+            EmptyWords(
+                if (f.query.isBlank()) {
+                    stringResource(
+                        R.string.downloads_empty_filters,
+                    )
+                } else {
+                    stringResource(R.string.downloads_empty_matches, f.query)
+                },
+                null,
+            )
         DownloadsEmptyKind.NO_KIND ->
             EmptyWords(
                 stringResource(
@@ -402,6 +412,7 @@ fun downloadSecondLine(item: DownloadItem): String {
 fun downloadFactsLine(item: DownloadItem): String {
     val facts = mutableListOf<String>()
     if (item.row.size > 0) facts += DownloadFormat.size(item.row.size)
+    if (item.copies.size > 1) facts += stringResource(R.string.downloads_group_seeding, item.copies.size)
     if (!item.history) facts += "${DownloadFormat.percent(item.progress)}%"
     if (item.moving && item.row.speed >= 1000) {
         facts += stringResource(R.string.downloads_speed_down, speedText(item.row.speed))

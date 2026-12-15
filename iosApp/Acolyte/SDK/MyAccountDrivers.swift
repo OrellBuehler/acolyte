@@ -220,6 +220,13 @@ final class MyDevicesDriver: @unchecked Sendable {
             try await presenter.endAll()
         } catch {}
     }
+
+    func removeAppSignIn(_ id: Int64) async {
+        guard let token = presenter.state.value.appTokens.first(where: { $0.id == id }) else { return }
+        do {
+            try await presenter.removeAppToken(token: token)
+        } catch {}
+    }
 }
 
 final class PeopleDriver: @unchecked Sendable, ReauthHosting {

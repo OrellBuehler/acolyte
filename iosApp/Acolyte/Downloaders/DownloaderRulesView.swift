@@ -46,8 +46,14 @@ struct DownloaderRulesSection: View {
 
     @ViewBuilder
     private var card: some View {
+        Section(L10n.tr("acq.dl.auto.title")) {
+            toggle(L10n.tr("acq.dl.auto.grab"), .autoDownloads, hint: L10n.tr("acq.dl.auto.grab.hint"))
+        }
         Section(L10n.tr("acq.dl.wrong")) {
             toggle(L10n.tr("acq.dl.remove.failed.dl"), .removeFailed, hint: L10n.tr("acq.dl.remove.failed.hint"))
+            if info.showRemoveStalled {
+                toggle(L10n.tr("acq.dl.remove.stalled"), .removeStalled, hint: L10n.tr("acq.dl.remove.stalled.hint"))
+            }
             if info.showFailedNothing {
                 Picker(
                     L10n.tr("acq.dl.failed.nothing"),
@@ -60,6 +66,7 @@ struct DownloaderRulesSection: View {
                 Text(L10n.tr("acq.dl.failed.nothing.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
             }
             toggle(L10n.tr("acq.dl.auto.add"), .autoAdd, hint: L10n.tr("acq.dl.auto.add.hint"))
+            toggle(L10n.tr("acq.dl.auto.import"), .autoImport, hint: L10n.tr("acq.dl.auto.import.hint"))
             toggle(L10n.tr("acq.dl.sab.outside"), .sabOutside, hint: L10n.tr("acq.dl.sab.outside.hint"))
         }
         Section(L10n.tr("acq.dl.when.remove")) {

@@ -106,6 +106,9 @@ private fun DownloaderRulesCard(
     viewModel: DownloaderRulesViewModel,
 ) {
     var advanced by rememberSaveable { mutableStateOf(false) }
+    SettingsCard(stringResource(R.string.acq_dl_auto_title)) {
+        RuleSwitch(state, viewModel, SettingsDownloaderSwitch.AUTO_DOWNLOADS, R.string.acq_dl_auto_grab, R.string.acq_dl_auto_grab_hint)
+    }
     SettingsCard(stringResource(R.string.acq_dl_wrong)) {
         RuleSwitch(
             state,
@@ -114,6 +117,15 @@ private fun DownloaderRulesCard(
             R.string.acq_dl_remove_failed_dl,
             R.string.acq_dl_remove_failed_hint,
         )
+        if (state.showRemoveStalled) {
+            RuleSwitch(
+                state,
+                viewModel,
+                SettingsDownloaderSwitch.REMOVE_STALLED,
+                R.string.acq_dl_remove_stalled,
+                R.string.acq_dl_remove_stalled_hint,
+            )
+        }
         if (state.showFailedNothing) {
             PickerField(
                 label = stringResource(R.string.acq_dl_failed_nothing),
@@ -125,6 +137,7 @@ private fun DownloaderRulesCard(
             )
         }
         RuleSwitch(state, viewModel, SettingsDownloaderSwitch.AUTO_ADD, R.string.acq_dl_auto_add, R.string.acq_dl_auto_add_hint)
+        RuleSwitch(state, viewModel, SettingsDownloaderSwitch.AUTO_IMPORT, R.string.acq_dl_auto_import, R.string.acq_dl_auto_import_hint)
         RuleSwitch(state, viewModel, SettingsDownloaderSwitch.SAB_OUTSIDE, R.string.acq_dl_sab_outside, R.string.acq_dl_sab_outside_hint)
         Text(stringResource(R.string.acq_dl_when_remove), style = MaterialTheme.typography.titleSmall)
         RuleSwitch(state, viewModel, SettingsDownloaderSwitch.DELETE_FILES, R.string.acq_dl_delete_files)

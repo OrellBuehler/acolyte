@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,7 +51,8 @@ import ch.orellbuehler.acolyte.ui.components.signInErrorText
 @Composable
 fun TvSignInScreen(expired: Boolean) {
     val sdk = LocalSdk.current
-    val viewModel = viewModel { TvSignInViewModel(sdk) }
+    val context = LocalContext.current
+    val viewModel = viewModel { TvSignInViewModel(sdk, tvDeviceName(context)) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.restartIfDone() }
     BackHandler(enabled = state.step != SignInStep.SERVER && state.step != SignInStep.DONE) { viewModel.back() }

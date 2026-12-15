@@ -137,4 +137,106 @@ class LiveContractTest {
             }
         }
     }
+
+    private suspend fun everydayScreens(sdk: AcolyteSdk): Map<String, String?> {
+        val home = sdk.home(0)
+        home.load()
+        val explore = sdk.explore("US", "UTC")
+        explore.load()
+        val calendar = sdk.calendar()
+        calendar.load()
+        val downloads = sdk.downloads()
+        downloads.load()
+        val requests = sdk.requests()
+        requests.load()
+        val popular = sdk.popular(0)
+        popular.load()
+        return mapOf(
+            "home" to
+                home.state.value.status.error
+                    ?.toString(),
+            "explore" to
+                explore.state.value.status.error
+                    ?.toString(),
+            "calendar" to
+                calendar.state.value.status.error
+                    ?.toString(),
+            "downloads" to
+                downloads.state.value.status.error
+                    ?.toString(),
+            "requests" to
+                requests.state.value.status.error
+                    ?.toString(),
+            "popular" to
+                popular.state.value.status.error
+                    ?.toString(),
+        )
+    }
+
+    @Test
+    fun appSignInReachesWhatTheTelevisionsShow() {
+        assumeTrue("ACOLYTE_LIVE_URL is not set", url.isNotBlank() && user.isNotBlank())
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            try {
+                val denied = java.util.concurrent.CopyOnWriteArrayList<String>()
+                val cookie = sdk(scope)
+                cookie.session.restore()
+                val cookieFlow = cookie.signIn()
+                cookieFlow.connect(url)
+                cookieFlow.signIn(user, password)
+                assertEquals(SignInStep.DONE, cookieFlow.state.value.step, "cookie sign-in: ${cookieFlow.state.value.error}")
+                val expected = everydayScreens(cookie)
+                cookie.session.signOut()
+
+                val sdk = AcolyteSdk(MemoryStore(), "live-test", { RecordingEngine(platformEngine(), denied) }, scope)
+                sdk.session.restore()
+                val flow = sdk.signIn("Live test TV")
+                flow.connect(url)
+                flow.signIn(user, password)
+                assertEquals(SignInStep.DONE, flow.state.value.step, "app sign-in: ${flow.state.value.error}")
+                val account = assertIs<SessionState.SignedIn>(sdk.session.state.value).account
+                assertEquals(true, account.appSignIn)
+                assertEquals(SignInMethod.API_KEY, account.method)
+                assertEquals(null, account.serverVersion)
+
+                val seen = everydayScreens(sdk)
+                val title = sdk.title("movie", "603", -1, false)
+                title.load()
+                val search = sdk.search()
+                search.load()
+                assertEquals(emptyList(), denied.toList(), "routes an app sign-in may not use")
+                assertEquals(expected.filterValues { it == null }.keys, seen.filterValues { it == null }.keys, "screens that failed: $seen")
+
+                val collector = scope.launch { sdk.session.liveEvents.collect {} }
+                withTimeout(20_000) { sdk.session.liveStatus.first { it == LiveStatus.LIVE } }
+                collector.cancel()
+                assertEquals(null, sdk.session.refresh())
+                sdk.session.signOut()
+            } finally {
+                scope.cancel()
+            }
+        }
+    }
+}
+
+@OptIn(io.ktor.utils.io.InternalAPI::class)
+private class RecordingEngine(
+    private val inner: io.ktor.client.engine.HttpClientEngine,
+    private val denied: MutableList<String>,
+) : io.ktor.client.engine.HttpClientEngineBase("recording") {
+    override val config: io.ktor.client.engine.HttpClientEngineConfig = inner.config
+
+    override val supportedCapabilities = inner.supportedCapabilities
+
+    override suspend fun execute(data: io.ktor.client.request.HttpRequestData): io.ktor.client.request.HttpResponseData {
+        val response = inner.execute(data)
+        if (response.statusCode.value == 403) denied += "${data.method.value} ${data.url.encodedPath}"
+        return response
+    }
+
+    override fun close() {
+        inner.close()
+        super.close()
+    }
 }

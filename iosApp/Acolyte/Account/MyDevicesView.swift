@@ -5,6 +5,7 @@ struct MyDevicesView: View {
     var personName = ""
     @State private var store: MyDevicesStore
     @State private var confirmEndAll = false
+    @State private var removing: MyAppSignInInfo?
 
     init(userId: Int64?, title: String, personName: String = "") {
         self.title = title
@@ -29,6 +30,17 @@ struct MyDevicesView: View {
                 } footer: {
                     Text(L10n.tr("myaccount.devices.hint"))
                 }
+                if !info.appSignIns.isEmpty {
+                    Section {
+                        ForEach(info.appSignIns) { token in
+                            AppSignInRow(token: token, busy: info.busy) { removing = token }
+                        }
+                    } header: {
+                        Text(L10n.tr("myaccount.app.signins"))
+                    } footer: {
+                        Text(L10n.tr("myaccount.app.signins.about"))
+                    }
+                }
                 if info.hasOthers {
                     Section {
                         Button(endAllTitle, role: .destructive) {
@@ -44,6 +56,16 @@ struct MyDevicesView: View {
         .noticeToast(store.notices)
         .confirmationDialog(endAllTitle, isPresented: $confirmEndAll, titleVisibility: .visible) {
             Button(endAllTitle, role: .destructive) { store.endAll() }
+        }
+        .confirmationDialog(
+            L10n.tr("myaccount.app.signin.remove.title"),
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible,
+            presenting: removing
+        ) { token in
+            Button(L10n.tr("myaccount.app.signin.remove"), role: .destructive) { store.removeAppSignIn(token.id) }
+        } message: { token in
+            Text(L10n.format("myaccount.app.signin.remove.text", token.device))
         }
         .task { await store.watch() }
         .task { await store.load() }
@@ -97,5 +119,47 @@ private struct DeviceRow: View {
         default:
             nil
         }
+    }
+}
+
+private struct AppSignInRow: View {
+    let token: MyAppSignInInfo
+    let busy: Bool
+    let remove: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Theme.Spacing.medium) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
+                Text(token.device.isEmpty ? L10n.tr("myaccount.devices.unknown") : token.device)
+                    .font(.headline)
+                ForEach(lines, id: \.self) { line in
+                    Text(line)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textMuted)
+                }
+            }
+            Spacer(minLength: Theme.Spacing.small)
+            Button(L10n.tr("myaccount.app.signin.remove"), role: .destructive, action: remove)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(busy)
+        }
+        .padding(.vertical, Theme.Spacing.xSmall)
+    }
+
+    private var lines: [String] {
+        var result: [String] = []
+        if let created = token.createdAt {
+            result.append(L10n.format("myaccount.app.signin.made", created.formatted(date: .abbreviated, time: .omitted)))
+        }
+        if let used = token.lastUsedAt {
+            result.append(L10n.format("myaccount.devices.last.used", Format.relative(used)))
+        } else {
+            result.append(L10n.tr("myaccount.app.signin.unused"))
+        }
+        if let ends = token.expiresAt {
+            result.append(L10n.format("myaccount.app.signin.ends", ends.formatted(date: .abbreviated, time: .omitted)))
+        }
+        return result
     }
 }

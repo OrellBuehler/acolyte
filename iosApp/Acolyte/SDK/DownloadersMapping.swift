@@ -160,7 +160,8 @@ extension Mapping {
             (.sabOutside, SettingsDownloaderSwitch.sabOutside), (.deleteFiles, SettingsDownloaderSwitch.deleteFiles),
             (.turnDown, SettingsDownloaderSwitch.turnDown), (.searchAgain, SettingsDownloaderSwitch.searchAgain),
             (.failDangerous, SettingsDownloaderSwitch.failDangerous), (.replaceVanished, SettingsDownloaderSwitch.replaceVanished),
-            (.tryNext, SettingsDownloaderSwitch.tryNext),
+            (.tryNext, SettingsDownloaderSwitch.tryNext), (.autoDownloads, SettingsDownloaderSwitch.autoDownloads),
+            (.removeStalled, SettingsDownloaderSwitch.removeStalled), (.autoImport, SettingsDownloaderSwitch.autoImport),
         ]
     }
 
@@ -190,6 +191,7 @@ extension Mapping {
             deadOn: s.deadOn,
             showFailedNothing: s.showFailedNothing,
             failedNothingWaits: s.failedNothingWaits,
+            showRemoveStalled: s.showRemoveStalled,
             dirty: s.dirty,
             canSave: s.canSave,
             saving: s.saving,
