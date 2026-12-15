@@ -93,7 +93,9 @@ extension Mapping {
             keepUpToDate: v.keepUpToDate,
             edition: v.edition,
             audioLanguages: v.audioLanguages,
-            newEpisodes: v.newEpisodes
+            newEpisodes: v.newEpisodes,
+            downloaderId: v.downloaderId,
+            category: v.category
         )
     }
 
@@ -303,6 +305,7 @@ extension Mapping {
             showOffHint: s.showOffHint,
             kindFolders: s.kindFolders.map(folder),
             kindRules: s.kindRules.map(rules),
+            downloaders: s.downloaders.map { RulesInfo(id: $0.id, name: $0.name) },
             presetIds: s.qualityPresets.map(\.id),
             groups: (s.episodeGroups?.groups ?? []).map { GroupInfo(id: $0.id, name: $0.name, seasons: Int($0.seasons), episodes: Int($0.episodes)) },
             choicesLoaded: s.choicesLoaded,

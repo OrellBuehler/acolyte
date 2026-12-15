@@ -108,6 +108,10 @@ final class DownloadsDriver: @unchecked Sendable {
         presenter.setTracker(key: tracker)
     }
 
+    func setLabel(_ kind: DlLabelKind, _ key: String) {
+        presenter.setLabel(kind: Mapping.kotlinLabelKind(kind), key: key)
+    }
+
     func setSort(_ sort: DlSortInfo?) {
         if let sort {
             presenter.setSortName(key: sort.key.rawValue, descending: sort.descending)
@@ -155,6 +159,12 @@ final class DownloadsDriver: @unchecked Sendable {
     func bulk(_ action: DownloadActionKind) async {
         do {
             try await presenter.bulk(action: Mapping.kotlinAction(action))
+        } catch {}
+    }
+
+    func checkAgain() async {
+        do {
+            try await presenter.checkAgain()
         } catch {}
     }
 

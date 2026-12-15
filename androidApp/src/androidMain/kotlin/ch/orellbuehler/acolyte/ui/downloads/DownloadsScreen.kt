@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -84,6 +85,9 @@ import ch.orellbuehler.acolyte.feature.downloads.DownloadTitleLink
 import ch.orellbuehler.acolyte.feature.downloads.DownloadsEmpty
 import ch.orellbuehler.acolyte.feature.downloads.DownloadsEmptyKind
 import ch.orellbuehler.acolyte.feature.downloads.DownloadsState
+import ch.orellbuehler.acolyte.feature.downloads.LabelFixed
+import ch.orellbuehler.acolyte.feature.downloads.LabelKind
+import ch.orellbuehler.acolyte.feature.downloads.LabelOption
 import ch.orellbuehler.acolyte.feature.downloads.NetworkFilter
 import ch.orellbuehler.acolyte.feature.downloads.SortKey
 import ch.orellbuehler.acolyte.feature.downloads.SortOrder
@@ -343,13 +347,13 @@ private fun TopActions(
             Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.downloads_add))
         }
     }
-    if (state.manager) {
-        var open by remember { mutableStateOf(false) }
-        Box {
-            IconButton(onClick = { open = true }) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.downloads_all_menu))
-            }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.downloads_all_menu))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (state.manager) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.downloads_select)) }, onClick = {
                     open = false
                     state.items.firstOrNull { it.selectable }?.let { viewModel.presenter.toggleSelect(it.key) }
@@ -367,6 +371,16 @@ private fun TopActions(
                     onSheet(DownloadsSheet.Speed)
                 })
             }
+            DropdownMenuItem(
+                text = {
+                    Text(stringResource(if (state.refreshing) R.string.downloads_check_again_busy else R.string.downloads_check_again))
+                },
+                enabled = !state.refreshing,
+                onClick = {
+                    open = false
+                    viewModel.checkAgain()
+                },
+            )
         }
     }
 }
@@ -527,7 +541,12 @@ private fun InlineEmpty(
     val (title, message) = downloadsEmptyWords(state, DownloadsEmpty(kind, count))
     val action =
         when (kind) {
-            DownloadsEmptyKind.NO_MATCHES -> stringResource(R.string.downloads_clear_search) to { onQuery("") }
+            DownloadsEmptyKind.NO_MATCHES ->
+                if (f.query.isBlank()) {
+                    stringResource(R.string.downloads_empty_show_all) to onClear
+                } else {
+                    stringResource(R.string.downloads_clear_search) to { onQuery("") }
+                }
             DownloadsEmptyKind.NO_KIND, DownloadsEmptyKind.NO_NETWORK -> stringResource(R.string.downloads_empty_show_all) to onClear
             else -> null
         }
@@ -716,7 +735,7 @@ private fun FiltersSheet(
     val f = state.filter
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            Modifier.padding(horizontal = Spacing.Screen).padding(bottom = Spacing.XLarge),
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Screen).padding(bottom = Spacing.XLarge),
             verticalArrangement = Arrangement.spacedBy(Spacing.Small),
         ) {
             Text(stringResource(R.string.downloads_filters), style = MaterialTheme.typography.titleLarge)
@@ -758,6 +777,26 @@ private fun FiltersSheet(
                                 TrackerFilterKind.ANNOUNCE -> stringResource(CommonR.string.downloads_problem_no_tracker_reply)
                             }
                         FilterChip(selected = f.tracker == t.key, onClick = { p.setTracker(t.key) }, label = { Text("$label  ${t.count}") })
+                    }
+                }
+            }
+            LabelKind.entries.forEach { kind ->
+                val options = state.labelOptions.of(kind)
+                if (options.isNotEmpty()) {
+                    val picked = f.labels.of(kind)
+                    ChipGroup(stringResource(kind.title())) {
+                        FilterChip(
+                            selected = picked.isEmpty(),
+                            onClick = { p.setLabel(kind, "") },
+                            label = { Text(stringResource(R.string.downloads_filter_everything)) },
+                        )
+                        options.forEach { o ->
+                            FilterChip(
+                                selected = picked == o.key,
+                                onClick = { p.setLabel(kind, o.key) },
+                                label = { Text("${labelOptionText(kind, o)}  ${o.count}") },
+                            )
+                        }
                     }
                 }
             }
@@ -806,3 +845,30 @@ internal fun ChipGroup(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) { content() }
     }
 }
+
+private fun LabelKind.title(): Int =
+    when (this) {
+        LabelKind.WHO -> R.string.downloads_filter_requested_by
+        LabelKind.CATEGORY -> R.string.downloads_filter_category
+        LabelKind.TAG -> R.string.downloads_filter_tags
+    }
+
+@Composable
+private fun labelOptionText(
+    kind: LabelKind,
+    option: LabelOption,
+): String =
+    when (option.fixed) {
+        LabelFixed.AUTOMATIC -> stringResource(R.string.downloads_filter_automatic)
+        LabelFixed.MISSING ->
+            stringResource(
+                if (kind ==
+                    LabelKind.TAG
+                ) {
+                    R.string.downloads_filter_no_tags
+                } else {
+                    R.string.downloads_filter_no_category
+                },
+            )
+        null -> if (option.gone) stringResource(R.string.downloads_filter_deleted_person, option.label) else option.label
+    }

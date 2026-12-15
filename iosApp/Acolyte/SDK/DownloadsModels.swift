@@ -339,6 +339,7 @@ struct DecisionInfo: Identifiable, Hashable, Sendable {
     let retryAt: String
     let reading: Bool
     let hasCopy: Bool
+    let compare: [CompareLineInfo]
     let kind: String
     let importFile: String
     let packTotal: Int
@@ -387,6 +388,7 @@ struct DownloadItemInfo: Identifiable, Hashable, Sendable {
     let upSpeed: Int64
     let eta: Int64
     let decisions: [DecisionGroupInfo]
+    let copies: [DownloadCopyInfo]
 
     var id: String { key }
 }
@@ -398,6 +400,9 @@ struct DownloadsFilterInfo: Hashable, Sendable {
     let kind: DlKindFilter
     let network: DlNetworkFilter
     let tracker: String
+    let who: String
+    let category: String
+    let tag: String
     let sort: DlSortInfo?
     let filtersOn: Int
 
@@ -408,9 +413,79 @@ struct DownloadsFilterInfo: Hashable, Sendable {
         kind: .all,
         network: .any,
         tracker: "",
+        who: "",
+        category: "",
+        tag: "",
         sort: nil,
         filtersOn: 0
     )
+
+    func pick(_ kind: DlLabelKind) -> String {
+        switch kind {
+        case .who: who
+        case .category: category
+        case .tag: tag
+        }
+    }
+}
+
+enum DlLabelKind: String, CaseIterable, Hashable, Sendable {
+    case who
+    case category
+    case tag
+}
+
+enum DlLabelFixed: String, Hashable, Sendable {
+    case automatic
+    case missing
+}
+
+struct LabelOptionInfo: Identifiable, Hashable, Sendable {
+    let key: String
+    let fixed: DlLabelFixed?
+    let label: String
+    let count: Int
+    let gone: Bool
+
+    var id: String { key }
+}
+
+struct LabelOptionsInfo: Hashable, Sendable {
+    let who: [LabelOptionInfo]
+    let category: [LabelOptionInfo]
+    let tag: [LabelOptionInfo]
+
+    static let initial = LabelOptionsInfo(who: [], category: [], tag: [])
+
+    func options(_ kind: DlLabelKind) -> [LabelOptionInfo] {
+        switch kind {
+        case .who: who
+        case .category: category
+        case .tag: tag
+        }
+    }
+}
+
+enum DlCompareSide: String, Hashable, Sendable {
+    case onDisk = "ondisk"
+    case downloaded
+}
+
+struct CompareLineInfo: Identifiable, Hashable, Sendable {
+    let side: DlCompareSide
+    let facts: String
+    let name: String
+
+    var id: DlCompareSide { side }
+}
+
+struct DownloadCopyInfo: Identifiable, Hashable, Sendable {
+    let key: String
+    let tracker: String
+    let downloader: String
+    let word: StatusWordKind
+
+    var id: String { key }
 }
 
 enum DownloadsEmptyKindInfo: String, Hashable, Sendable {
@@ -615,6 +690,8 @@ struct DownloadsInfo: Hashable, Sendable {
     let subs: [SubCountInfo]
     let trackers: [TrackerOptionInfo]
     let trackerIssues: Int
+    let labelOptions: LabelOptionsInfo
+    let refreshing: Bool
     let empty: DownloadsEmptyInfo?
     let notes: [ClientNoteInfo]
     let statusLine: StatusLineInfo
@@ -649,6 +726,8 @@ struct DownloadsInfo: Hashable, Sendable {
         subs: [],
         trackers: [],
         trackerIssues: 0,
+        labelOptions: .initial,
+        refreshing: false,
         empty: nil,
         notes: [],
         statusLine: .initial,
