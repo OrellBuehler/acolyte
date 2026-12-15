@@ -374,6 +374,7 @@ internal object KnownSpecGaps {
     private val liveBase: Map<String, String> =
         mapOf(
             "GET /api/v1/auth/sso" to "session-only: an API key gets 403 reauth",
+            "GET /api/v1/collections/missing" to "needs ?ids=, which the spec does not list as a parameter",
             "GET /api/v1/settings/ai" to "held back in this release (404 while ai_apps is held)",
             "GET /api/v1/trash/profiles" to "needs ?app=, which the spec does not list; also reads the TRaSH Guides site",
             "GET /api/v1/watch-services" to
