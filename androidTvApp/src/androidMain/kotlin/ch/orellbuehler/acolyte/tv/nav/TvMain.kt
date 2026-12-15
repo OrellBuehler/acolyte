@@ -172,8 +172,13 @@ fun TvMainTabs(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(section.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(section.titleRes), style = TvType.footnoteBold, maxLines = 1)
+                        val title = stringResource(section.titleRes)
+                        if (section == Section.SEARCH) {
+                            Icon(section.icon, contentDescription = title, modifier = Modifier.size(18.dp))
+                        } else {
+                            Icon(section.icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(title, style = TvType.footnoteBold, maxLines = 1)
+                        }
                     }
                 }
             }
