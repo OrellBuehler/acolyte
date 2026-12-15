@@ -50,6 +50,10 @@ internal object KnownSpecGaps {
                     "presence flag read with Query().Has(\"grid\") in cmd/holyarrs/wire_titles.go; the Library grid shape",
                 "GET /api/v1/titles: query parameter 'brief' is not in the spec (it has [q, kind])" to
                     "presence flag in cmd/holyarrs/titles_brief.go; ids and posters only",
+                "GET /api/v1/collections/missing: query parameter 'ids' is not in the spec (it has [])" to
+                    "the handler reads ids, up to 50 TMDB collection ids (CollectionMissing.svelte)",
+                "PUT /api/v1/collections/{id}/keep: sends a body but the spec takes none" to
+                    "the handler decodes {keep_complete}",
                 "PUT /api/v1/titles/{id}/versions/{vid} body.audio_languages: sent by the model but not in the spec" to
                     "VersionChange.AudioLanguages in internal/mediafiles/routes_versions.go",
                 "GET /api/v1/holding: query parameter 'title_id' is not in the spec (it has [])" to
