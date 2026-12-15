@@ -267,6 +267,7 @@ fun memberRow(
     choices: List<QualityChoice>,
     inLibrary: Boolean = false,
     has4k: Boolean = false,
+    copies: List<String>? = null,
     mine: Set<String> = emptySet(),
     open: Set<String> = emptySet(),
     prefer: String? = null,
@@ -274,7 +275,12 @@ fun memberRow(
     val mineMain = choices.any { !it.extra && it.id in mine }
     val pills =
         choices.map { c ->
-            val have = if (c.extra) has4k else inLibrary
+            val have =
+                when {
+                    copies != null -> (if (c.extra) c.id else MAIN_COPY) in copies
+                    c.extra -> has4k
+                    else -> inLibrary
+                }
             val asked = !have && (if (c.extra) c.id in mine else mineMain)
             QualityPill(
                 key = c.id,

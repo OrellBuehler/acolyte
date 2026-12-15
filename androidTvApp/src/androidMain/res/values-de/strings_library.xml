@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_library_empty_message">Titel, die du hinzufügst, erscheinen hier.</string>
+    <string name="tv_library_sort_name">Name</string>
+    <string name="tv_library_sort_year">Jahr</string>
+    <string name="tv_library_sort_score">Bewertung</string>
+    <string name="tv_library_sort_added">Hinzugefügt</string>
+</resources>

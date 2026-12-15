@@ -103,6 +103,10 @@ final class AskReviewStore {
     func expandAlbum(_ mbid: String) { driver.expandAlbum(mbid) }
 
     func select(_ key: String) { driver.select(key) }
+
+    func toggleCopy(_ key: String) { driver.toggleCopy(key) }
+
+    func setFolder(_ id: Int64) { driver.setFolder(id) }
 }
 
 @MainActor
@@ -350,6 +354,8 @@ final class OutsideListsStore {
     func setKeepUpToDate(_ on: Bool) { driver.setKeepUpToDate(on) }
 
     func setSearchOnAdd(_ on: Bool) { driver.setSearchOnAdd(on) }
+
+    func setMakeRequests(_ on: Bool) { driver.setMakeRequests(on) }
 
     func setEnabled(_ on: Bool) { driver.setEnabled(on) }
 

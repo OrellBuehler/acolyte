@@ -76,7 +76,7 @@ final class TVNavigator {
 }
 
 enum TVSections {
-    static let order: [SectionID] = [.home, .explore, .search, .requests, .calendar, .downloads]
+    static let order: [SectionID] = [.home, .explore, .library, .search, .requests, .calendar, .downloads]
 
     static func visible(_ section: SectionID, for account: AccountInfo) -> Bool {
         account.tabs.contains(section) || account.moreGroups.contains { $0.sections.contains(section) }
@@ -127,6 +127,7 @@ struct TVSectionScreen: View {
         switch section {
         case .home: TVHomeView()
         case .explore: TVExploreView(account: account)
+        case .library: TVLibraryView(account: account)
         case .search: TVSearchView(account: account)
         case .requests: TVRequestsView(account: account)
         case .calendar: TVCalendarView(account: account)

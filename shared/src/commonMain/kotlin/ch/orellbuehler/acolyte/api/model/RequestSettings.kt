@@ -46,6 +46,8 @@ data class AskSettings(
     @SerialName("plex_watchlist_add") val plexWatchlistAdd: Boolean = false,
     @SerialName("plex_friends") val plexFriends: Boolean = false,
     @SerialName("owner_auto_approve") val ownerAutoApprove: Boolean = false,
+    @SerialName("owner_auto_approve_shows") val ownerAutoApproveShows: Boolean = false,
+    @SerialName("media_favourites") val mediaFavourites: Boolean = false,
     val qualities: QualityLines = QualityLines(),
     @SerialName("pick_many") val pickMany: Boolean = false,
     @SerialName("streaming_region") val streamingRegion: String = "",

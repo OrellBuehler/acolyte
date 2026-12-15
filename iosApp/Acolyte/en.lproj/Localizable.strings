@@ -1800,7 +1800,7 @@
 "requests.rules.add.line" = "Add a quality";
 "requests.rules.advanced" = "Advanced";
 "requests.rules.approvals" = "Approve requests automatically";
-"requests.rules.approvals.hint" = "The owner's own requests, Plex watchlist ones too. Other people's switch is in Users and roles.";
+"requests.rules.approvals.hint" = "The owner's own requests, Plex watchlist ones too. Music follows movies. Other people's switch is in Users and roles.";
 "requests.rules.approved" = "Approved requests";
 "requests.rules.country" = "Country";
 "requests.rules.first.movie.folder" = "First movie folder";
@@ -1829,7 +1829,7 @@
 "requests.rules.not.ready" = "Offered once a 4K quality is set up above";
 "requests.rules.not.set" = "Not set";
 "requests.rules.own.copy" = "kept as its own copy";
-"requests.rules.owner.auto" = "The owner's requests";
+"requests.rules.owner.auto" = "The owner's movie requests";
 "requests.rules.pick.many" = "Let people pick more than one";
 "requests.rules.pick.many.hint" = "Someone can ask for Standard and 4K together. Only qualities kept as their own copy can be added.";
 "requests.rules.plex" = "Plex watchlists";
@@ -6351,7 +6351,7 @@
 "people.rating" = "Age rating";
 "people.rating.hint" = "Movies up to %1$@ and shows up to %2$@. Titles without a rating and music stay hidden.";
 "people.perm.ask" = "Request titles";
-"people.perm.auto.approve" = "Requests approved without waiting";
+"people.perm.auto.approve" = "Movie requests approved without waiting";
 "people.perm.auto.approve.four.k" = "4K requests approved without waiting";
 "people.perm.approve" = "Approve or turn down requests";
 "people.perm.manage.library" = "Run the Library";
@@ -7470,6 +7470,20 @@
 "titlepage.note.version.kept" = "%1$@ is kept up to date";
 "titlepage.note.watched" = "%1$@ marked as watched";
 "titlepage.note.unwatched" = "%1$@ marked as not watched";
+"people.perm.auto.approve.shows" = "Show requests approved without waiting";
+"people.word.auto.approve.shows" = "Auto-approve shows";
+"requests.copies" = "Copies";
+"requests.copies.hint" = "Each ticked copy is added. A copy nobody asked for goes along with this approval.";
+"requests.copies.declines" = "Approving declines the request for %1$@.";
+"requests.copy.main" = "Main copy";
+"requests.folder" = "Library folder";
+"requests.folder.usual" = "Usual folder";
+"requests.rules.media.favourites" = "Jellyfin and Emby favourites";
+"requests.rules.media.favourites.hint" = "People with a Jellyfin or Emby account can have requested titles marked as favourites once they arrive. Each person turns it on for themselves.";
+"requests.rules.owner.auto.shows" = "The owner's show requests";
+"requests.outside.make.requests" = "Make Requests instead";
+"requests.outside.make.requests.hint" = "Titles on the list become Requests made in your name and follow your approval settings. Each is asked for once.";
+"requests.outside.requests.chip" = "Requests";
 "myaccount.app.signins" = "App sign-ins";
 "myaccount.app.signins.about" = "Phone and TV apps that stay signed in. Removing one signs that app out.";
 "myaccount.app.signin.made" = "Made %1$@";

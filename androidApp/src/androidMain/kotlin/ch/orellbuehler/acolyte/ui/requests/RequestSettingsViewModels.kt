@@ -150,6 +150,8 @@ class OutsideListsViewModel(
 
     fun setSearchOnAdd(on: Boolean) = presenter.setSearchOnAdd(on)
 
+    fun setMakeRequests(on: Boolean) = presenter.setMakeRequests(on)
+
     fun setEnabled(on: Boolean) = presenter.setEnabled(on)
 
     fun saveList() {

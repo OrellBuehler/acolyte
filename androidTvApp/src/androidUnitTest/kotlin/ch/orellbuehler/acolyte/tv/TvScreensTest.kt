@@ -47,6 +47,10 @@ import ch.orellbuehler.acolyte.feature.home.HomePicture
 import ch.orellbuehler.acolyte.feature.home.HomeState
 import ch.orellbuehler.acolyte.feature.home.PictureLabel
 import ch.orellbuehler.acolyte.feature.home.UpWhen
+import ch.orellbuehler.acolyte.feature.library.LibraryItem
+import ch.orellbuehler.acolyte.feature.library.LibraryKind
+import ch.orellbuehler.acolyte.feature.library.LibrarySort
+import ch.orellbuehler.acolyte.feature.library.LibraryState
 import ch.orellbuehler.acolyte.feature.requests.AskSeasonRow
 import ch.orellbuehler.acolyte.feature.requests.AskSheetState
 import ch.orellbuehler.acolyte.feature.requests.EpisodesLoad
@@ -66,6 +70,8 @@ import ch.orellbuehler.acolyte.tv.components.TvEmptyView
 import ch.orellbuehler.acolyte.tv.components.TvErrorView
 import ch.orellbuehler.acolyte.tv.components.TvOpenOnPhoneView
 import ch.orellbuehler.acolyte.tv.home.TvHomeContent
+import ch.orellbuehler.acolyte.tv.library.TvLibraryActions
+import ch.orellbuehler.acolyte.tv.library.TvLibraryContent
 import ch.orellbuehler.acolyte.tv.nav.LocalTvNavigator
 import ch.orellbuehler.acolyte.tv.nav.LocalTvSignOut
 import ch.orellbuehler.acolyte.tv.nav.TvApp
@@ -88,6 +94,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -365,6 +372,58 @@ class TvScreensTest {
         compose.waitForIdle()
         compose.onNodeWithText("Sign out?").assertIsDisplayed()
         shoot("settings")
+    }
+
+    @Test
+    fun libraryShowsKindAndSortChipsAndPosterGrid() {
+        val items =
+            (1..14).map {
+                LibraryItem(
+                    id = it.toLong(),
+                    kind = LibraryKind.SHOW,
+                    name = "Library title $it",
+                    year = 2000 + it,
+                    poster = null,
+                    tmdb = "$it",
+                    state = null,
+                    have = it % 4,
+                    total = 4,
+                    kept = false,
+                    watchedSeen = 0,
+                    watchedOf = 0,
+                    fact = null,
+                    overview = "",
+                )
+            }
+        val state =
+            LibraryState(
+                status = LoadStatus(Phase.READY),
+                kind = LibraryKind.SHOW,
+                kinds = listOf(LibraryKind.MOVIE, LibraryKind.SHOW),
+                items = items,
+                total = items.size,
+                sort = LibrarySort.TITLE,
+                descending = false,
+                sorts = listOf(LibrarySort.STATUS, LibrarySort.TITLE, LibrarySort.ADDED, LibrarySort.YEAR, LibrarySort.SCORE),
+            )
+        var picked: LibraryKind? = null
+        show { TvLibraryContent(state, TvLibraryActions({}, { picked = it }, {})) }
+        compose.onNodeWithText("Movies").assertIsDisplayed()
+        compose.onNodeWithText("Name ↑").assertIsDisplayed()
+        compose.onNodeWithText("Library title 1").assertIsDisplayed()
+        shoot("library")
+        compose.onNodeWithText("Movies").requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithText("Movies").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        assertEquals(LibraryKind.MOVIE, picked)
+    }
+
+    @Test
+    fun libraryWithoutTitlesIsEmpty() {
+        show { TvLibraryContent(LibraryState(status = LoadStatus(Phase.READY)), TvLibraryActions({}, {}, {})) }
+        compose.onNodeWithText("Nothing here yet").assertIsDisplayed()
+        shoot("library-empty")
     }
 
     @Test

@@ -590,6 +590,8 @@ def messages(c):
 @route("GET", "/api/v1/titles")
 def titles(c):
     rows = [grid_title(t) for t in TITLES if owned(t)]
+    if STRESS and "grid" in c.query:
+        rows = [dict(r, id=r["id"] + 1000 * n) for n in range(4) for r in rows]
     q = c.query.get("q", "").lower()
     if q:
         rows = [r for r in rows if q in r["name"].lower()]
@@ -598,7 +600,7 @@ def titles(c):
 
 @route("GET", r"/api/v1/titles/(?P<id>\d+)")
 def title_one(c):
-    t = BY_ID.get(int(c.m["id"]))
+    t = BY_ID.get(int(c.m["id"]) % 1000 if STRESS else int(c.m["id"]))
     return owned_title(t) if t else not_found()
 
 

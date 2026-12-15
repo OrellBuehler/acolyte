@@ -183,4 +183,25 @@ final class SmokeTests: XCTestCase {
         walk(app, "explore", "DDRRDRRDDUUUUUUU")
         app.terminate()
     }
+
+    func testLibrary() {
+        let app = launch("library")
+        step(app, "library", "open", wait: 16)
+        walk(app, "library", "DDDRRDDDDDDDDDDDDUUUUUUUUUUUUUU")
+        app.terminate()
+    }
+
+    func testLibraryOpen() {
+        let app = launch("library")
+        step(app, "libopen", "open", wait: 16)
+        walk(app, "libopen", "DDDRDSMDDDDSMRSM")
+        app.terminate()
+    }
+
+    func testSearch() {
+        let app = launch("search")
+        step(app, "search", "open", wait: 16)
+        walk(app, "search", "DDDUUU")
+        app.terminate()
+    }
 }

@@ -238,6 +238,7 @@ class OutsideListsPresenter internal constructor(
                         pickRulesId = list.pickRulesId ?: 0,
                         keepUpToDate = list.keepUpToDate,
                         searchOnAdd = list.searchOnAdd,
+                        makeRequests = list.makeRequests,
                         seasons = list.seasons.ifEmpty { "all" },
                         newSeasons = list.newSeasons.ifEmpty { "all" },
                         enabled = list.enabled,
@@ -285,6 +286,8 @@ class OutsideListsPresenter internal constructor(
     fun setKeepUpToDate(on: Boolean) = draft { it.copy(keepUpToDate = on) }
 
     fun setSearchOnAdd(on: Boolean) = draft { it.copy(searchOnAdd = on) }
+
+    fun setMakeRequests(on: Boolean) = draft { it.copy(makeRequests = on) }
 
     fun setEnabled(on: Boolean) = draft { it.copy(enabled = on) }
 

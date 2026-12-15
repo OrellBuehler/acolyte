@@ -357,11 +357,27 @@ struct AskReviewInfo: Hashable, Sendable {
     let keptEpisodes: Int
     let allSongs: Int
     let keptSongs: Int
+    let qualityPills: [QualityPillInfo]
+    let copies: [CopyTickInfo]
+    let folders: [PickOption]
+    let folderId: Int64
+    let declines: [String]
 
     static let initial = AskReviewInfo(
         load: .loading, ask: nil, seasons: [], albums: [], albumCounts: [:], pills: [], selected: "", changed: false, empty: false,
-        canApprove: false, showsQuality: false, extraOnly: false, keptSeasons: 0, keptEpisodes: 0, allSongs: 0, keptSongs: 0
+        canApprove: false, showsQuality: false, extraOnly: false, keptSeasons: 0, keptEpisodes: 0, allSongs: 0, keptSongs: 0,
+        qualityPills: [], copies: [], folders: [], folderId: 0, declines: []
     )
+}
+
+struct CopyTickInfo: Hashable, Sendable, Identifiable {
+    let key: String
+    let line: String
+    let name: String
+    let ticked: Bool
+    let isMain: Bool
+
+    var id: String { key }
 }
 
 enum ShowModeKind: String, Hashable, Sendable {
@@ -567,6 +583,8 @@ enum FolderFieldKind: String, Hashable, Sendable {
 enum SettingsFlagKind: String, Hashable, Sendable {
     case searchOnApprove = "searchonapprove"
     case ownerAutoApprove = "ownerautoapprove"
+    case ownerAutoApproveShows = "ownerautoapproveshows"
+    case mediaFavourites = "mediafavourites"
     case plexWatchlists = "plexwatchlists"
     case plexEveryone = "plexeveryone"
     case plexAdd = "plexadd"
@@ -720,6 +738,7 @@ struct OutsideListInfo: Hashable, Sendable, Identifiable {
     let ref: String
     let link: String
     let enabled: Bool
+    let makeRequests: Bool
     let syncEveryHours: Int
     let lastSyncedAt: Date?
     let lastResult: String
@@ -736,6 +755,7 @@ struct ListDraftInfo: Hashable, Sendable {
     let rulesId: Int64
     let keepUpToDate: Bool
     let searchOnAdd: Bool
+    let makeRequests: Bool
     let seasons: ListSeasonsKind
     let newSeasons: Bool
     let enabled: Bool

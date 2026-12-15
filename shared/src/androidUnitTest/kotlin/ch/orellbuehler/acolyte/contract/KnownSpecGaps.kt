@@ -24,6 +24,7 @@ internal object KnownSpecGaps {
             GapsSettings.problems +
             GapsTitles.problems +
             GapsTitlePage.problems +
+            GapsRequests.problems +
             GapsAppSignIn.problems +
             GapsDownloads.problems +
             mapOf(

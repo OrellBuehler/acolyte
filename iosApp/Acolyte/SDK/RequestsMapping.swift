@@ -211,7 +211,12 @@ extension Mapping {
             keptSeasons: Int(s.keptSeasons),
             keptEpisodes: Int(s.keptEpisodes),
             allSongs: Int(s.allSongs),
-            keptSongs: Int(s.keptSongs)
+            keptSongs: Int(s.keptSongs),
+            qualityPills: s.qualityPills.map { pill($0) },
+            copies: s.copies.map { CopyTickInfo(key: $0.key, line: $0.line, name: $0.name, ticked: $0.ticked, isMain: $0.key == "main") },
+            folders: s.folders.map { PickOption(id: $0.id, name: $0.shown) },
+            folderId: s.folderId,
+            declines: s.declines
         )
     }
 
@@ -358,6 +363,7 @@ extension Mapping {
     private static var settingsFlags: [(SettingsFlagKind, SettingsFlag)] {
         [
             (.searchOnApprove, SettingsFlag.searchOnApprove), (.ownerAutoApprove, SettingsFlag.ownerAutoApprove),
+            (.ownerAutoApproveShows, SettingsFlag.ownerAutoApproveShows), (.mediaFavourites, SettingsFlag.mediaFavourites),
             (.plexWatchlists, SettingsFlag.plexWatchlists), (.plexEveryone, SettingsFlag.plexEveryone),
             (.plexAdd, SettingsFlag.plexAdd), (.plexFriends, SettingsFlag.plexFriends),
             (.pickMany, SettingsFlag.pickMany), (.skipOnServices, SettingsFlag.skipOnServices),
@@ -488,6 +494,7 @@ extension Mapping {
                     ref: l.ref,
                     link: l.link,
                     enabled: l.enabled,
+                    makeRequests: l.makeRequests,
                     syncEveryHours: Int(l.syncEveryHours),
                     lastSyncedAt: Format.date(iso: l.lastSyncedAt),
                     lastResult: l.lastResult,
@@ -508,6 +515,7 @@ extension Mapping {
                     rulesId: d.pickRulesId,
                     keepUpToDate: d.keepUpToDate,
                     searchOnAdd: d.searchOnAdd,
+                    makeRequests: d.makeRequests,
                     seasons: ListSeasonsKind(rawValue: d.seasons) ?? .all,
                     newSeasons: d.newSeasons == "all",
                     enabled: d.enabled,
@@ -659,6 +667,8 @@ extension Mapping {
         switch f {
         case .searchOnApprove: SettingsFlag.searchOnApprove
         case .ownerAutoApprove: SettingsFlag.ownerAutoApprove
+        case .ownerAutoApproveShows: SettingsFlag.ownerAutoApproveShows
+        case .mediaFavourites: SettingsFlag.mediaFavourites
         case .plexWatchlists: SettingsFlag.plexWatchlists
         case .plexEveryone: SettingsFlag.plexEveryone
         case .plexAdd: SettingsFlag.plexAdd

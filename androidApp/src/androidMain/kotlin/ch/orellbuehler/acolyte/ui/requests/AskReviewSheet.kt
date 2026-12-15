@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +45,7 @@ import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.requests.AlbumPickRow
 import ch.orellbuehler.acolyte.feature.requests.AskReviewPresenter
 import ch.orellbuehler.acolyte.feature.requests.AskReviewState
+import ch.orellbuehler.acolyte.feature.requests.MAIN_COPY
 import ch.orellbuehler.acolyte.feature.requests.SeasonPickRow
 import ch.orellbuehler.acolyte.feature.requests.Tick
 import ch.orellbuehler.acolyte.feature.requests.askerNames
@@ -108,6 +110,8 @@ fun AskReviewSheet(
                     state.seasons.forEach { row -> SeasonRowView(row, ask.isWaiting, viewModel) }
                     state.albums.forEach { row -> AlbumRowView(row, ask.isWaiting, viewModel) }
                     if (ask.isWaiting && state.showsQuality) QualityRow(state, viewModel)
+                    if (ask.isWaiting && state.showsCopies) CopiesRow(state, viewModel)
+                    if (ask.isWaiting && state.showsFolders) FolderRow(state, viewModel)
                     if (ask.isWaiting) {
                         Hint(
                             when {
@@ -292,7 +296,7 @@ private fun QualityRow(
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
         Text(stringResource(R.string.requests_quality), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-            state.pills.forEach { pill ->
+            state.qualityPills.forEach { pill ->
                 FilterChip(
                     selected = pill.key == state.selected,
                     onClick = { viewModel.select(pill.key) },
@@ -300,7 +304,11 @@ private fun QualityRow(
                 )
             }
         }
-        val asked = state.pills.firstOrNull { it.line == ask.quality.ifEmpty { if (ask.fourK) "4k" else "standard" } && it.rulesId == 0L }
+        val asked =
+            state.qualityPills.firstOrNull {
+                it.line == ask.quality.ifEmpty { if (ask.fourK) "4k" else "standard" } &&
+                    it.rulesId == 0L
+            }
         val askedName = asked?.let { qualityName(it.line, it.name) } ?: qualityName(ask.quality, ask.qualityName)
         Hint(stringResource(R.string.requests_asked_for_quality, namesText(ask.askerNames), askedName))
         if (state.extraOnly) {
@@ -308,4 +316,44 @@ private fun QualityRow(
             if (pill != null) Hint(stringResource(R.string.requests_adds_only_copy, qualityName(pill.line, pill.name)))
         }
     }
+}
+
+@Composable
+private fun CopiesRow(
+    state: AskReviewState,
+    viewModel: AskReviewViewModel,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
+        Text(stringResource(R.string.requests_copies), style = MaterialTheme.typography.titleSmall)
+        state.copies.forEach { copy ->
+            Row(
+                Modifier.fillMaxWidth().clickable { viewModel.toggleCopy(copy.key) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = copy.ticked, onCheckedChange = null)
+                Text(
+                    if (copy.key == MAIN_COPY) stringResource(R.string.requests_copy_main) else qualityName(copy.line, copy.name),
+                    modifier = Modifier.padding(start = Spacing.Small),
+                )
+            }
+        }
+        Hint(stringResource(R.string.requests_copies_hint))
+        if (state.declines.isNotEmpty()) {
+            val names = state.declines.map { qualityName(it, "") }
+            Hint(stringResource(R.string.requests_copies_declines, namesText(names)))
+        }
+    }
+}
+
+@Composable
+private fun FolderRow(
+    state: AskReviewState,
+    viewModel: AskReviewViewModel,
+) {
+    PickerField(
+        stringResource(R.string.requests_folder),
+        listOf(0L to stringResource(R.string.requests_folder_usual)) + state.folders.map { it.id to it.shown },
+        state.folderId,
+        viewModel::setFolder,
+    )
 }

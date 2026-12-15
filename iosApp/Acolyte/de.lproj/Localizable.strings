@@ -1800,7 +1800,7 @@
 "requests.rules.add.line" = "Qualität hinzufügen";
 "requests.rules.advanced" = "Erweitert";
 "requests.rules.approvals" = "Anfragen automatisch genehmigen";
-"requests.rules.approvals.hint" = "Die eigenen Anfragen des Besitzers, auch jene der Plex-Merkliste. Den Schalter anderer Personen gibt es unter Benutzer und Rollen.";
+"requests.rules.approvals.hint" = "Die eigenen Anfragen des Besitzers, auch jene der Plex-Merkliste. Musik folgt den Filmen. Den Schalter anderer Personen gibt es unter Benutzer und Rollen.";
 "requests.rules.approved" = "Genehmigte Anfragen";
 "requests.rules.country" = "Land";
 "requests.rules.first.movie.folder" = "Erster Filmordner";
@@ -1829,7 +1829,7 @@
 "requests.rules.not.ready" = "Angeboten, sobald oben eine 4K-Qualität eingerichtet ist";
 "requests.rules.not.set" = "Nicht gesetzt";
 "requests.rules.own.copy" = "als eigene Kopie behalten";
-"requests.rules.owner.auto" = "Anfragen des Besitzers";
+"requests.rules.owner.auto" = "Filmanfragen des Besitzers";
 "requests.rules.pick.many" = "Mehrere Qualitäten erlauben";
 "requests.rules.pick.many.hint" = "Man kann Standard und 4K zusammen anfragen. Nur Qualitäten als eigene Kopie können dazukommen.";
 "requests.rules.plex" = "Plex-Merklisten";
@@ -6351,7 +6351,7 @@
 "people.rating" = "Altersfreigabe";
 "people.rating.hint" = "Filme bis %1$@ und Serien bis %2$@. Titel ohne Freigabe und Musik bleiben verborgen.";
 "people.perm.ask" = "Titel anfragen";
-"people.perm.auto.approve" = "Anfragen ohne Warten genehmigt";
+"people.perm.auto.approve" = "Filmanfragen ohne Warten genehmigt";
 "people.perm.auto.approve.four.k" = "4K-Anfragen ohne Warten genehmigt";
 "people.perm.approve" = "Anfragen genehmigen oder ablehnen";
 "people.perm.manage.library" = "Bibliothek verwalten";
@@ -7470,6 +7470,20 @@
 "titlepage.note.version.kept" = "%1$@ wird aktuell gehalten";
 "titlepage.note.watched" = "%1$@ als gesehen markiert";
 "titlepage.note.unwatched" = "%1$@ als nicht gesehen markiert";
+"people.perm.auto.approve.shows" = "Serienanfragen ohne Warten genehmigt";
+"people.word.auto.approve.shows" = "Serien automatisch genehmigen";
+"requests.copies" = "Kopien";
+"requests.copies.hint" = "Jede angekreuzte Kopie wird hinzugefügt. Eine Kopie, die niemand angefragt hat, kommt mit dieser Genehmigung mit.";
+"requests.copies.declines" = "Beim Genehmigen wird die Anfrage für %1$@ abgelehnt.";
+"requests.copy.main" = "Hauptkopie";
+"requests.folder" = "Mediathek-Ordner";
+"requests.folder.usual" = "Üblicher Ordner";
+"requests.rules.media.favourites" = "Favoriten auf Jellyfin und Emby";
+"requests.rules.media.favourites.hint" = "Personen mit einem Jellyfin- oder Emby-Konto können angefragte Titel nach der Ankunft als Favoriten markieren lassen. Jede Person schaltet es für sich selbst ein.";
+"requests.rules.owner.auto.shows" = "Serienanfragen des Besitzers";
+"requests.outside.make.requests" = "Stattdessen Anfragen stellen";
+"requests.outside.make.requests.hint" = "Titel der Liste werden zu Anfragen in deinem Namen und folgen deinen Genehmigungseinstellungen. Jeder wird einmal angefragt.";
+"requests.outside.requests.chip" = "Anfragen";
 "myaccount.app.signins" = "App-Anmeldungen";
 "myaccount.app.signins.about" = "Telefon- und TV-Apps, die angemeldet bleiben. Wenn du eine entfernst, wird diese App abgemeldet.";
 "myaccount.app.signin.made" = "Erstellt am %1$@";

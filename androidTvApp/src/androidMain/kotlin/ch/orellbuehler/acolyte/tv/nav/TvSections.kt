@@ -29,7 +29,7 @@ import ch.orellbuehler.acolyte.tv.components.TvPlaceholderView
 
 object TvSections {
     val order: List<Section> =
-        listOf(Section.HOME, Section.EXPLORE, Section.SEARCH, Section.REQUESTS, Section.CALENDAR, Section.DOWNLOADS)
+        listOf(Section.HOME, Section.EXPLORE, Section.LIBRARY, Section.SEARCH, Section.REQUESTS, Section.CALENDAR, Section.DOWNLOADS)
 
     val pushed: Set<Section> = setOf(Section.POPULAR)
 
