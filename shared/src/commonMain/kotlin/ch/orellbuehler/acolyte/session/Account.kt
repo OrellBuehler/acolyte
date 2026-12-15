@@ -61,6 +61,7 @@ data class Account(
     val setupSkipped: Boolean = false,
     val held: List<String> = emptyList(),
     val opensOn: String = "",
+    val appSignIn: Boolean = false,
 ) {
     fun isHeld(feature: String): Boolean = feature in held
 
@@ -72,6 +73,7 @@ data class Account(
 
     fun can(need: Need): Boolean =
         when {
+            appSignIn && need !in APP_SIGN_IN_NEEDS -> false
             role == Role.OWNER -> true
             need == Need.PUBLIC || need == Need.SIGNED_IN || need == Need.SELF -> true
             need == Need.USERS -> role == Role.ADMIN
@@ -171,10 +173,14 @@ data class Account(
     internal companion object {
         const val MAX_CONTENT_TABS = 4
 
+        val APP_SIGN_IN_NEEDS: Set<Need> =
+            setOf(Need.PUBLIC, Need.SIGNED_IN, Need.ASK, Need.ASK_FOUR_K, Need.AUTO_APPROVE, Need.AUTO_APPROVE_FOUR_K, Need.APPROVE)
+
         fun from(
             serverUrl: String,
             method: SignInMethod,
             snapshot: AccountSnapshot,
+            appSignIn: Boolean = false,
         ): Account {
             val me = snapshot.me
             return Account(
@@ -203,10 +209,11 @@ data class Account(
                 hasPassword = me.hasPassword,
                 authMethod = me.authMethod,
                 via = me.via,
-                setupOpen = me.setupOpen,
-                setupSkipped = me.setupSkipped,
+                setupOpen = me.setupOpen && !appSignIn,
+                setupSkipped = me.setupSkipped && !appSignIn,
                 held = me.held,
                 opensOn = me.opensOn,
+                appSignIn = appSignIn,
                 savedViews = me.views.mapNotNull { (name, value) -> (value as? JsonPrimitive)?.contentOrNull?.let { name to it } }.toMap(),
             )
         }
