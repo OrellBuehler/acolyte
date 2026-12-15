@@ -3,6 +3,7 @@ package ch.orellbuehler.acolyte.feature.title
 import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.Part
+import ch.orellbuehler.acolyte.api.model.DownloaderInfo
 import ch.orellbuehler.acolyte.api.model.FilePoints
 import ch.orellbuehler.acolyte.api.model.HeldFile
 import ch.orellbuehler.acolyte.api.model.LibraryFolder
@@ -212,6 +213,7 @@ data class TitleState(
     val credits: List<TitleCredit> = emptyList(),
     val folders: List<LibraryFolder> = emptyList(),
     val rules: List<PickRule> = emptyList(),
+    val downloaders: List<DownloaderInfo> = emptyList(),
     val episodeGroups: OwnedEpisodeGroups? = null,
     val choicesLoaded: Boolean = false,
     val choicesError: ApiError? = null,

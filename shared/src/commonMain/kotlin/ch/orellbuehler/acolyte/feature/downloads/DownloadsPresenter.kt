@@ -163,6 +163,11 @@ class DownloadsPresenter internal constructor(
 
     fun setTracker(key: String) = setFilter { it.copy(tracker = key) }
 
+    fun setLabel(
+        kind: LabelKind,
+        key: String,
+    ) = setFilter { it.copy(labels = it.labels.with(kind, key)) }
+
     fun setSort(sort: SortOrder?) = setFilter { it.copy(sort = sort) }
 
     fun setSortName(
@@ -175,7 +180,8 @@ class DownloadsPresenter internal constructor(
             }?.let { SortOrder(it, descending) },
     )
 
-    fun clearFilters() = setFilter { it.copy(kind = DownloadKindFilter.ALL, network = NetworkFilter.ANY, tracker = "") }
+    fun clearFilters() =
+        setFilter { it.copy(kind = DownloadKindFilter.ALL, network = NetworkFilter.ANY, tracker = "", labels = LabelPick()) }
 
     fun toggleSelect(key: String) {
         val item = mutableState.value.item(key) ?: return
@@ -464,9 +470,16 @@ class DownloadsPresenter internal constructor(
         mutableState.update { it.copy(notice = DownloadsNotice(noticeId, kind, count, skipped, text, action, outcome, tone)) }
     }
 
+    private fun leadOf(key: String): DownloadRow? =
+        DownloadRules.withDecisions(raw.value.rows, raw.value.decisions).firstOrNull { DownloadRules.keyOf(it) == key }
+
     private fun rowsOf(keys: Collection<String>): List<DownloadRow> {
+        if (keys.isEmpty()) return emptyList()
         val all = DownloadRules.withDecisions(raw.value.rows, raw.value.decisions)
-        return keys.mapNotNull { key -> all.firstOrNull { DownloadRules.keyOf(it) == key } }
+        val groups = DownloadGroups.membersByLead(raw.value.rows)
+        return keys
+            .flatMap { key -> groups[key] ?: listOfNotNull(all.firstOrNull { DownloadRules.keyOf(it) == key }) }
+            .distinctBy { DownloadRules.keyOf(it) }
     }
 
     private suspend fun <T> busy(
@@ -495,7 +508,7 @@ class DownloadsPresenter internal constructor(
         key: String,
         action: DownloadAction,
     ) {
-        val r = rowsOf(listOf(key)).firstOrNull() ?: return
+        val r = leadOf(key) ?: return
         if (action !in SINGLE) return
         val result =
             busy(key) {
@@ -561,7 +574,7 @@ class DownloadsPresenter internal constructor(
         key: String,
         priority: UsenetPriority,
     ) {
-        val r = rowsOf(listOf(key)).firstOrNull() ?: return
+        val r = leadOf(key) ?: return
         busy(key) { api.result(DownloadsEndpoints.itemPriority, PriorityBody(priority.wire), "id" to r.downloaderId, "hash" to r.hash) }
             .onSuccess {
                 notice(NoticeKind.PRIORITY_SET, text = priority.wire)
@@ -690,6 +703,14 @@ class DownloadsPresenter internal constructor(
             clearSelection()
         }
         reload(quiet = true)
+    }
+
+    suspend fun checkAgain() {
+        if (REFRESH in mutableState.value.busy) return
+        busy(REFRESH) { api.result(DownloadsEndpoints.refresh) }.onSuccess {
+            reload(quiet = true)
+            loadClients()
+        }
     }
 
     suspend fun startAll() = everything(DownloadsEndpoints.resumeAll, NoticeKind.ALL_STARTED)
@@ -1088,6 +1109,7 @@ class DownloadsPresenter internal constructor(
         const val OUTSIDE_PAGE = 200
         const val OUTSIDE_MAX = 5000
         const val BATCH = "batch"
+        const val REFRESH = "refresh"
         const val MAX_FILES = 500
         val SINGLE =
             setOf(

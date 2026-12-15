@@ -231,6 +231,8 @@ private struct VersionForm: View {
     @State private var audio = ""
     @State private var folderName = ""
     @State private var newEpisodes = "follow"
+    @State private var downloader: Int64 = 0
+    @State private var category = ""
     @State private var prepared = false
     @Environment(\.dismiss) private var dismiss
 
@@ -256,6 +258,17 @@ private struct VersionForm: View {
                 Picker(L10n.tr("title.version.rules.label"), selection: $rules) {
                     ForEach(info.kindRules) { Text($0.name).tag($0.id) }
                 }
+                if !info.downloaders.isEmpty || downloader > 0 {
+                    Picker(L10n.tr("title.version.downloader"), selection: $downloader) {
+                        Text(L10n.tr("title.version.downloader.auto")).tag(Int64(0))
+                        ForEach(info.downloaders) { Text($0.name).tag($0.id) }
+                    }
+                    Text(L10n.tr("title.version.downloader.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+                }
+                TextField(L10n.tr("title.version.category"), text: $category)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Text(L10n.tr("title.version.category.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
                 if version == nil {
                     Picker(L10n.tr("title.version.folder"), selection: $folder) {
                         ForEach(info.kindFolders) { Text("\($0.shown) (\($0.path))").tag($0.id) }
@@ -303,6 +316,8 @@ private struct VersionForm: View {
             label = version.label
             rules = version.pickRulesId
             keep = version.keepUpToDate
+            downloader = version.downloaderId
+            category = version.category
             audio = version.audioLanguages.joined(separator: ", ")
             newEpisodes = TitleText.newEpisodeChoices.contains(version.newEpisodes) ? version.newEpisodes : "follow"
             prepared = true
@@ -339,22 +354,27 @@ private struct VersionForm: View {
         let audio = self.audio
         let folderName = self.folderName
         let newEpisodes = store.info.isShow ? self.newEpisodes : "follow"
+        let downloader = self.downloader
+        let category = self.category
         let version = self.version
         let keepFileId = self.keepFileId
         let driver = store.driver
         Task {
             var ok = false
             if let version {
-                ok = await driver.changeVersion(version.id, label: label, rulesId: rules, keep: keep, audio: audio, newEpisodes: newEpisodes)
+                ok = await driver.changeVersion(
+                    version.id, label: label, rulesId: rules, keep: keep, audio: audio, newEpisodes: newEpisodes,
+                    downloaderId: downloader, category: category
+                )
             } else if keepFileId > 0 {
                 ok = await driver.keepAndAdd(
                     fileId: keepFileId, label: label, rulesId: rules, folderId: folder, keep: keep, edition: edition, audio: audio, folderName: folderName,
-                    newEpisodes: newEpisodes
+                    newEpisodes: newEpisodes, downloaderId: downloader, category: category
                 )
             } else {
                 ok = await driver.addVersion(
                     label: label, rulesId: rules, folderId: folder, keep: keep, edition: edition, audio: audio, folderName: folderName,
-                    newEpisodes: newEpisodes
+                    newEpisodes: newEpisodes, downloaderId: downloader, category: category
                 )
             }
             if ok { dismiss() }

@@ -60,6 +60,7 @@ internal data object DownloadsEndpoints : EndpointGroup() {
     val clients = get("/api/v1/downloads/clients", ClientViews.serializer(), m)
     val pauseAll = post("/api/v1/downloads/pause-all", ClientViews.serializer(), m)
     val resumeAll = post("/api/v1/downloads/resume-all", ClientViews.serializer(), m)
+    val refresh = post("/api/v1/downloads/refresh", ok, Need.SIGNED_IN)
 
     val pause = post("$OWN/pause", ok, m)
     val resume = post("$OWN/resume", ok, m)
