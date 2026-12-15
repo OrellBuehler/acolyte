@@ -162,7 +162,7 @@ class AcolyteSdk internal constructor(
 
     fun fileSaver(): FileSaver = FileSaver({ session.client }, images)
 
-    fun signIn(): SignInFlow = SignInFlow(session)
+    fun signIn(appSignInDevice: String? = null): SignInFlow = SignInFlow(session, appSignInDevice?.trim()?.takeIf { it.isNotEmpty() })
 
     fun health(): HealthPresenter = HealthPresenter(session.api, { session.account })
 

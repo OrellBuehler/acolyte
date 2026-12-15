@@ -1,8 +1,14 @@
 import SwiftUI
+import UIKit
 
 struct TVSignInView: View {
     let expired: Bool
-    @State private var store = ConnectStore()
+    @State private var store = ConnectStore(appSignInDevice: TVSignInView.deviceName)
+
+    private static var deviceName: String {
+        let name = UIDevice.current.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "Apple TV" : name
+    }
 
     var body: some View {
         ScrollView {

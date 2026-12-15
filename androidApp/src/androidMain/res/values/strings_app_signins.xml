@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="myaccount_app_signins">App sign-ins</string>
+    <string name="myaccount_app_signins_about">Phone and TV apps that stay signed in. Removing one signs that app out.</string>
+    <string name="myaccount_app_signin_made">Made %1$s</string>
+    <string name="myaccount_app_signin_unused">Not used yet</string>
+    <string name="myaccount_app_signin_ends">Ends %1$s if unused</string>
+    <string name="myaccount_app_signin_remove">Remove</string>
+    <string name="myaccount_app_signin_remove_title">Remove this app sign-in?</string>
+    <string name="myaccount_app_signin_remove_text">%1$s is signed out and has to sign in again.</string>
+    <string name="myaccount_app_signin_removed">%1$s is signed out</string>
+</resources>

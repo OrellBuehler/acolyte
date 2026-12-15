@@ -83,8 +83,8 @@ final class SDKClient: @unchecked Sendable {
         } catch {}
     }
 
-    func makeSignIn() -> SignInDriver {
-        SignInDriver(flow: sdk.signIn())
+    func makeSignIn(appSignInDevice: String? = nil) -> SignInDriver {
+        SignInDriver(flow: sdk.signIn(appSignInDevice: appSignInDevice))
     }
 
     func makeHealth() -> HealthDriver {

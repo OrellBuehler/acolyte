@@ -7488,6 +7488,15 @@
 "title.add.later.hint" = "Legt ihn nur in der Mediathek ab. Es wird nichts gesucht und nichts aktuell gehalten.";
 
 
+"myaccount.app.signins" = "App-Anmeldungen";
+"myaccount.app.signins.about" = "Telefon- und TV-Apps, die angemeldet bleiben. Wenn du eine entfernst, wird diese App abgemeldet.";
+"myaccount.app.signin.made" = "Erstellt am %1$@";
+"myaccount.app.signin.unused" = "Noch nicht verwendet";
+"myaccount.app.signin.ends" = "Endet am %1$@, wenn nicht verwendet";
+"myaccount.app.signin.remove" = "Entfernen";
+"myaccount.app.signin.remove.title" = "Diese App-Anmeldung entfernen?";
+"myaccount.app.signin.remove.text" = "%1$@ wird abgemeldet und muss sich neu anmelden.";
+"myaccount.app.signin.removed" = "%1$@ wurde abgemeldet";
 "downloads.check.again" = "Erneut prüfen";
 "downloads.check.again.busy" = "Liest jeden Downloader…";
 "downloads.filter.requested.by" = "Angefragt von";
