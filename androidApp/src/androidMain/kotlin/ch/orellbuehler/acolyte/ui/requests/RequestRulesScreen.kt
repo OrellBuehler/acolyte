@@ -99,6 +99,17 @@ fun RequestRulesScreen(
                                     { viewModel.setFlag(SettingsFlag.OWNER_AUTO_APPROVE, it) },
                                     hint = stringResource(R.string.requests_rules_approvals_hint),
                                 )
+                                SwitchRow(
+                                    stringResource(R.string.requests_rules_owner_auto_shows),
+                                    state.flag(SettingsFlag.OWNER_AUTO_APPROVE_SHOWS),
+                                    { viewModel.setFlag(SettingsFlag.OWNER_AUTO_APPROVE_SHOWS, it) },
+                                )
+                                SwitchRow(
+                                    stringResource(R.string.requests_rules_media_favourites),
+                                    state.flag(SettingsFlag.MEDIA_FAVOURITES),
+                                    { viewModel.setFlag(SettingsFlag.MEDIA_FAVOURITES, it) },
+                                    hint = stringResource(R.string.requests_rules_media_favourites_hint),
+                                )
                             }
                         }
                         item(key = "fourk") { FourKCard(state, viewModel) }

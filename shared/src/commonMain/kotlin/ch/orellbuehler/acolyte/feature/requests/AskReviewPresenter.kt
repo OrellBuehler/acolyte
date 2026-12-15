@@ -8,6 +8,7 @@ import ch.orellbuehler.acolyte.api.RequestsEndpoints
 import ch.orellbuehler.acolyte.api.TitleEndpoints
 import ch.orellbuehler.acolyte.api.model.ApproveBody
 import ch.orellbuehler.acolyte.api.model.Ask
+import ch.orellbuehler.acolyte.api.model.LibraryFolder
 import ch.orellbuehler.acolyte.api.model.PartEpisode
 import ch.orellbuehler.acolyte.api.model.PartSong
 import ch.orellbuehler.acolyte.api.model.PickRule
@@ -74,10 +75,20 @@ data class AskReviewState(
     val selected: String = "",
     val changed: Boolean = false,
     val empty: Boolean = false,
+    val copies: List<CopyTick> = emptyList(),
+    val folders: List<LibraryFolder> = emptyList(),
+    val folderId: Long = 0,
+    val declines: List<String> = emptyList(),
 ) {
-    val canApprove: Boolean get() = ask?.isWaiting == true && !empty
+    val canApprove: Boolean get() = ask?.isWaiting == true && !empty && (copies.isEmpty() || copies.any { it.ticked })
 
-    val showsQuality: Boolean get() = pills.size > 1
+    val qualityPills: List<QualityPill> get() = if (copies.isEmpty()) pills else pills.filter { !it.extra }
+
+    val showsQuality: Boolean get() = qualityPills.size > 1
+
+    val showsCopies: Boolean get() = copies.isNotEmpty()
+
+    val showsFolders: Boolean get() = folders.size > 1
 
     val selectedPill: QualityPill? get() = pills.firstOrNull { it.key == selected }
 
@@ -117,6 +128,10 @@ class AskReviewPresenter internal constructor(
         val lines: List<QualityChoice> = emptyList(),
         val rules: List<PickRule> = emptyList(),
         val selected: String = "",
+        val siblings: List<Ask> = emptyList(),
+        val ticked: List<String> = emptyList(),
+        val folders: List<LibraryFolder> = emptyList(),
+        val folderId: Long = 0,
     )
 
     private val inner = MutableStateFlow(Inner())
@@ -177,6 +192,30 @@ class AskReviewPresenter internal constructor(
                             null
                         }
                     }
+                val siblings =
+                    async {
+                        if (ask.isArtist || !ask.isWaiting || me?.can(Need.ASK) != true) {
+                            emptyList()
+                        } else {
+                            api
+                                .result(RequestsEndpoints.asks, "state" to ASKED, "kind" to ask.kind, "limit" to SIBLING_LIMIT)
+                                .valueOrNull()
+                                ?.asks
+                                .orEmpty()
+                        }
+                    }
+                val folders =
+                    async {
+                        if (ask.isWaiting && me?.can(Need.MANAGE_LIBRARY) == true) {
+                            api
+                                .result(LibraryEndpoints.folders)
+                                .valueOrNull()
+                                ?.libraryFolders
+                                .orEmpty()
+                        } else {
+                            emptyList()
+                        }
+                    }
                 val stored = parts.await() ?: StoredParts()
                 val known =
                     artist
@@ -198,6 +237,12 @@ class AskReviewPresenter internal constructor(
                         g.mbid to
                             (g.ids.firstNotNullOfOrNull { id -> stored.albums[id]?.takeIf { it.isNotEmpty() } } ?: emptyList())
                     }
+                val others = siblingsOf(ask, siblings.await())
+                val offered = folderChoices(folders.await(), ask)
+                val withLines = ownerRow(lines, emptyList(), ask)
+                val askedCopies = copyKeys(withLines, listOf(ask) + others)
+                val mainAsked = (listOf(ask) + others).firstOrNull { copyKey(withLines, it) == MAIN_COPY }
+                val hasCopies = withLines.any { it.extra }
                 inner.value =
                     Inner(
                         ask = ask,
@@ -206,7 +251,16 @@ class AskReviewPresenter internal constructor(
                         songs = songs,
                         lines = lines,
                         rules = rules.await()?.pickRules.orEmpty(),
-                        selected = ask.askedLine,
+                        selected =
+                            if (hasCopies) {
+                                mainAsked?.askedLine ?: withLines.firstOrNull { !it.extra }?.key ?: ask.askedLine
+                            } else {
+                                ask.askedLine
+                            },
+                        siblings = others,
+                        ticked = if (hasCopies) askedCopies else emptyList(),
+                        folders = offered,
+                        folderId = (mainAsked ?: ask).libraryFolderId.takeIf { id -> offered.any { it.id == id } } ?: 0,
                     )
                 publish(LoadStatus.ready)
             }
@@ -280,6 +334,23 @@ class AskReviewPresenter internal constructor(
 
     fun select(key: String) = change { it.copy(selected = key) }
 
+    fun toggleCopy(key: String) =
+        change { s ->
+            if (key in s.ticked) s.copy(ticked = s.ticked - key) else s.copy(ticked = s.ticked + key)
+        }
+
+    fun setFolder(id: Long) = change { it.copy(folderId = id) }
+
+    internal val plan: List<ReviewDecision>
+        get() {
+            val s = inner.value
+            val ask = s.ask ?: return emptyList()
+            val base = approveBody
+            if (mutableState.value.copies.isEmpty()) return listOf(ReviewDecision(ask.id, true, base, ask.name))
+            val pills = mutableState.value.pills
+            return planApprove(ask, s.siblings, pills, s.ticked, mutableState.value.selectedPill, s.folderId, base)
+        }
+
     internal val approveBody: ApproveBody
         get() {
             val s = inner.value
@@ -294,6 +365,7 @@ class AskReviewPresenter internal constructor(
                     seasonsChoice(rows(s).map { seasonPick(it, s.seasonTicks[it.number]) })
                 }
             return ApproveBody(
+                libraryFolderId = s.folderId,
                 pickRulesId = pill?.rulesId ?: 0,
                 quality = pill?.line?.takeIf { it != ask.askedLine },
                 seasons = choice.seasons,
@@ -362,6 +434,23 @@ class AskReviewPresenter internal constructor(
                 else -> seasonsChoice(seasonPicks)
             }
         val pills = if (ask == null || ask.isArtist) emptyList() else ownerRow(s.lines, s.rules, ask)
+        val copies =
+            if (ask == null ||
+                !ask.isWaiting
+            ) {
+                emptyList()
+            } else {
+                copyTicks(pills, s.ticked, copyKeys(pills, listOf(ask) + s.siblings))
+            }
+        val declines =
+            if (copies.isEmpty() || ask == null) {
+                emptyList()
+            } else {
+                val asks = listOf(ask) + s.siblings
+                planApprove(ask, s.siblings, pills, s.ticked, pills.firstOrNull { it.key == s.selected }, s.folderId, ApproveBody())
+                    .filter { !it.approve }
+                    .mapNotNull { d -> asks.firstOrNull { it.id == d.askId }?.askedLine }
+            }
         mutableState.value =
             AskReviewState(
                 status = status,
@@ -372,6 +461,14 @@ class AskReviewPresenter internal constructor(
                 selected = s.selected,
                 changed = choice.changed,
                 empty = choice.empty,
+                copies = copies,
+                folders = s.folders,
+                folderId = s.folderId,
+                declines = declines,
             )
+    }
+
+    private companion object {
+        const val SIBLING_LIMIT = 200
     }
 }

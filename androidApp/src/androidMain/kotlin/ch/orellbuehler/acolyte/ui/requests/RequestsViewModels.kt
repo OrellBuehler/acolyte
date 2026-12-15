@@ -121,6 +121,10 @@ class AskReviewViewModel(
     fun expandAlbum(mbid: String) = presenter.expandAlbum(mbid)
 
     fun select(key: String) = presenter.select(key)
+
+    fun toggleCopy(key: String) = presenter.toggleCopy(key)
+
+    fun setFolder(id: Long) = presenter.setFolder(id)
 }
 
 class AskViewModel(

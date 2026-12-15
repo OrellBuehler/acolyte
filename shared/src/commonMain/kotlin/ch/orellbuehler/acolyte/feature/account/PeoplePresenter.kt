@@ -40,12 +40,28 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 val PEOPLE_PERMS: List<String> =
-    listOf("ask", "ask_four_k", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings", "save_files")
+    listOf(
+        "ask",
+        "ask_four_k",
+        "auto_approve",
+        "auto_approve_shows",
+        "auto_approve_four_k",
+        "approve",
+        "manage_library",
+        "settings",
+        "save_files",
+    )
+
+private val AUTO_APPROVE_KINDS: List<String> = listOf("auto_approve", "auto_approve_shows")
 
 fun permNeeds(
     list: List<String>,
     perm: String,
-): List<String> = if (perm == "auto_approve_four_k") listOf("ask_four_k", "auto_approve").filter { it !in list } else emptyList()
+): List<String> {
+    if (perm != "auto_approve_four_k") return emptyList()
+    val needs = if ("ask_four_k" in list) emptyList() else listOf("ask_four_k")
+    return if (AUTO_APPROVE_KINDS.any { it in list }) needs else needs + AUTO_APPROVE_KINDS
+}
 
 fun tickPerm(
     list: List<String>,
@@ -53,8 +69,10 @@ fun tickPerm(
     on: Boolean,
 ): List<String> {
     var next = if (on) (list + perm).distinct() else list - perm
-    if (!on && (perm == "auto_approve" || perm == "ask_four_k")) next = next - "auto_approve_four_k"
-    if (on && perm == "auto_approve_four_k") next = (next + "auto_approve" + "ask_four_k").distinct()
+    if (!on && (perm == "ask_four_k" || (perm in AUTO_APPROVE_KINDS && AUTO_APPROVE_KINDS.none { it in next }))) {
+        next = next - "auto_approve_four_k"
+    }
+    if (on && perm == "auto_approve_four_k") next = (next + permNeeds(next, perm)).distinct()
     return next
 }
 
@@ -66,8 +84,8 @@ enum class PeoplePreset(
     val perms: List<String>,
     val rating: String,
 ) {
-    ADMIN(listOf("ask", "ask_four_k", "auto_approve", "approve", "manage_library", "settings"), ""),
-    MANAGER(listOf("ask", "ask_four_k", "auto_approve", "approve", "manage_library"), ""),
+    ADMIN(listOf("ask", "ask_four_k", "auto_approve", "auto_approve_shows", "approve", "manage_library", "settings"), ""),
+    MANAGER(listOf("ask", "ask_four_k", "auto_approve", "auto_approve_shows", "approve", "manage_library"), ""),
     MEMBER(listOf("ask"), ""),
     KID(listOf("ask"), "PG"),
     CUSTOM(emptyList(), ""),

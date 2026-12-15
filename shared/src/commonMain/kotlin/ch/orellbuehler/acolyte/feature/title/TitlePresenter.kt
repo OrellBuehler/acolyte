@@ -244,9 +244,22 @@ class TitlePresenter internal constructor(
                         mutableState.update { it.copy(lead = movies) }
                     }
             }
-            if (s.access.mayAsk && !s.isShow) {
+            if (s.access.mayAsk) {
                 launch {
-                    api.result(RequestsEndpoints.limit).onSuccess { v -> mutableState.update { it.copy(fourKOn = v.fourK.movie) } }
+                    api.result(RequestsEndpoints.limit).onSuccess { v ->
+                        mutableState.update {
+                            if (s.isShow) {
+                                it.copy(
+                                    showCopyLines =
+                                        v.qualities.show
+                                            .filter { line -> line.extra }
+                                            .map { line -> line.id },
+                                )
+                            } else {
+                                it.copy(fourKOn = v.fourK.movie)
+                            }
+                        }
+                    }
                 }
             }
             if (s.access.followOn && s.owned == null) launch { readFollow() }

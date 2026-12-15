@@ -1825,7 +1825,7 @@
     <string name="requests_rules_add_line">Add a quality</string>
     <string name="requests_rules_advanced">Advanced</string>
     <string name="requests_rules_approvals">Approve requests automatically</string>
-    <string name="requests_rules_approvals_hint">The owner\'s own requests, Plex watchlist ones too. Other people\'s switch is in Users and roles.</string>
+    <string name="requests_rules_approvals_hint">The owner\'s own requests, Plex watchlist ones too. Music follows movies. Other people\'s switch is in Users and roles.</string>
     <string name="requests_rules_approved">Approved requests</string>
     <string name="requests_rules_country">Country</string>
     <string name="requests_rules_first_movie_folder">First movie folder</string>
@@ -1856,7 +1856,7 @@
     <string name="requests_rules_not_ready">Offered once a 4K quality is set up above</string>
     <string name="requests_rules_not_set">Not set</string>
     <string name="requests_rules_own_copy">kept as its own copy</string>
-    <string name="requests_rules_owner_auto">The owner\'s requests</string>
+    <string name="requests_rules_owner_auto">The owner\'s movie requests</string>
     <string name="requests_rules_pick_many">Let people pick more than one</string>
     <string name="requests_rules_pick_many_hint">Someone can ask for Standard and 4K together. Only qualities kept as their own copy can be added.</string>
     <string name="requests_rules_plex">Plex watchlists</string>
@@ -4808,7 +4808,7 @@
     <string name="people_rating_hint">Movies up to %1$s and shows up to %2$s. Titles without a rating and music stay hidden.</string>
     <string name="people_may">May</string>
     <string name="people_perm_ask">Request titles</string>
-    <string name="people_perm_auto">Requests approved without waiting</string>
+    <string name="people_perm_auto">Movie requests approved without waiting</string>
     <string name="people_perm_auto_4k">4K requests approved without waiting</string>
     <string name="people_perm_approve">Approve or turn down requests</string>
     <string name="people_perm_library">Run the library</string>

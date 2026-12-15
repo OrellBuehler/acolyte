@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_perm_auto_shows">Show requests approved without waiting</string>
+    <string name="requests_copies">Copies</string>
+    <string name="requests_copies_hint">Each ticked copy is added. A copy nobody asked for goes along with this approval.</string>
+    <string name="requests_copies_declines">Approving declines the request for %1$s.</string>
+    <string name="requests_copy_main">Main copy</string>
+    <string name="requests_folder">Library folder</string>
+    <string name="requests_folder_usual">Usual folder</string>
+    <string name="requests_rules_media_favourites">Jellyfin and Emby favourites</string>
+    <string name="requests_rules_media_favourites_hint">People with a Jellyfin or Emby account can have requested titles marked as favourites once they arrive. Each person turns it on for themselves.</string>
+    <string name="requests_rules_owner_auto_shows">The owner\'s show requests</string>
+    <string name="requests_outside_make_requests">Make Requests instead</string>
+    <string name="requests_outside_make_requests_hint">Titles on the list become Requests made in your name and follow your approval settings. Each is asked for once.</string>
+    <string name="requests_outside_requests_chip">Requests</string>
+</resources>

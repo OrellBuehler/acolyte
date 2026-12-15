@@ -35,8 +35,10 @@ enum PeoplePresetKind: String, CaseIterable, Identifiable, Hashable, Sendable {
 
 enum PeopleRules {
     static let perms: [String] = [
-        "ask", "ask_four_k", "auto_approve", "auto_approve_four_k", "approve", "manage_library", "settings", "save_files"
+        "ask", "ask_four_k", "auto_approve", "auto_approve_shows", "auto_approve_four_k", "approve", "manage_library", "settings",
+        "save_files"
     ]
+    private nonisolated static let autoKinds: [String] = ["auto_approve", "auto_approve_shows"]
     static let ratings: [String] = ["G", "PG", "PG-13", "R"]
 
     nonisolated static func ratingForShows(_ rating: String) -> String {
@@ -51,8 +53,8 @@ enum PeopleRules {
 
     nonisolated static func presetPerms(_ preset: PeoplePresetKind) -> [String] {
         switch preset {
-        case .admin: ["ask", "ask_four_k", "auto_approve", "approve", "manage_library", "settings"]
-        case .manager: ["ask", "ask_four_k", "auto_approve", "approve", "manage_library"]
+        case .admin: ["ask", "ask_four_k", "auto_approve", "auto_approve_shows", "approve", "manage_library", "settings"]
+        case .manager: ["ask", "ask_four_k", "auto_approve", "auto_approve_shows", "approve", "manage_library"]
         case .member, .kid: ["ask"]
         case .custom: []
         }
@@ -65,14 +67,18 @@ enum PeopleRules {
         } else {
             next.remove(perm)
         }
-        if !on && (perm == "auto_approve" || perm == "ask_four_k") { next.remove("auto_approve_four_k") }
-        if on && perm == "auto_approve_four_k" { next.formUnion(["auto_approve", "ask_four_k"]) }
+        let lastKind = autoKinds.contains(perm) && !autoKinds.contains(where: { next.contains($0) })
+        if !on && (perm == "ask_four_k" || lastKind) {
+            next.remove("auto_approve_four_k")
+        }
+        if on && perm == "auto_approve_four_k" { next.formUnion(needs(next, perm)) }
         return next
     }
 
     nonisolated static func needs(_ list: Set<String>, _ perm: String) -> [String] {
         guard perm == "auto_approve_four_k" else { return [] }
-        return ["ask_four_k", "auto_approve"].filter { !list.contains($0) }
+        let missing: [String] = list.contains("ask_four_k") ? [] : ["ask_four_k"]
+        return autoKinds.contains(where: { list.contains($0) }) ? missing : missing + autoKinds
     }
 
     nonisolated static func presetRating(_ preset: PeoplePresetKind) -> String {

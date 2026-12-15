@@ -153,12 +153,13 @@ class AskPresenter internal constructor(
                         }
                     val row =
                         if (s.isShow) {
-                            memberRow(choices)
+                            memberRow(choices, copies = if (showMainDone) listOf(MAIN_COPY) else emptyList())
                         } else {
                             memberRow(
                                 choices,
                                 inLibrary = s.titleId > 0,
                                 has4k = movieHas4k,
+                                copies = movieCopies,
                                 mine = movieBriefs.filterValues { it.mine }.keys,
                                 open = movieBriefs.filterValues { !it.mine }.keys,
                                 prefer = if (fourKOnly) FOUR_K_LINE else null,
@@ -172,6 +173,8 @@ class AskPresenter internal constructor(
 
     private var movieBriefs: Map<String, TitleAsk> = emptyMap()
     private var movieHas4k = false
+    private var movieCopies: List<String>? = null
+    private var showMainDone = false
 
     private suspend fun loadMovie(tmdb: String) {
         when (val result = api.result(LibraryEndpoints.lookupMovies, "term" to "tmdb:$tmdb")) {
@@ -181,8 +184,10 @@ class AskPresenter internal constructor(
                     mutableState.update { it.copy(status = it.status.failed(ApiError(ApiErrorCode.NOT_FOUND, 404))) }
                     return
                 }
-                movieBriefs = listOfNotNull(movie.ask?.let { STANDARD_LINE to it }, movie.ask4k?.let { FOUR_K_LINE to it }).toMap()
+                movieBriefs =
+                    movie.lineAsks + listOfNotNull(movie.ask?.let { STANDARD_LINE to it }, movie.ask4k?.let { FOUR_K_LINE to it })
                 movieHas4k = movie.has4k
+                movieCopies = movie.copies
                 mutableState.update {
                     it.copy(
                         status = LoadStatus.ready,
@@ -237,6 +242,7 @@ class AskPresenter internal constructor(
                             0,
                         )
                     }
+                showMainDone = found.titleId > 0 && rows.all { it.number <= 0 || it.kept || it.complete }
                 mutableState.update {
                     it.copy(
                         status = LoadStatus.ready,

@@ -67,7 +67,10 @@ class PeopleFourKAndInviteMediaTest {
         assertTrue("ask_four_k" in PeoplePreset.ADMIN.perms)
         assertTrue("ask_four_k" in PeoplePreset.MANAGER.perms)
         assertEquals(listOf("ask"), PeoplePreset.MEMBER.perms)
-        assertEquals(PeoplePreset.MANAGER, peoplePreset(listOf("manage_library", "ask", "approve", "ask_four_k", "auto_approve"), ""))
+        assertEquals(
+            PeoplePreset.MANAGER,
+            peoplePreset(listOf("manage_library", "ask", "approve", "ask_four_k", "auto_approve", "auto_approve_shows"), ""),
+        )
         assertEquals(PeoplePreset.CUSTOM, peoplePreset(listOf("ask", "ask_four_k"), ""))
         assertTrue(account().can(ch.orellbuehler.acolyte.api.Need.ASK_FOUR_K))
         assertTrue(account("member").can(ch.orellbuehler.acolyte.api.Need.ASK_FOUR_K))
@@ -78,7 +81,7 @@ class PeopleFourKAndInviteMediaTest {
         assertEquals(listOf("ask", "ask_four_k"), tickPerm(listOf("ask"), "ask_four_k", true))
         assertEquals(listOf("ask", "ask_four_k"), tickPerm(listOf("ask", "ask_four_k"), "ask_four_k", true))
         assertEquals(
-            setOf("ask", "ask_four_k", "auto_approve", "auto_approve_four_k"),
+            setOf("ask", "ask_four_k", "auto_approve", "auto_approve_shows", "auto_approve_four_k"),
             tickPerm(listOf("ask"), "auto_approve_four_k", true).toSet(),
         )
         val all = listOf("ask", "ask_four_k", "auto_approve", "auto_approve_four_k")

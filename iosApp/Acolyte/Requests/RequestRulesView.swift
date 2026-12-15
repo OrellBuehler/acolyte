@@ -207,6 +207,13 @@ struct RequestRulesView: View {
             }
             Section {
                 Toggle(L10n.tr("requests.rules.owner.auto"), isOn: flag(.ownerAutoApprove))
+                Toggle(L10n.tr("requests.rules.owner.auto.shows"), isOn: flag(.ownerAutoApproveShows))
+                Toggle(isOn: flag(.mediaFavourites)) {
+                    VStack(alignment: .leading) {
+                        Text(L10n.tr("requests.rules.media.favourites"))
+                        Text(L10n.tr("requests.rules.media.favourites.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+                    }
+                }
             } header: {
                 Text(L10n.tr("requests.rules.approvals"))
             } footer: {
