@@ -31,6 +31,9 @@ enum class SettingsDownloaderSwitch {
     FAIL_DANGEROUS,
     REPLACE_VANISHED,
     TRY_NEXT,
+    AUTO_DOWNLOADS,
+    REMOVE_STALLED,
+    AUTO_IMPORT,
 }
 
 enum class SettingsDownloaderNumber {
@@ -90,6 +93,8 @@ data class SettingsDownloaderRulesState(
 
     val showFailedNothing: Boolean get() = draft.failedNothingPasses != null
 
+    val showRemoveStalled: Boolean get() = draft.removeFailed
+
     val failedNothingWaits: Boolean get() = draft.failedNothingPasses == FAILED_NOTHING_WAIT
 
     val canSave: Boolean get() = canEdit && dirty && issue == null && !saving
@@ -107,6 +112,9 @@ data class SettingsDownloaderRulesState(
             SettingsDownloaderSwitch.FAIL_DANGEROUS -> draft.failDangerous
             SettingsDownloaderSwitch.REPLACE_VANISHED -> draft.replaceVanished
             SettingsDownloaderSwitch.TRY_NEXT -> draft.tryNextDownloader
+            SettingsDownloaderSwitch.AUTO_DOWNLOADS -> draft.autoDownloads
+            SettingsDownloaderSwitch.REMOVE_STALLED -> draft.removeStalled
+            SettingsDownloaderSwitch.AUTO_IMPORT -> draft.downloadsAutoImport
         }
 
     private fun findIssue(): SettingsDownloaderRulesIssue? {
@@ -195,6 +203,9 @@ class SettingsDownloaderRulesPresenter internal constructor(
             SettingsDownloaderSwitch.FAIL_DANGEROUS -> it.copy(failDangerous = on)
             SettingsDownloaderSwitch.REPLACE_VANISHED -> it.copy(replaceVanished = on)
             SettingsDownloaderSwitch.TRY_NEXT -> it.copy(tryNextDownloader = on)
+            SettingsDownloaderSwitch.AUTO_DOWNLOADS -> it.copy(autoDownloads = on)
+            SettingsDownloaderSwitch.REMOVE_STALLED -> it.copy(removeStalled = on)
+            SettingsDownloaderSwitch.AUTO_IMPORT -> it.copy(downloadsAutoImport = on)
         }
     }
 

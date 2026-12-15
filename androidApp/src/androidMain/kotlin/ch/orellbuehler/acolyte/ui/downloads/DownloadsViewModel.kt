@@ -54,6 +54,10 @@ class DownloadsViewModel(
         viewModelScope.launch { presenter.bulk(action) }
     }
 
+    fun checkAgain() {
+        viewModelScope.launch { presenter.checkAgain() }
+    }
+
     fun startAll() {
         viewModelScope.launch { presenter.startAll() }
     }

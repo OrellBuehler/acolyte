@@ -564,6 +564,7 @@ object DownloadRules {
         key: String,
     ): Boolean {
         if (key.isEmpty()) return true
+        if (r.members.isNotEmpty()) return r.members.any { byTracker(it, key) }
         if (key == "p:any") return r.trackerProblem.isNotEmpty()
         if (key.startsWith("p:")) return r.trackerProblem == key.removePrefix("p:")
         return key.startsWith("host:") && r.tracker == key.removePrefix("host:")
@@ -875,8 +876,9 @@ object DownloadRules {
     fun withDecisions(
         rows: List<DownloadRow>,
         decisions: List<Decision>,
+        known: List<DownloadRow> = rows,
     ): List<DownloadRow> {
-        val ids = rows.filter { it.id > 0 }.map { it.id }.toSet()
+        val ids = known.filter { it.id > 0 }.map { it.id }.toSet()
         val waiting = decisions.filter { it.downloadId > 0 && it.downloadId in ids }.map { it.downloadId }.toSet()
         val merged = rows.map { r -> if (r.id in waiting && showsReview(r, true)) r.copy(phase = "needs_a_decision") else r }
         return merged + decisions.filter { !(it.downloadId > 0 && it.downloadId in ids) }.map { decisionRow(it) }

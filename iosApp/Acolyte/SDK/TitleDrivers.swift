@@ -81,29 +81,34 @@ final class TitleDriver: @unchecked Sendable {
     func loadPoints(_ slotId: Int64) async { try? await presenter.loadPoints(slotId: slotId) }
 
     func addVersion(
-        label: String, rulesId: Int64, folderId: Int64, keep: Bool, edition: String, audio: String, folderName: String, newEpisodes: String
+        label: String, rulesId: Int64, folderId: Int64, keep: Bool, edition: String, audio: String, folderName: String, newEpisodes: String,
+        downloaderId: Int64, category: String
     ) async -> Bool {
         guard let ok = try? await presenter.addVersion(
             label: label, rulesId: rulesId, folderId: folderId, keepUpToDate: keep, edition: edition, audioLanguages: audio, folderName: folderName,
-            newEpisodes: newEpisodes
+            newEpisodes: newEpisodes, downloaderId: KotlinLong(value: downloaderId), category: category
         ) else { return false }
         return truth(ok)
     }
 
     func keepAndAdd(
         fileId: Int64, label: String, rulesId: Int64, folderId: Int64, keep: Bool, edition: String, audio: String, folderName: String,
-        newEpisodes: String
+        newEpisodes: String, downloaderId: Int64, category: String
     ) async -> Bool {
         guard let ok = try? await presenter.keepAndAdd(
             fileId: fileId, label: label, rulesId: rulesId, folderId: folderId, keepUpToDate: keep, edition: edition, audioLanguages: audio,
-            folderName: folderName, newEpisodes: newEpisodes
+            folderName: folderName, newEpisodes: newEpisodes,
+            downloaderId: KotlinLong(value: downloaderId), category: category
         ) else { return false }
         return truth(ok)
     }
 
-    func changeVersion(_ id: Int64, label: String, rulesId: Int64, keep: Bool, audio: String, newEpisodes: String) async -> Bool {
+    func changeVersion(
+        _ id: Int64, label: String, rulesId: Int64, keep: Bool, audio: String, newEpisodes: String, downloaderId: Int64, category: String
+    ) async -> Bool {
         guard let ok = try? await presenter.changeVersion(
-            versionId: id, label: label, rulesId: rulesId, keepUpToDate: keep, audioLanguages: audio, newEpisodes: newEpisodes
+            versionId: id, label: label, rulesId: rulesId, keepUpToDate: keep, audioLanguages: audio, newEpisodes: newEpisodes,
+            downloaderId: KotlinLong(value: downloaderId), category: category
         ) else { return false }
         return truth(ok)
     }

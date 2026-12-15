@@ -64,6 +64,9 @@ struct DownloadDetailSheet: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.textMuted)
                 }
+                if item.copies.count > 1 {
+                    copies(item)
+                }
                 actions(item)
                 if !item.decisions.isEmpty {
                     decisions(item)
@@ -74,6 +77,26 @@ struct DownloadDetailSheet: View {
             }
             .padding(Theme.Spacing.screen)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func copies(_ item: DownloadItemInfo) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(L10n.format("downloads.group.title", item.copies.count))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.text)
+            ForEach(item.copies) { copy in
+                HStack(spacing: Theme.Spacing.medium) {
+                    Text(copy.tracker.isEmpty ? copy.downloader : copy.tracker)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(copy.word.label)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textMuted)
+                }
+            }
         }
     }
 
@@ -696,6 +719,28 @@ private struct DecisionCardView: View {
                 .font(.subheadline.weight(.semibold))
             Text(lead.reasonLine.message)
                 .font(.callout)
+            compare
+        }
+    }
+
+    @ViewBuilder
+    private var compare: some View {
+        ForEach(lead.compare) { line in
+            VStack(alignment: .leading, spacing: 1) {
+                Text(line.side == .onDisk ? L10n.tr("downloads.decide.on.disk") : L10n.tr("downloads.decide.downloaded"))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.textMuted)
+                if !line.facts.isEmpty {
+                    Text(line.facts)
+                        .font(.footnote)
+                }
+                if !line.name.isEmpty {
+                    Text(line.name)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textMuted)
+                        .lineLimit(2)
+                }
+            }
         }
     }
 
