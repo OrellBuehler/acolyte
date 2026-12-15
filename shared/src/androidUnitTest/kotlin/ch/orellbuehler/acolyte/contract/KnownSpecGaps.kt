@@ -53,6 +53,10 @@ internal object KnownSpecGaps {
                     "presence flag read with Query().Has(\"grid\") in cmd/holyarrs/wire_titles.go; the Library grid shape",
                 "GET /api/v1/titles: query parameter 'brief' is not in the spec (it has [q, kind])" to
                     "presence flag in cmd/holyarrs/titles_brief.go; ids and posters only",
+                "GET /api/v1/collections/missing: query parameter 'ids' is not in the spec (it has [])" to
+                    "the handler reads ids, up to 50 TMDB collection ids (CollectionMissing.svelte)",
+                "PUT /api/v1/collections/{id}/keep: sends a body but the spec takes none" to
+                    "the handler decodes {keep_complete}",
                 "PUT /api/v1/titles/{id}/versions/{vid} body.audio_languages: sent by the model but not in the spec" to
                     "VersionChange.AudioLanguages in internal/mediafiles/routes_versions.go",
                 "GET /api/v1/holding: query parameter 'title_id' is not in the spec (it has [])" to
@@ -372,6 +376,7 @@ internal object KnownSpecGaps {
     private val liveBase: Map<String, String> =
         mapOf(
             "GET /api/v1/auth/sso" to "session-only: an API key gets 403 reauth",
+            "GET /api/v1/collections/missing" to "needs ?ids=, which the spec does not list as a parameter",
             "GET /api/v1/settings/ai" to "held back in this release (404 while ai_apps is held)",
             "GET /api/v1/trash/profiles" to "needs ?app=, which the spec does not list; also reads the TRaSH Guides site",
             "GET /api/v1/watch-services" to

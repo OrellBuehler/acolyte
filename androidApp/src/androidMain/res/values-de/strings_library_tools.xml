@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_filter_folder_title">Mediathek-Ordner</string>
+    <string name="library_filter_any_folder">Jeder Ordner</string>
+    <string name="library_filter_resolution_title">Auflösung</string>
+    <string name="library_filter_copies_title">Kopien</string>
+    <string name="library_filter_copies_more">Mehr als eine Kopie</string>
+    <string name="library_filter_kept_later">Für später</string>
+    <string name="library_chip_folder">Ordner: %1$s</string>
+    <string name="library_chip_copies">Mehr als eine Kopie</string>
+    <string name="library_chip_later">Für später</string>
+    <string name="library_group_show_missing">Fehlende Filme zeigen</string>
+    <string name="library_group_only_missing">Nur fehlende Filme</string>
+    <string name="library_missing_loading">Fehlende Filme werden gesucht</string>
+    <string name="library_missing_unread">Diese Sammlung konnte nicht gelesen werden.</string>
+    <string name="library_missing_none">Es fehlt nichts.</string>
+    <plurals name="library_missing_count">
+        <item quantity="one">%1$d Film fehlt</item>
+        <item quantity="other">%1$d Filme fehlen</item>
+    </plurals>
+    <plurals name="library_missing_coming">
+        <item quantity="one">%1$d noch nicht erschienen</item>
+        <item quantity="other">%1$d noch nicht erschienen</item>
+    </plurals>
+    <string name="library_missing_added">Hinzugefügt</string>
+    <string name="library_missing_keep">Vollständig halten</string>
+    <string name="library_missing_keep_hint">Neue Teile dieser Sammlung hinzufügen, sobald sie erscheinen.</string>
+    <string name="library_missing_add_all">Alle fehlenden hinzufügen</string>
+    <string name="library_missing_add_all_everywhere">Fehlende aus allen Sammlungen hinzufügen</string>
+    <plurals name="library_notice_relinked">
+        <item quantity="one">%1$d Kopie mit ihrem Ordner verknüpft.</item>
+        <item quantity="other">%1$d Kopien mit ihren Ordnern verknüpft.</item>
+    </plurals>
+    <string name="library_notice_complete_on">%1$s wird vollständig gehalten.</string>
+    <string name="library_notice_complete_off">%1$s wird nicht mehr vollständig gehalten.</string>
+    <string name="library_action_relink">Ordner neu verknüpfen</string>
+    <string name="library_remove_delete_files">Auch die Dateien löschen</string>
+    <string name="library_remove_delete_files_hint">Sie kommen in den Papierkorb des Servers oder werden sofort gelöscht, wenn er so eingestellt ist.</string>
+    <string name="library_remove_never_add">Nie wieder hinzufügen</string>
+    <string name="library_remove_never_add_hint">Verhindert, dass sie über Listen und Regeln zurückkommen.</string>
+    <string name="library_remove_checking">Es wird geprüft, was passieren würde</string>
+    <plurals name="library_remove_leave">
+        <item quantity="one">%1$d Titel verlässt die Mediathek.</item>
+        <item quantity="other">%1$d Titel verlassen die Mediathek.</item>
+    </plurals>
+    <plurals name="library_remove_files">
+        <item quantity="one">%1$d Datei (%2$s) wird entfernt.</item>
+        <item quantity="other">%1$d Dateien (%2$s) werden entfernt.</item>
+    </plurals>
+    <plurals name="library_remove_subtitles">
+        <item quantity="one">%1$d Untertitel-Datei geht mit.</item>
+        <item quantity="other">%1$d Untertitel-Dateien gehen mit.</item>
+    </plurals>
+    <string name="library_remove_hold">Dateien bleiben %1$d Tage im Papierkorb, bevor sie gelöscht werden.</string>
+    <string name="library_remove_at_once">Dateien werden sofort gelöscht.</string>
+    <string name="library_remove_files_stay">Die Dateien bleiben auf der Festplatte.</string>
+    <plurals name="library_remove_active">
+        <item quantity="one">%1$d laufender Download wird abgebrochen.</item>
+        <item quantity="other">%1$d laufende Downloads werden abgebrochen.</item>
+    </plurals>
+    <string name="library_remove_protected">Kann nicht entfernt werden: %1$s</string>
+    <string name="library_remove_kept_found">%1$d Dateien gefunden</string>
+    <string name="library_remove_kept_look_only">%1$d Dateien von Titeln, die du nur ansiehst</string>
+    <string name="library_remove_kept_missing">%1$d Dateien fehlen schon</string>
+    <string name="library_remove_kept_error">%1$d Dateien konnten nicht gelesen werden</string>
+    <string name="library_remove_kept_protected">%1$d Dateien in geschützten Ordnern</string>
+    <string name="library_remove_kept_head">Dateien, die bleiben</string>
+    <string name="library_remove_failed">Nicht entfernt: %1$s</string>
+    <string name="library_relink_title">Ordner neu verknüpfen</string>
+    <string name="library_relink_text">Titel, deren Ordner auf der Festplatte verschoben oder umbenannt wurde. Wähle für jede Kopie den Ordner, auf den sie zeigen soll.</string>
+    <string name="library_relink_checking">Die Ordner werden gesucht</string>
+    <plurals name="library_relink_fine">
+        <item quantity="one">%1$d Kopie ist schon in Ordnung.</item>
+        <item quantity="other">%1$d Kopien sind schon in Ordnung.</item>
+    </plurals>
+    <string name="library_relink_none">Alle Kopien der gewählten Titel sind gefunden.</string>
+    <string name="library_relink_row">%1$s (%2$s)</string>
+    <string name="library_relink_missing">%1$d Dateien fehlen in %2$s</string>
+    <string name="library_relink_no_folder">Kein Ordner gefunden</string>
+    <string name="library_relink_several">Mehrere Ordner passen. Wähle einen.</string>
+    <string name="library_relink_shared">Eine andere Kopie nutzt den besten Ordner schon. Wähle einen.</string>
+    <string name="library_relink_found">%1$s (%2$d Dateien)</string>
+    <plurals name="library_relink_apply">
+        <item quantity="one">%1$d Kopie verknüpfen</item>
+        <item quantity="other">%1$d Kopien verknüpfen</item>
+    </plurals>
+    <string name="library_disk_title">Mit Festplatte abgleichen</string>
+    <string name="library_disk_about">Vergleicht die Dateien, die HolyArrs kennt, mit dem, was auf der Festplatte liegt.</string>
+    <string name="library_disk_checking">Der Ordner wird gelesen</string>
+    <string name="library_disk_clean">Alles stimmt mit der Festplatte überein.</string>
+    <string name="library_disk_unreadable">Der Ordner kann nicht gelesen werden. Ist das Laufwerk eingehängt?</string>
+    <string name="library_disk_empty">Der Ordner ist leer. Korrekturen sind pausiert, falls das Laufwerk nicht eingehängt ist.</string>
+    <string name="library_disk_mostly_gone">Die meisten Dateien sind auf einmal weg. Das Laufwerk ist vielleicht nicht eingehängt, darum sind Korrekturen pausiert.</string>
+    <string name="library_disk_mounted">Das Laufwerk ist eingehängt, weiter</string>
+    <string name="library_disk_checked">%1$d Dateien geprüft</string>
+    <string name="library_disk_unread">%1$d konnten nicht gelesen werden</string>
+    <string name="library_disk_no_files">%1$d Titel haben gar keine Dateien</string>
+    <string name="library_disk_gone_head">Dateien, die auf der Festplatte fehlen</string>
+    <string name="library_disk_back_head">Dateien, die wieder da sind</string>
+    <string name="library_disk_titles_head">Titel ohne Dateien</string>
+    <string name="library_disk_more">und %1$d weitere</string>
+    <string name="library_disk_mark_missing">Als fehlend markieren</string>
+    <string name="library_disk_mark_found">Als gefunden markieren</string>
+    <string name="library_disk_remove">Titel entfernen</string>
+    <string name="library_disk_pick_all">Alle wählen</string>
+    <string name="library_disk_refresh">Erneut prüfen</string>
+    <string name="library_disk_remove_title">Gewählte Titel entfernen?</string>
+    <string name="library_disk_remove_text">Sie verlassen die Mediathek. Ihre Dateien fehlen auf der Festplatte schon.</string>
+    <plurals name="library_disk_marked_missing">
+        <item quantity="one">%1$d Datei als fehlend markiert.</item>
+        <item quantity="other">%1$d Dateien als fehlend markiert.</item>
+    </plurals>
+    <plurals name="library_disk_marked_found">
+        <item quantity="one">%1$d Datei als gefunden markiert.</item>
+        <item quantity="other">%1$d Dateien als gefunden markiert.</item>
+    </plurals>
+    <plurals name="library_disk_removed">
+        <item quantity="one">%1$d Titel entfernt.</item>
+        <item quantity="other">%1$d Titel entfernt.</item>
+    </plurals>
+    <string name="library_disk_skipped">%1$d übersprungen.</string>
+    <string name="library_disk_not_removed">Nicht entfernt: %1$s</string>
+    <string name="library_disk_failed">Die Mediathek konnte nicht korrigiert werden.</string>
+    <string name="library_folders_disk_check">Mit Festplatte abgleichen</string>
+    <string name="title_add_later">Für später hinzufügen</string>
+    <string name="title_add_later_hint">Legt ihn nur in der Mediathek ab. Es wird nichts gesucht und nichts aktuell gehalten.</string>
+</resources>

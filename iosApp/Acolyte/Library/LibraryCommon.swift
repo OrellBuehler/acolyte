@@ -99,6 +99,9 @@ enum LibraryText {
             return notice.error.map { base + "\n" + $0.message } ?? base
         case .takenOff: return L10n.tr("library.notice.taken.off")
         case .cleared: return plural("library.notice.cleared", n)
+        case .relinked: return plural("library.notice.relinked", n)
+        case .completeOn: return L10n.format("library.notice.complete.on", notice.name)
+        case .completeOff: return L10n.format("library.notice.complete.off", notice.name)
         case .renamed: return plural("library.notice.renamed", n)
         case .renameChanged: return L10n.tr("library.rename.changed")
         case .adopted: return plural("library.notice.adopted", n)

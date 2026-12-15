@@ -535,7 +535,8 @@ extension Mapping {
             canPickSeasons: s.canPickSeasons,
             picksSeasons: s.picksSeasons,
             allSeasonsChosen: s.allSeasonsChosen,
-            selectableSeasons: s.selectableSeasons.count
+            selectableSeasons: s.selectableSeasons.count,
+            canAddLater: s.canAddLater
         )
     }
 

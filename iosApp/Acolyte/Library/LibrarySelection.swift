@@ -2,7 +2,6 @@ import SwiftUI
 
 struct LibraryGridSelectBar: View {
     let store: LibraryStore
-    let remove: @MainActor () -> Void
     let audio: @MainActor () -> Void
     let rename: @MainActor () -> Void
     let tags: @MainActor (LibraryTagsModeID) -> Void
@@ -68,6 +67,11 @@ struct LibraryGridSelectBar: View {
                     store.reviewCopies()
                 }
             }
+            if info.canRelink {
+                Button(L10n.tr("library.action.relink"), systemImage: "link") {
+                    store.reviewRelink()
+                }
+            }
             Button(L10n.tr("library.rename.title"), systemImage: "pencil") {
                 rename()
             }
@@ -83,7 +87,7 @@ struct LibraryGridSelectBar: View {
             }
             Divider()
             Button(L10n.tr("library.action.remove"), systemImage: "trash", role: .destructive) {
-                remove()
+                store.reviewRemove()
             }
         } label: {
             Label(L10n.tr("library.actions"), systemImage: "ellipsis.circle")

@@ -161,9 +161,28 @@ struct LibraryFilterSheet: View {
                 LibraryGridCheckRow(title: L10n.tr("library.group.series"), on: info.grouped) {
                     store.setGrouped(!info.grouped)
                 }
+                if info.grouped {
+                    missingToggles(info)
+                }
             }
         } header: {
             Text(L10n.tr("library.sort.order"))
+        }
+    }
+
+    @ViewBuilder
+    private func missingToggles(_ info: LibraryInfo) -> some View {
+        Toggle(
+            L10n.tr("library.group.show.missing"),
+            isOn: Binding(get: { info.missingMode != .off }, set: { store.setMissingMode($0 ? .on : .off) })
+        )
+        .tint(Theme.accent)
+        if info.missingMode != .off {
+            Toggle(
+                L10n.tr("library.group.only.missing"),
+                isOn: Binding(get: { info.missingMode == .only }, set: { store.setMissingMode($0 ? .only : .on) })
+            )
+            .tint(Theme.accent)
         }
     }
 
@@ -205,6 +224,27 @@ struct LibraryFilterSheet: View {
                     select: { chosen in store.setSeries(Int64(chosen) ?? 0) }
                 )
             }
+            if !info.folderOptions.isEmpty {
+                LibraryGridChoiceMenu(
+                    title: L10n.tr("library.filter.folder.title"),
+                    choices: folderChoices(info),
+                    current: info.folderOptions.first(where: { $0.selected })?.id ?? "",
+                    select: { chosen in selectFolder(chosen, info: info) }
+                )
+            }
+            if !info.resolutionOptions.isEmpty {
+                LibraryGridChoiceMenu(
+                    title: L10n.tr("library.filter.resolution.title"),
+                    choices: resolutionChoices(info),
+                    current: info.resolutionOptions.first(where: { $0.selected })?.id ?? "",
+                    select: { chosen in selectResolution(chosen, info: info) }
+                )
+            }
+            if let option = info.copiesOption {
+                LibraryGridCheckRow(title: LibraryGridText.countedText(L10n.tr("library.filter.copies.more"), option.count), on: option.selected) {
+                    store.toggleCopies()
+                }
+            }
             if let option = info.subtitlesOption {
                 LibraryGridCheckRow(title: LibraryGridText.countedText(L10n.tr("library.chip.subs"), option.count), on: option.selected) {
                     store.toggleSubtitles()
@@ -233,8 +273,29 @@ struct LibraryFilterSheet: View {
     private func keptChoices(_ info: LibraryInfo) -> [LibraryGridChoice] {
         var choices = [LibraryGridChoice(tag: "", text: L10n.tr("library.filter.all"))]
         for option in info.keptOptions {
-            let name = option.id == "on" ? L10n.tr("library.filter.kept.on") : L10n.tr("library.filter.kept.off")
+            let name: String
+            switch option.id {
+            case "on": name = L10n.tr("library.filter.kept.on")
+            case "later": name = L10n.tr("library.filter.kept.later")
+            default: name = L10n.tr("library.filter.kept.off")
+            }
             choices.append(LibraryGridChoice(tag: option.id, text: LibraryGridText.countedText(name, option.count)))
+        }
+        return choices
+    }
+
+    private func folderChoices(_ info: LibraryInfo) -> [LibraryGridChoice] {
+        var choices = [LibraryGridChoice(tag: "", text: L10n.tr("library.filter.any.folder"))]
+        for option in info.folderOptions {
+            choices.append(LibraryGridChoice(tag: option.id, text: LibraryGridText.countedText(option.label, option.count)))
+        }
+        return choices
+    }
+
+    private func resolutionChoices(_ info: LibraryInfo) -> [LibraryGridChoice] {
+        var choices = [LibraryGridChoice(tag: "", text: L10n.tr("library.filter.all"))]
+        for option in info.resolutionOptions {
+            choices.append(LibraryGridChoice(tag: option.id, text: LibraryGridText.countedText(option.label, option.count)))
         }
         return choices
     }
@@ -274,6 +335,20 @@ struct LibraryFilterSheet: View {
         } else {
             store.toggleKept(chosen)
         }
+    }
+
+    private func selectFolder(_ chosen: String, info: LibraryInfo) {
+        let current = info.folderOptions.first(where: { $0.selected })?.id ?? ""
+        if chosen == current { return }
+        let target = chosen.isEmpty ? current : chosen
+        store.setFolder(Int64(target) ?? 0)
+    }
+
+    private func selectResolution(_ chosen: String, info: LibraryInfo) {
+        let current = info.resolutionOptions.first(where: { $0.selected })?.id ?? ""
+        if chosen == current { return }
+        let target = chosen.isEmpty ? current : chosen
+        store.setResolution(Int(target) ?? 0)
     }
 
     private func selectCodec(_ chosen: String, info: LibraryInfo) {

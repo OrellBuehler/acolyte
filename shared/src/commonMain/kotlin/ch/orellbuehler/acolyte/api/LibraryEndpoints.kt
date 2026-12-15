@@ -4,12 +4,17 @@ import ch.orellbuehler.acolyte.api.model.AdoptRequest
 import ch.orellbuehler.acolyte.api.model.AdoptScanRequest
 import ch.orellbuehler.acolyte.api.model.AnyoneWatched
 import ch.orellbuehler.acolyte.api.model.ArtistLookup
+import ch.orellbuehler.acolyte.api.model.BulkRemove
 import ch.orellbuehler.acolyte.api.model.ByHandAnswer
 import ch.orellbuehler.acolyte.api.model.ByHandImport
 import ch.orellbuehler.acolyte.api.model.ByHandScan
 import ch.orellbuehler.acolyte.api.model.ByHandScanRequest
+import ch.orellbuehler.acolyte.api.model.CollectionsMissing
 import ch.orellbuehler.acolyte.api.model.CopySearchPreview
 import ch.orellbuehler.acolyte.api.model.CopySearchRequest
+import ch.orellbuehler.acolyte.api.model.DiskFix
+import ch.orellbuehler.acolyte.api.model.DiskFixed
+import ch.orellbuehler.acolyte.api.model.DiskReport
 import ch.orellbuehler.acolyte.api.model.FileSettings
 import ch.orellbuehler.acolyte.api.model.FileSubtitleSearch
 import ch.orellbuehler.acolyte.api.model.FolderBrowse
@@ -25,6 +30,8 @@ import ch.orellbuehler.acolyte.api.model.ImportFoldersChange
 import ch.orellbuehler.acolyte.api.model.JobIds
 import ch.orellbuehler.acolyte.api.model.JobList
 import ch.orellbuehler.acolyte.api.model.JobView
+import ch.orellbuehler.acolyte.api.model.KeepComplete
+import ch.orellbuehler.acolyte.api.model.KeepCompleteAnswer
 import ch.orellbuehler.acolyte.api.model.LibraryCopyPage
 import ch.orellbuehler.acolyte.api.model.LibraryFolder
 import ch.orellbuehler.acolyte.api.model.LibraryFolderList
@@ -41,6 +48,10 @@ import ch.orellbuehler.acolyte.api.model.OwnedEpisodes
 import ch.orellbuehler.acolyte.api.model.OwnedTitle
 import ch.orellbuehler.acolyte.api.model.PickRuleList
 import ch.orellbuehler.acolyte.api.model.ReleasePage
+import ch.orellbuehler.acolyte.api.model.RelinkManyBody
+import ch.orellbuehler.acolyte.api.model.RelinkResults
+import ch.orellbuehler.acolyte.api.model.RelinkSuggestBody
+import ch.orellbuehler.acolyte.api.model.RelinkSuggestions
 import ch.orellbuehler.acolyte.api.model.RemovePlan
 import ch.orellbuehler.acolyte.api.model.Removed
 import ch.orellbuehler.acolyte.api.model.RenameApply
@@ -67,13 +78,14 @@ import ch.orellbuehler.acolyte.api.model.TitleGrid
 import ch.orellbuehler.acolyte.api.model.TitleMove
 import ch.orellbuehler.acolyte.api.model.TitleRefresh
 import ch.orellbuehler.acolyte.api.model.TitleRemove
+import ch.orellbuehler.acolyte.api.model.TitlesDelete
 import ch.orellbuehler.acolyte.api.model.VersionAudioChange
 import ch.orellbuehler.acolyte.api.model.WatchedCleanup
 import ch.orellbuehler.acolyte.api.model.WatchedSummary
 import kotlinx.serialization.json.JsonObject
 
 internal data object LibraryEndpoints : EndpointGroup() {
-    val titles = get("/api/v1/titles", TitleGrid.serializer(), Need.SIGNED_IN, Part.MEDIA, query = listOf("grid", "brief", "q"))
+    val titles = get("/api/v1/titles", TitleGrid.serializer(), Need.SIGNED_IN, Part.MEDIA, query = listOf("grid", "brief", "q", "kind"))
     val watched = get("/api/v1/my/watched", MyWatched.serializer(), Need.SIGNED_IN, Part.MEDIA)
     val watchedByAnyone = get("/api/v1/library/watched-by-anyone", AnyoneWatched.serializer(), Need.USERS, Part.MEDIA)
     val views = put("/api/v1/my/views", JsonObject.serializer(), JsonObject.serializer(), Need.SIGNED_IN)
@@ -92,6 +104,20 @@ internal data object LibraryEndpoints : EndpointGroup() {
     val refresh = post("/api/v1/titles/refresh", TitleRefresh.serializer(), JobIds.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
     val move = post("/api/v1/titles/{id}/move", TitleMove.serializer(), MovedTitle.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
     val remove = post("/api/v1/titles/{id}/delete", TitleRemove.serializer(), RemovePlan.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
+    val removeMany = post("/api/v1/titles/delete", TitlesDelete.serializer(), BulkRemove.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
+    val relinkSuggest =
+        post(
+            "/api/v1/titles/relink/suggest",
+            RelinkSuggestBody.serializer(),
+            RelinkSuggestions.serializer(),
+            Need.MANAGE_LIBRARY,
+            Part.MEDIA,
+        )
+    val relink = post("/api/v1/titles/relink", RelinkManyBody.serializer(), RelinkResults.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
+    val collectionsMissing =
+        get("/api/v1/collections/missing", CollectionsMissing.serializer(), Need.SIGNED_IN, Part.MOVIES, query = listOf("ids"))
+    val keepCollection =
+        put("/api/v1/collections/{id}/keep", KeepComplete.serializer(), KeepCompleteAnswer.serializer(), Need.MANAGE_LIBRARY, Part.MOVIES)
     val searchMissing = post("/api/v1/search/missing", MissingSearch.serializer(), JobIds.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
 
     val holding = get("/api/v1/holding", HeldFiles.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA, query = listOf("title_id", "count"))
@@ -178,6 +204,9 @@ internal data object LibraryEndpoints : EndpointGroup() {
     val changeFolder = put("/api/v1/library-folders/{id}", FolderChange.serializer(), LibraryFolder.serializer(), Need.SETTINGS)
     val removeFolder = delete("/api/v1/library-folders/{id}", NoContent, Need.SETTINGS)
     val moveFolder = put("/api/v1/library-folders/{id}/path", FolderPath.serializer(), LibraryFolder.serializer(), Need.SETTINGS)
+    val diskCheck = get("/api/v1/library-folders/{id}/disk-check", DiskReport.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
+    val diskFix =
+        post("/api/v1/library-folders/{id}/disk-check", DiskFix.serializer(), DiskFixed.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
     val checkFolder = post("/api/v1/library-folders/{id}/check", LibraryFolder.serializer(), Need.MANAGE_LIBRARY)
     val importFolders = get("/api/v1/settings/import-folders", ImportFolders.serializer(), Need.SETTINGS, Part.MEDIA)
     val saveImportFolders =

@@ -2,6 +2,7 @@ package ch.orellbuehler.acolyte.feature.library
 
 import ch.orellbuehler.acolyte.api.Api
 import ch.orellbuehler.acolyte.api.ApiError
+import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.CleanupEndpoints
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
@@ -9,26 +10,37 @@ import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.Part
 import ch.orellbuehler.acolyte.api.SearchSettingsEndpoints
 import ch.orellbuehler.acolyte.api.model.AnyoneWatched
+import ch.orellbuehler.acolyte.api.model.CollectionMissing
 import ch.orellbuehler.acolyte.api.model.CopySearchRequest
 import ch.orellbuehler.acolyte.api.model.CopySelection
+import ch.orellbuehler.acolyte.api.model.DiscoverItem
 import ch.orellbuehler.acolyte.api.model.GridTitle
+import ch.orellbuehler.acolyte.api.model.KeepComplete
 import ch.orellbuehler.acolyte.api.model.LibraryFolder
 import ch.orellbuehler.acolyte.api.model.MissingSearch
 import ch.orellbuehler.acolyte.api.model.MissingSubtitleSearch
 import ch.orellbuehler.acolyte.api.model.MovieCollection
 import ch.orellbuehler.acolyte.api.model.MyWatched
 import ch.orellbuehler.acolyte.api.model.PickRule
+import ch.orellbuehler.acolyte.api.model.RelinkLink
+import ch.orellbuehler.acolyte.api.model.RelinkManyBody
+import ch.orellbuehler.acolyte.api.model.RelinkSuggestBody
 import ch.orellbuehler.acolyte.api.model.SearchBody
+import ch.orellbuehler.acolyte.api.model.TitleCard
 import ch.orellbuehler.acolyte.api.model.TitleChange
 import ch.orellbuehler.acolyte.api.model.TitleMove
 import ch.orellbuehler.acolyte.api.model.TitleRefresh
 import ch.orellbuehler.acolyte.api.model.TitleRemove
+import ch.orellbuehler.acolyte.api.model.TitlesDelete
 import ch.orellbuehler.acolyte.api.model.VersionAudioChange
 import ch.orellbuehler.acolyte.api.onFailure
 import ch.orellbuehler.acolyte.api.onSuccess
 import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
+import ch.orellbuehler.acolyte.feature.account.ReauthGate
+import ch.orellbuehler.acolyte.feature.title.AddTitlePresenter
+import ch.orellbuehler.acolyte.feature.title.TitleAccess
 import ch.orellbuehler.acolyte.live.LiveEvent
 import ch.orellbuehler.acolyte.nav.LibraryTool
 import ch.orellbuehler.acolyte.nav.Section
@@ -64,6 +76,9 @@ enum class ActiveFilter {
     WATCHED,
     SEARCH,
     GROUPED,
+    FOLDER,
+    RESOLUTION,
+    COPIES,
 }
 
 data class LibraryItem(
@@ -103,6 +118,13 @@ data class LibraryGroup(
     val id: Long,
     val name: String,
     val items: List<LibraryItem>,
+    val keepComplete: Boolean = false,
+    val canKeep: Boolean = false,
+    val missing: List<MissingMovie> = emptyList(),
+    val coming: Int = 0,
+    val lookedUp: Boolean = false,
+    val unread: Boolean = false,
+    val addable: Int = 0,
 )
 
 data class MenuOption(
@@ -174,6 +196,14 @@ data class LibraryState(
     val working: Boolean = false,
     val notice: LibraryNotice? = null,
     val copiesReview: CopyReview? = null,
+    val folderOptions: List<FilterOption> = emptyList(),
+    val resolutionOptions: List<FilterOption> = emptyList(),
+    val copiesOption: FilterOption? = null,
+    val removeReview: RemoveReview? = null,
+    val relinkReview: RelinkReview? = null,
+    val canRelink: Boolean = false,
+    val missingMode: MissingMode = MissingMode.OFF,
+    val addableMissing: Int = 0,
 ) {
     val isEmpty: Boolean get() = status.phase == Phase.READY && total == 0
     val nothingMatches: Boolean get() = status.phase == Phase.READY && total > 0 && items.isEmpty()
@@ -192,6 +222,7 @@ class LibraryPresenter internal constructor(
     private val account: () -> Account?,
     private val prefs: LibraryPrefs,
     initialKind: LibraryKind?,
+    val reauth: ReauthGate = ReauthGate({ _, _ -> null }, account),
 ) {
     private val mutableState = MutableStateFlow(LibraryState())
     private val lock = Mutex()
@@ -209,6 +240,10 @@ class LibraryPresenter internal constructor(
     private var picked: Set<Long> = emptySet()
     private var people: Map<Long, List<Pair<Long, String>>> = emptyMap()
     private var seriesByTitle: Map<Long, List<MovieCollection>> = emptyMap()
+    private var missingByTmdb: Map<String, CollectionMissing> = emptyMap()
+    private var missingKey = ""
+    private var removeIds: List<Long> = emptyList()
+    private var removeTicket = 0
 
     val state: StateFlow<LibraryState> = mutableState.asStateFlow()
 
@@ -307,12 +342,14 @@ class LibraryPresenter internal constructor(
             val seriesCall = async { if (me?.isOn(Part.MOVIES) != false) api.result(LibraryEndpoints.collections).valueOrNull() else null }
             val deletedCall = async { if (manage) api.result(LibraryEndpoints.holding, "count" to 1).valueOrNull() else null }
             val leavingCall = async { api.result(CleanupEndpoints.leavingSoon).valueOrNull() }
+            val foldersCall = async { if (manage) api.result(LibraryEndpoints.folders).valueOrNull() else null }
             watchedCall.await()?.let { watched = it }
             anyone = anyoneCall.await() ?: anyone
             subsCall.await()?.let { answer -> subtitleIds = answer.titles.map { it.id }.toSet() }
             seriesCall.await()?.let { collections = it.collections }
             deletedCall.await()?.let { answer -> mutableState.update { it.copy(deletedCount = answer.count) } }
             leavingCall.await()?.let { answer -> mutableState.update { it.copy(leavingCount = answer.titles.size) } }
+            foldersCall.await()?.let { answer -> folders = answer.libraryFolders }
         }
     }
 
@@ -333,7 +370,10 @@ class LibraryPresenter internal constructor(
                 query = "",
                 searchFailed = false,
                 grouped = false,
+                missingMode = MissingMode.OFF,
                 selecting = false,
+                removeReview = null,
+                relinkReview = null,
                 layout = layoutFor(me, kind),
             )
         }
@@ -383,7 +423,12 @@ class LibraryPresenter internal constructor(
 
     fun toggleKept(id: String) =
         updateFilter {
-            val next = if (id == "on") KeptFilter.ON else KeptFilter.OFF
+            val next =
+                when (id) {
+                    "on" -> KeptFilter.ON
+                    "later" -> KeptFilter.LATER
+                    else -> KeptFilter.OFF
+                }
             it.copy(kept = if (it.kept == next) KeptFilter.ANY else next)
         }
 
@@ -397,9 +442,21 @@ class LibraryPresenter internal constructor(
 
     fun toggleWatched() = updateFilter { it.copy(watched = !it.watched) }
 
+    fun setFolder(id: Long) = updateFilter { it.copy(folder = if (it.folder == id) 0 else id) }
+
+    fun setResolution(id: Int) = updateFilter { it.copy(resolution = if (it.resolution == id) 0 else id) }
+
+    fun toggleCopies() = updateFilter { it.copy(copies = !it.copies) }
+
     fun setGrouped(grouped: Boolean) {
-        mutableState.update { it.copy(grouped = grouped && it.canGroup) }
+        mutableState.update { it.copy(grouped = grouped && it.canGroup, missingMode = if (grouped) it.missingMode else MissingMode.OFF) }
         rebuild()
+    }
+
+    suspend fun setMissingMode(mode: MissingMode) {
+        mutableState.update { it.copy(missingMode = if (it.grouped) mode else MissingMode.OFF) }
+        rebuild()
+        loadMissing()
     }
 
     fun removeChip(filter: ActiveFilter) {
@@ -411,12 +468,19 @@ class LibraryPresenter internal constructor(
             ActiveFilter.CODEC -> updateFilter { it.copy(codec = "") }
             ActiveFilter.SUBS -> updateFilter { it.copy(subs = false) }
             ActiveFilter.WATCHED -> updateFilter { it.copy(watched = false) }
+            ActiveFilter.FOLDER -> updateFilter { it.copy(folder = 0) }
+            ActiveFilter.RESOLUTION -> updateFilter { it.copy(resolution = 0) }
+            ActiveFilter.COPIES -> updateFilter { it.copy(copies = false) }
             ActiveFilter.SEARCH -> {
                 serverIds = null
                 mutableState.update { it.copy(query = "", searchFailed = false) }
                 rebuild()
             }
-            ActiveFilter.GROUPED -> setGrouped(false)
+            ActiveFilter.GROUPED ->
+                {
+                    mutableState.update { it.copy(grouped = false, missingMode = MissingMode.OFF) }
+                    rebuild()
+                }
         }
     }
 
@@ -775,9 +839,14 @@ class LibraryPresenter internal constructor(
         if (skip != ActiveFilter.SEARCH && query.isNotEmpty() && !LibraryLogic.byName(t, query) && serverIds?.contains(t.id) != true) {
             return false
         }
-        if (skip != ActiveFilter.STATUS && !LibraryLogic.matches(t, f.status)) return false
+        val versions = if (skip == ActiveFilter.FOLDER) null else LibraryLogic.versionsIn(t, f.folder)
+        if (skip != ActiveFilter.STATUS && !LibraryLogic.matches(t, f.status, versions)) return false
         if (skip != ActiveFilter.KEPT && f.kept == KeptFilter.ON && !t.keepUpToDate) return false
         if (skip != ActiveFilter.KEPT && f.kept == KeptFilter.OFF && t.keepUpToDate) return false
+        if (skip != ActiveFilter.KEPT && f.kept == KeptFilter.LATER && !LibraryLogic.forLater(t)) return false
+        if (skip != ActiveFilter.FOLDER && !LibraryLogic.inFolder(t, f.folder)) return false
+        if (skip != ActiveFilter.RESOLUTION && f.resolution != 0 && f.resolution !in LibraryLogic.resolutions(t)) return false
+        if (skip != ActiveFilter.COPIES && f.copies && !LibraryLogic.moreThanOneCopy(t)) return false
         if (skip != ActiveFilter.ASKER && f.asker != LibraryFilter.ASKER_ANYONE) {
             val wanted = if (f.asker == LibraryFilter.ASKER_ME) me?.userId else f.asker.toLongOrNull()
             if (peopleOf(t.id).none { it.first == wanted }) return false
@@ -813,6 +882,259 @@ class LibraryPresenter internal constructor(
             fact = LibraryLogic.fact(t, sort, now),
             overview = t.overview.ifEmpty { t.artist?.bio.orEmpty() },
         )
+    }
+
+    private fun groupsOf(
+        items: List<LibraryItem>,
+        mode: MissingMode,
+        manage: Boolean,
+        me: Account?,
+    ): List<LibraryGroup> {
+        val bySeries = mutableMapOf<Long, MutableList<LibraryItem>>()
+        val loose = mutableListOf<LibraryItem>()
+        for (item in items) {
+            val series = seriesOf(item.id).minByOrNull { s -> s.name.lowercase() }
+            if (series == null) loose += item else bySeries.getOrPut(series.id) { mutableListOf() } += item
+        }
+        val access = TitleAccess.of(me, "movie")
+        val groups =
+            bySeries.entries
+                .map { (id, list) ->
+                    val collection = collections.first { it.id == id }
+                    val info = if (mode == MissingMode.OFF) null else missingByTmdb[LibraryLogic.collectionTmdb(collection)]
+                    val missing = info?.parts.orEmpty().map { missingMovie(it) }
+                    LibraryGroup(
+                        id = id,
+                        name = collection.name,
+                        items = if (mode == MissingMode.ONLY) emptyList() else list,
+                        keepComplete = collection.keepComplete,
+                        canKeep = manage && mode != MissingMode.OFF,
+                        missing = missing,
+                        coming = info?.coming ?: 0,
+                        lookedUp = info != null,
+                        unread = info?.unread == true,
+                        addable = if (access.manage || access.mayAsk) info?.parts.orEmpty().count { canAddMissing(it, access) } else 0,
+                    )
+                }.filter { mode != MissingMode.ONLY || !it.lookedUp || it.unread || it.missing.isNotEmpty() }
+                .sortedBy { it.name.lowercase() }
+        val rest = if (mode == MissingMode.ONLY) null else loose.takeIf { it.isNotEmpty() }?.let { LibraryGroup(0, "", it) }
+        return groups + listOfNotNull(rest)
+    }
+
+    private fun missingMovie(item: DiscoverItem): MissingMovie =
+        MissingMovie(item.tmdbId, item.name, item.year, item.poster, item.inLibrary || item.titleId > 0)
+
+    private fun canAddMissing(
+        item: DiscoverItem,
+        access: TitleAccess,
+    ): Boolean = !item.inLibrary && item.titleId == 0L && (access.manage || (access.mayAsk && item.ask == null))
+
+    suspend fun loadMissing() {
+        val current = mutableState.value
+        if (!current.grouped || current.missingMode == MissingMode.OFF) return
+        val wanted =
+            collections
+                .map { LibraryLogic.collectionTmdb(it) }
+                .filter { it.isNotEmpty() }
+                .distinct()
+        val key = wanted.joinToString(",")
+        if (key.isEmpty() || key == missingKey) return
+        missingKey = key
+        for (chunk in wanted.chunked(MISSING_CHUNK)) {
+            val answer = api.result(LibraryEndpoints.collectionsMissing, "ids" to chunk.joinToString(",")).valueOrNull() ?: continue
+            missingByTmdb = missingByTmdb + answer.collections.associateBy { it.tmdbId }
+            rebuild()
+        }
+    }
+
+    fun addMissing(group: Long): AddTitlePresenter? {
+        val me = account()
+        val access = TitleAccess.of(me, "movie")
+        val picked =
+            collections
+                .filter { group == 0L || it.id == group }
+                .flatMap { missingByTmdb[LibraryLogic.collectionTmdb(it)]?.parts.orEmpty() }
+                .filter { canAddMissing(it, access) }
+                .distinctBy { it.tmdbId }
+        if (picked.isEmpty()) return null
+        val name = collections.firstOrNull { it.id == group }?.name.orEmpty()
+        val cards =
+            picked.map {
+                TitleCard(
+                    tmdbId = it.tmdbId,
+                    kind = "movie",
+                    name = it.name,
+                    year = it.year,
+                    poster = it.poster.orEmpty(),
+                )
+            }
+        return AddTitlePresenter(api, "movie", name, "", null, access.manage, access.handsOff, false, cards, 0, null) {
+            missingByTmdb = emptyMap()
+            missingKey = ""
+            refresh()
+            loadMissing()
+        }
+    }
+
+    suspend fun setKeepComplete(
+        group: Long,
+        on: Boolean,
+    ) {
+        val collection = collections.firstOrNull { it.id == group } ?: return
+        when (val result = api.result(LibraryEndpoints.keepCollection, KeepComplete(on), "id" to group)) {
+            is ApiResult.Ok -> {
+                collections = collections.map { if (it.id == group) it.copy(keepComplete = result.value.keepComplete) else it }
+                mutableState.update {
+                    it.copy(
+                        notice =
+                            notices.make(
+                                if (on) LibraryNoticeKind.COMPLETE_ON else LibraryNoticeKind.COMPLETE_OFF,
+                                name = collection.name,
+                            ),
+                    )
+                }
+            }
+            is ApiResult.Failed -> mutableState.update { it.copy(notice = notices.failed(result.error)) }
+        }
+        rebuild()
+    }
+
+    suspend fun reviewRemove() {
+        val ids = pickedTitles().map { it.id }
+        if (ids.isEmpty()) return
+        removeIds = ids
+        mutableState.update { it.copy(removeReview = RemoveReview(titles = ids.size)) }
+        previewRemove()
+    }
+
+    suspend fun setRemoveFiles(on: Boolean) {
+        if (mutableState.value.removeReview == null) return
+        mutableState.update { state -> state.copy(removeReview = state.removeReview?.copy(deleteFiles = on)) }
+        previewRemove()
+    }
+
+    fun setRemoveNeverAdd(on: Boolean) {
+        mutableState.update { state -> state.copy(removeReview = state.removeReview?.copy(neverAdd = on)) }
+    }
+
+    fun cancelRemove() {
+        removeTicket++
+        mutableState.update { it.copy(removeReview = null) }
+    }
+
+    private fun removeBody(
+        review: RemoveReview,
+        apply: Boolean,
+    ) = TitlesDelete(removeIds, review.deleteFiles && account()?.handsOff != true, review.neverAdd, apply)
+
+    private suspend fun previewRemove() {
+        val ticket = ++removeTicket
+        val review = mutableState.value.removeReview ?: return
+        mutableState.update { state -> state.copy(removeReview = review.copy(checking = true, error = null)) }
+        val result = api.result(LibraryEndpoints.removeMany, removeBody(review, apply = false))
+        if (ticket != removeTicket) return
+        mutableState.update { state ->
+            val was = state.removeReview ?: return@update state
+            when (result) {
+                is ApiResult.Ok -> state.copy(removeReview = LibraryBulk.removeReview(was, result.value))
+                is ApiResult.Failed -> state.copy(removeReview = was.copy(checking = false, error = result.error))
+            }
+        }
+    }
+
+    suspend fun applyRemove() {
+        val review = mutableState.value.removeReview ?: return
+        if (!review.canConfirm) return
+        removeTicket++
+        mutableState.update { state -> state.copy(removeReview = review.copy(running = true)) }
+        val result = reauth.guard { api.result(LibraryEndpoints.removeMany, removeBody(review, apply = true)) }
+        when (result) {
+            is ApiResult.Ok -> {
+                val failed = result.value.failed.size
+                picked = emptySet()
+                mutableState.update {
+                    it.copy(
+                        removeReview = null,
+                        selecting = false,
+                        notice =
+                            notices.make(
+                                LibraryNoticeKind.REMOVED,
+                                count = result.value.applied,
+                                total = result.value.applied + failed,
+                            ),
+                    )
+                }
+                refresh()
+            }
+            is ApiResult.Failed ->
+                mutableState.update { state ->
+                    state.copy(
+                        removeReview =
+                            state.removeReview?.copy(
+                                running = false,
+                                error =
+                                    result.error.takeIf { e ->
+                                        e.code !=
+                                            ApiErrorCode.REAUTH
+                                    },
+                            ),
+                    )
+                }
+        }
+    }
+
+    suspend fun reviewRelink() {
+        val ids = pickedTitles().map { it.id }
+        if (ids.isEmpty()) return
+        mutableState.update { it.copy(relinkReview = RelinkReview()) }
+        when (val result = api.result(LibraryEndpoints.relinkSuggest, RelinkSuggestBody(ids))) {
+            is ApiResult.Ok -> mutableState.update { it.copy(relinkReview = LibraryBulk.relinkReview(result.value)) }
+            is ApiResult.Failed -> mutableState.update { it.copy(relinkReview = RelinkReview(checking = false, error = result.error)) }
+        }
+    }
+
+    fun toggleRelink(key: String) {
+        mutableState.update { state ->
+            state.copy(relinkReview = state.relinkReview?.let { it.copy(rows = LibraryBulk.tick(it.rows, key)) })
+        }
+    }
+
+    fun chooseRelink(
+        key: String,
+        folder: String,
+    ) {
+        mutableState.update { state ->
+            state.copy(relinkReview = state.relinkReview?.let { it.copy(rows = LibraryBulk.choose(it.rows, key, folder)) })
+        }
+    }
+
+    fun cancelRelink() {
+        mutableState.update { it.copy(relinkReview = null) }
+    }
+
+    suspend fun applyRelink() {
+        val review = mutableState.value.relinkReview ?: return
+        if (!review.canConfirm) return
+        val links = review.rows.filter { it.ticked && it.chosen.isNotEmpty() }.map { RelinkLink(it.titleId, it.versionId, it.chosen) }
+        mutableState.update { state -> state.copy(relinkReview = review.copy(running = true, error = null)) }
+        when (val result = api.result(LibraryEndpoints.relink, RelinkManyBody(links))) {
+            is ApiResult.Ok -> {
+                val done = result.value.results.count { it.error.isEmpty() }
+                picked = emptySet()
+                mutableState.update {
+                    it.copy(
+                        relinkReview = null,
+                        selecting = false,
+                        notice = notices.make(LibraryNoticeKind.RELINKED, count = done, total = links.size),
+                    )
+                }
+                refresh()
+            }
+            is ApiResult.Failed ->
+                mutableState.update { state ->
+                    state.copy(relinkReview = state.relinkReview?.copy(running = false, error = result.error))
+                }
+        }
     }
 
     private fun rebuild() {
@@ -864,15 +1186,98 @@ class LibraryPresenter internal constructor(
         val selected = picked.filter { it in visible }
         val pickedNow = titles.filter { it.id in selected }
         val pickedKinds = pickedNow.map { it.kind }.distinct()
-        val folderKind = pickedKinds.singleOrNull()?.let { if (it == "artist") "music" else it }
-        val kindFolders = folders.orEmpty().filter { it.kind == folderKind }
+        val pickedFolderKind = pickedKinds.singleOrNull()?.let { if (it == "artist") "music" else it }
+        val kindFolders = folders.orEmpty().filter { it.kind == pickedFolderKind }
         val neededKinds = (pickedKinds.ifEmpty { listOf(kind.wire) }).map { if (it == "artist") "music" else it }.toSet()
         val owner = owner(me)
         val saved = prefs.filters(owner, kind)
+        val folderKind = if (kind == LibraryKind.ARTIST) "music" else kind.wire
+        val folderChoices =
+            if (manage) {
+                folders
+                    .orEmpty()
+                    .filter {
+                        it.kind == folderKind
+                    }.sortedBy { it.shown.lowercase() }
+            } else {
+                emptyList()
+            }
+        val knownFolder = folderChoices.any { it.id == f.folder }
+        val folderOptions =
+            if (folderChoices.size > 1 || (f.folder != 0L && manage)) {
+                folderChoices.map { c ->
+                    FilterOption(
+                        c.id.toString(),
+                        c.shown,
+                        count(ActiveFilter.FOLDER) { t ->
+                            LibraryLogic.inFolder(t, c.id) && LibraryLogic.matches(t, f.status, LibraryLogic.versionsIn(t, c.id))
+                        },
+                        f.folder == c.id,
+                    )
+                } + if (f.folder != 0L && !knownFolder) listOf(FilterOption(f.folder.toString(), "#${f.folder}", 0, true)) else emptyList()
+            } else {
+                emptyList()
+            }
+        val resolutionOptions =
+            if (kind == LibraryKind.ARTIST) {
+                emptyList()
+            } else {
+                kindTitles
+                    .flatMap { LibraryLogic.resolutions(it) }
+                    .toSet()
+                    .sortedDescending()
+                    .map { n ->
+                        FilterOption(
+                            n.toString(),
+                            LibraryLogic.resolutionLabel(n),
+                            count(ActiveFilter.RESOLUTION) { t -> n in LibraryLogic.resolutions(t) },
+                            f.resolution == n,
+                        )
+                    }
+            }
+        val copiesCount = if (kind == LibraryKind.ARTIST) 0 else count(ActiveFilter.COPIES) { LibraryLogic.moreThanOneCopy(it) }
+        val copiesOption =
+            if (kind != LibraryKind.ARTIST &&
+                (copiesCount > 0 || f.copies)
+            ) {
+                FilterOption("more", count = copiesCount, selected = f.copies)
+            } else {
+                null
+            }
         val chips =
             buildList {
                 if (f.status != StatusFilter.ALL) add(ActiveChip(ActiveFilter.STATUS, f.status.wire))
-                if (f.kept != KeptFilter.ANY) add(ActiveChip(ActiveFilter.KEPT, if (f.kept == KeptFilter.ON) "on" else "off"))
+                if (f.kept != KeptFilter.ANY) {
+                    add(
+                        ActiveChip(
+                            ActiveFilter.KEPT,
+                            if (f.kept ==
+                                KeptFilter.ON
+                            ) {
+                                "on"
+                            } else if (f.kept == KeptFilter.LATER) {
+                                "later"
+                            } else {
+                                "off"
+                            },
+                        ),
+                    )
+                }
+                if (f.folder != 0L) {
+                    add(
+                        ActiveChip(
+                            ActiveFilter.FOLDER,
+                            f.folder.toString(),
+                            folders.orEmpty().firstOrNull { it.id == f.folder }?.shown ?: "#${f.folder}",
+                        ),
+                    )
+                }
+                if (f.resolution !=
+                    0
+                ) {
+                    add(ActiveChip(ActiveFilter.RESOLUTION, f.resolution.toString(), LibraryLogic.resolutionLabel(f.resolution)))
+                }
+                if (f.copies) add(ActiveChip(ActiveFilter.COPIES, "more"))
                 if (f.asker != LibraryFilter.ASKER_ANYONE) {
                     val name = askers.firstOrNull { it.first.toString() == f.asker }?.second.orEmpty()
                     add(ActiveChip(ActiveFilter.ASKER, f.asker, name))
@@ -886,20 +1291,7 @@ class LibraryPresenter internal constructor(
                 if (query.isNotEmpty()) add(ActiveChip(ActiveFilter.SEARCH, "", query))
                 if (grouped) add(ActiveChip(ActiveFilter.GROUPED, ""))
             }
-        val groups =
-            if (grouped) {
-                val bySeries = mutableMapOf<Long, MutableList<LibraryItem>>()
-                val loose = mutableListOf<LibraryItem>()
-                for (it in items) {
-                    val series = seriesOf(it.id).minByOrNull { s -> s.name.lowercase() }
-                    if (series == null) loose += it else bySeries.getOrPut(series.id) { mutableListOf() } += it
-                }
-                bySeries.entries
-                    .map { (id, list) -> LibraryGroup(id, collections.first { it.id == id }.name, list) }
-                    .sortedBy { it.name.lowercase() } + listOfNotNull(loose.takeIf { it.isNotEmpty() }?.let { LibraryGroup(0, "", it) })
-            } else {
-                emptyList()
-            }
+        val groups = if (grouped) groupsOf(items, current.missingMode, manage, me) else emptyList()
         val tools = me?.libraryTools.orEmpty()
         mutableState.update {
             it.copy(
@@ -919,7 +1311,10 @@ class LibraryPresenter internal constructor(
                         .map { s ->
                             FilterOption(
                                 s.wire,
-                                count = count(ActiveFilter.STATUS) { t -> LibraryLogic.matches(t, s) },
+                                count =
+                                    count(
+                                        ActiveFilter.STATUS,
+                                    ) { t -> LibraryLogic.matches(t, s, LibraryLogic.versionsIn(t, f.folder)) },
                                 selected =
                                     f.status == s,
                             )
@@ -928,6 +1323,12 @@ class LibraryPresenter internal constructor(
                     listOf(
                         FilterOption("on", count = count(ActiveFilter.KEPT) { t -> t.keepUpToDate }, selected = f.kept == KeptFilter.ON),
                         FilterOption("off", count = count(ActiveFilter.KEPT) { t -> !t.keepUpToDate }, selected = f.kept == KeptFilter.OFF),
+                        FilterOption(
+                            "later",
+                            count = count(ActiveFilter.KEPT) { t -> LibraryLogic.forLater(t) },
+                            selected =
+                                f.kept == KeptFilter.LATER,
+                        ),
                     ),
                 askerOptions =
                     listOf(
@@ -1013,6 +1414,11 @@ class LibraryPresenter internal constructor(
                 missingCount = kindTitles.count { t -> LibraryLogic.missing(t) },
                 betterCount = kindTitles.count { t -> LibraryLogic.matches(t, StatusFilter.BETTER) },
                 canSearchSubtitles = manage && f.subs && items.isNotEmpty(),
+                folderOptions = folderOptions,
+                resolutionOptions = resolutionOptions,
+                copiesOption = copiesOption,
+                canRelink = manage && me?.handsOff != true,
+                addableMissing = groups.sumOf { g -> g.addable },
             )
         }
     }
@@ -1021,5 +1427,6 @@ class LibraryPresenter internal constructor(
         const val MAX_QUERY = 256
         const val SEARCH_DELAY = 200L
         const val MAX_COPIES = 100
+        const val MISSING_CHUNK = 50
     }
 }

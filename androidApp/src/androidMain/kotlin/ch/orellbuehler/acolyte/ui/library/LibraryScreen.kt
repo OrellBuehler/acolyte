@@ -79,12 +79,15 @@ import ch.orellbuehler.acolyte.feature.library.LibraryKind
 import ch.orellbuehler.acolyte.feature.library.LibraryLayout
 import ch.orellbuehler.acolyte.feature.library.LibraryPresenter
 import ch.orellbuehler.acolyte.feature.library.LibraryState
+import ch.orellbuehler.acolyte.feature.library.MissingMode
 import ch.orellbuehler.acolyte.feature.library.StatusFilter
 import ch.orellbuehler.acolyte.feature.library.TagsMode
+import ch.orellbuehler.acolyte.feature.title.AddTitlePresenter
 import ch.orellbuehler.acolyte.nav.LibraryTool
 import ch.orellbuehler.acolyte.ui.LocalSdk
 import ch.orellbuehler.acolyte.ui.components.NoticeBanner
 import ch.orellbuehler.acolyte.ui.components.PosterCard
+import ch.orellbuehler.acolyte.ui.components.ReauthSheet
 import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
 import ch.orellbuehler.acolyte.ui.components.StatusChip
 import ch.orellbuehler.acolyte.ui.components.StatusContent
@@ -101,7 +104,6 @@ import ch.orellbuehler.acolyte.ui.theme.Spacing
 import ch.orellbuehler.acolyte.ui.theme.acolyte
 
 private enum class LibraryDialog {
-    REMOVE,
     AUDIO,
     SAVE_FILTER,
     MISSING,
@@ -131,6 +133,7 @@ fun LibraryScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
+    var addSheet by remember { mutableStateOf<AddTitlePresenter?>(null) }
 
     BackHandler(enabled = state.selecting) { model.presenter.stopSelecting() }
     BackHandler(enabled = searchOpen && !state.selecting) {
@@ -146,6 +149,10 @@ fun LibraryScreen(
             item.canOpen -> open(TitleRoute(item.kind.wire, item.tmdb, item.id))
             else -> dialog = LibraryDialog.CANNOT_OPEN
         }
+    }
+
+    fun addMissing(group: Long) {
+        addSheet = model.presenter.addMissing(group)
     }
 
     fun holdItem(item: LibraryItem) {
@@ -209,6 +216,13 @@ fun LibraryScreen(
                     }
                 }
                 if (state.kind == LibraryKind.ARTIST) MusicUnmatchedNote(open)
+                FolderRow(state, model)
+                if (state.grouped && state.missingMode != MissingMode.OFF && state.addableMissing > 0) {
+                    OutlinedButton(
+                        onClick = { addMissing(0) },
+                        modifier = Modifier.padding(horizontal = Spacing.Screen),
+                    ) { Text(stringResource(R.string.library_missing_add_all_everywhere)) }
+                }
                 ChipsRow(state, model, onMissing = { dialog = LibraryDialog.MISSING }, onBetter = { dialog = LibraryDialog.BETTER })
                 if (state.searchFailed) NoticeBanner(stringResource(R.string.library_search_failed))
                 StatusContent(
@@ -220,8 +234,8 @@ fun LibraryScreen(
                 ) {
                     when {
                         state.nothingMatches -> NothingMatches(state) { model.presenter.clearFilters() }
-                        state.layout == LibraryLayout.GRID -> LibraryGrid(state, ::openItem, ::holdItem)
-                        else -> LibraryList(state, ::openItem, ::holdItem)
+                        state.layout == LibraryLayout.GRID -> LibraryGrid(state, model, ::openItem, ::holdItem, ::addMissing)
+                        else -> LibraryList(state, model, ::openItem, ::holdItem, ::addMissing)
                     }
                 }
                 if (state.selecting) {
@@ -234,6 +248,14 @@ fun LibraryScreen(
 
     if (sheet) LibraryFilterSheet(state, model, onSave = { dialog = LibraryDialog.SAVE_FILTER }, onDismiss = { sheet = false })
     LibraryDialogs(dialog, state, model) { dialog = null }
+    LibraryBulkDialogs(state, model)
+    ReauthSheet(model.presenter.reauth)
+    addSheet?.let { presenter ->
+        AddMissingSheet(presenter) {
+            addSheet = null
+            model.run { refresh() }
+        }
+    }
 }
 
 @Composable
@@ -457,13 +479,16 @@ private fun NothingMatches(
 @Composable
 private fun LibraryList(
     state: LibraryState,
+    model: LibraryModel,
     onOpen: (LibraryItem) -> Unit,
     onHold: (LibraryItem) -> Unit,
+    onAddMissing: (Long) -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.XLarge)) {
         if (state.grouped) {
             state.groups.forEach { group ->
                 groupHeader(group.id, group.name, group.items.size)
+                item(key = "missing-${group.id}") { GroupMissing(group, state, model, onAddMissing) }
                 items(group.items, key = { "${group.id}-${it.id}" }) { LibraryRow(it, state, onOpen, onHold) }
             }
         } else {
@@ -544,8 +569,10 @@ private fun WatchedMark(item: LibraryItem) {
 @Composable
 private fun LibraryGrid(
     state: LibraryState,
+    model: LibraryModel,
     onOpen: (LibraryItem) -> Unit,
     onHold: (LibraryItem) -> Unit,
+    onAddMissing: (Long) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gap = Spacing.Medium
@@ -561,6 +588,10 @@ private fun LibraryGrid(
             if (state.grouped) {
                 state.groups.forEach { group ->
                     item(key = "group-${group.id}", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(group.name, group.items.size) }
+                    item(
+                        key = "missing-${group.id}",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) { GroupMissing(group, state, model, onAddMissing) }
                     posters(group.items, "${group.id}", state, width, onOpen, onHold)
                 }
             } else {
@@ -685,6 +716,11 @@ private fun SelectBar(
                             pick { model.run { reviewCopies() } }
                         })
                     }
+                    if (state.canRelink) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.library_action_relink)) }, onClick = {
+                            pick { model.run { reviewRelink() } }
+                        })
+                    }
                     DropdownMenuItem(text = { Text(stringResource(R.string.library_rename_title)) }, onClick = {
                         pick { onDialog(LibraryDialog.RENAME) }
                     })
@@ -701,7 +737,7 @@ private fun SelectBar(
                     HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.library_action_remove), color = MaterialTheme.colorScheme.error) },
-                        onClick = { pick { onDialog(LibraryDialog.REMOVE) } },
+                        onClick = { pick { model.run { reviewRemove() } } },
                     )
                 }
             }
@@ -718,15 +754,6 @@ private fun LibraryDialogs(
 ) {
     val count = state.selectedCount
     when (dialog) {
-        LibraryDialog.REMOVE ->
-            ConfirmDialog(
-                title = pluralStringResource(R.plurals.library_remove_title, count, count),
-                text = stringResource(R.string.library_remove_text),
-                confirm = stringResource(R.string.library_action_remove),
-                danger = true,
-                onConfirm = { model.run { removeSelected() } },
-                onDismiss = onDismiss,
-            )
         LibraryDialog.AUDIO ->
             TextInputDialog(
                 title = pluralStringResource(R.plurals.library_audio_title, count, count),

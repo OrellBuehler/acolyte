@@ -545,6 +545,7 @@ private struct LibraryFoldersDetailSheet: View {
     @State private var moveDraft = ""
     @State private var moveBusy = false
     @State private var confirmRemove = false
+    @State private var showDisk = false
     @State private var tagsDraft = ""
     @State private var audioDraft = ""
 
@@ -603,6 +604,11 @@ private struct LibraryFoldersDetailSheet: View {
             .onChange(of: row == nil) { _, gone in
                 if gone { dismiss() }
             }
+            .sheet(isPresented: $showDisk) {
+                if let row {
+                    LibraryDiskCheckSheet(folderId: row.id, name: row.title)
+                }
+            }
             .onChange(of: row?.tags, initial: true) { _, tags in
                 tagsDraft = (tags ?? []).joined(separator: ", ")
             }
@@ -655,6 +661,12 @@ private struct LibraryFoldersDetailSheet: View {
                         ProgressView()
                     }
                 }
+            }
+            .disabled(row.busy)
+            Button {
+                showDisk = true
+            } label: {
+                Label(L10n.tr("library.folders.disk.check"), systemImage: "internaldrive")
             }
             .disabled(row.busy)
             if store.info.canEdit, row.health == .noHardlink || row.health == .copiesExpected {

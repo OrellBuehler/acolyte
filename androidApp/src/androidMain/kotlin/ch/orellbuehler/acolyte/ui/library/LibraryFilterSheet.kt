@@ -50,6 +50,7 @@ import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.library.FilterOption
 import ch.orellbuehler.acolyte.feature.library.LibraryPresenter
 import ch.orellbuehler.acolyte.feature.library.LibraryState
+import ch.orellbuehler.acolyte.feature.library.MissingMode
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,14 +109,60 @@ internal fun LibraryFilterSheet(
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     )
                 }
+                if (state.grouped) {
+                    item {
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.library_group_show_missing)) },
+                            trailingContent = {
+                                Switch(
+                                    checked = state.missingMode != MissingMode.OFF,
+                                    onCheckedChange = { model.run { setMissingMode(if (it) MissingMode.ON else MissingMode.OFF) } },
+                                )
+                            },
+                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        )
+                    }
+                    if (state.missingMode != MissingMode.OFF) {
+                        item {
+                            ListItem(
+                                headlineContent = { Text(stringResource(R.string.library_group_only_missing)) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = state.missingMode == MissingMode.ONLY,
+                                        onCheckedChange = { model.run { setMissingMode(if (it) MissingMode.ONLY else MissingMode.ON) } },
+                                    )
+                                },
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                            )
+                        }
+                    }
+                }
             }
             item { SheetHeading(stringResource(R.string.library_filter_title)) }
             item { ChipGroup(state.statusOptions, { statusFilterLabel(it.id) }) { presenter.setStatus(it.id) } }
             item { SheetHeading(stringResource(R.string.library_filter_kept_title)) }
             item {
                 ChipGroup(state.keptOptions, {
-                    stringResource(if (it.id == "on") R.string.library_filter_kept_on else R.string.library_filter_kept_off)
+                    stringResource(
+                        when (it.id) {
+                            "on" -> R.string.library_filter_kept_on
+                            "later" -> R.string.library_filter_kept_later
+                            else -> R.string.library_filter_kept_off
+                        },
+                    )
                 }) { presenter.toggleKept(it.id) }
+            }
+            if (state.folderOptions.isNotEmpty()) {
+                item { SheetHeading(stringResource(R.string.library_filter_folder_title)) }
+                item { ChipGroup(state.folderOptions, { it.label }) { presenter.setFolder(it.id.toLongOrNull() ?: 0) } }
+            }
+            if (state.resolutionOptions.isNotEmpty()) {
+                item { SheetHeading(stringResource(R.string.library_filter_resolution_title)) }
+                item { ChipGroup(state.resolutionOptions, { it.label }) { presenter.setResolution(it.id.toIntOrNull() ?: 0) } }
+            }
+            state.copiesOption?.let { option ->
+                item { SheetHeading(stringResource(R.string.library_filter_copies_title)) }
+                item { ChipGroup(listOf(option), { stringResource(R.string.library_filter_copies_more) }) { presenter.toggleCopies() } }
             }
             if (state.askerOptions.size > 2 || state.filter.asker != "anyone") {
                 item { SheetHeading(stringResource(R.string.library_filter_asker_title)) }
