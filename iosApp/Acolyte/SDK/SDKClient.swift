@@ -140,6 +140,10 @@ final class SDKClient: @unchecked Sendable {
         LibraryFoldersDriver(presenter: sdk.libraryFolders())
     }
 
+    func makeLibraryDiskCheck(folderId: Int64, name: String) -> LibraryDiskCheckDriver {
+        LibraryDiskCheckDriver(presenter: sdk.libraryDiskCheck(folderId: folderId, name: name))
+    }
+
     func makeSettingsMove() -> SettingsMoveDriver {
         SettingsMoveDriver(presenter: sdk.settingsMove())
     }

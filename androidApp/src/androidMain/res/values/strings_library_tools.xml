@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_filter_folder_title">Library folder</string>
+    <string name="library_filter_any_folder">Any folder</string>
+    <string name="library_filter_resolution_title">Resolution</string>
+    <string name="library_filter_copies_title">Copies</string>
+    <string name="library_filter_copies_more">More than one copy</string>
+    <string name="library_filter_kept_later">For later</string>
+    <string name="library_chip_folder">Folder: %1$s</string>
+    <string name="library_chip_copies">More than one copy</string>
+    <string name="library_chip_later">For later</string>
+    <string name="library_group_show_missing">Show missing movies</string>
+    <string name="library_group_only_missing">Only missing movies</string>
+    <string name="library_missing_loading">Looking for missing movies</string>
+    <string name="library_missing_unread">This collection could not be read.</string>
+    <string name="library_missing_none">Nothing is missing.</string>
+    <plurals name="library_missing_count">
+        <item quantity="one">%1$d movie missing</item>
+        <item quantity="other">%1$d movies missing</item>
+    </plurals>
+    <plurals name="library_missing_coming">
+        <item quantity="one">%1$d not out yet</item>
+        <item quantity="other">%1$d not out yet</item>
+    </plurals>
+    <string name="library_missing_added">Added</string>
+    <string name="library_missing_keep">Keep complete</string>
+    <string name="library_missing_keep_hint">Add new parts of this collection as they come out.</string>
+    <string name="library_missing_add_all">Add all missing</string>
+    <string name="library_missing_add_all_everywhere">Add missing from every collection</string>
+    <plurals name="library_notice_relinked">
+        <item quantity="one">%1$d copy linked to its folder.</item>
+        <item quantity="other">%1$d copies linked to their folders.</item>
+    </plurals>
+    <string name="library_notice_complete_on">%1$s is kept complete.</string>
+    <string name="library_notice_complete_off">%1$s is no longer kept complete.</string>
+    <string name="library_action_relink">Relink folders</string>
+    <string name="library_remove_delete_files">Also delete the files</string>
+    <string name="library_remove_delete_files_hint">Moves them to holding, or deletes them at once if the server is set that way.</string>
+    <string name="library_remove_never_add">Never add them again</string>
+    <string name="library_remove_never_add_hint">Keeps them from coming back through lists and rules.</string>
+    <string name="library_remove_checking">Checking what would happen</string>
+    <plurals name="library_remove_leave">
+        <item quantity="one">%1$d title leaves the Library.</item>
+        <item quantity="other">%1$d titles leave the Library.</item>
+    </plurals>
+    <plurals name="library_remove_files">
+        <item quantity="one">%1$d file (%2$s) goes.</item>
+        <item quantity="other">%1$d files (%2$s) go.</item>
+    </plurals>
+    <plurals name="library_remove_subtitles">
+        <item quantity="one">%1$d subtitle file goes with it.</item>
+        <item quantity="other">%1$d subtitle files go with them.</item>
+    </plurals>
+    <string name="library_remove_hold">Files stay in holding for %1$d days before they are deleted.</string>
+    <string name="library_remove_at_once">Files are deleted at once.</string>
+    <string name="library_remove_files_stay">Files stay on disk.</string>
+    <plurals name="library_remove_active">
+        <item quantity="one">%1$d download in progress is cancelled.</item>
+        <item quantity="other">%1$d downloads in progress are cancelled.</item>
+    </plurals>
+    <string name="library_remove_protected">Cannot be removed: %1$s</string>
+    <string name="library_remove_kept_found">%1$d files found</string>
+    <string name="library_remove_kept_look_only">%1$d files of titles you only look at</string>
+    <string name="library_remove_kept_missing">%1$d files already missing</string>
+    <string name="library_remove_kept_error">%1$d files could not be read</string>
+    <string name="library_remove_kept_protected">%1$d files in protected folders</string>
+    <string name="library_remove_kept_head">Files that are kept</string>
+    <string name="library_remove_failed">Not removed: %1$s</string>
+    <string name="library_relink_title">Relink folders</string>
+    <string name="library_relink_text">Titles whose folder moved or was renamed on disk. Pick the folder each copy should point to.</string>
+    <string name="library_relink_checking">Looking for the folders</string>
+    <plurals name="library_relink_fine">
+        <item quantity="one">%1$d copy is fine already.</item>
+        <item quantity="other">%1$d copies are fine already.</item>
+    </plurals>
+    <string name="library_relink_none">Every copy of the selected titles is found.</string>
+    <string name="library_relink_row">%1$s (%2$s)</string>
+    <string name="library_relink_missing">%1$d files missing in %2$s</string>
+    <string name="library_relink_no_folder">No folder found</string>
+    <string name="library_relink_several">Several folders fit. Pick one.</string>
+    <string name="library_relink_shared">Another copy already uses the best folder. Pick one.</string>
+    <string name="library_relink_found">%1$s (%2$d files)</string>
+    <plurals name="library_relink_apply">
+        <item quantity="one">Link %1$d copy</item>
+        <item quantity="other">Link %1$d copies</item>
+    </plurals>
+    <string name="library_disk_title">Check against disk</string>
+    <string name="library_disk_about">Compares the files HolyArrs knows with what is on disk.</string>
+    <string name="library_disk_checking">Reading the folder</string>
+    <string name="library_disk_clean">Everything matches the disk.</string>
+    <string name="library_disk_unreadable">The folder cannot be read. Is the drive mounted?</string>
+    <string name="library_disk_empty">The folder is empty. Fixes are paused in case the drive is not mounted.</string>
+    <string name="library_disk_mostly_gone">Most files are gone at once. The drive may not be mounted, so fixes are paused.</string>
+    <string name="library_disk_mounted">The drive is mounted, go on</string>
+    <string name="library_disk_checked">%1$d files checked</string>
+    <string name="library_disk_unread">%1$d could not be read</string>
+    <string name="library_disk_no_files">%1$d titles have no files at all</string>
+    <string name="library_disk_gone_head">Files gone from disk</string>
+    <string name="library_disk_back_head">Files back on disk</string>
+    <string name="library_disk_titles_head">Titles with no files left</string>
+    <string name="library_disk_more">and %1$d more</string>
+    <string name="library_disk_mark_missing">Mark as missing</string>
+    <string name="library_disk_mark_found">Mark as found</string>
+    <string name="library_disk_remove">Remove titles</string>
+    <string name="library_disk_pick_all">Pick all</string>
+    <string name="library_disk_refresh">Check again</string>
+    <string name="library_disk_remove_title">Remove the picked titles?</string>
+    <string name="library_disk_remove_text">They leave the Library. Their files are already gone from disk.</string>
+    <plurals name="library_disk_marked_missing">
+        <item quantity="one">%1$d file marked as missing.</item>
+        <item quantity="other">%1$d files marked as missing.</item>
+    </plurals>
+    <plurals name="library_disk_marked_found">
+        <item quantity="one">%1$d file marked as found.</item>
+        <item quantity="other">%1$d files marked as found.</item>
+    </plurals>
+    <plurals name="library_disk_removed">
+        <item quantity="one">%1$d title removed.</item>
+        <item quantity="other">%1$d titles removed.</item>
+    </plurals>
+    <string name="library_disk_skipped">%1$d skipped.</string>
+    <string name="library_disk_not_removed">Not removed: %1$s</string>
+    <string name="library_disk_failed">Could not fix the Library.</string>
+    <string name="library_folders_disk_check">Check against disk</string>
+    <string name="title_add_later">Add for later</string>
+    <string name="title_add_later_hint">Only puts it in the Library. Nothing is searched and nothing is kept up to date.</string>
+</resources>

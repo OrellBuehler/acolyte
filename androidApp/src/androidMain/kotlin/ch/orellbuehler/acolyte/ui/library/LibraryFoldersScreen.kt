@@ -425,6 +425,7 @@ private fun FolderSheet(
     var rename by remember { mutableStateOf(false) }
     var move by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf(false) }
+    var disk by remember { mutableStateOf(false) }
     var tags by rememberSaveable(folder.id) { mutableStateOf(folder.titleTags.joinToString(", ")) }
     var audio by rememberSaveable(folder.id) { mutableStateOf(folder.titleAudio.joinToString(", ")) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -445,6 +446,9 @@ private fun FolderSheet(
                         onClick = { model.run { check(folder.id) } },
                         enabled = !row.busy,
                     ) { Text(stringResource(R.string.library_folders_check)) }
+                    OutlinedButton(onClick = { disk = true }, enabled = !row.busy) {
+                        Text(stringResource(R.string.library_folders_disk_check))
+                    }
                     if (state.canEdit && !folder.lookOnly && (folder.health == "no_hardlink")) {
                         OutlinedButton(onClick = { model.run { setCopiesExpected(folder.id, !folder.copiesExpected) } }, enabled = edit) {
                             val label =
@@ -542,6 +546,7 @@ private fun FolderSheet(
             }
         }
     }
+    if (disk) LibraryDiskCheckSheet(folder.id, folder.label.ifEmpty { folder.path }) { disk = false }
     if (rename) {
         TextInputDialog(
             title = stringResource(R.string.library_folders_rename),

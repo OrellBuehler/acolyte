@@ -52,6 +52,7 @@ import ch.orellbuehler.acolyte.feature.home.HomePresenter
 import ch.orellbuehler.acolyte.feature.home.localToday
 import ch.orellbuehler.acolyte.feature.library.LibraryCopiesPresenter
 import ch.orellbuehler.acolyte.feature.library.LibraryDeletedPresenter
+import ch.orellbuehler.acolyte.feature.library.LibraryDiskCheckPresenter
 import ch.orellbuehler.acolyte.feature.library.LibraryFilesPresenter
 import ch.orellbuehler.acolyte.feature.library.LibraryFoldersPresenter
 import ch.orellbuehler.acolyte.feature.library.LibraryImportPresenter
@@ -167,7 +168,7 @@ class AcolyteSdk internal constructor(
 
     private val libraryPrefs = LibraryPrefs(store)
 
-    fun library(kind: LibraryKind?): LibraryPresenter = LibraryPresenter(session.api, { session.account }, libraryPrefs, kind)
+    fun library(kind: LibraryKind?): LibraryPresenter = LibraryPresenter(session.api, { session.account }, libraryPrefs, kind, reauthGate())
 
     fun libraryTools(): List<LibraryTool> = session.account?.libraryTools.orEmpty()
 
@@ -196,6 +197,11 @@ class AcolyteSdk internal constructor(
 
     fun libraryImport(): LibraryImportPresenter =
         LibraryImportPresenter(session.api) { session.account?.libraryTools?.contains(LibraryTool.LIBRARY_FOLDERS) == true }
+
+    fun libraryDiskCheck(
+        folderId: Long,
+        name: String,
+    ): LibraryDiskCheckPresenter = LibraryDiskCheckPresenter(session.api, folderId, name)
 
     fun libraryFiles(path: String): LibraryFilesPresenter = LibraryFilesPresenter(session.api, { session.account }, path)
 

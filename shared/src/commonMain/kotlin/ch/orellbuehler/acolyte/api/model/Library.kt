@@ -41,6 +41,8 @@ data class GridTitle(
     val asks: List<GridAsk> = emptyList(),
     val show: GridShow? = null,
     val artist: GridArtist? = null,
+    val resolutions: List<Int> = emptyList(),
+    @SerialName("extra_copies") val extraCopies: Int = 0,
 )
 
 @Serializable
@@ -58,16 +60,19 @@ data class GridVersion(
     val id: Long = 0,
     val label: String = "",
     val main: Boolean = false,
+    @SerialName("library_folder_id") val libraryFolderId: Long = 0,
 )
 
 @Serializable
 data class GridSlot(
     val id: Long = 0,
+    @SerialName("version_id") val versionId: Long = 0,
     val state: String = "",
     @SerialName("state_label") val stateLabel: String = "",
     val reason: String = "",
     val download: SlotDownload? = null,
     val file: SlotFile? = null,
+    @SerialName("length_off") val lengthOff: String = "",
 )
 
 @Serializable
@@ -191,6 +196,8 @@ data class MovieCollection(
     val id: Long = 0,
     val name: String = "",
     @SerialName("title_ids") val titleIds: List<Long> = emptyList(),
+    @SerialName("source_id") val sourceId: String = "",
+    @SerialName("keep_complete") val keepComplete: Boolean = false,
 )
 
 @Serializable

@@ -113,6 +113,8 @@ data class AddTitleState(
     val selectableSeasons: List<Int> get() = AddSeasons.selectAll(seasonRows)
 
     val allSeasonsChosen: Boolean get() = selectableSeasons.isNotEmpty() && selectableSeasons.all { it in chosenSeasons }
+
+    val canAddLater: Boolean get() = manage && !isBatch && !choose
 }
 
 const val PICK_SEASONS = "pick"
@@ -268,8 +270,12 @@ class AddTitlePresenter internal constructor(
 
     fun setSource(source: String) = mutableState.update { it.copy(source = source) }
 
-    suspend fun submit() {
-        val s = current
+    suspend fun submit() = submitWith(later = false)
+
+    suspend fun submitLater() = submitWith(later = true)
+
+    private suspend fun submitWith(later: Boolean) {
+        val s = current.let { if (later) it.copy(keepUpToDate = false, searchOnAdd = false) else it }
         if (!s.canSubmit) return
         mutableState.update { it.copy(submitting = true, error = null) }
         if (s.isBatch) {

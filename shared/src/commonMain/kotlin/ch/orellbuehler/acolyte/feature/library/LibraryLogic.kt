@@ -2,6 +2,7 @@ package ch.orellbuehler.acolyte.feature.library
 
 import ch.orellbuehler.acolyte.api.model.GridSlot
 import ch.orellbuehler.acolyte.api.model.GridTitle
+import ch.orellbuehler.acolyte.api.model.MovieCollection
 import ch.orellbuehler.acolyte.api.model.MyWatched
 import ch.orellbuehler.acolyte.api.model.ShowIssue
 import ch.orellbuehler.acolyte.feature.Tone
@@ -83,6 +84,7 @@ enum class KeptFilter {
     ANY,
     ON,
     OFF,
+    LATER,
 }
 
 @Serializable
@@ -94,6 +96,9 @@ data class LibraryFilter(
     val codec: String = "",
     val subs: Boolean = false,
     val watched: Boolean = false,
+    val folder: Long = 0,
+    val resolution: Int = 0,
+    val copies: Boolean = false,
 ) {
     val activeCount: Int
         get() =
@@ -105,6 +110,9 @@ data class LibraryFilter(
                 codec.isNotEmpty(),
                 subs,
                 watched,
+                folder != 0L,
+                resolution != 0,
+                copies,
             ).count { it }
 
     val isActive: Boolean get() = activeCount > 0
@@ -390,9 +398,59 @@ internal object LibraryLogic {
         return Progress(if (t.slots.any { it.state in haveStates }) 1 else 0, 1)
     }
 
+    fun versionsIn(
+        t: GridTitle,
+        folder: Long,
+    ): Set<Long>? =
+        if (folder == 0L) {
+            null
+        } else {
+            t.versions
+                .filter { it.libraryFolderId == folder }
+                .map { it.id }
+                .toSet()
+        }
+
+    fun inFolder(
+        t: GridTitle,
+        folder: Long,
+    ): Boolean = folder == 0L || t.versions.any { it.libraryFolderId == folder }
+
+    fun resolutions(t: GridTitle): Set<Int> {
+        val out = mutableSetOf<Int>()
+        if (t.kind == "show") out += t.resolutions.filter { it > 0 }
+        if (t.kind != "movie") return out
+        for (slot in t.slots) {
+            val file = slot.file ?: continue
+            if (file.state.isNotEmpty() && file.state != "present") continue
+            val n = file.quality?.resolution ?: 0
+            if (n > 0) out += n
+        }
+        return out
+    }
+
+    fun resolutionLabel(n: Int): String =
+        when (n) {
+            2160 -> "4K"
+            4320 -> "8K"
+            else -> "${n}p"
+        }
+
+    fun moreThanOneCopy(t: GridTitle): Boolean {
+        if (t.extraCopies > 0) return true
+        return t.slots
+            .filter { it.file?.state == "present" }
+            .map { it.versionId }
+            .toSet()
+            .size > 1
+    }
+
+    fun forLater(t: GridTitle): Boolean = !t.keepUpToDate && !matches(t, StatusFilter.HAVE)
+
     fun matches(
         t: GridTitle,
         filter: StatusFilter,
+        versions: Set<Long>? = null,
     ): Boolean {
         if (filter == StatusFilter.ALL) return true
         if (t.kind == "show" || t.kind == "artist") {
@@ -406,13 +464,14 @@ internal object LibraryLogic {
                 StatusFilter.ALL -> true
             }
         }
-        val states = t.slots.map { it.state }
+        val slots = if (versions == null) t.slots else t.slots.filter { it.versionId in versions }
+        val states = slots.map { it.state }
         return when (filter) {
             StatusFilter.HAVE -> states.any { it in haveStates }
             StatusFilter.BETTER -> "better_wanted" in states
             StatusFilter.NOT_OUT_YET -> "not_out_yet" in states
             StatusFilter.MISSING -> states.any { it == "wanted" || it in busyStates }
-            StatusFilter.FILE_MISSING -> t.slots.any { it.file?.state == "missing" }
+            StatusFilter.FILE_MISSING -> slots.any { it.file?.state == "missing" }
             StatusFilter.ALL -> true
         }
     }
@@ -612,6 +671,8 @@ internal object LibraryLogic {
         val date = releaseDate(t)
         return if (date.isNotEmpty()) LibraryFact(FactKind.RELEASE_DATE, date = date) else LibraryFact(FactKind.NOT_KNOWN)
     }
+
+    fun collectionTmdb(c: MovieCollection): String = if (c.sourceId.startsWith("tmdb:")) c.sourceId.removePrefix("tmdb:") else ""
 
     fun tmdbOf(t: GridTitle): String {
         if (t.kind != "movie" && t.kind != "show") return ""

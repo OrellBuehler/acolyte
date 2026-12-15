@@ -3,6 +3,7 @@ import SwiftUI
 struct AddTitleView: View {
     let store: AddTitleStore
     let title: TitleStore
+    var finish: (@MainActor () -> Void)?
 
     var body: some View {
         Group {
@@ -57,8 +58,18 @@ struct AddTitleView: View {
             if !info.batchDone {
                 Button(submitText(info)) { store.run { await $0.submit() } }
                     .disabled(!info.canSubmit)
+                if info.canAddLater {
+                    Section {
+                        Button(L10n.tr("title.add.later")) { store.run { await $0.submitLater() } }
+                            .disabled(!info.canSubmit)
+                    } footer: {
+                        Text(L10n.tr("title.add.later.hint"))
+                    }
+                }
             } else {
-                Button(L10n.tr("title.done")) { title.sheet = nil }
+                Button(L10n.tr("title.done")) {
+                    if let finish { finish() } else { title.sheet = nil }
+                }
             }
         }
         .navigationTitle(navTitle(info))

@@ -50,6 +50,9 @@ enum class LibraryNoticeKind {
     TITLE_DELETED,
     TAGS_CHANGED,
     BETTER_SEARCHING,
+    RELINKED,
+    COMPLETE_ON,
+    COMPLETE_OFF,
     FAILED,
 }
 

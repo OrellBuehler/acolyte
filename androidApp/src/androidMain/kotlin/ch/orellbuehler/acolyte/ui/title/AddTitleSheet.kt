@@ -9,6 +9,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import ch.orellbuehler.acolyte.feature.title.PILOT_SEASONS
 import ch.orellbuehler.acolyte.ui.components.ErrorBanner
 import ch.orellbuehler.acolyte.ui.components.StatusChip
 import ch.orellbuehler.acolyte.ui.components.errorText
+import ch.orellbuehler.acolyte.ui.library.MutedText
 import ch.orellbuehler.acolyte.ui.requests.seasonName
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import ch.orellbuehler.acolyte.ui.theme.acolyte
@@ -239,6 +241,16 @@ fun AddTitleBody(
                     }
                 }
             }
+        }
+        if (state.canAddLater && !state.batchDone) {
+            OutlinedButton(
+                onClick = { launch { presenter.submitLater() } },
+                enabled = state.canSubmit,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.title_add_later))
+            }
+            MutedText(stringResource(R.string.title_add_later_hint))
         }
     }
 }

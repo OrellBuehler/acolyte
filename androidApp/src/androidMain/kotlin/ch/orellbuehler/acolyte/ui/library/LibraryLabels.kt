@@ -145,7 +145,17 @@ fun statusFilterLabel(id: String): String =
 fun chipLabel(chip: ActiveChip): String =
     when (chip.filter) {
         ActiveFilter.STATUS -> statusFilterLabel(chip.id)
-        ActiveFilter.KEPT -> stringResource(if (chip.id == "on") R.string.library_chip_kept else R.string.library_chip_not_kept)
+        ActiveFilter.KEPT ->
+            stringResource(
+                when (chip.id) {
+                    "on" -> R.string.library_chip_kept
+                    "later" -> R.string.library_chip_later
+                    else -> R.string.library_chip_not_kept
+                },
+            )
+        ActiveFilter.FOLDER -> stringResource(R.string.library_chip_folder, chip.label)
+        ActiveFilter.RESOLUTION -> chip.label
+        ActiveFilter.COPIES -> stringResource(R.string.library_chip_copies)
         ActiveFilter.ASKER ->
             if (chip.id ==
                 "me"

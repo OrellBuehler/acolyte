@@ -6,7 +6,6 @@ struct LibraryView: View {
     @State private var kindSelection: LibraryKindID = .movie
     @State private var showFilters = false
     @State private var showCopies = false
-    @State private var confirmRemove = false
     @State private var confirmMissing = false
     @State private var showAudio = false
     @State private var audioText = ""
@@ -16,6 +15,7 @@ struct LibraryView: View {
     @State private var showRename = false
     @State private var confirmBetter = false
     @State private var gridWidth: CGFloat = 0
+    @State private var addItem: LibraryAddMissingItem?
 
     init(kind: LibraryKindID?) {
         _store = State(initialValue: LibraryStore(kind: kind))
@@ -59,6 +59,10 @@ struct LibraryView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 LibraryGridHeader(info: info, selection: $kindSelection)
+                if !info.folderOptions.isEmpty {
+                    LibraryFolderChips(options: info.folderOptions, select: { id in store.setFolder(id) })
+                        .background(Theme.background)
+                }
                 if info.kind == .artist, info.canManage {
                     MusicUnmatchedNote().background(Theme.background)
                 }
@@ -73,6 +77,10 @@ struct LibraryView: View {
         .modifier(dialogs)
         .modifier(LibraryWaveDialogs(store: store, tagsMode: $tagsMode, showRename: $showRename, confirmBetter: $confirmBetter))
         .libraryNotice(info.notice) { store.dismissNotice($0) }
+        .reauthSheet(store.reauth, enabled: info.removeReview == nil && info.relinkReview == nil)
+        .sheet(item: $addItem) { item in
+            LibraryAddMissingSheet(store: item.store)
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             selectBar
         }
@@ -84,7 +92,6 @@ struct LibraryView: View {
             clear: { clearAll() },
             showFilters: $showFilters,
             showCopies: $showCopies,
-            confirmRemove: $confirmRemove,
             confirmMissing: $confirmMissing,
             showAudio: $showAudio,
             audioText: $audioText,
@@ -135,8 +142,29 @@ struct LibraryView: View {
             clear: { clearAll() },
             searchSubtitles: { store.searchSubtitles() },
             searchMissing: { confirmMissing = true },
-            searchBetter: { confirmBetter = true }
+            searchBetter: { confirmBetter = true },
+            addMissing: { addMissing(0) }
         )
+    }
+
+    private func addMissing(_ group: Int64) {
+        guard let added = store.addMissing(group) else { return }
+        addItem = LibraryAddMissingItem(store: added)
+    }
+
+    private func showsMissing(_ group: LibraryGroupInfo) -> Bool {
+        info.missingMode != .off && group.id != 0
+    }
+
+    @ViewBuilder
+    private func missingBlock(_ group: LibraryGroupInfo) -> some View {
+        if showsMissing(group) {
+            LibraryGroupMissing(
+                group: group,
+                keepComplete: { on in store.setKeepComplete(group.id, on) },
+                addAll: { addMissing(group.id) }
+            )
+        }
     }
 
     private var listContent: some View {
@@ -151,6 +179,10 @@ struct LibraryView: View {
             } else if info.grouped {
                 ForEach(info.groups) { group in
                     Section {
+                        if showsMissing(group) {
+                            missingBlock(group)
+                                .listRowSeparator(.hidden)
+                        }
                         ForEach(group.items) { item in
                             listRow(item)
                         }
@@ -186,6 +218,7 @@ struct LibraryView: View {
                     ForEach(info.groups) { group in
                         VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
                             LibraryGridGroupHeader(group: group)
+                            missingBlock(group)
                             posterGrid(group.items)
                         }
                     }
@@ -233,7 +266,6 @@ struct LibraryView: View {
         if info.selecting {
             LibraryGridSelectBar(
                 store: store,
-                remove: { confirmRemove = true },
                 audio: {
                     audioText = ""
                     showAudio = true
@@ -425,12 +457,29 @@ private struct LibraryGridDialogs: ViewModifier {
     let clear: @MainActor () -> Void
     @Binding var showFilters: Bool
     @Binding var showCopies: Bool
-    @Binding var confirmRemove: Bool
     @Binding var confirmMissing: Bool
     @Binding var showAudio: Bool
     @Binding var audioText: String
     @Binding var showUnopenable: Bool
     let unopenableName: String
+
+    private var removeShown: Binding<Bool> {
+        Binding(
+            get: { store.info.removeReview != nil },
+            set: { shown in
+                if !shown { store.cancelRemove() }
+            }
+        )
+    }
+
+    private var relinkShown: Binding<Bool> {
+        Binding(
+            get: { store.info.relinkReview != nil },
+            set: { shown in
+                if !shown { store.cancelRelink() }
+            }
+        )
+    }
 
     func body(content: Content) -> some View {
         content
@@ -442,17 +491,15 @@ private struct LibraryGridDialogs: ViewModifier {
                     LibraryGridCopiesSheet(store: store, review: review)
                 }
             }
-            .confirmationDialog(
-                LibraryText.plural("library.remove.title", store.info.selectedCount),
-                isPresented: $confirmRemove,
-                titleVisibility: .visible
-            ) {
-                Button(L10n.tr("library.action.remove"), role: .destructive) {
-                    store.removeSelected()
+            .sheet(isPresented: removeShown) {
+                if let review = store.info.removeReview {
+                    LibraryRemoveReviewSheet(store: store, review: review)
                 }
-                Button(L10n.tr("library.cancel"), role: .cancel) {}
-            } message: {
-                Text(L10n.tr("library.remove.text"))
+            }
+            .sheet(isPresented: relinkShown) {
+                if let review = store.info.relinkReview {
+                    LibraryRelinkReviewSheet(store: store, review: review)
+                }
             }
             .confirmationDialog(
                 LibraryText.plural("library.search.missing.title", store.info.missingCount),

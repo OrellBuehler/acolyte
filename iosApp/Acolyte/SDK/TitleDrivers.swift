@@ -387,6 +387,8 @@ final class AddTitleDriver: @unchecked Sendable {
 
     func submit() async { try? await presenter.submit() }
 
+    func submitLater() async { try? await presenter.submitLater() }
+
     func setFolder(_ id: Int64) { presenter.setFolder(id: id) }
 
     func setRules(_ id: Int64) { presenter.setRules(id: id) }
