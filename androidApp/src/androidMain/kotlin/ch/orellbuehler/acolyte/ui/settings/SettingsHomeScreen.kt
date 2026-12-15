@@ -112,14 +112,16 @@ fun SettingsHomeScreen(
                         item(key = "attention") { AttentionCard(state.reasons, state.copiesBusy, viewModel::markCopies, onOpen) }
                     }
                     state.groups.forEach { group ->
-                        item(key = group.group.name) { GroupHeader(group) }
-                        items(group.pages, key = { it.page.name }) { SettingsPageRow(it) { page -> onOpen(page.route()) } }
+                        item(key = "group:${group.group.name}") { GroupHeader(group) }
+                        items(group.pages, key = { "page:${it.page.name}" }) { SettingsPageRow(it) { page -> onOpen(page.route()) } }
                     }
                     if (state.accountPages.isNotEmpty()) {
-                        item(key = SettingsGroup.ACCOUNT.name) { GroupHeader(SettingsHomeGroup(SettingsGroup.ACCOUNT, emptyList())) }
+                        item(
+                            key = "group:${SettingsGroup.ACCOUNT.name}",
+                        ) { GroupHeader(SettingsHomeGroup(SettingsGroup.ACCOUNT, emptyList())) }
                         items(
                             state.accountPages,
-                            key = { it.name },
+                            key = { "page:${it.name}" },
                         ) { SettingsPageRow(SettingsHomePage(it)) { page -> onOpen(page.route()) } }
                     }
                 } else if (found.isEmpty()) {
