@@ -193,8 +193,8 @@ private struct ConfirmModifier: ViewModifier {
             }
             .alert(
                 L10n.tr("title.remove"),
-                isPresented: Binding(get: { store.info?.heldAsk != nil }, set: { if !$0 { store.run { $0.dismissHeldAsk() } } }),
-                presenting: store.info?.heldAsk
+                isPresented: Binding(get: { store.info.heldAsk != nil }, set: { if !$0 { store.run { $0.dismissHeldAsk() } } }),
+                presenting: store.info.heldAsk
             ) { ask in
                 Button(L10n.tr("title.remove"), role: .destructive) {
                     let id = ask.versionId

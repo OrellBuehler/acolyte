@@ -280,7 +280,7 @@ enum TitleText {
                 ? L10n.tr("titlepage.leftover.copy.movie")
                 : L10n.format("titlepage.leftover.copy.episode", leftover.copyEpisode)
         }
-        switch leftover.reason {
+        return switch leftover.reason {
         case "no_episode_numbers": L10n.tr("title.reason.no.numbers")
         case "whole_season": L10n.tr("title.reason.whole.season")
         case "episode_not_listed":
