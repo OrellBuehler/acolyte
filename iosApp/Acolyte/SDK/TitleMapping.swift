@@ -537,7 +537,7 @@ extension Mapping {
     }
 
     static func want(_ w: SubtitleWant) -> SubtitleWantInfo {
-        SubtitleWantInfo(language: w.language, hearingImpaired: w.hearingImpaired, forced: w.forced, translateFrom: w.translateFrom)
+        SubtitleWantInfo(language: w.language, hearingImpaired: w.hearingImpaired, forced: w.forced, translateFrom: w.translateFrom, audio: w.audio)
     }
 
     static func subtitleRow(_ r: SubtitleRowView) -> SubtitleRowInfo {

@@ -152,7 +152,7 @@ struct SubtitlesView: View {
                             set: { value in
                                 store.driver.updateWant(
                                     index,
-                                    SubtitleWantInfo(language: value, hearingImpaired: want.hearingImpaired, forced: want.forced, translateFrom: want.translateFrom)
+                                    SubtitleWantInfo(language: value, hearingImpaired: want.hearingImpaired, forced: want.forced, translateFrom: want.translateFrom, audio: want.audio)
                                 )
                             }
                         )) {
@@ -163,7 +163,7 @@ struct SubtitlesView: View {
                             set: { value in
                                 store.driver.updateWant(
                                     index,
-                                    SubtitleWantInfo(language: want.language, hearingImpaired: value, forced: want.forced, translateFrom: want.translateFrom)
+                                    SubtitleWantInfo(language: want.language, hearingImpaired: value, forced: want.forced, translateFrom: want.translateFrom, audio: want.audio)
                                 )
                             }
                         )) {
@@ -175,7 +175,7 @@ struct SubtitlesView: View {
                                 set: { value in
                                     store.driver.updateWant(
                                         index,
-                                        SubtitleWantInfo(language: want.language, hearingImpaired: want.hearingImpaired, forced: want.forced, translateFrom: value)
+                                        SubtitleWantInfo(language: want.language, hearingImpaired: want.hearingImpaired, forced: want.forced, translateFrom: value, audio: want.audio)
                                     )
                                 }
                             )) {
@@ -188,7 +188,7 @@ struct SubtitlesView: View {
                             set: { value in
                                 store.driver.updateWant(
                                     index,
-                                    SubtitleWantInfo(language: want.language, hearingImpaired: want.hearingImpaired, forced: value, translateFrom: want.translateFrom)
+                                    SubtitleWantInfo(language: want.language, hearingImpaired: want.hearingImpaired, forced: value, translateFrom: want.translateFrom, audio: want.audio)
                                 )
                             }
                         ))

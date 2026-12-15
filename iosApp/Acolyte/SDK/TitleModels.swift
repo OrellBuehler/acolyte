@@ -839,6 +839,7 @@ struct SubtitleWantInfo: Hashable, Sendable {
     let hearingImpaired: String
     let forced: Bool
     let translateFrom: String
+    let audio: String
 }
 
 struct SubtitleRowInfo: Identifiable, Hashable, Sendable {

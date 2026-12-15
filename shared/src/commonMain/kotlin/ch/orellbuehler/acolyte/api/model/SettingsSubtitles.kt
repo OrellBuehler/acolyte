@@ -9,6 +9,7 @@ data class SettingsSubtitleWant(
     @SerialName("hearing_impaired") val hearingImpaired: String = "normal",
     val forced: Boolean = false,
     @SerialName("translate_from") val translateFrom: String = "",
+    val audio: String = "",
 )
 
 @Serializable

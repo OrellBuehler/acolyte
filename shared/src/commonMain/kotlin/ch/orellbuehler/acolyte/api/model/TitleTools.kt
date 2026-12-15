@@ -347,6 +347,7 @@ data class SubtitleWant(
     @SerialName("hearing_impaired") val hearingImpaired: String = "normal",
     val forced: Boolean = false,
     @SerialName("translate_from") val translateFrom: String = "",
+    val audio: String = "",
 )
 
 @Serializable
@@ -394,6 +395,7 @@ internal data class SubtitleWantBody(
     @SerialName("hearing_impaired") val hearingImpaired: String,
     val forced: Boolean,
     @SerialName("translate_from") val translateFrom: String? = null,
+    val audio: String? = null,
 )
 
 @Serializable
