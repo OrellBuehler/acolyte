@@ -24,6 +24,9 @@ import ch.orellbuehler.acolyte.api.model.AccountPlexStart
 import ch.orellbuehler.acolyte.api.model.AccountSessions
 import ch.orellbuehler.acolyte.api.model.AccountSsoLinks
 import ch.orellbuehler.acolyte.api.model.AccountTwoFactorSetup
+import ch.orellbuehler.acolyte.api.model.AppTokenMade
+import ch.orellbuehler.acolyte.api.model.AppTokenMake
+import ch.orellbuehler.acolyte.api.model.AppTokens
 import ch.orellbuehler.acolyte.api.model.MyProfile
 import ch.orellbuehler.acolyte.api.model.PeopleSsoUnlink
 import ch.orellbuehler.acolyte.api.model.TitleMetaFollow
@@ -49,6 +52,10 @@ internal data object AccountEndpoints : EndpointGroup() {
     val sessions = get("/api/v1/auth/sessions", AccountSessions.serializer(), Need.SELF)
     val endOthers = delete("/api/v1/auth/sessions", AccountEnded.serializer(), Need.SELF)
     val endSession = delete("/api/v1/auth/sessions/{sid}", NoContent, Need.SELF)
+
+    val appTokens = get("/api/v1/auth/app-tokens", AppTokens.serializer(), Need.SELF)
+    val makeAppToken = post("/api/v1/auth/app-tokens", AppTokenMake.serializer(), AppTokenMade.serializer(), Need.SELF)
+    val removeAppToken = delete("/api/v1/auth/app-tokens/{tid}", NoContent, Need.SELF)
 
     val ssoLinks = get("/api/v1/auth/sso/links", AccountSsoLinks.serializer(), Need.SELF)
     val ssoUnlink = post("/api/v1/auth/sso/unlink", PeopleSsoUnlink.serializer(), NoContent, Need.SELF)

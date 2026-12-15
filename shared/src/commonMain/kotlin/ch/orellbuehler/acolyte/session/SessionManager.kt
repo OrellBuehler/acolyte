@@ -71,6 +71,7 @@ internal data class StoredConnection(
     val pin: CertificateInfo? = null,
     val validated: Boolean = false,
     val discreet: Boolean = false,
+    val appSignIn: Boolean = false,
 ) {
     val hasCredentials: Boolean get() = apiKey != null || cookies.any { it.name.startsWith(SessionCookies.SESSION_COOKIE) }
 
@@ -149,7 +150,10 @@ class SessionManager internal constructor(
                 return
             }
             activate(stored)
-            stored.account?.let { mutableState.value = SessionState.SignedIn(Account.from(stored.baseUrl, stored.method, it)) }
+            stored.account?.let {
+                mutableState.value =
+                    SessionState.SignedIn(Account.from(stored.baseUrl, stored.method, it, stored.appSignIn))
+            }
         }
         val error = refresh()
         if (error != null && mutableState.value is SessionState.Restoring) {
@@ -163,7 +167,7 @@ class SessionManager internal constructor(
 
     suspend fun refresh(): ApiError? {
         val current = active.value ?: return null
-        return when (val result = bootstrap(current.client)) {
+        return when (val result = bootstrap(current.client, current.connection.appSignIn)) {
             is BootResult.Ok -> {
                 lock.withLock {
                     if (active.value !== current) return null
@@ -175,7 +179,14 @@ class SessionManager internal constructor(
                     current.change { it.copy(account = result.snapshot) }
                     persist(current)
                     mutableState.value =
-                        SessionState.SignedIn(Account.from(current.connection.baseUrl, current.connection.method, result.snapshot))
+                        SessionState.SignedIn(
+                            Account.from(
+                                current.connection.baseUrl,
+                                current.connection.method,
+                                result.snapshot,
+                                current.connection.appSignIn,
+                            ),
+                        )
                 }
                 null
             }
@@ -315,7 +326,7 @@ class SessionManager internal constructor(
         connection: StoredConnection,
     ): ApiError? {
         val snapshot =
-            when (val result = bootstrap(client)) {
+            when (val result = bootstrap(client, connection.appSignIn)) {
                 is BootResult.Ok -> result.snapshot
                 is BootResult.Failed -> return result.error
             }
@@ -339,7 +350,7 @@ class SessionManager internal constructor(
             trust.setPendingPin(null)
             dismissed = emptyList()
             save(stored)
-            mutableState.value = SessionState.SignedIn(Account.from(stored.baseUrl, stored.method, snapshot))
+            mutableState.value = SessionState.SignedIn(Account.from(stored.baseUrl, stored.method, snapshot, stored.appSignIn))
         }
         return null
     }
@@ -450,14 +461,23 @@ class SessionManager internal constructor(
         ) : BootResult
     }
 
-    private suspend fun bootstrap(client: ApiClient): BootResult =
+    private suspend fun bootstrap(
+        client: ApiClient,
+        appSignIn: Boolean,
+    ): BootResult =
         try {
             coroutineScope {
                 val parts = async { client.result(AppEndpoints.parts).valueOrNull() ?: Parts() }
                 val profile = async { client.result(AppEndpoints.profile).valueOrNull() }
                 val me = client.call(AuthEndpoints.me)
                 val version =
-                    if (me.role == "owner" || "settings" in me.perms) client.result(AppEndpoints.about).valueOrNull()?.version else null
+                    if (!appSignIn &&
+                        (me.role == "owner" || "settings" in me.perms)
+                    ) {
+                        client.result(AppEndpoints.about).valueOrNull()?.version
+                    } else {
+                        null
+                    }
                 BootResult.Ok(AccountSnapshot(me, parts.await(), profile.await(), version))
             }
         } catch (e: CancellationException) {

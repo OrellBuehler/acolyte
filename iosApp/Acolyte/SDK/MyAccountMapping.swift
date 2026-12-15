@@ -61,9 +61,19 @@ extension Mapping {
                     current: session.current
                 )
             },
+            appSignIns: s.orderedAppTokens.map { token in
+                MyAppSignInInfo(
+                    id: token.id,
+                    device: token.device,
+                    createdAt: Format.date(iso: token.createdAt),
+                    lastUsedAt: Format.date(iso: token.lastUsedAt),
+                    expiresAt: Format.date(iso: token.expiresAt)
+                )
+            },
             hasOthers: s.hasOthers,
             busy: s.busy,
             ended: s.ended?.intValue,
+            removedApp: s.removedApp,
             actionError: error(s.actionError)
         )
     }
