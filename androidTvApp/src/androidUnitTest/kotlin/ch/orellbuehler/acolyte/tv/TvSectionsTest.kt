@@ -41,7 +41,16 @@ class TvSectionsTest {
     fun ownerSeesEveryTvSectionAndSettingsLast() {
         val tabs = TvSections.tabs(account(Role.OWNER))
         assertEquals(
-            listOf(Section.HOME, Section.EXPLORE, Section.SEARCH, Section.REQUESTS, Section.CALENDAR, Section.DOWNLOADS, Section.SETTINGS),
+            listOf(
+                Section.HOME,
+                Section.EXPLORE,
+                Section.LIBRARY,
+                Section.SEARCH,
+                Section.REQUESTS,
+                Section.CALENDAR,
+                Section.DOWNLOADS,
+                Section.SETTINGS,
+            ),
             tabs,
         )
     }
@@ -50,7 +59,16 @@ class TvSectionsTest {
     fun memberWhoMayAskGetsRequestsAndExploreMovesToMore() {
         val tabs = TvSections.tabs(account(Role.MEMBER, permissions = listOf("ask")))
         assertEquals(
-            listOf(Section.HOME, Section.EXPLORE, Section.SEARCH, Section.REQUESTS, Section.CALENDAR, Section.DOWNLOADS, Section.SETTINGS),
+            listOf(
+                Section.HOME,
+                Section.EXPLORE,
+                Section.LIBRARY,
+                Section.SEARCH,
+                Section.REQUESTS,
+                Section.CALENDAR,
+                Section.DOWNLOADS,
+                Section.SETTINGS,
+            ),
             tabs,
         )
     }
