@@ -20,6 +20,9 @@ enum TitleSheet: Identifiable {
     case edition(Int64, String)
     case adopt(Int64)
     case review(ReviewInfo)
+    case customName
+    case heldBetter
+    case stopVersion(VersionStopStore)
 
     var id: String {
         switch self {
@@ -41,6 +44,9 @@ enum TitleSheet: Identifiable {
         case let .edition(file, _): "edition-\(file)"
         case let .adopt(version): "adopt-\(version)"
         case let .review(review): "review-\(review.id)"
+        case .customName: "custom-name"
+        case .heldBetter: "held-better"
+        case .stopVersion: "stop-version"
         }
     }
 }
@@ -149,6 +155,10 @@ final class TitleStore {
 
     func openRemove(season: Int = -1, episodeIds: [Int64] = []) {
         sheet = .remove(RemoveStore(driver: driver.makeRemove(season: season, episodeIds: episodeIds)))
+    }
+
+    func openStopVersion(versionId: Int64, deleteFiles: Bool) {
+        sheet = .stopVersion(VersionStopStore(driver: driver.makeVersionStop(versionId: versionId, deleteFiles: deleteFiles)))
     }
 
     func openRelink(versionId: Int64) {
@@ -304,6 +314,26 @@ final class RenameStore {
     }
 
     func run(_ action: @escaping @Sendable (RenameDriver) async -> Void) {
+        let driver = self.driver
+        Task { await action(driver) }
+    }
+}
+
+@MainActor
+@Observable
+final class VersionStopStore {
+    private(set) var info: VersionStopInfo?
+    let driver: VersionStopDriver
+
+    init(driver: VersionStopDriver) {
+        self.driver = driver
+    }
+
+    func watch() async {
+        await driver.watch { [weak self] value in self?.info = value }
+    }
+
+    func run(_ action: @escaping @Sendable (VersionStopDriver) async -> Void) {
         let driver = self.driver
         Task { await action(driver) }
     }

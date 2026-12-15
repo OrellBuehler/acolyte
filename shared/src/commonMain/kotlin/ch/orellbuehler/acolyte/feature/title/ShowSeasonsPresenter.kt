@@ -34,6 +34,7 @@ data class ShowSeasonsState(
     val history: List<TitleEvent> = emptyList(),
     val historyLoaded: Boolean = false,
     val feedback: Feedback? = null,
+    val version: Long = 0,
 ) {
     val loaded: List<SeasonEpisodes> get() = seasons.values.toList()
 
@@ -83,6 +84,8 @@ class ShowSeasonsPresenter internal constructor(
         mutableState.update { it.copy(open = seasons.toSet()) }
         seasons.forEach { ensure(it) }
     }
+
+    fun setVersion(versionId: Long) = mutableState.update { it.copy(version = versionId) }
 
     fun collapseAll() {
         mutableState.update { it.copy(open = emptySet()) }

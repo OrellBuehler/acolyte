@@ -53,6 +53,7 @@ fun TitleSheets(
     viewModel: TitleViewModel,
     links: TitleNav,
 ) {
+    state.heldAsk?.let { HeldAskDialog(it, viewModel) }
     val sheet = viewModel.sheet ?: return
     val presenter = viewModel.presenter
     val sheetLinks = remember(links) { links.closing(viewModel::close) }
@@ -141,6 +142,9 @@ private fun SheetBody(
         is TitleSheet.Edition -> EditionForm(sheet.fileId, sheet.current, viewModel)
         is TitleSheet.Adopt -> AdoptForm(sheet.versionId, viewModel)
         is TitleSheet.Review -> ReviewContent(sheet.review)
+        TitleSheet.CustomName -> CustomNameForm(state, viewModel)
+        TitleSheet.HeldBetter -> HeldBetterContent(state, viewModel)
+        is TitleSheet.StopVersion -> StopVersionContent(sheet.presenter, viewModel)
         else -> Unit
     }
 }

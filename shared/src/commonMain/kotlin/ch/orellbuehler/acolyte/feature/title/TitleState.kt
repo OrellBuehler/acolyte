@@ -4,6 +4,7 @@ import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.Part
 import ch.orellbuehler.acolyte.api.model.FilePoints
+import ch.orellbuehler.acolyte.api.model.HeldBetterCopy
 import ch.orellbuehler.acolyte.api.model.HeldFile
 import ch.orellbuehler.acolyte.api.model.LibraryFolder
 import ch.orellbuehler.acolyte.api.model.LookupMovie
@@ -23,6 +24,7 @@ import ch.orellbuehler.acolyte.api.model.TitleMoreFrom
 import ch.orellbuehler.acolyte.api.model.TitlePerson
 import ch.orellbuehler.acolyte.api.model.TitleScore
 import ch.orellbuehler.acolyte.api.model.TitleSearchOutcome
+import ch.orellbuehler.acolyte.api.model.TitleTrailer
 import ch.orellbuehler.acolyte.api.model.TitleUser
 import ch.orellbuehler.acolyte.api.model.TitleVideo
 import ch.orellbuehler.acolyte.api.model.TitleWatchLink
@@ -43,6 +45,7 @@ data class TitleAccess(
     val isKid: Boolean = false,
     val settings: Boolean = false,
     val saveFiles: Boolean = false,
+    val owner: Boolean = false,
 ) {
     internal companion object {
         fun of(
@@ -62,6 +65,7 @@ data class TitleAccess(
                 isKid = account.isKid,
                 settings = account.can(Need.SETTINGS),
                 saveFiles = account.canSaveFiles,
+                owner = account.can(Need.OWNER),
             )
         }
     }
@@ -181,6 +185,21 @@ data class SlotCard(
     val fileMissing: Boolean = false,
     val relinkable: Boolean = false,
     val nextMain: String = "",
+    val details: List<String> = emptyList(),
+    val lengthOff: String = "",
+    val keepsUpToDate: Boolean = false,
+    val lookOnly: Boolean = false,
+)
+
+data class SeasonCount(
+    val number: Int,
+    val text: String,
+)
+
+data class HeldAsk(
+    val versionId: Long,
+    val label: String,
+    val files: Int,
 )
 
 data class TitleState(
@@ -222,13 +241,20 @@ data class TitleState(
     val partial: Boolean = false,
     val filesRev: Int = 0,
     val feedback: Feedback? = null,
+    val heldBetter: List<HeldBetterCopy> = emptyList(),
+    val trailerSaved: TitleTrailer? = null,
+    val trailerAsking: Boolean = false,
+    val watched: Boolean = false,
+    val watchedKnown: Boolean = false,
+    val heldAsk: HeldAsk? = null,
 ) {
     val isShow: Boolean get() = kind == "show"
 
     val pointSlots: List<Long> get() = points.keys.toList()
 
     val name: String get() =
-        details?.name?.ifBlank { null } ?: movie?.name?.ifBlank { null } ?: show?.name?.ifBlank { null }
+        owned?.takeIf { it.customName && it.name.isNotBlank() }?.name ?: details?.name?.ifBlank { null } ?: movie?.name?.ifBlank { null }
+            ?: show?.name?.ifBlank { null }
             ?: owned?.name.orEmpty()
 
     val year: Int get() =
@@ -538,7 +564,64 @@ data class TitleState(
 
     val fullSeasons: Int get() = owned?.show?.let { TitleLogic.fullSeasons(it) } ?: 0
 
-    val ownBadges: List<String> get() = TitleLogic.qualityBadges(owned?.slots.orEmpty().mapNotNull { it.file })
+    val ownBadges: List<String>
+        get() {
+            val o = owned ?: return emptyList()
+            val files = TitleLogic.qualityBadges(o.slots.mapNotNull { it.file })
+            if (o.show == null) return files
+            return TitleLibraryLogic.showBadges(o.showFiles).ifEmpty { files }
+        }
+
+    val keepLook: KeepLook? get() = owned?.let { TitleLibraryLogic.keepLook(it) }
+
+    val ownName: String get() = owned?.takeIf { it.customName }?.name.orEmpty()
+
+    val providerName: String get() = owned?.let { it.providerName.ifEmpty { it.name } }.orEmpty()
+
+    val customName: Boolean get() = owned?.customName == true
+
+    val heldBetterOn: Boolean get() = access.manage && heldBetter.isNotEmpty()
+
+    val trailerRow: TrailerRow? get() = if (access.manage) TitlePageExtras.trailerRow(trailerSaved) else null
+
+    val mayMarkWatched: Boolean get() = access.owner && watchedKnown && owned != null && !isShow
+
+    val seasonFoldersChoice: String get() = owned?.show?.seasonFolders.orEmpty()
+
+    val seasonFoldersOn: Boolean
+        get() {
+            val show = owned?.show ?: return false
+            return when (show.seasonFolders) {
+                "on" -> true
+                "off" -> false
+                else -> show.namingSeasonFolders
+            }
+        }
+
+    fun seasonLook(number: Int): KeepLook =
+        owned
+            ?.show
+            ?.seasons
+            ?.firstOrNull { it.number == number }
+            ?.let { TitleLibraryLogic.seasonLook(it) } ?: KeepLook.OFF
+
+    fun versionHasFiles(versionId: Long): Boolean {
+        val o = owned ?: return false
+        if (o.show == null) return o.slots.any { it.versionId == versionId && it.file != null }
+        return o.show.seasons.any { (it.byVersion[versionId.toString()]?.inLibrary ?: 0) > 0 }
+    }
+
+    val seasonCounts: List<SeasonCount>
+        get() =
+            owned?.show?.seasons.orEmpty().mapNotNull { s ->
+                seasonLine(s.number).takeIf { it.isNotEmpty() }?.let { SeasonCount(s.number, it) }
+            }
+
+    fun seasonLine(number: Int): String {
+        val season = owned?.show?.seasons?.firstOrNull { it.number == number } ?: return ""
+        if (season.episodes <= 0) return ""
+        return "${season.inLibrary}/${season.episodes}"
+    }
 
     val mainFile: ch.orellbuehler.acolyte.api.model.OwnedFile? get() = owned?.slots?.firstNotNullOfOrNull { it.file }
 
@@ -598,6 +681,10 @@ data class TitleState(
                     fileMissing = missing,
                     relinkable = file == null || missing,
                     nextMain = if (main && missing) TitleLogic.nextMain(o, slot.versionId) else "",
+                    details = file?.let { TitleLibraryLogic.fileDetails(it) }.orEmpty(),
+                    lengthOff = slot.lengthOff,
+                    keepsUpToDate = version?.keepUpToDate == true,
+                    lookOnly = version?.lookOnly == true,
                 )
             }
         }

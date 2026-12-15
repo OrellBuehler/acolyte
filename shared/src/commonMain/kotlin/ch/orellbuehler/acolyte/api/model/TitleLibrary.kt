@@ -12,6 +12,8 @@ data class OwnedTitle(
     val id: Long = 0,
     val kind: String = "",
     val name: String = "",
+    @SerialName("provider_name") val providerName: String = "",
+    @SerialName("custom_name") val customName: Boolean = false,
     val year: Int = 0,
     val overview: String = "",
     @SerialName("original_language") val originalLanguage: String = "",
@@ -43,6 +45,7 @@ data class OwnedTitle(
     val slots: List<OwnedSlot> = emptyList(),
     val asks: List<OwnedAsk> = emptyList(),
     val show: OwnedShow? = null,
+    @SerialName("show_files") val showFiles: List<OwnedShowFile> = emptyList(),
     val artist: GridArtist? = null,
 ) {
     val tmdbId: String get() = ids["tmdb"].orEmpty()
@@ -61,6 +64,13 @@ data class OwnedVersion(
     val edition: String = "",
     @SerialName("audio_languages") val audioLanguages: List<String> = emptyList(),
     @SerialName("new_episodes") val newEpisodes: String = "follow",
+    @SerialName("look_only") val lookOnly: Boolean = false,
+)
+
+@Serializable
+data class OwnedShowFile(
+    @SerialName("Quality") val quality: OwnedQuality = OwnedQuality(),
+    @SerialName("MediaInfo") val mediaInfo: JsonObject = JsonObject(emptyMap()),
 )
 
 @Serializable
@@ -71,6 +81,7 @@ data class OwnedSlot(
     val state: String = "",
     @SerialName("state_label") val stateLabel: String = "",
     val reason: String = "",
+    @SerialName("length_off") val lengthOff: String = "",
     val file: OwnedFile? = null,
     @SerialName("active_download_id") val activeDownloadId: Long = 0,
     val download: OwnedDownload? = null,
@@ -171,6 +182,10 @@ data class OwnedShow(
     @SerialName("details_source") val detailsSource: String = "",
     @SerialName("episode_order") val episodeOrder: String = "aired",
     @SerialName("new_seasons") val newSeasons: String = "all",
+    @SerialName("season_choice") val seasonChoice: String = "",
+    @SerialName("season_folders") val seasonFolders: String = "",
+    @SerialName("naming_season_folders") val namingSeasonFolders: Boolean = false,
+    @SerialName("season_folder_name") val seasonFolderName: String = "",
     @SerialName("pack_window") val packWindow: Int = 0,
     val status: String = "",
     val network: String = "",
@@ -202,10 +217,23 @@ data class OwnedSeason(
     @SerialName("in_library") val inLibrary: Int = 0,
     val missing: Int = 0,
     @SerialName("not_out_yet") val notOutYet: Int = 0,
+    @SerialName("better_wanted") val betterWanted: Int = 0,
+    val kept: Int = 0,
+    val dropped: Boolean = false,
     val downloading: Int = 0,
     val failed: Int = 0,
     @SerialName("next_air_date") val nextAirDate: String = "",
     @SerialName("next_air_day") val nextAirDay: String = "",
+    @SerialName("by_version") val byVersion: Map<String, OwnedVersionCounts> = emptyMap(),
+)
+
+@Serializable
+data class OwnedVersionCounts(
+    @SerialName("in_library") val inLibrary: Int = 0,
+    val missing: Int = 0,
+    @SerialName("better_wanted") val betterWanted: Int = 0,
+    val downloading: Int = 0,
+    val failed: Int = 0,
 )
 
 @Serializable
@@ -233,6 +261,8 @@ data class OwnedEpisode(
     @SerialName("tmdb_episode") val tmdbEpisode: Int = 0,
 ) {
     val mainSlot: OwnedEpisodeSlot? get() = slots.firstOrNull()
+
+    fun slotFor(versionId: Long): OwnedEpisodeSlot? = if (versionId > 0) slots.firstOrNull { it.versionId == versionId } else mainSlot
 
     val minutes: Int get() = if (runtimeMinutes > 0) runtimeMinutes else runtime
 }

@@ -191,6 +191,19 @@ private struct ConfirmModifier: ViewModifier {
             } message: { confirm in
                 Text(message(confirm))
             }
+            .alert(
+                L10n.tr("title.remove"),
+                isPresented: Binding(get: { store.info?.heldAsk != nil }, set: { if !$0 { store.run { $0.dismissHeldAsk() } } }),
+                presenting: store.info?.heldAsk
+            ) { ask in
+                Button(L10n.tr("title.remove"), role: .destructive) {
+                    let id = ask.versionId
+                    store.run { await $0.removeVersion(id, dropHeld: true) }
+                }
+                Button(L10n.tr("common.cancel"), role: .cancel) {}
+            } message: { ask in
+                Text(L10n.format("titlepage.version.remove.held", ask.label, ask.files))
+            }
     }
 
     private func title(_ confirm: TitleConfirm?) -> String {

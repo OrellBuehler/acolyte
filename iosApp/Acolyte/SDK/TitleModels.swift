@@ -170,6 +170,13 @@ enum FeedbackKindValue: String, Hashable, Sendable {
     case relinked
     case added
     case allowedagain
+    case trailerstarted
+    case leftoverdeleted
+    case leftoverversion
+    case versionstopped
+    case versionkept
+    case markedwatched
+    case markedunwatched
 }
 
 struct FeedbackInfo: Hashable, Sendable {
@@ -306,6 +313,10 @@ struct SlotCardInfo: Identifiable, Hashable, Sendable {
     let fileMissing: Bool
     let relinkable: Bool
     let nextMain: String
+    var details: [String] = []
+    var lengthOff = ""
+    var keepsUpToDate = false
+    var lookOnly = false
 }
 
 struct TitleVersionInfo: Identifiable, Hashable, Sendable {
@@ -320,6 +331,8 @@ struct TitleVersionInfo: Identifiable, Hashable, Sendable {
     let edition: String
     let audioLanguages: [String]
     let newEpisodes: String
+    var lookOnly = false
+    var hasFiles = false
 }
 
 struct DetailsSourceInfo: Identifiable, Hashable, Sendable {
@@ -347,6 +360,77 @@ struct OwnedSeasonInfo: Identifiable, Hashable, Sendable {
     let downloading: Int
     let failed: Int
     let nextAir: String
+    var look: KeepLookKind = .off
+    var copies: [SeasonCopyInfo] = []
+}
+
+enum KeepLookKind: String, Hashable, Sendable {
+    case on
+    case part
+    case off
+}
+
+struct SeasonCopyInfo: Identifiable, Hashable, Sendable {
+    var id: String { label }
+    let label: String
+    let inLibrary: Int
+}
+
+struct SeasonCountInfo: Hashable, Sendable {
+    let number: Int
+    let text: String
+}
+
+enum HeldFactKindValue: String, Hashable, Sendable {
+    case resolution
+    case source
+    case hdr
+    case audio
+    case languages
+    case group
+    case size
+    case points
+}
+
+struct HeldFactInfo: Identifiable, Hashable, Sendable {
+    var id: String { kind.rawValue }
+    let kind: HeldFactKindValue
+    let was: String
+    let now: String
+    let wasBytes: Int64
+    let nowBytes: Int64
+}
+
+struct HeldBetterInfo: Identifiable, Hashable, Sendable {
+    let id: Int64
+    let name: String
+    let target: String
+    let needsForce: Bool
+    let rows: [HeldFactInfo]
+}
+
+enum TrailerWordKind: String, Hashable, Sendable {
+    case saving
+    case saved
+    case savedat
+    case present
+    case none
+    case failed
+    case missing
+}
+
+struct TrailerRowInfo: Hashable, Sendable {
+    let word: TrailerWordKind
+    let height: Int
+    let canDownload: Bool
+    let again: Bool
+    let saving: Bool
+}
+
+struct HeldAskInfo: Hashable, Sendable {
+    let versionId: Int64
+    let label: String
+    let files: Int
 }
 
 struct FolderInfo: Identifiable, Hashable, Sendable {
@@ -521,6 +605,21 @@ struct TitleInfo: Hashable, Sendable {
     var partial = false
     var filesRev = 0
     var ownedOn: String = ""
+    var keepLook: KeepLookKind = .off
+    var customName = false
+    var providerName = ""
+    var seasonFolders = ""
+    var heldBetter: [HeldBetterInfo] = []
+    var trailerRow: TrailerRowInfo?
+    var trailerAsking = false
+    var mayMarkWatched = false
+    var watched = false
+    var heldAsk: HeldAskInfo?
+    var seasonCounts: [SeasonCountInfo] = []
+
+    func seasonLine(_ number: Int) -> String {
+        seasonCounts.first { $0.number == number }?.text ?? ""
+    }
 
     static func initial(kind: String, tmdb: String) -> TitleInfo {
         TitleInfo(
@@ -585,6 +684,7 @@ struct ShowSeasonsInfo: Hashable, Sendable {
     let filesCount: [Int: Int]
     let filesSize: [Int: Int64]
     let feedback: FeedbackInfo?
+    var version: Int64 = 0
 
     static let initial = ShowSeasonsInfo(
         open: [], seasons: [:], shown: [:], outside: [], belowOnly: false, belowCount: 0, busy: "", packBusy: false,
@@ -953,6 +1053,10 @@ struct LeftoverInfo: Identifiable, Hashable, Sendable {
     let resolution: Int
     let reason: String
     let droppedSeason: Int
+    var isCopy = false
+    var canOwnVersion = false
+    var cutName = ""
+    var copyEpisode = ""
 }
 
 struct MatchEpisodeInfo: Identifiable, Hashable, Sendable {
@@ -1001,6 +1105,9 @@ struct RenameStepInfo: Identifiable, Hashable, Sendable {
     let to: String
     let skip: String
     let subtitles: [String]
+    var folderFrom = ""
+    var folderTo = ""
+    var folderMoves = false
 }
 
 struct RenameInfo: Hashable, Sendable {
@@ -1012,6 +1119,25 @@ struct RenameInfo: Hashable, Sendable {
     let running: Bool
     let progress: Double
     let note: String
+    let done: Bool
+    let feedback: FeedbackInfo?
+    var show = false
+    var showFolders = false
+}
+
+struct VersionStopInfo: Hashable, Sendable {
+    let label: String
+    let deleteFiles: Bool
+    let loading: Bool
+    let planError: ErrorInfo?
+    let needsAcknowledge: Bool
+    let stopOnly: Bool
+    let forGood: Bool
+    let files: Int
+    let staying: Int
+    let blockedWhy: String
+    let ready: Bool
+    let running: Bool
     let done: Bool
     let feedback: FeedbackInfo?
 }

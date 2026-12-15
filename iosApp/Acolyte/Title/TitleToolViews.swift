@@ -4,6 +4,9 @@ struct LeftoversView: View {
     let store: LeftoversStore
     let title: TitleStore
     @State private var leftAlone = false
+    @State private var deleting: LeftoverInfo?
+    @State private var owning: LeftoverInfo?
+    @State private var ownName = ""
 
     var body: some View {
         Group {
@@ -64,6 +67,20 @@ struct LeftoversView: View {
                             .disabled(info.busy || (info.show && !info.episodesLoaded))
                         }
                         .buttonStyle(.borderless)
+                        if leftover.isCopy || !leftover.cutName.isEmpty {
+                            HStack {
+                                Button(L10n.tr("titlepage.leftover.delete"), role: .destructive) { deleting = leftover }
+                                Spacer()
+                                if leftover.canOwnVersion {
+                                    Button(L10n.tr("titlepage.leftover.own")) {
+                                        ownName = leftover.cutName
+                                        owning = leftover
+                                    }
+                                }
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(info.busy)
+                        }
                     }
                 }
             }
@@ -90,6 +107,31 @@ struct LeftoversView: View {
         .navigationTitle(L10n.tr("title.leftovers"))
         .navigationBarTitleDisplayMode(.inline)
         .overlay { FeedbackToast(feedback: info.feedback) }
+        .confirmationDialog(
+            L10n.tr("titlepage.leftover.delete.title"),
+            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(L10n.tr("titlepage.leftover.delete.copy"), role: .destructive) {
+                if let id = deleting?.fileId { store.run { await $0.deleteLeftover(id) } }
+            }
+            Button(L10n.tr("common.cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.tr("titlepage.leftover.delete.body"))
+        }
+        .alert(
+            L10n.tr("titlepage.leftover.own.title"),
+            isPresented: Binding(get: { owning != nil }, set: { if !$0 { owning = nil } })
+        ) {
+            TextField(L10n.tr("titlepage.leftover.own.name"), text: $ownName)
+            Button(L10n.tr("titlepage.leftover.own.save")) {
+                let name = ownName.trimmingCharacters(in: .whitespaces)
+                if let id = owning?.fileId, !name.isEmpty { store.run { await $0.keepAsVersion(id, label: name) } }
+            }
+            Button(L10n.tr("common.cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.tr("titlepage.leftover.own.body"))
+        }
     }
 
     private func matchSection(_ info: LeftoversInfo) -> some View {
@@ -141,10 +183,26 @@ struct RenameSection: View {
                     Text(info.changes.isEmpty ? L10n.tr("title.rename.nothing") : L10n.plural("title.rename.count", info.changes.count))
                         .font(.subheadline.weight(.semibold))
                     Text(L10n.tr("title.rename.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+                    if info.show {
+                        Toggle(isOn: Binding(get: { info.showFolders }, set: { on in store.run { await $0.setShowFolders(on) } })) {
+                            VStack(alignment: .leading) {
+                                Text(L10n.tr("titlepage.rename.show.folders"))
+                                Text(L10n.tr("titlepage.rename.show.folders.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+                            }
+                        }
+                        .tint(Theme.accent)
+                        .disabled(info.running)
+                    }
                     ForEach(info.changes) { step in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.format("title.rename.now", step.from)).font(.footnote).foregroundStyle(Theme.textMuted)
-                            Text(L10n.format("title.rename.new", step.to)).font(.callout)
+                            if !step.folderFrom.isEmpty && step.folderFrom != step.folderTo {
+                                Text(L10n.format("title.rename.now", step.folderFrom)).font(.footnote).foregroundStyle(Theme.textMuted)
+                                Text(L10n.format("title.rename.new", step.folderTo)).font(.callout)
+                            }
+                            if step.to != step.from {
+                                Text(L10n.format("title.rename.now", step.from)).font(.footnote).foregroundStyle(Theme.textMuted)
+                                Text(L10n.format("title.rename.new", step.to)).font(.callout)
+                            }
                             ForEach(step.subtitles, id: \.self) { Text($0).font(.footnote) }
                         }
                     }

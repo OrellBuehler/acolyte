@@ -143,8 +143,9 @@ internal fun EpisodesSection(
         ) {
             items(browse.ordered, key = { it.number }) { season ->
                 val mark = if (season.number == browse.newSeason) " •" else ""
+                val count = if (state.isOwned) state.seasonLine(season.number) else ""
                 TvChip(
-                    title = tvSeasonName(season.number) + mark,
+                    title = tvSeasonName(season.number) + mark + if (count.isEmpty()) "" else " · $count",
                     selected = season.number == browse.selected,
                     onClick = { viewModel.selectSeason(season.number) },
                 )

@@ -108,7 +108,31 @@ final class TitleDriver: @unchecked Sendable {
         return truth(ok)
     }
 
-    func removeVersion(_ id: Int64) async { try? await presenter.removeVersion(versionId: id) }
+    func removeVersion(_ id: Int64, dropHeld: Bool = false) async { try? await presenter.removeVersion(versionId: id, dropHeld: dropHeld) }
+
+    func dismissHeldAsk() { presenter.dismissHeldAsk() }
+
+    func setCustomName(_ name: String) async { try? await presenter.setCustomName(typed: name) }
+
+    func setSeasonFolders(_ choice: String) async { try? await presenter.setSeasonFolders(choice: choice) }
+
+    func keepVersion(_ id: Int64) async { try? await presenter.keepVersion(versionId: id) }
+
+    func toggleWatched() async { try? await presenter.toggleWatched() }
+
+    func saveTrailer() async { try? await presenter.saveTrailer() }
+
+    func pollTrailer() async { try? await presenter.pollTrailer() }
+
+    func replaceWithHeld(_ releaseId: Int64, force: Bool) async -> Bool {
+        guard let copy = presenter.state.value.heldBetter.first(where: { $0.release.id == releaseId }) else { return false }
+        guard let ok = try? await presenter.replaceWithHeld(copy: copy, force: force) else { return false }
+        return truth(ok)
+    }
+
+    func makeVersionStop(versionId: Int64, deleteFiles: Bool) -> VersionStopDriver {
+        VersionStopDriver(presenter: presenter.versionStop(versionId: versionId, deleteFiles: deleteFiles))
+    }
 
     func setEdition(_ fileId: Int64, edition: String) async -> Bool {
         guard let ok = try? await presenter.setEdition(fileId: fileId, edition: edition) else { return false }
@@ -220,6 +244,8 @@ final class ShowSeasonsDriver: @unchecked Sendable {
     func expandAll(_ seasons: [Int]) async { try? await presenter.expandAll(seasons: seasons.map { KotlinInt(value: Int32($0)) }) }
 
     func collapseAll() { presenter.collapseAll() }
+
+    func setVersion(_ id: Int64) { presenter.setVersion(versionId: id) }
 
     func toggleBelow() { presenter.toggleBelow() }
 
@@ -485,6 +511,16 @@ final class LeftoversDriver: @unchecked Sendable {
         try? await presenter.dismiss(leftover: leftover, dismissed: dismissed)
     }
 
+    func deleteLeftover(_ fileId: Int64) async {
+        guard let leftover = presenter.state.value.find(fileId: fileId) else { return }
+        try? await presenter.deleteLeftover(leftover: leftover)
+    }
+
+    func keepAsVersion(_ fileId: Int64, label: String) async {
+        guard let leftover = presenter.state.value.find(fileId: fileId) else { return }
+        try? await presenter.keepAsVersion(leftover: leftover, label: label)
+    }
+
     func openMatch(_ fileId: Int64) {
         guard let leftover = presenter.state.value.find(fileId: fileId) else { return }
         presenter.openMatch(leftover: leftover)
@@ -523,6 +559,29 @@ final class RenameDriver: @unchecked Sendable {
     }
 
     func load() async { try? await presenter.load() }
+
+    func apply() async { try? await presenter.apply() }
+
+    func setShowFolders(_ on: Bool) async { try? await presenter.setShowFolders(on: on) }
+}
+
+final class VersionStopDriver: @unchecked Sendable {
+    private let presenter: VersionStopPresenter
+
+    init(presenter: VersionStopPresenter) {
+        self.presenter = presenter
+    }
+
+    func watch(deliver: @MainActor @Sendable (VersionStopInfo) -> Void) async {
+        for await state in presenter.state {
+            let mapped = Mapping.versionStop(state)
+            await deliver(mapped)
+        }
+    }
+
+    func load() async { try? await presenter.load() }
+
+    func acknowledge() async { try? await presenter.acknowledge() }
 
     func apply() async { try? await presenter.apply() }
 }

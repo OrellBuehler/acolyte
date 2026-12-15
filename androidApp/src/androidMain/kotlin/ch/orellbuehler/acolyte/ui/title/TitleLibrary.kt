@@ -52,6 +52,7 @@ import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.api.model.OwnedVersion
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.title.DetailsSources
+import ch.orellbuehler.acolyte.feature.title.KeepLook
 import ch.orellbuehler.acolyte.feature.title.LibraryKind
 import ch.orellbuehler.acolyte.feature.title.ReleaseScope
 import ch.orellbuehler.acolyte.feature.title.ReleaseScopeKind
@@ -90,6 +91,7 @@ fun LazyListScope.libraryContent(
     } else {
         item(key = "versions") { MovieVersions(state, viewModel) }
     }
+    if (state.heldBetterOn) item(key = "held-better") { HeldBetterCard(state, viewModel) }
     if (state.access.manage && state.held.isNotEmpty()) item(key = "held") { HeldLine(state, viewModel) }
     if (state.activeDownloads.isNotEmpty()) item(key = "downloads") { Downloading(state, viewModel) }
     item(key = "history") { HistoryCard(state, viewModel) }
@@ -173,7 +175,15 @@ private fun StatusCard(
             if (owned.pickRulesName.isNotBlank()) AssistChip(onClick = {}, label = { Text(owned.pickRulesName) })
             AssistChip(
                 onClick = {},
-                label = { Text(stringResource(if (owned.keepUpToDate) R.string.title_kept else R.string.title_not_kept)) },
+                label = {
+                    Text(
+                        when (state.keepLook) {
+                            KeepLook.ON -> stringResource(if (state.isShow) R.string.titlepage_keep_full else R.string.title_kept)
+                            KeepLook.PART -> stringResource(R.string.titlepage_kept_part)
+                            else -> stringResource(R.string.title_not_kept)
+                        },
+                    )
+                },
             )
             owned.show?.status?.takeIf { it.isNotBlank() }?.let {
                 AssistChip(onClick = {}, label = {
@@ -278,8 +288,17 @@ private fun SlotCardView(
                 badges.forEach { StatusChip(it, Tone.IDLE) }
             }
         }
+        if (card.lengthOff.isNotBlank()) {
+            Text(
+                stringResource(R.string.titlepage_length_off),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.acolyte.waitText,
+            )
+            Text(card.lengthOff, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.acolyte.waitText)
+        }
         if (file != null) {
             InfoLine(stringResource(R.string.title_quality), file.resolutionLabel)
+            if (card.details.isNotEmpty()) InfoLine(stringResource(R.string.titlepage_file_details), card.details.joinToString(" · "))
             InfoLine(stringResource(R.string.title_size), formatBytes(file.size, loc))
             if (file.addedAt.isNotBlank()) InfoLine(stringResource(R.string.title_added), formatDate(file.addedAt, loc))
             if (file.audioLanguages.isNotEmpty()) {
@@ -373,6 +392,7 @@ private fun CopyMenu(
                     },
                 )
             }
+            if (version != null) StopItems(version, state, viewModel) { open = false }
             if (card.removable && version != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.title_remove_version, version.label), color = MaterialTheme.acolyte.failText) },
@@ -518,6 +538,24 @@ private fun ShowVersions(
                             viewModel.launch { viewModel.presenter.loadChoices() }
                             viewModel.open(TitleSheet.VersionForm(version))
                         }) { Text(stringResource(R.string.title_change)) }
+                        if (!version.keepUpToDate && !version.lookOnly) {
+                            TextButton(onClick = { viewModel.launch { viewModel.presenter.keepVersion(version.id) } }) {
+                                Text(stringResource(R.string.titlepage_version_keep, version.label))
+                            }
+                        }
+                        if (version.keepUpToDate) {
+                            TextButton(onClick = { viewModel.openStopVersion(version.id, false) }) {
+                                Text(stringResource(R.string.titlepage_version_stop, version.label))
+                            }
+                        }
+                        if (state.versionHasFiles(version.id) && !version.lookOnly) {
+                            TextButton(onClick = { viewModel.openStopVersion(version.id, true) }) {
+                                Text(
+                                    stringResource(R.string.titlepage_version_stop_delete, version.label),
+                                    color = MaterialTheme.acolyte.failText,
+                                )
+                            }
+                        }
                         if (!version.main) {
                             TextButton(onClick = { viewModel.open(TitleSheet.RemoveVersion(version)) }) {
                                 Text(stringResource(R.string.title_remove_version, version.label), color = MaterialTheme.acolyte.failText)
@@ -666,12 +704,32 @@ private fun SettingsCard(
     Column {
         SectionHeader(stringResource(R.string.title_settings))
         LibraryCard {
+            MenuRow(
+                stringResource(R.string.titlepage_custom_name),
+                if (state.customName) state.name else stringResource(R.string.titlepage_custom_name_default),
+            ) { viewModel.open(TitleSheet.CustomName) }
+            HorizontalDivider()
             SettingSwitch(
                 stringResource(R.string.title_keep_up_to_date),
-                stringResource(R.string.title_keep_hint),
-                owned.keepUpToDate,
+                if (state.keepLook ==
+                    KeepLook.PART
+                ) {
+                    stringResource(R.string.titlepage_keep_part_hint)
+                } else {
+                    stringResource(R.string.title_keep_hint)
+                },
+                state.keepLook == KeepLook.ON || (state.keepLook == KeepLook.PART && state.isShow),
                 enabled = state.busy != "keep",
             ) { viewModel.launch { presenter.toggleKeep() } }
+            if (state.mayMarkWatched) {
+                SettingSwitch(
+                    stringResource(R.string.titlepage_watched),
+                    stringResource(R.string.titlepage_watched_hint),
+                    state.watched,
+                    enabled = state.busy != "watched",
+                ) { viewModel.launch { presenter.toggleWatched() } }
+            }
+            SavedTrailerRow(state, viewModel)
             if (state.gateNote) {
                 NoteLine(
                     stringResource(R.string.title_not_looking_yet),
@@ -848,6 +906,20 @@ private fun ShowSettingRows(
             )
         }
     }
+    val folderChoices =
+        listOf(
+            "" to stringResource(R.string.titlepage_season_folders_follow),
+            "on" to stringResource(R.string.titlepage_season_folders_on),
+            "off" to stringResource(R.string.titlepage_season_folders_off),
+        )
+    ChoiceRow(
+        stringResource(R.string.titlepage_season_folders),
+        folderChoices.firstOrNull { it.first == state.seasonFoldersChoice }?.second.orEmpty(),
+        folderChoices.mapIndexed { i, c -> i.toLong() to c.second },
+        folderChoices.indexOfFirst { it.first == state.seasonFoldersChoice }.toLong(),
+        hint = stringResource(R.string.titlepage_season_folders_note),
+        enabled = state.busy != "folders",
+    ) { i -> viewModel.launch { presenter.setSeasonFolders(folderChoices[i.toInt()].first) } }
     val windows = listOf(0, 1, 2, 3, 5)
     ChoiceRow(
         stringResource(R.string.title_season_packs),
@@ -1016,5 +1088,57 @@ fun ChoiceRow(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun HeldBetterCard(
+    state: TitleState,
+    viewModel: TitleViewModel,
+) {
+    LibraryCard {
+        Text(betterWaitingText(state.heldBetter.size), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.titlepage_better_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = { viewModel.open(TitleSheet.HeldBetter) }) { Text(stringResource(R.string.titlepage_better_title)) }
+    }
+}
+
+@Composable
+private fun StopItems(
+    version: OwnedVersion,
+    state: TitleState,
+    viewModel: TitleViewModel,
+    close: () -> Unit,
+) {
+    if (!version.keepUpToDate && !version.lookOnly) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.titlepage_version_keep, version.label)) },
+            onClick = {
+                close()
+                viewModel.launch { viewModel.presenter.keepVersion(version.id) }
+            },
+        )
+    }
+    if (version.keepUpToDate) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.titlepage_version_stop, version.label)) },
+            onClick = {
+                close()
+                viewModel.openStopVersion(version.id, false)
+            },
+        )
+    }
+    if (state.versionHasFiles(version.id) && !version.lookOnly) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.titlepage_version_stop_delete, version.label), color = MaterialTheme.acolyte.failText) },
+            onClick = {
+                close()
+                viewModel.openStopVersion(version.id, true)
+            },
+        )
     }
 }

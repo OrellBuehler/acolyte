@@ -26,6 +26,7 @@ import ch.orellbuehler.acolyte.feature.title.SubtitlesPresenter
 import ch.orellbuehler.acolyte.feature.title.TitlePresenter
 import ch.orellbuehler.acolyte.feature.title.TitleState
 import ch.orellbuehler.acolyte.feature.title.TrailerSource
+import ch.orellbuehler.acolyte.feature.title.VersionStopPresenter
 import ch.orellbuehler.acolyte.ui.nav.TitleRoute
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -123,6 +124,14 @@ sealed interface TitleSheet {
     data class Trailer(
         val source: TrailerSource,
     ) : TitleSheet
+
+    data object CustomName : TitleSheet
+
+    data object HeldBetter : TitleSheet
+
+    data class StopVersion(
+        val presenter: VersionStopPresenter,
+    ) : TitleSheet
 }
 
 class TitleViewModel(
@@ -215,6 +224,11 @@ class TitleViewModel(
         season: Int = -1,
         episodeIds: List<Long> = emptyList(),
     ) = open(TitleSheet.Remove(presenter.remove(season, episodeIds)))
+
+    fun openStopVersion(
+        versionId: Long,
+        deleteFiles: Boolean,
+    ) = open(TitleSheet.StopVersion(presenter.versionStop(versionId, deleteFiles)))
 
     fun openRelink(versionId: Long) = open(TitleSheet.Relink(presenter.relink(versionId)))
 

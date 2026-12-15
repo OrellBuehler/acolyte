@@ -11,7 +11,9 @@ import ch.orellbuehler.acolyte.api.RequestsEndpoints
 import ch.orellbuehler.acolyte.api.TitleEndpoints
 import ch.orellbuehler.acolyte.api.TitleSupportEndpoints
 import ch.orellbuehler.acolyte.api.model.AdoptBody
+import ch.orellbuehler.acolyte.api.model.ChooseBody
 import ch.orellbuehler.acolyte.api.model.FileChoice
+import ch.orellbuehler.acolyte.api.model.HeldBetterCopy
 import ch.orellbuehler.acolyte.api.model.HideBody
 import ch.orellbuehler.acolyte.api.model.JobIds
 import ch.orellbuehler.acolyte.api.model.KeepBody
@@ -27,6 +29,7 @@ import ch.orellbuehler.acolyte.api.model.TitleMove
 import ch.orellbuehler.acolyte.api.model.TitleRelease
 import ch.orellbuehler.acolyte.api.model.VersionAudioChange
 import ch.orellbuehler.acolyte.api.model.VersionInput
+import ch.orellbuehler.acolyte.api.model.WatchedMark
 import ch.orellbuehler.acolyte.api.onFailure
 import ch.orellbuehler.acolyte.api.onSuccess
 import ch.orellbuehler.acolyte.api.valueOrNull
@@ -265,12 +268,15 @@ class TitlePresenter internal constructor(
             }
             scope.launch { loadHeld(owned.id) }
             scope.launch { loadRenameCount(owned.id) }
+            scope.launch { loadHeldBetter(owned.id) }
+            scope.launch { loadTrailer(owned.id) }
             scope.launch {
                 api.result(TitleEndpoints.leftovers, "id" to owned.id).onSuccess { v ->
                     mutableState.update { it.copy(leftoverCount = v.leftovers.count { l -> !l.dismissed }) }
                 }
             }
         }
+        if (access.owner && !current.isShow) scope.launch { loadWatched(owned.id) }
         val kind = current.libraryStatus?.kind
         if (kind != LibraryKind.HAVE && kind != LibraryKind.DOWNLOADING) {
             scope.launch {
@@ -325,6 +331,7 @@ class TitlePresenter internal constructor(
             if (current.access.manage) {
                 launch { loadHeld(id) }
                 launch { loadRenameCount(id) }
+                launch { loadHeldBetter(id) }
             }
         }
     }
@@ -424,8 +431,165 @@ class TitlePresenter internal constructor(
 
     suspend fun toggleKeep() {
         val owned = current.owned ?: return
-        change("keep", TitleChange(keepUpToDate = !owned.keepUpToDate))
+        if (owned.show != null) {
+            keepWholeShow(TitleLibraryLogic.nextShowKeep(owned))
+        } else {
+            change("keep", TitleChange(keepUpToDate = !owned.keepUpToDate))
+        }
     }
+
+    private suspend fun keepWholeShow(keep: Boolean) {
+        val owned = current.owned ?: return
+        val show = owned.show ?: return
+        busy("keep") {
+            if (keep) {
+                val result =
+                    api.result(
+                        LibraryEndpoints.change,
+                        TitleChange(keepUpToDate = true, newSeasons = "all", seasonChoice = "all"),
+                        "id" to owned.id,
+                    )
+                if (result is ApiResult.Failed) {
+                    say(feedback.failed(result.error))
+                    return@busy
+                }
+            }
+            for ((number, on) in TitleLibraryLogic.seasonKeepSteps(show, keep)) {
+                val result = api.result(TitleEndpoints.keepSeason, KeepBody(on), "id" to owned.id, "number" to number)
+                if (result is ApiResult.Failed) {
+                    say(feedback.failed(result.error))
+                    return@busy
+                }
+            }
+            if (!keep) {
+                val result =
+                    api.result(
+                        LibraryEndpoints.change,
+                        TitleChange(keepUpToDate = false, newSeasons = "none", seasonChoice = "none"),
+                        "id" to owned.id,
+                    )
+                if (result is ApiResult.Failed) say(feedback.failed(result.error))
+            }
+        }
+        reloadOwned()
+    }
+
+    suspend fun setCustomName(typed: String) {
+        val owned = current.owned ?: return
+        change("name", TitleChange(customName = TitleLibraryLogic.ownName(typed, owned)))
+    }
+
+    suspend fun setSeasonFolders(choice: String) = change("folders", TitleChange(seasonFolders = choice))
+
+    private suspend fun loadHeldBetter(id: Long) {
+        api.result(TitleEndpoints.heldBetter, "id" to id).onSuccess { v -> mutableState.update { it.copy(heldBetter = v.held) } }
+    }
+
+    private suspend fun loadTrailer(id: Long) {
+        api.result(TitleEndpoints.trailerSaved, "id" to id).onSuccess { v -> mutableState.update { it.copy(trailerSaved = v) } }
+    }
+
+    private suspend fun loadWatched(id: Long) {
+        api.result(LibraryEndpoints.watched).onSuccess { v ->
+            mutableState.update { it.copy(watched = id in v.movies, watchedKnown = v.enabled) }
+        }
+    }
+
+    suspend fun pollTrailer() {
+        val id = current.owned?.id ?: return
+        while (current.trailerSaved?.state == "saving") {
+            delay(TRAILER_POLL_MILLIS)
+            loadTrailer(id)
+        }
+    }
+
+    suspend fun saveTrailer() {
+        val owned = current.owned ?: return
+        mutableState.update { it.copy(trailerAsking = true) }
+        api
+            .result(TitleEndpoints.saveTrailer, "id" to owned.id)
+            .onSuccess { v ->
+                mutableState.update { it.copy(trailerSaved = v) }
+                say(feedback.next(FeedbackKind.TRAILER_STARTED))
+            }.onFailure { say(feedback.failed(it)) }
+        mutableState.update { it.copy(trailerAsking = false) }
+    }
+
+    suspend fun toggleWatched() {
+        val owned = current.owned ?: return
+        val want = !current.watched
+        busy("watched") {
+            api
+                .result(TitleEndpoints.markWatched, WatchedMark(want), "id" to owned.id)
+                .onSuccess {
+                    mutableState.update { it.copy(watched = want) }
+                    say(feedback.next(if (want) FeedbackKind.MARKED_WATCHED else FeedbackKind.MARKED_UNWATCHED, owned.name))
+                }.onFailure { say(feedback.failed(it)) }
+        }
+    }
+
+    suspend fun replaceWithHeld(
+        copy: HeldBetterCopy,
+        force: Boolean,
+    ): Boolean {
+        var sent = false
+        val ids = TitleLibraryLogic.heldTarget(copy)
+        val body =
+            if (copy.slotId > 0) {
+                ChooseBody(force = force, slotId = copy.slotId)
+            } else {
+                ChooseBody(force = force, slotIds = ids)
+            }
+        busy("held-${copy.release.id}") {
+            when (val result = api.result(TitleEndpoints.choose, body, "id" to copy.release.id)) {
+                is ApiResult.Ok -> {
+                    val c = result.value
+                    sent = c.notSent.isEmpty()
+                    say(
+                        when {
+                            c.notSent.isNotEmpty() -> feedback.next(FeedbackKind.NOT_SENT, c.notSent)
+                            c.sending -> feedback.next(FeedbackKind.SENDING, c.warnings.firstOrNull().orEmpty(), c.warnings.size)
+                            else -> feedback.next(FeedbackKind.SENT, c.warnings.firstOrNull().orEmpty(), c.warnings.size)
+                        },
+                    )
+                }
+                is ApiResult.Failed -> if (!result.error.isNeedsForce() || force) say(feedback.failed(result.error))
+            }
+        }
+        if (sent) reloadOwned()
+        return sent
+    }
+
+    suspend fun keepVersion(versionId: Long) {
+        val owned = current.owned ?: return
+        val label =
+            owned.versions
+                .firstOrNull { it.id == versionId }
+                ?.label
+                .orEmpty()
+        busy("version") {
+            api
+                .result(LibraryEndpoints.audio, VersionAudioChange(keepUpToDate = true), "id" to owned.id, "vid" to versionId)
+                .onSuccess { say(feedback.next(FeedbackKind.VERSION_KEPT, label)) }
+                .onFailure { say(feedback.failed(it)) }
+        }
+        reloadOwned()
+    }
+
+    fun versionStop(
+        versionId: Long,
+        deleteFiles: Boolean,
+    ): VersionStopPresenter {
+        val label =
+            current.owned
+                ?.versions
+                ?.firstOrNull { it.id == versionId }
+                ?.label
+                .orEmpty()
+        return VersionStopPresenter(api, current.ownedId, versionId, label, deleteFiles) { reloadOwned(true) }
+    }
+
+    fun dismissHeldAsk() = mutableState.update { it.copy(heldAsk = null) }
 
     suspend fun setRules(rulesId: Long) = change("rules", TitleChange(pickRulesId = rulesId))
 
@@ -715,7 +879,10 @@ class TitlePresenter internal constructor(
         return ok
     }
 
-    suspend fun removeVersion(versionId: Long) {
+    suspend fun removeVersion(
+        versionId: Long,
+        dropHeld: Boolean = false,
+    ) {
         val owned = current.owned ?: return
         val label =
             owned.versions
@@ -723,10 +890,24 @@ class TitlePresenter internal constructor(
                 ?.label
                 .orEmpty()
         busy("version") {
-            api
-                .result(TitleEndpoints.removeVersion, "id" to owned.id, "vid" to versionId)
-                .onSuccess { say(feedback.next(FeedbackKind.VERSION_REMOVED, label)) }
-                .onFailure { say(feedback.failed(it)) }
+            val result =
+                if (dropHeld) {
+                    api.result(TitleEndpoints.removeVersion, "id" to owned.id, "vid" to versionId, "held" to "drop")
+                } else {
+                    api.result(TitleEndpoints.removeVersion, "id" to owned.id, "vid" to versionId)
+                }
+            result
+                .onSuccess {
+                    mutableState.update { it.copy(heldAsk = null) }
+                    say(feedback.next(FeedbackKind.VERSION_REMOVED, label))
+                }.onFailure { error ->
+                    val files = if (error.status == 409) TitleLibraryLogic.heldCount(error.body) else null
+                    if (files != null) {
+                        mutableState.update { it.copy(heldAsk = HeldAsk(versionId, label, files)) }
+                    } else {
+                        say(feedback.failed(error))
+                    }
+                }
         }
         reloadOwned()
     }
@@ -892,7 +1073,7 @@ class TitlePresenter internal constructor(
         return LeftoversPresenter(api, s.ownedId, s.isShow, s.access.handsOff, seasons) { reloadOwned(true) }
     }
 
-    fun rename(season: Int): RenamePresenter = RenamePresenter(api, current.ownedId, season) { reloadOwned(true) }
+    fun rename(season: Int): RenamePresenter = RenamePresenter(api, current.ownedId, season, current.isShow) { reloadOwned(true) }
 
     fun remove(
         season: Int,
@@ -1032,6 +1213,7 @@ class TitlePresenter internal constructor(
     internal companion object {
         const val LIVE_DEBOUNCE_MILLIS = 400L
         const val POLL_MILLIS = 20_000L
+        const val TRAILER_POLL_MILLIS = 3_000L
 
         fun normalKind(kind: String): String =
             when (kind.lowercase()) {
