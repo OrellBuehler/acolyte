@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_check_again">Check again</string>
+    <string name="downloads_check_again_busy">Reading every Downloader…</string>
+    <string name="downloads_filter_requested_by">Requested by</string>
+    <string name="downloads_filter_category">Category</string>
+    <string name="downloads_filter_tags">Tags</string>
+    <string name="downloads_filter_automatic">Added automatically</string>
+    <string name="downloads_filter_no_category">No category</string>
+    <string name="downloads_filter_no_tags">No tags</string>
+    <string name="downloads_filter_deleted_person">%1$s (deleted)</string>
+    <string name="downloads_decide_on_disk">On disk</string>
+    <string name="downloads_decide_downloaded">Downloaded</string>
+    <string name="downloads_group_title">Trackers (%1$d)</string>
+    <string name="acq_dl_auto_title">Automatic downloads</string>
+    <string name="acq_dl_auto_grab">Download on its own</string>
+    <string name="acq_dl_auto_grab_hint">Off: searches still list what they find. Nothing downloads until you choose it.</string>
+    <string name="acq_dl_remove_stalled">Remove stalled and dead torrents too</string>
+    <string name="acq_dl_remove_stalled_hint">Off keeps them seeding. A torrent tagged holyarrs-keep is never failed for stalling.</string>
+    <string name="acq_dl_auto_import">Import matched outside downloads</string>
+    <string name="acq_dl_auto_import_hint">Finished torrents in a HolyArrs category that match a title in your Library are imported. Copies you already have are not replaced.</string>
+    <string name="title_version_downloader">Download with</string>
+    <string name="title_version_downloader_auto">Automatic (use normal routing)</string>
+    <string name="title_version_downloader_hint">A Downloader chosen here comes before one set on the Source. Kinds of download it can\'t take are still routed automatically.</string>
+    <string name="title_version_category">Category</string>
+    <string name="title_version_category_hint">Leave empty to use the Downloader\'s own category. In SABnzbd and NZBGet, make the category there first.</string>
+</resources>

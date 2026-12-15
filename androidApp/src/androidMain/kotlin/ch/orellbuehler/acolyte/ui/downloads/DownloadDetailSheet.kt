@@ -57,7 +57,9 @@ import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.api.model.Decision
 import ch.orellbuehler.acolyte.api.model.TrackerInfo
 import ch.orellbuehler.acolyte.feature.acquisition.AcquisitionPage
+import ch.orellbuehler.acolyte.feature.downloads.CompareSide
 import ch.orellbuehler.acolyte.feature.downloads.DecideAction
+import ch.orellbuehler.acolyte.feature.downloads.DecisionCompare
 import ch.orellbuehler.acolyte.feature.downloads.DecisionGroup
 import ch.orellbuehler.acolyte.feature.downloads.DecisionHint
 import ch.orellbuehler.acolyte.feature.downloads.DecisionRules
@@ -177,6 +179,25 @@ internal fun DownloadDetailSheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (item.copies.size > 1) {
+                Text(stringResource(R.string.downloads_group_title, item.copies.size), style = MaterialTheme.typography.titleSmall)
+                item.copies.forEach { copy ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
+                        Text(
+                            copy.tracker.ifEmpty { copy.downloader },
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            stringResource(copy.word.label()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             if (item.actions.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small), verticalAlignment = Alignment.CenterVertically) {
@@ -899,6 +920,35 @@ private fun DecisionCard(
                     minutes?.let { stringResource(R.string.downloads_decide_retry_in, it) },
                 )
             if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = muted)
+            if (!group.pack) {
+                DecisionCompare.lines(d).forEach { line ->
+                    Column {
+                        Text(
+                            stringResource(
+                                if (line.side ==
+                                    CompareSide.ON_DISK
+                                ) {
+                                    R.string.downloads_decide_on_disk
+                                } else {
+                                    R.string.downloads_decide_downloaded
+                                },
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = muted,
+                        )
+                        if (line.facts.isNotEmpty()) Text(line.facts, style = MaterialTheme.typography.bodySmall)
+                        if (line.name.isNotEmpty()) {
+                            Text(
+                                line.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = muted,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
             when (plan.hint) {
                 DecisionHint.PATH_PAIR -> {
                     Text(

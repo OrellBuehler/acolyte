@@ -78,6 +78,9 @@ enum DownloaderSwitchKind: String, CaseIterable, Hashable, Sendable {
     case failDangerous = "faildangerous"
     case replaceVanished = "replacevanished"
     case tryNext = "trynext"
+    case autoDownloads = "autodownloads"
+    case removeStalled = "removestalled"
+    case autoImport = "autoimport"
 }
 
 enum DownloaderNumberKind: String, CaseIterable, Hashable, Sendable {
@@ -291,6 +294,7 @@ struct DownloaderRulesInfo: Hashable, Sendable {
     let deadOn: Bool
     let showFailedNothing: Bool
     let failedNothingWaits: Bool
+    let showRemoveStalled: Bool
     let dirty: Bool
     let canSave: Bool
     let saving: Bool
@@ -307,6 +311,7 @@ struct DownloaderRulesInfo: Hashable, Sendable {
         deadOn: false,
         showFailedNothing: false,
         failedNothingWaits: false,
+        showRemoveStalled: false,
         dirty: false,
         canSave: false,
         saving: false,

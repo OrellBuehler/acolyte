@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_group_seeding">Seedet auf %1$d Trackern</string>
+    <string name="downloads_empty_filters">Nichts passt zu diesen Filtern</string>
+</resources>

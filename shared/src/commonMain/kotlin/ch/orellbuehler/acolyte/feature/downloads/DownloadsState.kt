@@ -39,6 +39,8 @@ data class DownloadItem(
     val actions: List<DownloadAction>,
     val decisions: List<Decision>,
     val selectable: Boolean,
+    val trackerLine: String = "",
+    val copies: List<DownloadCopy> = emptyList(),
 ) {
     val barTone: Tone get() = bar.tone
 }
@@ -50,9 +52,11 @@ data class DownloadsFilter(
     val kind: DownloadKindFilter = DownloadKindFilter.ALL,
     val network: NetworkFilter = NetworkFilter.ANY,
     val tracker: String = "",
+    val labels: LabelPick = LabelPick(),
     val sort: SortOrder? = null,
 ) {
-    val filtersOn: Int get() = listOf(kind != DownloadKindFilter.ALL, network != NetworkFilter.ANY, tracker.isNotEmpty()).count { it }
+    val filtersOn: Int
+        get() = listOf(kind != DownloadKindFilter.ALL, network != NetworkFilter.ANY, tracker.isNotEmpty()).count { it } + labels.count
 }
 
 enum class DownloadsEmptyKind {
@@ -161,6 +165,7 @@ data class DownloadsState(
     val subs: List<SubCount> = emptyList(),
     val trackers: List<TrackerOption> = emptyList(),
     val trackerIssues: Int = 0,
+    val labelOptions: LabelOptions = LabelOptions(),
     val empty: DownloadsEmpty? = null,
     val clients: List<ClientHealth> = emptyList(),
     val clientViews: List<ClientView> = emptyList(),
@@ -181,6 +186,8 @@ data class DownloadsState(
     val isEmpty: Boolean get() = status.phase == Phase.READY && items.isEmpty() && total == 0 && filter == DownloadsFilter()
 
     val selecting: Boolean get() = selection.isNotEmpty()
+
+    val refreshing: Boolean get() = "refresh" in busy
 
     val reviewCount: Int get() = decisions.size
 
@@ -264,6 +271,8 @@ internal object DownloadsDerive {
             name = DownloadRules.rowName(r),
             title = DownloadRules.phoneTitle(r),
             subLine = DownloadRules.subLine(r),
+            trackerLine = DownloadGroups.trackerLine(r),
+            copies = DownloadGroups.copies(r),
             word = word,
             note = note,
             problem = problem,
@@ -289,7 +298,7 @@ internal object DownloadsDerive {
         raw: DownloadsRaw,
     ): DownloadsState {
         val filter = base.filter
-        val all = DownloadRules.withDecisions(raw.rows, if (base.manager) raw.decisions else emptyList())
+        val all = DownloadRules.withDecisions(DownloadGroups.group(raw.rows), if (base.manager) raw.decisions else emptyList(), raw.rows)
         val ids =
             raw.rows
                 .filter { it.id > 0 }
@@ -299,8 +308,11 @@ internal object DownloadsDerive {
         val searched = all.filter { DownloadRules.matches(it, filter.query) }
         val kinded = searched.filter { filter.kind == DownloadKindFilter.ALL || DownloadRules.kindOf(it) == filter.kind.wire }
         val networked = kinded.filter { filter.network == NetworkFilter.ANY || DownloadRules.protocolOf(it) == filter.network.wire }
-        val tracked = networked.filter { DownloadRules.byTracker(it, filter.tracker) }
-        val partial = filter.query.isNotBlank() || filter.kind != DownloadKindFilter.ALL || filter.tracker.isNotEmpty()
+        val labelOptions = DownloadGroups.allOptions(networked)
+        val labels = DownloadGroups.live(filter.labels, labelOptions)
+        val tracked =
+            networked.filter { DownloadRules.byTracker(it, filter.tracker) && (labels.count == 0 || DownloadGroups.byLabels(it, labels)) }
+        val partial = filter.query.isNotBlank() || filter.kind != DownloadKindFilter.ALL || filter.tracker.isNotEmpty() || labels.count > 0
         val left = DownloadRules.restSum(raw.outsideRest, filter.network.wire)
         val extra = if (partial) emptyMap() else left
         val picked = DownloadRules.pick(tracked, filter.tab, filter.sub)
@@ -310,7 +322,7 @@ internal object DownloadsDerive {
         val empty =
             when {
                 items.isNotEmpty() -> null
-                filter.query.isNotBlank() -> DownloadsEmpty(DownloadsEmptyKind.NO_MATCHES)
+                filter.query.isNotBlank() || labels.count > 0 -> DownloadsEmpty(DownloadsEmptyKind.NO_MATCHES)
                 filter.kind != DownloadKindFilter.ALL -> DownloadsEmpty(DownloadsEmptyKind.NO_KIND)
                 filter.network != NetworkFilter.ANY -> DownloadsEmpty(DownloadsEmptyKind.NO_NETWORK)
                 unloaded > 0 -> DownloadsEmpty(DownloadsEmptyKind.LOADING_MORE, unloaded)
@@ -342,6 +354,7 @@ internal object DownloadsDerive {
             subs = DownloadRules.subCounts(tracked, filter.tab, extra),
             trackers = DownloadRules.trackerOptions(all),
             trackerIssues = DownloadRules.trackerIssues(all),
+            labelOptions = labelOptions,
             empty = empty,
             clients = raw.clients,
             clientViews = views,
