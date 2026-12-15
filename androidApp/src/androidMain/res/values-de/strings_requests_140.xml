@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_perm_auto_shows">Serienanfragen ohne Warten genehmigt</string>
+    <string name="requests_copies">Kopien</string>
+    <string name="requests_copies_hint">Jede angekreuzte Kopie wird hinzugefügt. Eine Kopie, die niemand angefragt hat, kommt mit dieser Genehmigung mit.</string>
+    <string name="requests_copies_declines">Beim Genehmigen wird die Anfrage für %1$s abgelehnt.</string>
+    <string name="requests_copy_main">Hauptkopie</string>
+    <string name="requests_folder">Mediathek-Ordner</string>
+    <string name="requests_folder_usual">Üblicher Ordner</string>
+    <string name="requests_rules_media_favourites">Favoriten auf Jellyfin und Emby</string>
+    <string name="requests_rules_media_favourites_hint">Personen mit einem Jellyfin- oder Emby-Konto können angefragte Titel nach der Ankunft als Favoriten markieren lassen. Jede Person schaltet es für sich selbst ein.</string>
+    <string name="requests_rules_owner_auto_shows">Serienanfragen des Besitzers</string>
+    <string name="requests_outside_make_requests">Stattdessen Anfragen stellen</string>
+    <string name="requests_outside_make_requests_hint">Titel der Liste werden zu Anfragen in deinem Namen und folgen deinen Genehmigungseinstellungen. Jeder wird einmal angefragt.</string>
+    <string name="requests_outside_requests_chip">Anfragen</string>
+</resources>

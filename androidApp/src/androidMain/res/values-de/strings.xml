@@ -1823,7 +1823,7 @@
     <string name="requests_rules_add_line">Qualität hinzufügen</string>
     <string name="requests_rules_advanced">Erweitert</string>
     <string name="requests_rules_approvals">Anfragen automatisch genehmigen</string>
-    <string name="requests_rules_approvals_hint">Die eigenen Anfragen des Besitzers, auch jene der Plex-Merkliste. Den Schalter anderer Personen gibt es unter Benutzer und Rollen.</string>
+    <string name="requests_rules_approvals_hint">Die eigenen Anfragen des Besitzers, auch jene der Plex-Merkliste. Musik folgt den Filmen. Den Schalter anderer Personen gibt es unter Benutzer und Rollen.</string>
     <string name="requests_rules_approved">Genehmigte Anfragen</string>
     <string name="requests_rules_country">Land</string>
     <string name="requests_rules_first_movie_folder">Erster Filmordner</string>
@@ -1854,7 +1854,7 @@
     <string name="requests_rules_not_ready">Angeboten, sobald oben eine 4K-Qualität eingerichtet ist</string>
     <string name="requests_rules_not_set">Nicht gesetzt</string>
     <string name="requests_rules_own_copy">als eigene Kopie behalten</string>
-    <string name="requests_rules_owner_auto">Anfragen des Besitzers</string>
+    <string name="requests_rules_owner_auto">Filmanfragen des Besitzers</string>
     <string name="requests_rules_pick_many">Mehrere Qualitäten erlauben</string>
     <string name="requests_rules_pick_many_hint">Man kann Standard und 4K zusammen anfragen. Nur Qualitäten als eigene Kopie können dazukommen.</string>
     <string name="requests_rules_plex">Plex-Merklisten</string>
@@ -4805,7 +4805,7 @@
     <string name="people_rating_hint">Filme bis %1$s und Serien bis %2$s. Titel ohne Freigabe und Musik bleiben verborgen.</string>
     <string name="people_may">Darf</string>
     <string name="people_perm_ask">Titel anfragen</string>
-    <string name="people_perm_auto">Anfragen ohne Warten genehmigt</string>
+    <string name="people_perm_auto">Filmanfragen ohne Warten genehmigt</string>
     <string name="people_perm_auto_4k">4K-Anfragen ohne Warten genehmigt</string>
     <string name="people_perm_approve">Anfragen genehmigen oder ablehnen</string>
     <string name="people_perm_library">Bibliothek verwalten</string>

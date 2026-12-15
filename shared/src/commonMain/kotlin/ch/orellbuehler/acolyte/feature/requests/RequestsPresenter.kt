@@ -315,10 +315,12 @@ class RequestsPresenter internal constructor(
         review: AskReviewPresenter? = null,
     ) {
         val ask = mutableState.value.ask(id) ?: return
-        val body = review?.approveBody ?: ApproveBody()
-        hold(listOf(ask), PendingKind.APPROVE)
+        val plan = review?.plan?.takeIf { it.isNotEmpty() } ?: listOf(ReviewDecision(id, true, ApproveBody(), ask.name))
+        val known = plan.mapNotNull { d -> mutableState.value.ask(d.askId)?.let { it to d.approve } }
+        hold(known.filter { it.second }.map { it.first }, PendingKind.APPROVE)
+        hold(known.filter { !it.second }.map { it.first }, PendingKind.DECLINE)
         note(RequestsNoteKind.APPROVED, name = ask.name, keys = listOf(id))
-        undo.hold(id, onUndone = { release(id) }) { sendApprove(ask, body) }
+        undo.hold(id, onUndone = { plan.forEach { release(it.askId) } }) { plan.forEachIndexed { i, d -> sendDecision(d, quiet = i > 0) } }
     }
 
     fun decline(
@@ -506,6 +508,18 @@ class RequestsPresenter internal constructor(
     ) = mutableState.update { s -> s.copy(pending = s.pending + asks.associate { it.id to kind }) }
 
     private fun release(id: Long) = mutableState.update { s -> s.copy(pending = s.pending - id) }
+
+    private suspend fun sendDecision(
+        decision: ReviewDecision,
+        quiet: Boolean,
+    ) {
+        val ask = mutableState.value.ask(decision.askId) ?: Ask(id = decision.askId, name = decision.name)
+        if (decision.approve) {
+            sendApprove(ask, decision.body, quietNotice = quiet)
+        } else {
+            sendDecline(ask, AskTurnDownBody())
+        }
+    }
 
     private suspend fun sendApprove(
         ask: Ask,

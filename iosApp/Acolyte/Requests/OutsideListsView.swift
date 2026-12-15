@@ -141,6 +141,7 @@ struct OutsideListsView: View {
 
     private func chips(_ list: OutsideListInfo) -> String {
         var parts = [RequestsWords.listKind(list.kind), L10n.tr(list.isShow ? "requests.kind.shows" : "requests.kind.movies")]
+        if list.makeRequests { parts.append(L10n.tr("requests.outside.requests.chip")) }
         if !list.enabled { parts.append(L10n.tr("requests.outside.off")) }
         if !list.lastError.isEmpty { parts.append(L10n.tr("requests.outside.problem")) }
         return parts.joined(separator: " · ")
@@ -302,16 +303,24 @@ struct OutsideListForm: View {
             Text(refHint(draft.kind))
         }
         Section {
+            Toggle(isOn: Binding(get: { draft.makeRequests }, set: { store.setMakeRequests($0) })) {
+                VStack(alignment: .leading) {
+                    Text(L10n.tr("requests.outside.make.requests"))
+                    Text(L10n.tr("requests.outside.make.requests.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+                }
+            }
             if info.draftFolders.isEmpty {
                 Text(L10n.tr(draft.isShow ? "requests.outside.no.show.folder" : "requests.outside.no.movie.folder")).foregroundStyle(Theme.failText)
-            } else {
+            } else if !draft.makeRequests {
                 Picker(L10n.tr("requests.outside.folder"), selection: Binding(get: { draft.folderId }, set: { store.setFolder($0) })) {
                     ForEach(info.draftFolders) { folder in Text(folder.name).tag(folder.id) }
                 }
             }
-            Picker(L10n.tr("requests.quality"), selection: Binding(get: { draft.rulesId }, set: { store.setPickRules($0) })) {
-                Text(L10n.tr("requests.outside.folder.own")).tag(Int64(0))
-                ForEach(info.draftRules) { rule in Text(rule.name).tag(rule.id) }
+            if !draft.makeRequests {
+                Picker(L10n.tr("requests.quality"), selection: Binding(get: { draft.rulesId }, set: { store.setPickRules($0) })) {
+                    Text(L10n.tr("requests.outside.folder.own")).tag(Int64(0))
+                    ForEach(info.draftRules) { rule in Text(rule.name).tag(rule.id) }
+                }
             }
         }
         if draft.isShow {
@@ -335,16 +344,18 @@ struct OutsideListForm: View {
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 80)
             }
-            Toggle(isOn: Binding(get: { draft.keepUpToDate }, set: { store.setKeepUpToDate($0) })) {
-                VStack(alignment: .leading) {
-                    Text(L10n.tr("requests.outside.keep"))
-                    Text(L10n.tr(draft.isShow ? "requests.outside.keep.show" : "requests.outside.keep.movie")).font(.footnote).foregroundStyle(Theme.textMuted)
+            if !draft.makeRequests {
+                Toggle(isOn: Binding(get: { draft.keepUpToDate }, set: { store.setKeepUpToDate($0) })) {
+                    VStack(alignment: .leading) {
+                        Text(L10n.tr("requests.outside.keep"))
+                        Text(L10n.tr(draft.isShow ? "requests.outside.keep.show" : "requests.outside.keep.movie")).font(.footnote).foregroundStyle(Theme.textMuted)
+                    }
                 }
-            }
-            Toggle(isOn: Binding(get: { draft.searchOnAdd }, set: { store.setSearchOnAdd($0) })) {
-                VStack(alignment: .leading) {
-                    Text(L10n.tr("requests.outside.search"))
-                    Text(L10n.tr(draft.isShow ? "requests.outside.search.show" : "requests.outside.search.movie")).font(.footnote).foregroundStyle(Theme.textMuted)
+                Toggle(isOn: Binding(get: { draft.searchOnAdd }, set: { store.setSearchOnAdd($0) })) {
+                    VStack(alignment: .leading) {
+                        Text(L10n.tr("requests.outside.search"))
+                        Text(L10n.tr(draft.isShow ? "requests.outside.search.show" : "requests.outside.search.movie")).font(.footnote).foregroundStyle(Theme.textMuted)
+                    }
                 }
             }
             Toggle(L10n.tr("requests.outside.enabled"), isOn: Binding(get: { draft.enabled }, set: { store.setEnabled($0) }))

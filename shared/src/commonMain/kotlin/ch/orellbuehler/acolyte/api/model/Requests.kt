@@ -76,6 +76,7 @@ data class Ask(
     val state: String = "",
     @SerialName("state_label") val stateLabel: String = "",
     @SerialName("title_id") val titleId: Long = 0,
+    @SerialName("library_folder_id") val libraryFolderId: Long = 0,
     @SerialName("asked_by") val askedBy: AskWho = AskWho(),
     @SerialName("asked_at") val askedAt: String = "",
     val people: List<AskAsker> = emptyList(),
@@ -151,6 +152,14 @@ internal data class ApproveBody(
     val episodes: List<AskEpisodes>? = null,
     val albums: List<String>? = null,
     val songs: List<AlbumSongs>? = null,
+    @SerialName("also_copies") val alsoCopies: List<AlsoCopy>? = null,
+)
+
+@Serializable
+internal data class AlsoCopy(
+    val quality: String = "",
+    @SerialName("pick_rules_id") val pickRulesId: Long = 0,
+    @SerialName("library_folder_id") val libraryFolderId: Long = 0,
 )
 
 @Serializable

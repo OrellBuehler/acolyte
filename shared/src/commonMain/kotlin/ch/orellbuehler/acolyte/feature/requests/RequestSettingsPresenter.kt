@@ -57,6 +57,8 @@ enum class FolderField(
 enum class SettingsFlag {
     SEARCH_ON_APPROVE,
     OWNER_AUTO_APPROVE,
+    OWNER_AUTO_APPROVE_SHOWS,
+    MEDIA_FAVOURITES,
     PLEX_WATCHLISTS,
     PLEX_EVERYONE,
     PLEX_ADD,
@@ -151,6 +153,8 @@ data class RequestSettingsState(
         when (flag) {
             SettingsFlag.SEARCH_ON_APPROVE -> draft.searchOnApprove
             SettingsFlag.OWNER_AUTO_APPROVE -> draft.ownerAutoApprove
+            SettingsFlag.OWNER_AUTO_APPROVE_SHOWS -> draft.ownerAutoApproveShows
+            SettingsFlag.MEDIA_FAVOURITES -> draft.mediaFavourites
             SettingsFlag.PLEX_WATCHLISTS -> draft.plexWatchlists
             SettingsFlag.PLEX_EVERYONE -> draft.plexWatchlistsEveryone
             SettingsFlag.PLEX_ADD -> draft.plexWatchlistAdd
@@ -294,6 +298,8 @@ class RequestSettingsPresenter internal constructor(
         when (flag) {
             SettingsFlag.SEARCH_ON_APPROVE -> it.copy(searchOnApprove = on)
             SettingsFlag.OWNER_AUTO_APPROVE -> it.copy(ownerAutoApprove = on)
+            SettingsFlag.OWNER_AUTO_APPROVE_SHOWS -> it.copy(ownerAutoApproveShows = on)
+            SettingsFlag.MEDIA_FAVOURITES -> it.copy(mediaFavourites = on)
             SettingsFlag.PLEX_WATCHLISTS ->
                 if (on) {
                     it.copy(

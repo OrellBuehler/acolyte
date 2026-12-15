@@ -151,6 +151,8 @@ class LiveContractTest {
         requests.load()
         val popular = sdk.popular(0)
         popular.load()
+        val library = sdk.library(null)
+        library.load()
         return mapOf(
             "home" to
                 home.state.value.status.error
@@ -169,6 +171,9 @@ class LiveContractTest {
                     ?.toString(),
             "popular" to
                 popular.state.value.status.error
+                    ?.toString(),
+            "library" to
+                library.state.value.status.error
                     ?.toString(),
         )
     }

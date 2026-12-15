@@ -66,9 +66,10 @@ class PeopleFoldersAndNeedsTest {
 
     @Test
     fun fourKAutoApproveNamesWhatItStillNeeds() {
-        assertEquals(listOf("ask_four_k", "auto_approve"), permNeeds(listOf("ask"), "auto_approve_four_k"))
+        assertEquals(listOf("ask_four_k", "auto_approve", "auto_approve_shows"), permNeeds(listOf("ask"), "auto_approve_four_k"))
+        assertEquals(emptyList(), permNeeds(listOf("ask", "ask_four_k", "auto_approve_shows"), "auto_approve_four_k"))
         assertEquals(listOf("ask_four_k"), permNeeds(listOf("ask", "auto_approve"), "auto_approve_four_k"))
-        assertEquals(listOf("auto_approve"), permNeeds(listOf("ask", "ask_four_k"), "auto_approve_four_k"))
+        assertEquals(listOf("auto_approve", "auto_approve_shows"), permNeeds(listOf("ask", "ask_four_k"), "auto_approve_four_k"))
         assertEquals(emptyList(), permNeeds(listOf("ask", "ask_four_k", "auto_approve"), "auto_approve_four_k"))
         assertEquals(emptyList(), permNeeds(emptyList(), "ask_four_k"))
         assertEquals(emptyList(), permNeeds(emptyList(), "auto_approve"))

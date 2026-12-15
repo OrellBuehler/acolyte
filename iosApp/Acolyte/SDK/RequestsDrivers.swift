@@ -165,6 +165,14 @@ final class AskReviewDriver: @unchecked Sendable {
     func select(_ key: String) {
         presenter.select(key: key)
     }
+
+    func toggleCopy(_ key: String) {
+        presenter.toggleCopy(key: key)
+    }
+
+    func setFolder(_ id: Int64) {
+        presenter.setFolder(id: id)
+    }
 }
 
 final class AskDriver: @unchecked Sendable {
@@ -480,6 +488,8 @@ final class OutsideListsDriver: @unchecked Sendable {
     func setKeepUpToDate(_ on: Bool) { presenter.setKeepUpToDate(on: on) }
 
     func setSearchOnAdd(_ on: Bool) { presenter.setSearchOnAdd(on: on) }
+
+    func setMakeRequests(_ on: Bool) { presenter.setMakeRequests(on: on) }
 
     func setEnabled(_ on: Bool) { presenter.setEnabled(on: on) }
 

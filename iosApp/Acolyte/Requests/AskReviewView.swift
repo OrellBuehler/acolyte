@@ -100,7 +100,7 @@ struct AskReviewView: View {
             }
             if ask.isWaiting, info.showsQuality {
                 Section {
-                    ForEach(info.pills) { pill in
+                    ForEach(info.qualityPills) { pill in
                         Button {
                             store.select(pill.key)
                         } label: {
@@ -118,6 +118,34 @@ struct AskReviewView: View {
                     Text(L10n.tr("requests.quality"))
                 } footer: {
                     Text(qualityFooter(ask))
+                }
+            }
+            if ask.isWaiting, !info.copies.isEmpty {
+                Section {
+                    ForEach(info.copies) { copy in
+                        Button {
+                            store.toggleCopy(copy.key)
+                        } label: {
+                            HStack {
+                                Text(copy.isMain ? L10n.tr("requests.copy.main") : RequestsWords.quality(copy.line, copy.name))
+                                    .foregroundStyle(Theme.text)
+                                Spacer()
+                                Image(systemName: copy.ticked ? "checkmark.square.fill" : "square").foregroundStyle(Theme.accentText)
+                            }
+                        }
+                    }
+                } header: {
+                    Text(L10n.tr("requests.copies"))
+                } footer: {
+                    Text(copiesFooter)
+                }
+            }
+            if ask.isWaiting, info.folders.count > 1 {
+                Section {
+                    Picker(L10n.tr("requests.folder"), selection: Binding(get: { info.folderId }, set: { store.setFolder($0) })) {
+                        Text(L10n.tr("requests.folder.usual")).tag(Int64(0))
+                        ForEach(info.folders) { folder in Text(folder.name).tag(folder.id) }
+                    }
                 }
             }
             if ask.isWaiting {
@@ -163,6 +191,13 @@ struct AskReviewView: View {
         if info.changed { return L10n.tr("requests.adds.ticked") }
         if ask.kind == "movie" { return L10n.tr("requests.adds.movie") }
         return L10n.format("requests.adds.what", RequestsWords.askedWhat(ask))
+    }
+
+    private var copiesFooter: String {
+        let hint = L10n.tr("requests.copies.hint")
+        if info.declines.isEmpty { return hint }
+        let names = RequestsWords.names(info.declines.map { RequestsWords.quality($0, "") })
+        return hint + " " + L10n.format("requests.copies.declines", names)
     }
 
     private func qualityFooter(_ ask: AskInfo) -> String {

@@ -72,7 +72,7 @@ struct TVMainTabs: View {
     var body: some View {
         TabView(selection: Binding(get: { tabs.value }, set: { tabs.value = $0 })) {
             ForEach(TVSections.tabs(for: account)) { section in
-                Tab(value: section) {
+                Tab(value: section, role: section == .search ? .search : nil) {
                     TVTabHost(account: account, tabs: tabs) {
                         TVSectionScreen(section: section, account: account)
                     }
@@ -88,7 +88,7 @@ struct TVTabLabel: View {
     let section: SectionID
 
     var body: some View {
-        if section == .settings {
+        if section == .settings || section == .search {
             Image(systemName: section.symbol)
                 .accessibilityLabel(section.title)
         } else {
