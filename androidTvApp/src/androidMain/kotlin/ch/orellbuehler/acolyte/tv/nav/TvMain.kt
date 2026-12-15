@@ -49,6 +49,7 @@ import ch.orellbuehler.acolyte.tv.components.requestFocusSafely
 import ch.orellbuehler.acolyte.tv.downloads.TvDownloadsScreen
 import ch.orellbuehler.acolyte.tv.explore.TvExploreScreen
 import ch.orellbuehler.acolyte.tv.home.TvHomeScreen
+import ch.orellbuehler.acolyte.tv.library.TvLibraryScreen
 import ch.orellbuehler.acolyte.tv.popular.TvPopularScreen
 import ch.orellbuehler.acolyte.tv.requests.TvRequestsScreen
 import ch.orellbuehler.acolyte.tv.search.TvSearchScreen
@@ -111,6 +112,7 @@ fun TvSectionScreen(
     when (section) {
         Section.HOME -> TvHomeScreen()
         Section.EXPLORE -> TvExploreScreen(account)
+        Section.LIBRARY -> TvLibraryScreen(account)
         Section.SEARCH -> TvSearchScreen(account)
         Section.REQUESTS -> TvRequestsScreen(account)
         Section.CALENDAR -> TvCalendarScreen(account)
