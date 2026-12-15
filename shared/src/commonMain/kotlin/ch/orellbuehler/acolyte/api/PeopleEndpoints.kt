@@ -14,6 +14,7 @@ import ch.orellbuehler.acolyte.api.model.AccountKeyMake
 import ch.orellbuehler.acolyte.api.model.AccountKeys
 import ch.orellbuehler.acolyte.api.model.AccountMediaLink
 import ch.orellbuehler.acolyte.api.model.AccountSessions
+import ch.orellbuehler.acolyte.api.model.AppTokens
 import ch.orellbuehler.acolyte.api.model.AskLimitBody
 import ch.orellbuehler.acolyte.api.model.AskLimitRow
 import ch.orellbuehler.acolyte.api.model.AskLimits
@@ -46,6 +47,8 @@ internal data object PeopleEndpoints : EndpointGroup() {
     val sessions = get("/api/v1/users/{id}/sessions", AccountSessions.serializer(), Need.USERS)
     val endAll = post("/api/v1/users/{id}/sessions/end-all", AccountEnded.serializer(), Need.USERS)
     val endSession = delete("/api/v1/users/{id}/sessions/{sid}", NoContent, Need.USERS)
+    val appTokens = get("/api/v1/users/{id}/app-tokens", AppTokens.serializer(), Need.USERS)
+    val removeAppToken = delete("/api/v1/users/{id}/app-tokens/{tid}", NoContent, Need.USERS)
     val ssoUnlink = post("/api/v1/users/{id}/sso/unlink", PeopleSsoUnlink.serializer(), NoContent, Need.OWNER)
     val mediaLink = put("/api/v1/users/{id}/media-link", PeopleMediaLinkBody.serializer(), AccountMediaLink.serializer(), Need.OWNER)
     val mediaUnlink = delete("/api/v1/users/{id}/media-link/{kind}", NoContent, Need.OWNER)

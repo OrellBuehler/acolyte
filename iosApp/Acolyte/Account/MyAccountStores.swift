@@ -280,8 +280,18 @@ final class MyDevicesStore {
         Task { await driver.endAll() }
     }
 
+    func removeAppSignIn(_ id: Int64) {
+        let driver = self.driver
+        Task { await driver.removeAppSignIn(id) }
+    }
+
     private func apply(_ value: MyDevicesInfo) {
         info = value
+        if let removed = value.removedApp {
+            notices.show(L10n.format("myaccount.app.signin.removed", removed))
+            driver.consume()
+            return
+        }
         guard let ended = value.ended else { return }
         notices.show(ended == 0 ? L10n.tr("myaccount.devices.ended.none") : L10n.plural("myaccount.devices.ended", ended))
         driver.consume()

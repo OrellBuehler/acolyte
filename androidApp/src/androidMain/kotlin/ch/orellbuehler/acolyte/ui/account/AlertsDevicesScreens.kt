@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.api.model.AccountSession
+import ch.orellbuehler.acolyte.api.model.AppToken
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.account.AccountSaved
 import ch.orellbuehler.acolyte.ui.LocalSdk
@@ -37,6 +40,7 @@ import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
 import ch.orellbuehler.acolyte.ui.components.StatusChip
 import ch.orellbuehler.acolyte.ui.components.StatusContent
 import ch.orellbuehler.acolyte.ui.components.relativeTime
+import ch.orellbuehler.acolyte.ui.settings.keys.settingsKeysDate
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 
 @Composable
@@ -152,6 +156,23 @@ fun DevicesScreen(
             else -> pluralStringResource(R.plurals.myaccount_devices_ended, ended, ended)
         }
     ToastOnce(text) { vm.consume() }
+    val removed = state.removedApp?.let { stringResource(R.string.myaccount_app_signin_removed, it) }
+    ToastOnce(removed) { vm.consume() }
+    var removing by remember { mutableStateOf<AppToken?>(null) }
+    removing?.let { token ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text(stringResource(R.string.myaccount_app_signin_remove_title)) },
+            text = { Text(stringResource(R.string.myaccount_app_signin_remove_text, token.device)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.removeAppToken(token)
+                    removing = null
+                }) { Text(stringResource(R.string.myaccount_app_signin_remove)) }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
     ScreenScaffold(title = title, onBack = onBack) { padding ->
         StatusContent(
             state.status,
@@ -165,6 +186,19 @@ fun DevicesScreen(
                     state.ordered.forEachIndexed { index, session ->
                         if (index > 0) HorizontalDivider()
                         DeviceRow(session, userId == null, enabled = !state.busy) { vm.end(session) }
+                    }
+                }
+                if (state.appTokens.isNotEmpty()) {
+                    FormCard(stringResource(R.string.myaccount_app_signins)) {
+                        Text(
+                            stringResource(R.string.myaccount_app_signins_about),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        state.orderedAppTokens.forEachIndexed { index, token ->
+                            if (index > 0) HorizontalDivider()
+                            AppSignInRow(token, enabled = !state.busy) { removing = token }
+                        }
                     }
                 }
                 if (userId != null || state.hasOthers) {
@@ -213,5 +247,46 @@ private fun DeviceRow(
         } else {
             TextButton(enabled = enabled, onClick = onEnd) { Text(stringResource(R.string.myaccount_device_sign_out)) }
         }
+    }
+}
+
+@Composable
+private fun AppSignInRow(
+    token: AppToken,
+    enabled: Boolean,
+    onRemove: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Medium),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(token.device.ifEmpty { stringResource(R.string.myaccount_device_unknown) }, style = MaterialTheme.typography.bodyLarge)
+            val used = relativeTime(token.lastUsedAt)
+            val colour = MaterialTheme.colorScheme.onSurfaceVariant
+            Text(
+                stringResource(R.string.myaccount_app_signin_made, settingsKeysDate(token.createdAt)),
+                style = MaterialTheme.typography.bodySmall,
+                color = colour,
+            )
+            Text(
+                if (used !=
+                    null
+                ) {
+                    stringResource(R.string.myaccount_device_used, used)
+                } else {
+                    stringResource(R.string.myaccount_app_signin_unused)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = colour,
+            )
+            Text(
+                stringResource(R.string.myaccount_app_signin_ends, settingsKeysDate(token.expiresAt)),
+                style = MaterialTheme.typography.bodySmall,
+                color = colour,
+            )
+        }
+        TextButton(enabled = enabled, onClick = onRemove) { Text(stringResource(R.string.myaccount_app_signin_remove)) }
     }
 }

@@ -239,15 +239,34 @@ struct MySessionInfo: Identifiable, Hashable, Sendable {
     let current: Bool
 }
 
+struct MyAppSignInInfo: Identifiable, Hashable, Sendable {
+    let id: Int64
+    let device: String
+    let createdAt: Date?
+    let lastUsedAt: Date?
+    let expiresAt: Date?
+}
+
 struct MyDevicesInfo: Hashable, Sendable {
     let load: LoadInfo
     let sessions: [MySessionInfo]
+    let appSignIns: [MyAppSignInInfo]
     let hasOthers: Bool
     let busy: Bool
     let ended: Int?
+    let removedApp: String?
     let actionError: ErrorInfo?
 
-    static let initial = MyDevicesInfo(load: .loading, sessions: [], hasOthers: false, busy: false, ended: nil, actionError: nil)
+    static let initial = MyDevicesInfo(
+        load: .loading,
+        sessions: [],
+        appSignIns: [],
+        hasOthers: false,
+        busy: false,
+        ended: nil,
+        removedApp: nil,
+        actionError: nil
+    )
 }
 
 enum PeopleNoticeKind: String, Hashable, Sendable {

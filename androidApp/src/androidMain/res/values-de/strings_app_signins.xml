@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="myaccount_app_signins">App-Anmeldungen</string>
+    <string name="myaccount_app_signins_about">Telefon- und TV-Apps, die angemeldet bleiben. Wenn du eine entfernst, wird diese App abgemeldet.</string>
+    <string name="myaccount_app_signin_made">Erstellt am %1$s</string>
+    <string name="myaccount_app_signin_unused">Noch nicht verwendet</string>
+    <string name="myaccount_app_signin_ends">Endet am %1$s, wenn nicht verwendet</string>
+    <string name="myaccount_app_signin_remove">Entfernen</string>
+    <string name="myaccount_app_signin_remove_title">Diese App-Anmeldung entfernen?</string>
+    <string name="myaccount_app_signin_remove_text">%1$s wird abgemeldet und muss sich neu anmelden.</string>
+    <string name="myaccount_app_signin_removed">%1$s wurde abgemeldet</string>
+</resources>

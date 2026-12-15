@@ -7388,6 +7388,15 @@
 "downloads.action.open.downloaders" = "Open Downloaders";
 "downloads.cannot.change" = "HolyArrs cannot change this one";
 
+"myaccount.app.signins" = "App sign-ins";
+"myaccount.app.signins.about" = "Phone and TV apps that stay signed in. Removing one signs that app out.";
+"myaccount.app.signin.made" = "Made %1$@";
+"myaccount.app.signin.unused" = "Not used yet";
+"myaccount.app.signin.ends" = "Ends %1$@ if unused";
+"myaccount.app.signin.remove" = "Remove";
+"myaccount.app.signin.remove.title" = "Remove this app sign-in?";
+"myaccount.app.signin.remove.text" = "%1$@ is signed out and has to sign in again.";
+"myaccount.app.signin.removed" = "%1$@ is signed out";
 "downloads.check.again" = "Check again";
 "downloads.check.again.busy" = "Reading every Downloader…";
 "downloads.filter.requested.by" = "Requested by";

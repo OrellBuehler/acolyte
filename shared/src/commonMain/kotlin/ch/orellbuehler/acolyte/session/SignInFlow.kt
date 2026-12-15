@@ -14,16 +14,19 @@ import ch.orellbuehler.acolyte.api.model.AccountPlexFinish
 import ch.orellbuehler.acolyte.api.model.AccountResetCode
 import ch.orellbuehler.acolyte.api.model.AccountResetFinish
 import ch.orellbuehler.acolyte.api.model.AccountSetupOwner
+import ch.orellbuehler.acolyte.api.model.AppTokenMake
 import ch.orellbuehler.acolyte.api.model.PasswordSignIn
 import ch.orellbuehler.acolyte.api.model.SignInAnswer
 import ch.orellbuehler.acolyte.api.model.TwoFactorSignIn
 import ch.orellbuehler.acolyte.tls.CertificateInfo
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 
 enum class SignInStep {
     SERVER,
@@ -107,6 +110,7 @@ data class SignInState(
 
 class SignInFlow internal constructor(
     private val sessions: SessionManager,
+    private val appSignInDevice: String? = null,
 ) {
     private val lock = Mutex()
     private var client: ApiClient? = null
@@ -310,7 +314,7 @@ class SignInFlow internal constructor(
             mutableState.update { it.copy(userName = trimmed) }
             pendingMethod = SignInMethod.PASSWORD
             val body = AccountSetupOwner(trimmed, password, displayName.trim().ifEmpty { trimmed })
-            handleAnswer(current, current.result(SignInExtraEndpoints.setup, body))
+            handleAnswer(current, current.result(SignInExtraEndpoints.setup, body), appSignIn = false)
             if (picture != null && mutableState.value.step == SignInStep.DONE) {
                 sessions.client?.result(AccountEndpoints.avatarPut, AccountPicture(picture, "image/jpeg"))
             }
@@ -397,7 +401,7 @@ class SignInFlow internal constructor(
                 is ApiResult.Ok -> {
                     mutableState.update { it.copy(userName = trimmed, step = SignInStep.CREDENTIALS) }
                     pendingMethod = SignInMethod.PASSWORD
-                    handleAnswer(current, current.result(AuthEndpoints.login, PasswordSignIn(trimmed, password)))
+                    handleAnswer(current, current.result(AuthEndpoints.login, PasswordSignIn(trimmed, password)), appSignIn = false)
                 }
                 is ApiResult.Failed -> fail(resetError(result.error))
             }
@@ -446,6 +450,7 @@ class SignInFlow internal constructor(
     private suspend fun handleAnswer(
         current: ApiClient,
         result: ApiResult<SignInAnswer>,
+        appSignIn: Boolean = true,
     ) {
         when (result) {
             is ApiResult.Ok -> {
@@ -464,6 +469,13 @@ class SignInFlow internal constructor(
                         method = pendingMethod,
                         discreet = discreet,
                     )
+                val device = appSignInDevice?.takeIf { appSignIn }
+                if (device != null && switchToAppSignIn(current, connection, device)) {
+                    client = null
+                    ticket = null
+                    mutableState.update { it.copy(step = SignInStep.DONE, error = null) }
+                    return
+                }
                 val error = sessions.establish(current, connection)
                 if (error == null) {
                     client = null
@@ -501,6 +513,28 @@ class SignInFlow internal constructor(
                 fail(code?.let { SignInError(it, error.message, error.retryAfterSeconds) } ?: serverError(error), error.certificate)
             }
         }
+    }
+
+    private suspend fun switchToAppSignIn(
+        cookieClient: ApiClient,
+        connection: StoredConnection,
+        device: String,
+    ): Boolean {
+        val made =
+            when (val result = cookieClient.result(AccountEndpoints.makeAppToken, AppTokenMake(device))) {
+                is ApiResult.Ok -> result.value.takeIf { it.token.isNotEmpty() } ?: return false
+                is ApiResult.Failed -> return false
+            }
+        val keyed = sessions.newClient(connection.baseUrl, Credentials(apiKey = made.token))
+        val stored = connection.copy(method = SignInMethod.API_KEY, apiKey = made.token, appSignIn = true)
+        if (sessions.establish(keyed, stored) != null) {
+            keyed.close()
+            withContext(NonCancellable) { cookieClient.result(AccountEndpoints.removeAppToken, "tid" to made.id) }
+            return false
+        }
+        withContext(NonCancellable) { cookieClient.result(AuthEndpoints.logout) }
+        cookieClient.close()
+        return true
     }
 
     private fun plexError(error: ApiError): SignInError =
