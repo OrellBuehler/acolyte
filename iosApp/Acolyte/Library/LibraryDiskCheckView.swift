@@ -56,6 +56,10 @@ final class LibraryDiskCheckStore {
         driver.toggleTitle(id)
     }
 
+    func confirmMounted(_ confirmed: Bool) {
+        driver.confirmMounted(confirmed)
+    }
+
     func pickAllTitles() {
         driver.pickAllTitles()
     }
@@ -68,7 +72,6 @@ final class LibraryDiskCheckStore {
 struct LibraryDiskCheckSheet: View {
     let name: String
     @State private var store: LibraryDiskCheckStore
-    @State private var mounted = false
     @State private var confirmRemove = false
     @Environment(\.dismiss) private var dismiss
 
@@ -79,7 +82,7 @@ struct LibraryDiskCheckSheet: View {
 
     private var info: DiskCheckInfo { store.info }
 
-    private var blocked: Bool { info.atRisk && !mounted }
+    private var blocked: Bool { info.atRisk && !info.mountedConfirmed }
 
     var body: some View {
         NavigationStack {
@@ -180,7 +183,7 @@ struct LibraryDiskCheckSheet: View {
         Section {
             Text(info.empty ? L10n.tr("library.disk.empty") : L10n.tr("library.disk.mostly.gone"))
                 .foregroundStyle(Theme.failText)
-            Toggle(L10n.tr("library.disk.mounted"), isOn: $mounted)
+            Toggle(L10n.tr("library.disk.mounted"), isOn: Binding(get: { info.mountedConfirmed }, set: { store.confirmMounted($0) }))
                 .tint(Theme.accent)
         }
     }

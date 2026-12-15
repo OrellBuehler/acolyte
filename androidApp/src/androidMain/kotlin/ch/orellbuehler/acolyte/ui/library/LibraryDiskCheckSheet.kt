@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,9 +50,8 @@ internal fun LibraryDiskCheckSheet(
     val model: PresenterViewModel<LibraryDiskCheckPresenter> =
         viewModel(key = "disk-check-$folderId") { PresenterViewModel(sdk.libraryDiskCheck(folderId, name)) { load() } }
     val state by model.presenter.state.collectAsStateWithLifecycle()
-    var mounted by rememberSaveable { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
-    val blocked = state.atRisk && !mounted
+    val blocked = state.blocked
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(
             contentPadding =
@@ -75,7 +73,15 @@ internal fun LibraryDiskCheckSheet(
                     }
                 state.status.error != null && !state.loaded -> item { ErrorBanner(state.status.error!!) }
                 state.unreadable -> item { MutedText(stringResource(R.string.library_disk_unreadable)) }
-                else -> report(state, model, blocked, mounted, { mounted = it }, { confirmRemove = true })
+                else ->
+                    report(
+                        state,
+                        model,
+                        blocked,
+                        state.mountedConfirmed,
+                        { model.presenter.confirmMounted(it) },
+                        { confirmRemove = true },
+                    )
             }
             item {
                 OutlinedButton(onClick = { model.run { refresh() } }, enabled = !state.busy) {

@@ -411,6 +411,10 @@ class LibraryBulkTest {
             assertEquals(2, state.goneMore)
             assertEquals(0, state.titlesMore)
             assertFalse(state.isClean)
+            assertTrue(state.blocked)
+            presenter.markMissing()
+            assertTrue(server.requests.none { it.method == "POST" })
+            presenter.confirmMounted(true)
             presenter.markMissing()
             assertEquals(
                 """{"missing":[7],"present":[],"remove":[],"mounted":true}""",
@@ -470,6 +474,7 @@ class LibraryBulkTest {
             server.json("POST", "/api/v1/library-folders/3/disk-check", """{"error":"most files in this folder are gone at once"}""", 409)
             val presenter = LibraryDiskCheckPresenter(server.api(), 3, "Movies")
             presenter.load()
+            presenter.confirmMounted(true)
             presenter.markMissing()
             val notice = assertNotNull(presenter.state.value.notice)
             assertEquals(DiskNoticeKind.FAILED, notice.kind)

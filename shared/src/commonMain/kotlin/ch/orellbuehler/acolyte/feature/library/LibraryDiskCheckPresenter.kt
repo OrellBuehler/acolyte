@@ -61,12 +61,15 @@ data class DiskCheckState(
     val titlesTotal: Int = 0,
     val noFiles: Int = 0,
     val picked: Set<Long> = emptySet(),
+    val mountedConfirmed: Boolean = false,
     val busy: Boolean = false,
     val notice: DiskNotice? = null,
 ) {
     val loaded: Boolean get() = status.phase == Phase.READY
 
     val atRisk: Boolean get() = empty || mostlyGone
+
+    val blocked: Boolean get() = atRisk && !mountedConfirmed
 
     val isClean: Boolean get() = loaded && !unreadable && goneTotal == 0 && backTotal == 0 && titlesTotal == 0
 
@@ -129,6 +132,10 @@ class LibraryDiskCheckPresenter internal constructor(
         mutableState.update { it.copy(picked = if (id in it.picked) it.picked - id else it.picked + id) }
     }
 
+    fun confirmMounted(confirmed: Boolean) {
+        mutableState.update { it.copy(mountedConfirmed = confirmed) }
+    }
+
     fun pickAllTitles() {
         mutableState.update { it.copy(picked = it.titles.map { t -> t.id }.toSet()) }
     }
@@ -139,8 +146,11 @@ class LibraryDiskCheckPresenter internal constructor(
 
     suspend fun markMissing() {
         val now = mutableState.value
-        if (now.gone.isEmpty()) return
-        fix(DiskFix(missing = now.gone.map { it.fileId }, mounted = now.atRisk)) { DiskNoticeKind.MARKED_MISSING to it.missing }
+        if (now.gone.isEmpty() || now.blocked) return
+        fix(DiskFix(missing = now.gone.map { it.fileId }, mounted = now.atRisk && now.mountedConfirmed)) {
+            DiskNoticeKind.MARKED_MISSING to
+                it.missing
+        }
     }
 
     suspend fun markFound() {
@@ -151,8 +161,8 @@ class LibraryDiskCheckPresenter internal constructor(
 
     suspend fun removePicked() {
         val now = mutableState.value
-        if (now.picked.isEmpty()) return
-        fix(DiskFix(remove = now.titles.map { it.id }.filter { it in now.picked }, mounted = now.atRisk)) {
+        if (now.picked.isEmpty() || now.blocked) return
+        fix(DiskFix(remove = now.titles.map { it.id }.filter { it in now.picked }, mounted = now.atRisk && now.mountedConfirmed)) {
             DiskNoticeKind.REMOVED to it.removed
         }
     }

@@ -47,6 +47,7 @@ struct DiskCheckInfo: Hashable, Sendable {
     let notice: DiskNoticeInfo?
     let loaded: Bool
     let atRisk: Bool
+    let mountedConfirmed: Bool
     let isClean: Bool
     let goneMore: Int
     let backMore: Int
@@ -68,6 +69,7 @@ struct DiskCheckInfo: Hashable, Sendable {
         notice: nil,
         loaded: false,
         atRisk: false,
+        mountedConfirmed: false,
         isClean: false,
         goneMore: 0,
         backMore: 0,
@@ -113,6 +115,7 @@ extension Mapping {
             notice: diskNotice(s.notice),
             loaded: s.loaded,
             atRisk: s.atRisk,
+            mountedConfirmed: s.mountedConfirmed,
             isClean: s.isClean,
             goneMore: Int(s.goneMore),
             backMore: Int(s.backMore),
@@ -167,6 +170,10 @@ final class LibraryDiskCheckDriver: @unchecked Sendable {
 
     func toggleTitle(_ id: Int64) {
         presenter.toggleTitle(id: id)
+    }
+
+    func confirmMounted(_ confirmed: Bool) {
+        presenter.confirmMounted(confirmed: confirmed)
     }
 
     func pickAllTitles() {
