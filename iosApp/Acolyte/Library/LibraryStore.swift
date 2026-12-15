@@ -9,6 +9,7 @@ final class LibraryStore {
     private let kind: LibraryKindID?
 
     @ObservationIgnored private var cachedDriver: LibraryDriver?
+    @ObservationIgnored private var cachedReauth: ReauthStore?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
 
     init(kind: LibraryKindID?) {
@@ -19,6 +20,13 @@ final class LibraryStore {
         if let cachedDriver { return cachedDriver }
         let made = SDKClient.shared.makeLibrary(kind: kind)
         cachedDriver = made
+        return made
+    }
+
+    var reauth: ReauthStore {
+        if let cachedReauth { return cachedReauth }
+        let made = ReauthStore(driver: driver.reauth)
+        cachedReauth = made
         return made
     }
 
@@ -91,8 +99,35 @@ final class LibraryStore {
         driver.toggleWatched()
     }
 
+    func setFolder(_ id: Int64) {
+        driver.setFolder(id)
+    }
+
+    func setResolution(_ id: Int) {
+        driver.setResolution(id)
+    }
+
+    func toggleCopies() {
+        driver.toggleCopies()
+    }
+
     func setGrouped(_ grouped: Bool) {
         driver.setGrouped(grouped)
+    }
+
+    func setMissingMode(_ mode: MissingModeID) {
+        let driver = self.driver
+        Task { await driver.setMissingMode(mode) }
+    }
+
+    func setKeepComplete(_ group: Int64, _ on: Bool) {
+        let driver = self.driver
+        Task { await driver.setKeepComplete(group, on) }
+    }
+
+    func addMissing(_ group: Int64) -> AddTitleStore? {
+        guard let added = driver.addMissing(group) else { return nil }
+        return AddTitleStore(driver: added)
     }
 
     func removeChip(_ filter: ActiveFilterID) {
@@ -176,9 +211,49 @@ final class LibraryStore {
         Task { await driver.moveSelected(folderId) }
     }
 
-    func removeSelected() {
+    func reviewRemove() {
         let driver = self.driver
-        Task { await driver.removeSelected() }
+        Task { await driver.reviewRemove() }
+    }
+
+    func setRemoveFiles(_ on: Bool) {
+        let driver = self.driver
+        Task { await driver.setRemoveFiles(on) }
+    }
+
+    func setRemoveNeverAdd(_ on: Bool) {
+        driver.setRemoveNeverAdd(on)
+    }
+
+    func cancelRemove() {
+        driver.cancelRemove()
+    }
+
+    func applyRemove() {
+        let driver = self.driver
+        Task { await driver.applyRemove() }
+    }
+
+    func reviewRelink() {
+        let driver = self.driver
+        Task { await driver.reviewRelink() }
+    }
+
+    func toggleRelink(_ key: String) {
+        driver.toggleRelink(key)
+    }
+
+    func chooseRelink(_ key: String, _ folder: String) {
+        driver.chooseRelink(key, folder)
+    }
+
+    func cancelRelink() {
+        driver.cancelRelink()
+    }
+
+    func applyRelink() {
+        let driver = self.driver
+        Task { await driver.applyRelink() }
     }
 
     func reviewCopies() {

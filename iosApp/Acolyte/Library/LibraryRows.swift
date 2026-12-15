@@ -123,8 +123,17 @@ enum LibraryGridText {
         case .status:
             return statusText(chip.value)
         case .kept:
-            if chip.value == "on" { return L10n.tr("library.chip.kept") }
-            return L10n.tr("library.chip.not.kept")
+            switch chip.value {
+            case "on": return L10n.tr("library.chip.kept")
+            case "later": return L10n.tr("library.chip.later")
+            default: return L10n.tr("library.chip.not.kept")
+            }
+        case .folder:
+            return L10n.format("library.chip.folder", chip.label)
+        case .resolution:
+            return chip.label
+        case .copies:
+            return L10n.tr("library.chip.copies")
         case .asker:
             if chip.value == "me" { return L10n.tr("library.chip.asked.me") }
             return L10n.format("library.chip.asked.by", chip.label)
@@ -346,6 +355,7 @@ struct LibraryGridBlock: View {
     let searchSubtitles: @MainActor () -> Void
     let searchMissing: @MainActor () -> Void
     let searchBetter: @MainActor () -> Void
+    let addMissing: @MainActor () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.small) {
@@ -434,6 +444,11 @@ struct LibraryGridBlock: View {
                 searchBetter()
             }
             .disabled(info.working)
+        }
+        if info.grouped, info.missingMode != .off, info.addableMissing > 0 {
+            Button(L10n.tr("library.missing.add.all.everywhere"), systemImage: "plus") {
+                addMissing()
+            }
         }
     }
 

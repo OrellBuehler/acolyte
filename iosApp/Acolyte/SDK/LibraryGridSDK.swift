@@ -75,6 +75,9 @@ enum ActiveFilterID: String, Hashable, Sendable {
     case watched
     case search
     case grouped
+    case folder
+    case resolution
+    case copies
 }
 
 enum StatusFilterID: String, Hashable, Sendable {
@@ -90,6 +93,7 @@ enum KeptFilterID: String, Hashable, Sendable {
     case any
     case on
     case off
+    case later
 }
 
 struct LibStateInfo: Hashable, Sendable {
@@ -145,6 +149,13 @@ struct LibraryGroupInfo: Hashable, Sendable, Identifiable {
     let id: Int64
     let name: String
     let items: [LibraryItemInfo]
+    let keepComplete: Bool
+    let canKeep: Bool
+    let missing: [LibraryMissingInfo]
+    let coming: Int
+    let lookedUp: Bool
+    let unread: Bool
+    let addable: Int
 }
 
 struct SavedFilterInfo: Hashable, Sendable, Identifiable {
@@ -219,6 +230,14 @@ struct LibraryInfo: Hashable, Sendable {
     var betterCount = 0
     var canSearchAllBetter = false
     var tagOptions: [String] = []
+    var folderOptions: [FilterOptionInfo] = []
+    var resolutionOptions: [FilterOptionInfo] = []
+    var copiesOption: FilterOptionInfo?
+    var removeReview: LibraryRemoveReviewInfo?
+    var relinkReview: LibraryRelinkReviewInfo?
+    var canRelink = false
+    var missingMode: MissingModeID = .off
+    var addableMissing = 0
 
     static let initial = LibraryInfo()
 }
@@ -271,12 +290,25 @@ extension Mapping {
         )
     }
 
+    private static func gridGroup(_ group: LibraryGroup, byID: [Int64: LibraryItemInfo]) -> LibraryGroupInfo {
+        LibraryGroupInfo(
+            id: group.id,
+            name: group.name,
+            items: group.items.compactMap { byID[$0.id] },
+            keepComplete: group.keepComplete,
+            canKeep: group.canKeep,
+            missing: group.missing.map { libraryMissing($0) },
+            coming: Int(group.coming),
+            lookedUp: group.lookedUp,
+            unread: group.unread,
+            addable: Int(group.addable)
+        )
+    }
+
     static func library(_ s: LibraryState) -> LibraryInfo {
         let items = s.items.map { gridItem($0) }
         let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let groups = s.groups.map { group in
-            LibraryGroupInfo(id: group.id, name: group.name, items: group.items.compactMap { byID[$0.id] })
-        }
+        let groups = s.groups.map { gridGroup($0, byID: byID) }
         let chips = s.chips.map { chip in
             ActiveChipInfo(filter: ActiveFilterID(rawValue: key(chip.filter)) ?? .search, value: chip.id, label: chip.label)
         }
@@ -301,6 +333,11 @@ extension Mapping {
         let moveOptions = s.moveOptions.map { menuOption($0) }
         let ruleOptions = s.ruleOptions.map { menuOption($0) }
         let selected = Set(s.selected.map { $0.int64Value })
+        let folderOptions = s.folderOptions.map { filterOption($0) }
+        let resolutionOptions = s.resolutionOptions.map { filterOption($0) }
+        let copiesOption = s.copiesOption.map { filterOption($0) }
+        let removeReview = s.removeReview.map { libraryRemoveReview($0) }
+        let relinkReview = s.relinkReview.map { libraryRelinkReview($0) }
         return LibraryInfo(
             load: load(s.status),
             kind: libraryKind(s.kind),
@@ -353,16 +390,26 @@ extension Mapping {
             activeFilterCount: Int(s.activeFilterCount),
             betterCount: Int(s.betterCount),
             canSearchAllBetter: s.canSearchAllBetter,
-            tagOptions: s.tagOptions
+            tagOptions: s.tagOptions,
+            folderOptions: folderOptions,
+            resolutionOptions: resolutionOptions,
+            copiesOption: copiesOption,
+            removeReview: removeReview,
+            relinkReview: relinkReview,
+            canRelink: s.canRelink,
+            missingMode: MissingModeID(rawValue: key(s.missingMode)) ?? .off,
+            addableMissing: Int(s.addableMissing)
         )
     }
 }
 
 final class LibraryDriver: @unchecked Sendable {
     private let presenter: LibraryPresenter
+    let reauth: ReauthDriver
 
     init(presenter: LibraryPresenter) {
         self.presenter = presenter
+        reauth = ReauthDriver(gate: presenter.reauth)
     }
 
     func watch(deliver: @MainActor @Sendable (LibraryInfo) -> Void) async {
@@ -444,9 +491,45 @@ final class LibraryDriver: @unchecked Sendable {
         } catch {}
     }
 
-    func removeSelected() async {
+    func reviewRemove() async {
         do {
-            try await presenter.removeSelected()
+            try await presenter.reviewRemove()
+        } catch {}
+    }
+
+    func setRemoveFiles(_ on: Bool) async {
+        do {
+            try await presenter.setRemoveFiles(on: on)
+        } catch {}
+    }
+
+    func applyRemove() async {
+        do {
+            try await presenter.applyRemove()
+        } catch {}
+    }
+
+    func reviewRelink() async {
+        do {
+            try await presenter.reviewRelink()
+        } catch {}
+    }
+
+    func applyRelink() async {
+        do {
+            try await presenter.applyRelink()
+        } catch {}
+    }
+
+    func setMissingMode(_ mode: MissingModeID) async {
+        do {
+            try await presenter.setMissingMode(mode: Mapping.kotlinMissingMode(mode))
+        } catch {}
+    }
+
+    func setKeepComplete(_ group: Int64, _ on: Bool) async {
+        do {
+            try await presenter.setKeepComplete(group: group, on: on)
         } catch {}
     }
 
@@ -533,8 +616,45 @@ final class LibraryDriver: @unchecked Sendable {
         presenter.toggleWatched()
     }
 
+    func setFolder(_ id: Int64) {
+        presenter.setFolder(id: id)
+    }
+
+    func setResolution(_ id: Int) {
+        presenter.setResolution(id: Int32(id))
+    }
+
+    func toggleCopies() {
+        presenter.toggleCopies()
+    }
+
     func setGrouped(_ grouped: Bool) {
         presenter.setGrouped(grouped: grouped)
+    }
+
+    func addMissing(_ group: Int64) -> AddTitleDriver? {
+        guard let added = presenter.addMissing(group: group) else { return nil }
+        return AddTitleDriver(presenter: added)
+    }
+
+    func setRemoveNeverAdd(_ on: Bool) {
+        presenter.setRemoveNeverAdd(on: on)
+    }
+
+    func cancelRemove() {
+        presenter.cancelRemove()
+    }
+
+    func toggleRelink(_ key: String) {
+        presenter.toggleRelink(key: key)
+    }
+
+    func chooseRelink(_ key: String, _ folder: String) {
+        presenter.chooseRelink(key: key, folder: folder)
+    }
+
+    func cancelRelink() {
+        presenter.cancelRelink()
     }
 
     func removeChip(_ filter: ActiveFilterID) {
@@ -617,6 +737,9 @@ final class LibraryDriver: @unchecked Sendable {
         case .watched: ActiveFilter.watched
         case .search: ActiveFilter.search
         case .grouped: ActiveFilter.grouped
+        case .folder: ActiveFilter.folder
+        case .resolution: ActiveFilter.resolution
+        case .copies: ActiveFilter.copies
         }
     }
 }

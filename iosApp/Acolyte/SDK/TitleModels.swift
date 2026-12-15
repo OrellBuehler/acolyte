@@ -819,6 +819,7 @@ struct AddTitleInfo: Hashable, Sendable {
     var picksSeasons = false
     var allSeasonsChosen = false
     var selectableSeasons = 0
+    var canAddLater = false
 }
 
 struct SeasonRowInfo: Identifiable, Hashable, Sendable {
