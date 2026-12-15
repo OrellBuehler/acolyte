@@ -66,6 +66,7 @@ data class TitleRelease(
     val reasons: List<TitleReleaseReason> = emptyList(),
     val read: TitleReleaseRead? = null,
     val episode: String = "",
+    val step: String = "",
 )
 
 @Serializable
@@ -96,6 +97,7 @@ data class TitleReleaseRead(
 internal data class ChooseBody(
     val force: Boolean? = null,
     @SerialName("slot_id") val slotId: Long? = null,
+    @SerialName("slot_ids") val slotIds: List<Long>? = null,
 )
 
 @Serializable
@@ -219,7 +221,22 @@ data class TitleLeftover(
     val dismissed: Boolean = false,
 ) {
     val fileName: String get() = relativePath.split('/', '\\').lastOrNull { it.isNotEmpty() }.orEmpty()
+
+    val isCopy: Boolean get() = reason in copyReasons
+
+    fun canOwnVersion(show: Boolean): Boolean = !show && reason in cutReasons
+
+    val cutName: String
+        get() {
+            val base = fileName.substringBeforeLast('.', fileName)
+            val i = base.lastIndexOf(" - ")
+            val name = if (i > 0) base.substring(i + 3).trim() else ""
+            return if (name.length <= 40 && name.none { it in "/\\:*?\"<>|[]" } && !name.endsWith(".")) name else ""
+        }
 }
+
+private val copyReasons = setOf("movie_has_file", "episode_has_file", "bigger_file_same_episode", "movie_more_than_one")
+private val cutReasons = setOf("movie_more_than_one", "movie_has_file")
 
 @Serializable
 data class TitleLeftoverGuess(
@@ -291,8 +308,12 @@ data class TitleRenameStep(
     val skip: String = "",
     val origin: String = "",
     val subtitles: List<TitleRenameSubtitle> = emptyList(),
+    @SerialName("folder_from") val folderFrom: String = "",
+    @SerialName("folder_to") val folderTo: String = "",
 ) {
-    val changes: Boolean get() = to.isNotEmpty() && to != from && skip.isEmpty()
+    val changes: Boolean get() = skip.isEmpty() && ((to.isNotEmpty() && to != from) || folderMoves)
+
+    val folderMoves: Boolean get() = folderTo.isNotEmpty() && folderTo != folderFrom
 }
 
 @Serializable
@@ -306,6 +327,7 @@ data class TitleRenameSubtitle(
 internal data class RenameBody(
     @SerialName("plan_hash") val planHash: String,
     @SerialName("file_ids") val fileIds: List<Long>,
+    @SerialName("show_folders") val showFolders: Boolean? = null,
 )
 
 @Serializable

@@ -126,6 +126,13 @@ fun feedbackText(feedback: Feedback): String {
         FeedbackKind.RELINKED -> stringResource(R.string.cleanup_relinked)
         FeedbackKind.ADDED -> stringResource(R.string.title_note_added, f.text)
         FeedbackKind.ALLOWED_AGAIN -> stringResource(R.string.titles_allowed_again, f.text)
+        FeedbackKind.TRAILER_STARTED -> stringResource(R.string.titlepage_note_trailer_started)
+        FeedbackKind.LEFTOVER_DELETED -> stringResource(R.string.titlepage_note_leftover_deleted)
+        FeedbackKind.LEFTOVER_VERSION -> stringResource(R.string.titlepage_note_leftover_version, f.text)
+        FeedbackKind.VERSION_STOPPED -> stringResource(R.string.titlepage_note_version_stopped, f.text)
+        FeedbackKind.VERSION_KEPT -> stringResource(R.string.titlepage_note_version_kept, f.text)
+        FeedbackKind.MARKED_WATCHED -> stringResource(R.string.titlepage_note_watched, f.text)
+        FeedbackKind.MARKED_UNWATCHED -> stringResource(R.string.titlepage_note_unwatched, f.text)
     }
 }
 

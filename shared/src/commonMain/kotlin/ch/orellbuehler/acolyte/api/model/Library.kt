@@ -226,6 +226,9 @@ internal data class TitleChange(
     @SerialName("pack_window") val packWindow: Int? = null,
     val tags: List<String>? = null,
     @SerialName("details_source") val detailsSource: String? = null,
+    @SerialName("custom_name") val customName: String? = null,
+    @SerialName("season_folders") val seasonFolders: String? = null,
+    @SerialName("season_choice") val seasonChoice: String? = null,
 )
 
 @Serializable
@@ -254,6 +257,9 @@ internal data class TitleRemove(
     @SerialName("episode_ids") val episodeIds: List<Long>? = null,
     @SerialName("album_id") val albumId: Long? = null,
     @SerialName("track_ids") val trackIds: List<Long>? = null,
+    @SerialName("version_id") val versionId: Long? = null,
+    @SerialName("file_id") val fileId: Long? = null,
+    @SerialName("acknowledge_protection") val acknowledgeProtection: Boolean? = null,
 )
 
 @Serializable
@@ -269,6 +275,8 @@ data class RemovePlan(
     @SerialName("holding_days") val holdingDays: Int = 0,
     @SerialName("delete_at_once") val deleteAtOnce: Boolean = false,
     @SerialName("active_downloads") val activeDownloads: Int = 0,
+    val protected: List<RemoveFile> = emptyList(),
+    val skipped: Boolean = false,
 )
 
 @Serializable
@@ -276,6 +284,7 @@ data class RemoveFile(
     @SerialName("file_id") val fileId: Long = 0,
     val path: String = "",
     val why: String = "",
+    val reason: String = "",
     val deleted: Boolean = false,
 )
 

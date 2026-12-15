@@ -20,6 +20,7 @@ struct TitleLibraryView: View {
             } else {
                 MovieVersionsView(info: info, store: store)
             }
+            if info.access.manage && !info.heldBetter.isEmpty { HeldBetterCardView(info: info, store: store) }
             if info.access.manage && info.heldCount > 0 {
                 LibraryCardView {
                     Text(heldText).font(.callout)
@@ -146,7 +147,11 @@ private struct StatusCardView: View {
         if !info.folderName.isEmpty { out.append(info.folderName) }
         if info.sizeBytes > 0 { out.append(TitleText.bytes(info.sizeBytes)) }
         if !info.pickRulesName.isEmpty { out.append(info.pickRulesName) }
-        out.append(info.keepUpToDate ? L10n.tr("title.kept") : L10n.tr("title.not.kept"))
+        switch info.keepLook {
+        case .on: out.append(info.isShow ? L10n.tr("titlepage.keep.full") : L10n.tr("title.kept"))
+        case .part: out.append(L10n.tr("titlepage.kept.part"))
+        case .off: out.append(L10n.tr("title.not.kept"))
+        }
         if !info.showStatus.isEmpty { out.append(info.showStatus.capitalizingFirst) }
         if !info.network.isEmpty { out.append(info.network) }
         if !info.originalLanguage.isEmpty { out.append(TitleText.language(info.originalLanguage)) }
@@ -201,8 +206,13 @@ private struct SlotCardView: View {
                     }
                 }
             }
+            if !card.lengthOff.isEmpty {
+                Text(L10n.tr("titlepage.length.off")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.waitText)
+                Text(card.lengthOff).font(.footnote).foregroundStyle(Theme.waitText)
+            }
             if let file = card.file {
                 InfoLine(label: L10n.tr("title.quality"), value: file.resolutionLabel)
+                if !card.details.isEmpty { InfoLine(label: L10n.tr("titlepage.file.details"), value: card.details.joined(separator: " · ")) }
                 InfoLine(label: L10n.tr("title.size"), value: TitleText.bytes(file.size))
                 if let added = file.addedAt { InfoLine(label: L10n.tr("title.added"), value: TitleText.date(added)) }
                 if !file.audioLanguages.isEmpty { InfoLine(label: L10n.tr("title.audio"), value: file.audioLanguages.prefix(6).joined(separator: " ")) }
@@ -237,6 +247,7 @@ private struct SlotCardView: View {
             if card.relinkable {
                 Button(L10n.tr("cleanup.relink")) { store.openRelink(versionId: card.versionId) }
             }
+            if let version { VersionStopButtons(version: version, store: store) }
             if card.removable, let version {
                 Button(L10n.format("title.remove.version", version.label), role: .destructive) { store.confirm = .removeVersion(version) }
             }
@@ -307,6 +318,7 @@ private struct ShowVersionsView: View {
                                 store.run { await $0.loadChoices() }
                                 store.open(.version(version, 0))
                             }
+                            Menu { VersionStopButtons(version: version, store: store) } label: { Image(systemName: "ellipsis") }
                             if !version.main {
                                 Button(L10n.format("title.remove.version", version.label), role: .destructive) { store.confirm = .removeVersion(version) }
                             }
@@ -371,14 +383,32 @@ private struct TitleSettingsView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.small) {
             SectionHeader(title: L10n.tr("title.settings")).padding(.horizontal, Theme.Spacing.screen)
             LibraryCardView {
-                Toggle(isOn: Binding(get: { info.keepUpToDate }, set: { _ in store.run { await $0.toggleKeep() } })) {
+                Button { store.open(.customName) } label: {
+                    RowLabel(title: L10n.tr("titlepage.custom.name"), value: info.customName ? info.name : L10n.tr("titlepage.custom.name.default"))
+                }
+                .buttonStyle(.plain)
+                Divider()
+                Toggle(isOn: Binding(get: { info.keepLook == .on || (info.keepLook == .part && info.isShow) }, set: { _ in store.run { await $0.toggleKeep() } })) {
                     VStack(alignment: .leading) {
                         Text(L10n.tr("title.keep.up.to.date"))
-                        Text(L10n.tr("title.keep.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+                        Text(info.keepLook == .part ? L10n.tr("titlepage.keep.part.hint") : L10n.tr("title.keep.hint"))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.textMuted)
                     }
                 }
                 .disabled(info.busy == "keep")
                 .tint(Theme.accent)
+                if info.mayMarkWatched {
+                    Toggle(isOn: Binding(get: { info.watched }, set: { _ in store.run { await $0.toggleWatched() } })) {
+                        VStack(alignment: .leading) {
+                            Text(L10n.tr("titlepage.watched"))
+                            Text(L10n.tr("titlepage.watched.hint")).font(.footnote).foregroundStyle(Theme.textMuted)
+                        }
+                    }
+                    .disabled(info.busy == "watched")
+                    .tint(Theme.accent)
+                }
+                SavedTrailerRowView(info: info, store: store)
                 if info.gateNote {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.tr("title.not.looking.yet")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.waitText)
@@ -483,6 +513,14 @@ private struct TitleSettingsView: View {
         }
         .disabled(info.busy == "order")
         Menu {
+            Button(L10n.tr("titlepage.season.folders.follow")) { setSeasonFolders("") }
+            Button(L10n.tr("titlepage.season.folders.on")) { setSeasonFolders("on") }
+            Button(L10n.tr("titlepage.season.folders.off")) { setSeasonFolders("off") }
+        } label: {
+            RowLabel(title: L10n.tr("titlepage.season.folders"), value: seasonFoldersName, hint: L10n.tr("titlepage.season.folders.note"))
+        }
+        .disabled(info.busy == "folders")
+        Menu {
             ForEach([0, 1, 2, 3, 5], id: \.self) { window in
                 Button(TitleText.pack(window)) {
                     store.run { await $0.setPackWindow(window) }
@@ -504,6 +542,18 @@ private struct TitleSettingsView: View {
             RowLabel(title: L10n.tr("titles.details.from"), value: detailsSourceName, hint: L10n.tr("titles.details.from.hint"))
         }
         .disabled(info.busy == "source")
+    }
+
+    private var seasonFoldersName: String {
+        switch info.seasonFolders {
+        case "on": L10n.tr("titlepage.season.folders.on")
+        case "off": L10n.tr("titlepage.season.folders.off")
+        default: L10n.tr("titlepage.season.folders.follow")
+        }
+    }
+
+    private func setSeasonFolders(_ choice: String) {
+        store.run { await $0.setSeasonFolders(choice) }
     }
 
     private var detailsSourceName: String {

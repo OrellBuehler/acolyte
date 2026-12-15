@@ -81,7 +81,7 @@ extension Mapping {
         )
     }
 
-    static func version(_ v: OwnedVersion) -> TitleVersionInfo {
+    static func version(_ v: OwnedVersion, hasFiles: Bool = false) -> TitleVersionInfo {
         TitleVersionInfo(
             id: v.id,
             label: v.label,
@@ -95,7 +95,32 @@ extension Mapping {
             audioLanguages: v.audioLanguages,
             newEpisodes: v.newEpisodes,
             downloaderId: v.downloaderId,
-            category: v.category
+            category: v.category,
+            lookOnly: v.lookOnly,
+            hasFiles: hasFiles
+        )
+    }
+
+    static func heldFactKind(_ kind: HeldFactKind) -> HeldFactKindValue {
+        HeldFactKindValue(rawValue: key(kind)) ?? .points
+    }
+
+    static func heldBetter(_ copy: HeldBetterCopy) -> HeldBetterInfo {
+        let target = [copy.version, copy.episode].filter { !$0.isEmpty }.joined(separator: " · ")
+        let rows = TitlePageExtras.shared.heldRows(copy: copy).map { row in
+            HeldFactInfo(kind: heldFactKind(row.kind), was: row.was, now: row.now, wasBytes: row.wasBytes, nowBytes: row.nowBytes)
+        }
+        return HeldBetterInfo(id: copy.candidate.id, name: copy.candidate.name, target: target, needsForce: copy.candidate.needsForce, rows: rows)
+    }
+
+    static func trailerRow(_ row: TrailerRow?) -> TrailerRowInfo? {
+        guard let row else { return nil }
+        return TrailerRowInfo(
+            word: TrailerWordKind(rawValue: key(row.word)) ?? .missing,
+            height: Int(row.height),
+            canDownload: row.canDownload,
+            again: row.again,
+            saving: row.saving
         )
     }
 
@@ -136,7 +161,11 @@ extension Mapping {
                 file: Mapping.file(card.slot.file),
                 fileMissing: card.fileMissing,
                 relinkable: card.relinkable,
-                nextMain: card.nextMain
+                nextMain: card.nextMain,
+                details: card.details,
+                lengthOff: card.lengthOff,
+                keepsUpToDate: card.keepsUpToDate,
+                lookOnly: card.lookOnly
             )
         }
         let seasons = (show?.seasons ?? []).map { season in
@@ -149,7 +178,12 @@ extension Mapping {
                 missing: Int(season.missing),
                 downloading: Int(season.downloading),
                 failed: Int(season.failed),
-                nextAir: season.nextAirDay.isEmpty ? season.nextAirDate : season.nextAirDay
+                nextAir: season.nextAirDay.isEmpty ? season.nextAirDate : season.nextAirDay,
+                look: KeepLookKind(rawValue: key(s.seasonLook(number: season.number))) ?? .off,
+                copies: (owned?.versions ?? []).compactMap { copy -> SeasonCopyInfo? in
+                    guard let counts = season.byVersion[String(copy.id)] else { return nil }
+                    return SeasonCopyInfo(label: copy.label, inLibrary: Int(counts.inLibrary))
+                }
             )
         }
         let facts = s.facts.enumerated().map { index, fact in
@@ -287,7 +321,7 @@ extension Mapping {
             gateDelayDays: Int(owned?.gateDelayDays ?? 0),
             libraryFolderId: owned?.libraryFolderId ?? 0,
             slotCards: slotCards,
-            versions: (owned?.versions ?? []).map(version),
+            versions: (owned?.versions ?? []).map { version($0, hasFiles: s.versionHasFiles(versionId: $0.id)) },
             movieFileHeading: s.movieFileHeading,
             activeDownloads: downloads,
             history: s.history.map { event($0.event, tone: $0.tone) },
@@ -319,12 +353,23 @@ extension Mapping {
             feedback: feedback(s.feedback),
             partial: s.partial,
             filesRev: Int(s.filesRev),
-            ownedOn: s.ownedOn
+            ownedOn: s.ownedOn,
+            keepLook: s.keepLook.flatMap { KeepLookKind(rawValue: key($0)) } ?? .off,
+            customName: s.customName,
+            providerName: s.providerName,
+            seasonFolders: s.seasonFoldersChoice,
+            heldBetter: s.heldBetter.map(heldBetter),
+            trailerRow: trailerRow(s.trailerRow),
+            trailerAsking: s.trailerAsking,
+            mayMarkWatched: s.mayMarkWatched,
+            watched: s.watched,
+            heldAsk: s.heldAsk.map { HeldAskInfo(versionId: $0.versionId, label: $0.label, files: Int($0.files)) },
+            seasonCounts: s.seasonCounts.map { SeasonCountInfo(number: Int($0.number), text: $0.text) }
         )
     }
 
-    static func episode(_ e: OwnedEpisode, today: String) -> EpisodeInfo {
-        let slot = e.mainSlot
+    static func episode(_ e: OwnedEpisode, today: String, version: Int64 = 0) -> EpisodeInfo {
+        let slot = e.slotFor(versionId: version)
         return EpisodeInfo(
             id: e.id,
             season: Int(e.season),
@@ -354,8 +399,8 @@ extension Mapping {
         var size: [Int: Int64] = [:]
         for value in s.loaded {
             let n = Int(value.season)
-            loaded[n] = SeasonEpisodesInfo(loading: value.loading, failed: value.failed, episodes: value.episodes.map { episode($0, today: today) })
-            shown[n] = s.episodesOf(season: value.season).map { episode($0, today: today) }
+            loaded[n] = SeasonEpisodesInfo(loading: value.loading, failed: value.failed, episodes: value.episodes.map { episode($0, today: today, version: s.version) })
+            shown[n] = s.episodesOf(season: value.season).map { episode($0, today: today, version: s.version) }
             history[n] = s.seasonHistory(season: value.season).map { event($0, tone: TitleLogic.shared.eventTone(kind: $0.kind)) }
             count[n] = s.seasonFiles(season: value.season).count
             size[n] = s.seasonSize(season: value.season)
@@ -364,7 +409,7 @@ extension Mapping {
             open: Set(s.openSeasons.map { Int($0.int32Value) }),
             seasons: loaded,
             shown: shown,
-            outside: s.outside.map { episode($0, today: today) },
+            outside: s.outside.map { episode($0, today: today, version: s.version) },
             belowOnly: s.belowOnly,
             belowCount: Int(s.belowCount),
             busy: s.busy,
@@ -373,7 +418,8 @@ extension Mapping {
             seasonHistory: history,
             filesCount: count,
             filesSize: size,
-            feedback: feedback(s.feedback)
+            feedback: feedback(s.feedback),
+            version: s.version
         )
     }
 
@@ -640,14 +686,25 @@ extension Mapping {
         )
     }
 
-    static func leftover(_ l: TitleLeftover) -> LeftoverInfo {
+    static func copyEpisode(_ l: TitleLeftover) -> String {
+        guard let guess = l.guess, !guess.episodes.isEmpty else { return "" }
+        let pad: (Int) -> String = { $0 < 10 ? "0\($0)" : "\($0)" }
+        let episodes = guess.episodes.map { "E" + pad(Int($0.int32Value)) }.joined()
+        return "S" + pad(Int(guess.season)) + episodes
+    }
+
+    static func leftover(_ l: TitleLeftover, show: Bool) -> LeftoverInfo {
         LeftoverInfo(
             fileId: l.fileId,
             fileName: l.fileName,
             size: l.size,
             resolution: Int(l.resolution),
             reason: l.reason,
-            droppedSeason: Int(l.droppedSeason)
+            droppedSeason: Int(l.droppedSeason),
+            isCopy: l.isCopy,
+            canOwnVersion: l.canOwnVersion(show: show),
+            cutName: l.cutName,
+            copyEpisode: copyEpisode(l)
         )
     }
 
@@ -659,8 +716,8 @@ extension Mapping {
             load: load(s.status),
             show: s.show,
             handsOff: s.handsOff,
-            open: s.open.map(leftover),
-            leftAlone: s.leftAlone.map(leftover),
+            open: s.open.map { leftover($0, show: s.show) },
+            leftAlone: s.leftAlone.map { leftover($0, show: s.show) },
             episodesLoaded: s.episodesLoaded,
             seasonNumbers: s.seasonNumbers.map { Int($0.int32Value) },
             matchFileId: match?.leftover.fileId,
@@ -690,7 +747,10 @@ extension Mapping {
             from: r.from,
             to: r.to,
             skip: r.skip,
-            subtitles: r.subtitles.map { $0.to.isEmpty ? "\($0.from) · \($0.skip)" : "\($0.from) → \($0.to)" }
+            subtitles: r.subtitles.map { $0.to.isEmpty ? "\($0.from) · \($0.skip)" : "\($0.from) → \($0.to)" },
+            folderFrom: r.folderFrom,
+            folderTo: r.folderTo,
+            folderMoves: r.folderMoves
         )
     }
 
@@ -704,6 +764,27 @@ extension Mapping {
             running: s.running,
             progress: s.progress,
             note: s.note,
+            done: s.done,
+            feedback: feedback(s.feedback),
+            show: s.show,
+            showFolders: s.showFolders
+        )
+    }
+
+    static func versionStop(_ s: VersionStopState) -> VersionStopInfo {
+        VersionStopInfo(
+            label: s.label,
+            deleteFiles: s.deleteFiles,
+            loading: s.deleteFiles && s.plan == nil && s.planError == nil,
+            planError: error(s.planError),
+            needsAcknowledge: s.needsAcknowledge,
+            stopOnly: s.stopOnly,
+            forGood: s.forGood,
+            files: Int(s.files),
+            staying: Int(s.staying),
+            blockedWhy: s.blockedWhy,
+            ready: s.ready,
+            running: s.running,
             done: s.done,
             feedback: feedback(s.feedback)
         )

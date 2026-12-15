@@ -66,6 +66,11 @@ private struct TVEpisodesSection: View {
     let info: TitleInfo
     let store: TitleStore
 
+    private func seasonCount(_ number: Int) -> String {
+        let line = info.isOwned ? info.seasonLine(number) : ""
+        return line.isEmpty ? "" : " · " + line
+    }
+
     var body: some View {
         let browser = store.seasonBrowser
         let state = browser.info
@@ -80,7 +85,7 @@ private struct TVEpisodesSection: View {
                 LazyHStack(spacing: 24) {
                     ForEach(state.seasons) { season in
                         TVChip(
-                            title: TitleText.season(season.number) + (season.number == state.newSeason ? " •" : ""),
+                            title: TitleText.season(season.number) + (season.number == state.newSeason ? " •" : "") + seasonCount(season.number),
                             selected: season.number == state.selected
                         ) {
                             browser.run { await $0.select(season.number) }

@@ -36,6 +36,22 @@ struct ShowSeasonsView: View {
                 .padding(.horizontal, Theme.Spacing.screen)
             }
             if info.showOffHint { NoticeBanner(text: L10n.tr("title.turn.show.on")).padding(.horizontal, Theme.Spacing.screen) }
+            if info.versions.count > 1 {
+                Text(L10n.tr("titlepage.copy.pick")).font(.subheadline.weight(.semibold)).padding(.horizontal, Theme.Spacing.screen)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Theme.Spacing.small) {
+                        ForEach(Array(info.versions.enumerated()), id: \.element.id) { index, copy in
+                            let chosen = state.version == 0 ? index == 0 : state.version == copy.id
+                            Toggle(copy.label, isOn: Binding(get: { chosen }, set: { _ in
+                                let id = index == 0 ? Int64(0) : copy.id
+                                seasons.driver.setVersion(id)
+                            }))
+                            .toggleStyle(.button)
+                        }
+                    }
+                    .padding(.horizontal, Theme.Spacing.screen)
+                }
+            }
             ForEach(ordered) { season in
                 SeasonRowView(season: season, info: info, store: store, seasons: seasons)
                 if state.open.contains(season.number) {
@@ -74,11 +90,11 @@ private struct SeasonRowView: View {
             if info.access.manage {
                 Button {
                     let number = season.number
-                    let keep = !season.keepUpToDate
+                    let keep = season.look != .on
                     seasons.run { await $0.keepSeason(number, keep: keep) }
                 } label: {
-                    Image(systemName: season.keepUpToDate ? "checkmark.square.fill" : "square")
-                        .foregroundStyle(season.keepUpToDate ? Theme.accent : Theme.textMuted)
+                    Image(systemName: keepSymbol)
+                        .foregroundStyle(season.look == .off ? Theme.textMuted : Theme.accent)
                 }
                 .buttonStyle(.plain)
                 .disabled(seasons.info.busy == "season-\(season.number)")
@@ -118,6 +134,14 @@ private struct SeasonRowView: View {
         .padding(.vertical, Theme.Spacing.xSmall)
     }
 
+    private var keepSymbol: String {
+        switch season.look {
+        case .on: "checkmark.square.fill"
+        case .part: "minus.square.fill"
+        case .off: "square"
+        }
+    }
+
     private var tone: ToneKind {
         if season.episodes > 0 && season.inLibrary >= season.episodes { return .ok }
         if season.inLibrary > 0 { return .info }
@@ -129,6 +153,9 @@ private struct SeasonRowView: View {
         var out: [String] = []
         if season.downloading > 0 { out.append(L10n.format("title.season.downloading", season.downloading)) }
         if season.failed > 0 { out.append(L10n.format("title.season.failed.count", season.failed)) }
+        if info.versions.count > 1 {
+            for copy in season.copies { out.append(L10n.format("titlepage.version.copy.counts", copy.label, copy.inLibrary, season.episodes)) }
+        }
         if !season.nextAir.isEmpty { out.append(L10n.format("title.season.next", TitleText.air(season.nextAir))) }
         return out.joined(separator: " · ")
     }

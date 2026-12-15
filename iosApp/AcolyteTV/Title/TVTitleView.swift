@@ -139,6 +139,7 @@ private struct TVTitleHero: View {
             if let status = info.libraryStatus {
                 TVStatusChip(text: TitleText.library(status), tone: status.tone)
             }
+            ForEach(info.ownBadges, id: \.self) { TVStatusChip(text: $0, tone: .idle) }
             if let pill = TitleText.pill(info.pill, mine: info.askIsMine, server: info.ownedOn) {
                 TVStatusChip(text: pill, tone: info.pill == .approved || info.pill == .available || info.pill == .onserver ? .ok : .idle)
             }

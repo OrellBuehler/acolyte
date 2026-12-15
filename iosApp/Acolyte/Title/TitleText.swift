@@ -81,6 +81,13 @@ enum TitleText {
         case .relinked: return L10n.tr("cleanup.relinked")
         case .added: return L10n.format("title.note.added", f.text)
         case .allowedagain: return L10n.format("titles.allowed.again", f.text)
+        case .trailerstarted: return L10n.tr("titlepage.note.trailer.started")
+        case .leftoverdeleted: return L10n.tr("titlepage.note.leftover.deleted")
+        case .leftoverversion: return L10n.format("titlepage.note.leftover.version", f.text)
+        case .versionstopped: return L10n.format("titlepage.note.version.stopped", f.text)
+        case .versionkept: return L10n.format("titlepage.note.version.kept", f.text)
+        case .markedwatched: return L10n.format("titlepage.note.watched", f.text)
+        case .markedunwatched: return L10n.format("titlepage.note.unwatched", f.text)
         }
     }
 
@@ -268,7 +275,12 @@ enum TitleText {
     }
 
     static func leftoverReason(_ leftover: LeftoverInfo) -> String {
-        switch leftover.reason {
+        if leftover.isCopy {
+            return leftover.copyEpisode.isEmpty
+                ? L10n.tr("titlepage.leftover.copy.movie")
+                : L10n.format("titlepage.leftover.copy.episode", leftover.copyEpisode)
+        }
+        return switch leftover.reason {
         case "no_episode_numbers": L10n.tr("title.reason.no.numbers")
         case "whole_season": L10n.tr("title.reason.whole.season")
         case "episode_not_listed":

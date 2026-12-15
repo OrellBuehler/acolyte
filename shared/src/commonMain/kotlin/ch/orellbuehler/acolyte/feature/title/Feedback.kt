@@ -54,6 +54,13 @@ enum class FeedbackKind {
     LOOK_ONLY,
     TURN_SEASONS_ON,
     ALLOWED_AGAIN,
+    TRAILER_STARTED,
+    LEFTOVER_DELETED,
+    LEFTOVER_VERSION,
+    VERSION_STOPPED,
+    VERSION_KEPT,
+    MARKED_WATCHED,
+    MARKED_UNWATCHED,
 }
 
 data class Feedback(

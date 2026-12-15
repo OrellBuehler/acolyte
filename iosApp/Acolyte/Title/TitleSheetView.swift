@@ -36,6 +36,9 @@ struct TitleSheetView: View {
         case let .edition(fileId, current): EditionForm(fileId: fileId, current: current, store: store)
         case let .adopt(versionId): AdoptForm(versionId: versionId, store: store)
         case let .review(review): ReviewSheet(review: review)
+        case .customName: CustomNameForm(store: store)
+        case .heldBetter: HeldBetterSheet(store: store)
+        case let .stopVersion(stop): VersionStopView(store: stop)
         }
     }
 }

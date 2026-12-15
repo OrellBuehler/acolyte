@@ -23,6 +23,7 @@ internal object KnownSpecGaps {
             GapsLibrary.problems +
             GapsSettings.problems +
             GapsTitles.problems +
+            GapsTitlePage.problems +
             GapsRequests.problems +
             GapsAppSignIn.problems +
             GapsDownloads.problems +

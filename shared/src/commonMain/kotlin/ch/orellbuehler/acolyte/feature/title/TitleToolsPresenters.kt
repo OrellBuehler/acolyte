@@ -6,6 +6,7 @@ import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.TitleEndpoints
 import ch.orellbuehler.acolyte.api.model.DismissBody
 import ch.orellbuehler.acolyte.api.model.JobView
+import ch.orellbuehler.acolyte.api.model.LeftoverVersionBody
 import ch.orellbuehler.acolyte.api.model.MatchBody
 import ch.orellbuehler.acolyte.api.model.MatchItem
 import ch.orellbuehler.acolyte.api.model.RemovePlan
@@ -158,6 +159,31 @@ class LeftoversPresenter internal constructor(
             }.onFailure { say(feedback.failed(it)) }
     }
 
+    suspend fun deleteLeftover(leftover: TitleLeftover) {
+        mutableState.update { it.copy(busy = true) }
+        api
+            .result(TitleEndpoints.deleteLeftover, "id" to titleId, "fid" to leftover.fileId)
+            .onSuccess { say(feedback.next(FeedbackKind.LEFTOVER_DELETED)) }
+            .onFailure { say(feedback.failed(it)) }
+        mutableState.update { it.copy(busy = false) }
+        load()
+        onChanged()
+    }
+
+    suspend fun keepAsVersion(
+        leftover: TitleLeftover,
+        label: String,
+    ) {
+        mutableState.update { it.copy(busy = true) }
+        api
+            .result(TitleEndpoints.leftoverVersion, LeftoverVersionBody(label.trim()), "id" to titleId, "fid" to leftover.fileId)
+            .onSuccess { v -> say(feedback.next(FeedbackKind.LEFTOVER_VERSION, v.label.ifEmpty { label.trim() })) }
+            .onFailure { say(feedback.failed(it)) }
+        mutableState.update { it.copy(busy = false) }
+        load()
+        onChanged()
+    }
+
     fun openMatch(leftover: TitleLeftover) {
         val s = current
         val seasons = s.seasonNumbers
@@ -250,6 +276,8 @@ data class RenameState(
     val note: String = "",
     val done: Boolean = false,
     val feedback: Feedback? = null,
+    val show: Boolean = false,
+    val showFolders: Boolean = false,
 ) {
     private fun inSeason(step: TitleRenameStep): Boolean {
         if (season < 0) return true
@@ -268,19 +296,31 @@ class RenamePresenter internal constructor(
     private val api: Api,
     private val titleId: Long,
     season: Int,
+    show: Boolean = false,
     private val onChanged: suspend () -> Unit,
 ) {
-    private val mutableState = MutableStateFlow(RenameState(season))
+    private val mutableState = MutableStateFlow(RenameState(season, show = show))
     private val feedback = FeedbackCounter()
 
     val state: StateFlow<RenameState> = mutableState.asStateFlow()
 
     suspend fun load() {
         mutableState.update { it.copy(status = it.status.started()) }
-        when (val result = api.result(TitleEndpoints.renamePlan, "id" to titleId)) {
+        val result =
+            if (mutableState.value.showFolders) {
+                api.result(TitleEndpoints.renamePlan, "id" to titleId, "show_folders" to 1)
+            } else {
+                api.result(TitleEndpoints.renamePlan, "id" to titleId)
+            }
+        when (result) {
             is ApiResult.Ok -> mutableState.update { it.copy(status = LoadStatus.ready, plan = result.value) }
             is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(result.error)) }
         }
+    }
+
+    suspend fun setShowFolders(on: Boolean) {
+        mutableState.update { it.copy(showFolders = on) }
+        load()
     }
 
     suspend fun apply() {
@@ -288,7 +328,14 @@ class RenamePresenter internal constructor(
         val ids = s.changes.map { it.fileId }
         if (ids.isEmpty() || s.running) return
         mutableState.update { it.copy(running = true, progress = 0.0, note = "") }
-        when (val result = api.result(TitleEndpoints.rename, RenameBody(s.plan.planHash, ids), "id" to titleId)) {
+        when (
+            val result =
+                api.result(
+                    TitleEndpoints.rename,
+                    RenameBody(s.plan.planHash, ids, showFolders = s.showFolders.takeIf { it }),
+                    "id" to titleId,
+                )
+        ) {
             is ApiResult.Ok -> {
                 val job =
                     followJob(api, result.value.jobId) { job ->

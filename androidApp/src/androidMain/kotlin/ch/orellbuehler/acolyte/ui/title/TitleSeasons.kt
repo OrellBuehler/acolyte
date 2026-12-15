@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +53,7 @@ import ch.orellbuehler.acolyte.api.model.OwnedEpisode
 import ch.orellbuehler.acolyte.api.model.OwnedSeason
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.title.EpisodeTone
+import ch.orellbuehler.acolyte.feature.title.KeepLook
 import ch.orellbuehler.acolyte.feature.title.ReleaseScope
 import ch.orellbuehler.acolyte.feature.title.ReleaseScopeKind
 import ch.orellbuehler.acolyte.feature.title.ShowSeasonsPresenter
@@ -107,6 +110,27 @@ fun ShowSeasons(
             }) { Text(stringResource(if (allOpen) R.string.title_collapse_all else R.string.title_expand_all)) }
         }
         if (state.showOffHint) NoticeBanner(stringResource(R.string.title_turn_show_on))
+        val copies = state.owned?.versions.orEmpty()
+        if (copies.size > 1) {
+            Text(
+                stringResource(R.string.titlepage_copy_pick),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = Spacing.Screen),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
+                modifier = Modifier.padding(horizontal = Spacing.Screen),
+            ) {
+                copies.forEachIndexed { index, copy ->
+                    val chosen = if (seasons.version == 0L) index == 0 else seasons.version == copy.id
+                    FilterChip(
+                        selected = chosen,
+                        onClick = { seasonsPresenter.setVersion(if (index == 0) 0 else copy.id) },
+                        label = { Text(copy.label) },
+                    )
+                }
+            }
+        }
         ordered.forEach { season ->
             SeasonRow(season, state, seasons, seasonsPresenter, viewModel)
             if (season.number in seasons.open) SeasonEpisodes(season.number, state, seasons, seasonsPresenter, viewModel)
@@ -144,9 +168,14 @@ private fun SeasonRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (manage) {
-            Checkbox(
-                checked = season.keepUpToDate,
-                onCheckedChange = { viewModel.launch { presenter.keepSeason(season.number, it) } },
+            TriStateCheckbox(
+                state =
+                    when (state.seasonLook(season.number)) {
+                        KeepLook.ON -> ToggleableState.On
+                        KeepLook.PART -> ToggleableState.Indeterminate
+                        KeepLook.OFF -> ToggleableState.Off
+                    },
+                onClick = { viewModel.launch { presenter.keepSeason(season.number, state.seasonLook(season.number) != KeepLook.ON) } },
                 enabled = seasons.busy != "season-${season.number}",
             )
         } else {
@@ -157,6 +186,14 @@ private fun SeasonRow(
             val notes = mutableListOf<String>()
             if (season.downloading > 0) notes += stringResource(R.string.title_season_downloading, season.downloading)
             if (season.failed > 0) notes += stringResource(R.string.title_season_failed_count, season.failed)
+            val owned = state.owned
+            if (owned != null && owned.versions.size > 1) {
+                owned.versions.forEach { copy ->
+                    season.byVersion[copy.id.toString()]?.let {
+                        notes += stringResource(R.string.titlepage_version_copy_counts, copy.label, it.inLibrary, season.episodes)
+                    }
+                }
+            }
             val next = season.nextAirDay.ifBlank { season.nextAirDate }
             if (next.isNotBlank()) notes += stringResource(R.string.title_season_next, airText(next))
             if (notes.isNotEmpty()) {
@@ -244,7 +281,7 @@ private fun EpisodeRow(
 ) {
     val manage = state.access.manage
     val tone = TitleLogic.episodeTone(episode)
-    val slot = episode.mainSlot
+    val slot = episode.slotFor(seasons.version)
     val file = slot?.file
     val loc = locale()
     val notAired = TitleLogic.notAired(episode, today())

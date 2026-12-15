@@ -8,7 +8,10 @@ import ch.orellbuehler.acolyte.api.model.ChooseBody
 import ch.orellbuehler.acolyte.api.model.DismissBody
 import ch.orellbuehler.acolyte.api.model.FileChoice
 import ch.orellbuehler.acolyte.api.model.FilePoints
+import ch.orellbuehler.acolyte.api.model.HeldBetterList
 import ch.orellbuehler.acolyte.api.model.KeepBody
+import ch.orellbuehler.acolyte.api.model.LeftoverVersion
+import ch.orellbuehler.acolyte.api.model.LeftoverVersionBody
 import ch.orellbuehler.acolyte.api.model.MatchBody
 import ch.orellbuehler.acolyte.api.model.OwnedEpisode
 import ch.orellbuehler.acolyte.api.model.OwnedEpisodeGroups
@@ -18,6 +21,7 @@ import ch.orellbuehler.acolyte.api.model.OwnedVersion
 import ch.orellbuehler.acolyte.api.model.PackNext
 import ch.orellbuehler.acolyte.api.model.ReleaseCheckBody
 import ch.orellbuehler.acolyte.api.model.ReleaseFiles
+import ch.orellbuehler.acolyte.api.model.RemovePlan
 import ch.orellbuehler.acolyte.api.model.RenameBody
 import ch.orellbuehler.acolyte.api.model.SubtitleChoices
 import ch.orellbuehler.acolyte.api.model.SubtitleChooseBody
@@ -52,6 +56,7 @@ import ch.orellbuehler.acolyte.api.model.TitleReviews
 import ch.orellbuehler.acolyte.api.model.TitleSearchOutcome
 import ch.orellbuehler.acolyte.api.model.TitleSeasonEpisodes
 import ch.orellbuehler.acolyte.api.model.TitleSubtitles
+import ch.orellbuehler.acolyte.api.model.TitleTrailer
 import ch.orellbuehler.acolyte.api.model.TitleTrailerStream
 import ch.orellbuehler.acolyte.api.model.TitleUnmatched
 import ch.orellbuehler.acolyte.api.model.TitleWatchLinks
@@ -59,6 +64,8 @@ import ch.orellbuehler.acolyte.api.model.TitleWiki
 import ch.orellbuehler.acolyte.api.model.TurnDownBody
 import ch.orellbuehler.acolyte.api.model.UnmatchBody
 import ch.orellbuehler.acolyte.api.model.VersionInput
+import ch.orellbuehler.acolyte.api.model.WatchedMark
+import ch.orellbuehler.acolyte.api.model.WatchedSaved
 
 internal data object TitleEndpoints : EndpointGroup() {
     val details =
@@ -103,7 +110,7 @@ internal data object TitleEndpoints : EndpointGroup() {
 
     val addVersion =
         post("/api/v1/titles/{id}/versions", VersionInput.serializer(), OwnedVersion.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
-    val removeVersion = delete("/api/v1/titles/{id}/versions/{vid}", NoContent, Need.MANAGE_LIBRARY, Part.TITLE)
+    val removeVersion = delete("/api/v1/titles/{id}/versions/{vid}", NoContent, Need.MANAGE_LIBRARY, Part.TITLE, query = listOf("held"))
     val adopt =
         post("/api/v1/titles/{id}/versions/{vid}/adopt", AdoptBody.serializer(), OwnedFile.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
     val fileChoices =
@@ -201,6 +208,21 @@ internal data object TitleEndpoints : EndpointGroup() {
     val dismiss =
         put("/api/v1/titles/{id}/leftovers/{fid}", DismissBody.serializer(), TitleDismissed.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
     val rescan = post("/api/v1/titles/{id}/rescan", TitleJob.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
-    val renamePlan = get("/api/v1/titles/{id}/rename", TitleRenamePlan.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
+    val renamePlan =
+        get("/api/v1/titles/{id}/rename", TitleRenamePlan.serializer(), Need.MANAGE_LIBRARY, Part.TITLE, query = listOf("show_folders"))
     val rename = post("/api/v1/titles/{id}/rename", RenameBody.serializer(), TitleJob.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
+
+    val heldBetter = get("/api/v1/titles/{id}/held-better", HeldBetterList.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
+    val trailerSaved = get("/api/v1/titles/{id}/trailer", TitleTrailer.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
+    val saveTrailer = post("/api/v1/titles/{id}/trailer", TitleTrailer.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
+    val markWatched = put("/api/v1/titles/{id}/watched", WatchedMark.serializer(), WatchedSaved.serializer(), Need.OWNER, Part.MEDIA)
+    val deleteLeftover = delete("/api/v1/titles/{id}/leftovers/{fid}", RemovePlan.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
+    val leftoverVersion =
+        post(
+            "/api/v1/titles/{id}/leftovers/{fid}/version",
+            LeftoverVersionBody.serializer(),
+            LeftoverVersion.serializer(),
+            Need.MANAGE_LIBRARY,
+            Part.TITLE,
+        )
 }

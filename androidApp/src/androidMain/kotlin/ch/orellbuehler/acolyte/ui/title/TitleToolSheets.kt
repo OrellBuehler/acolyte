@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -16,6 +17,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -128,6 +130,44 @@ private fun LeftoverRow(
     viewModel: TitleViewModel,
     loc: java.util.Locale,
 ) {
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    var cutting by rememberSaveable { mutableStateOf(false) }
+    var label by rememberSaveable { mutableStateOf(leftover.cutName) }
+    if (deleting) {
+        ConfirmDialog(
+            stringResource(R.string.titlepage_leftover_delete_title),
+            stringResource(R.string.titlepage_leftover_delete_body),
+            stringResource(R.string.titlepage_leftover_delete_copy),
+            onDismiss = { deleting = false },
+        ) { viewModel.launch { presenter.deleteLeftover(leftover) } }
+    }
+    if (cutting) {
+        AlertDialog(
+            onDismissRequest = { cutting = false },
+            title = { Text(stringResource(R.string.titlepage_leftover_own_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                    Text(stringResource(R.string.titlepage_leftover_own_body))
+                    OutlinedTextField(
+                        value = label,
+                        onValueChange = { label = it.take(40) },
+                        label = { Text(stringResource(R.string.titlepage_leftover_own_name)) },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        cutting = false
+                        viewModel.launch { presenter.keepAsVersion(leftover, label) }
+                    },
+                    enabled = label.isNotBlank(),
+                ) { Text(stringResource(R.string.titlepage_leftover_own_save)) }
+            },
+            dismissButton = { TextButton(onClick = { cutting = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth(),
@@ -144,13 +184,24 @@ private fun LeftoverRow(
                     } else {
                         ""
                     },
-                    reasonText(leftover),
+                    if (leftover.isCopy) copyText(leftover, state.show) else reasonText(leftover),
                 ).filter { it.isNotBlank() }
                     .joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                if (leftover.isCopy && !state.handsOff) {
+                    TextButton(onClick = { deleting = true }, enabled = !state.busy) {
+                        Text(stringResource(R.string.titlepage_leftover_delete), color = MaterialTheme.acolyte.failText)
+                    }
+                }
+                if (leftover.canOwnVersion(state.show) && !state.handsOff) {
+                    TextButton(
+                        onClick = { cutting = true },
+                        enabled = !state.busy,
+                    ) { Text(stringResource(R.string.titlepage_leftover_own)) }
+                }
                 TextButton(
                     onClick = { viewModel.launch { presenter.dismiss(leftover, true) } },
                 ) { Text(stringResource(R.string.title_leave_alone)) }
@@ -161,6 +212,17 @@ private fun LeftoverRow(
             }
         }
     }
+}
+
+@Composable
+private fun copyText(
+    leftover: TitleLeftover,
+    show: Boolean,
+): String {
+    if (!show) return stringResource(R.string.titlepage_leftover_copy_movie)
+    val guess = leftover.guess?.takeIf { it.episodes.isNotEmpty() } ?: return reasonText(leftover)
+    val code = "S" + guess.season.toString().padStart(2, '0') + guess.episodes.joinToString("") { "E" + it.toString().padStart(2, '0') }
+    return stringResource(R.string.titlepage_leftover_copy_episode, code)
 }
 
 @Composable
@@ -270,14 +332,28 @@ fun RenameContent(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (state.show && state.season < 0) {
+            SettingSwitch(
+                stringResource(R.string.titlepage_rename_show_folders),
+                stringResource(R.string.titlepage_rename_show_folders_hint),
+                state.showFolders,
+                enabled = !state.running,
+            ) { on -> launch { presenter.setShowFolders(on) } }
+        }
         changes.forEach { step ->
             Column(Modifier.padding(vertical = Spacing.XSmall)) {
-                Text(
-                    stringResource(R.string.title_rename_now, step.from),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(stringResource(R.string.title_rename_new, step.to), style = MaterialTheme.typography.bodyMedium)
+                if (step.folderMoves) {
+                    Text(stringResource(R.string.title_rename_now, step.folderFrom), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.title_rename_new, step.folderTo), style = MaterialTheme.typography.bodyMedium)
+                }
+                if (step.to.isNotEmpty() && step.to != step.from) {
+                    Text(
+                        stringResource(R.string.title_rename_now, step.from),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(stringResource(R.string.title_rename_new, step.to), style = MaterialTheme.typography.bodyMedium)
+                }
                 step.subtitles.forEach { sub ->
                     Text(
                         if (sub.to.isNotBlank()) {
