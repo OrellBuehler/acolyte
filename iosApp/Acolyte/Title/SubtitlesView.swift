@@ -76,10 +76,13 @@ struct SubtitlesView: View {
                 Button(L10n.tr("title.subtitles.search")) { store.run { await $0.search() } }.disabled(info.busy == "search")
                 if info.canCleanAll {
                     Button(L10n.tr("title.subtitles.clean.all")) {
-                        if info.foundCount > 0 {
-                            cleanAsk = CleanFoundAsk(row: nil, count: info.foundCount)
-                        } else {
-                            store.run { await $0.cleanAll(found: false) }
+                        Task {
+                            guard let found = await store.driver.foundInTitle() else { return }
+                            if found > 0 {
+                                cleanAsk = CleanFoundAsk(row: nil, count: found)
+                            } else {
+                                await store.driver.cleanAll(found: false)
+                            }
                         }
                     }
                     .disabled(info.busy == "clean")

@@ -94,12 +94,13 @@ fun SubtitlesContent(
             if (state.canCleanAll) {
                 OutlinedButton(
                     onClick = {
-                        if (state.foundCount >
-                            0
-                        ) {
-                            form = SubForm.CleanFound(null, state.foundCount)
-                        } else {
-                            viewModel.launch { presenter.cleanAll() }
+                        viewModel.launch {
+                            val found = presenter.foundInTitle()
+                            when {
+                                found == null -> Unit
+                                found > 0 -> form = SubForm.CleanFound(null, found)
+                                else -> presenter.cleanAll()
+                            }
                         }
                     },
                     enabled = state.busy != "clean",

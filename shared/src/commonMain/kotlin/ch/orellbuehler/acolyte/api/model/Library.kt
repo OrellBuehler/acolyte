@@ -212,6 +212,9 @@ data class PickRule(
     val kinds: List<String> = emptyList(),
     val preset: Boolean = false,
     @SerialName("in_use") val inUse: Int = 0,
+    val allowed: List<String> = emptyList(),
+    @SerialName("stops_at") val stopsAt: String = "",
+    @SerialName("steps_edited") val stepsEdited: Boolean = false,
 )
 
 @Serializable

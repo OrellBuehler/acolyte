@@ -1,6 +1,7 @@
 package ch.orellbuehler.acolyte
 
 import ch.orellbuehler.acolyte.api.ApiJson
+import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.quality.SettingsPickRuleEditPresenter
@@ -61,6 +62,26 @@ class QualitySetsPresenterTest {
             )
             assertEquals(listOf("Old"), s.importedTraits.map { it.name })
             assertEquals("sonarr", s.importedTraits.single().app)
+        }
+
+    @Test
+    fun theSetListReadsTheStepsEachSetMayPick() =
+        runTest {
+            val server = FakeServer()
+            server.json(
+                "GET",
+                "/api/v1/pick-rules",
+                """{"pick_rules":[{"id":1,"name":"Any music","kinds":["music"],"preset":true,"in_use":0,"allowed":["lossy_low"],""" +
+                    """"stops_at":"lossy_low","steps_edited":true,"movie_folder_id":0,"show_folder_id":0},""" +
+                    """{"id":2,"name":"Mine","kinds":["movie"],"preset":false}]}""",
+            )
+            val sets = server.client().call(LibraryEndpoints.pickRules).pickRules
+            assertEquals(listOf("lossy_low"), sets[0].allowed)
+            assertEquals("lossy_low", sets[0].stopsAt)
+            assertTrue(sets[0].stepsEdited)
+            assertEquals(emptyList(), sets[1].allowed)
+            assertEquals("", sets[1].stopsAt)
+            assertFalse(sets[1].stepsEdited)
         }
 
     @Test

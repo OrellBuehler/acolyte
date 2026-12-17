@@ -145,7 +145,14 @@ internal data object TitleEndpoints : EndpointGroup() {
     val addMovie = post("/api/v1/titles", AddMovieBody.serializer(), TitleAdded.serializer(), Need.MANAGE_LIBRARY, Part.MOVIES)
     val addShow = post("/api/v1/shows", AddShowBody.serializer(), TitleAdded.serializer(), Need.MANAGE_LIBRARY, Part.SHOWS)
 
-    val subtitles = get("/api/v1/titles/{id}/subtitles", TitleSubtitles.serializer(), Need.MANAGE_LIBRARY, Part.SUBTITLES)
+    val subtitles =
+        get(
+            "/api/v1/titles/{id}/subtitles",
+            TitleSubtitles.serializer(),
+            Need.MANAGE_LIBRARY,
+            Part.SUBTITLES,
+            query = listOf("item_id"),
+        )
     val subtitleWish =
         put(
             "/api/v1/titles/{id}/subtitle-wish",
