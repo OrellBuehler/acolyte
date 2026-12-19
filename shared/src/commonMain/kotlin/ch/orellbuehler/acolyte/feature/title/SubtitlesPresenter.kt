@@ -57,8 +57,7 @@ data class SubtitlesState(
     val busy: String = "",
     val feedback: Feedback? = null,
 ) {
-    val files: List<SubtitleFileView>
-        get() = if (itemId > 0) data.files.filter { it.itemId == itemId } else data.files
+    val files: List<SubtitleFileView> get() = data.files
 
     val listMode: Boolean get() = !movie && itemId == 0L
 
@@ -87,7 +86,7 @@ data class SubtitlesState(
             }
         }
 
-    val foundCount: Int get() = data.files.sumOf { f -> f.subtitles.count { TitleLogic.foundSrt(it) } }
+    val foundCount: Int get() = data.found
 
     val editProblem: WishProblem? get() = if (editOwn) TitleLogic.wishProblem(editWants) else null
 
@@ -104,6 +103,8 @@ data class SubtitlesState(
         language: String,
     ): List<SubtitleRowView> = present(file).filter { it.language != language && !it.picture }
 }
+
+private val TitleSubtitles.found: Int get() = files.sumOf { f -> f.subtitles.count { TitleLogic.foundSrt(it) } }
 
 class SubtitlesPresenter internal constructor(
     private val api: Api,
@@ -123,10 +124,22 @@ class SubtitlesPresenter internal constructor(
 
     suspend fun load() {
         mutableState.update { it.copy(status = it.status.started()) }
-        when (val result = api.result(TitleEndpoints.subtitles, "id" to titleId)) {
+        when (val result = api.result(TitleEndpoints.subtitles, "id" to titleId, "item_id" to item)) {
             is ApiResult.Ok -> mutableState.update { it.copy(status = LoadStatus.ready, data = result.value) }
             is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(result.error)) }
         }
+    }
+
+    suspend fun foundInTitle(): Int? {
+        if (item == null) return current.foundCount
+        var found: Int? = null
+        busy("clean") {
+            api
+                .result(TitleEndpoints.subtitles, "id" to titleId)
+                .onSuccess { found = it.found }
+                .onFailure { say(feedback.failed(it)) }
+        }
+        return found
     }
 
     suspend fun loadExtras() {

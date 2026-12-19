@@ -6,6 +6,11 @@ private func truth(_ value: Any) -> Bool {
     return (value as? KotlinBoolean)?.boolValue ?? false
 }
 
+private func intValue(_ value: Any) -> Int? {
+    if let number = value as? Int32 { return Int(number) }
+    return (value as? NSNumber)?.intValue
+}
+
 private func today() -> String {
     let formatter = DateFormatter()
     formatter.calendar = Calendar(identifier: .gregorian)
@@ -489,6 +494,11 @@ final class SubtitlesDriver: @unchecked Sendable {
     func clean(_ id: Int64, found: Bool) async { try? await presenter.clean(subtitleId: id, found: found) }
 
     func cleanAll(found: Bool) async { try? await presenter.cleanAll(found: found) }
+
+    func foundInTitle() async -> Int? {
+        guard let found = try? await presenter.foundInTitle() else { return nil }
+        return intValue(found)
+    }
 
     func undoSync(_ id: Int64) async { _ = try? await presenter.undoSync(subtitleId: id) }
 
