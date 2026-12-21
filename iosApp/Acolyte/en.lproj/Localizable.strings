@@ -2611,6 +2611,7 @@
 "downloads.notice.import.queued" = "Import queued";
 "downloads.notice.removed" = "Downloads removed: %1$d";
 "downloads.notice.removed.kept" = "Removed here; the Downloader still has it: %1$@";
+"downloads.notice.hidden" = "Downloads hidden: %1$d";
 "downloads.notice.marked.failed" = "Marked failed · searching for the next Release";
 "downloads.notice.all.started" = "Everything started";
 "downloads.notice.all.paused" = "Everything paused";
@@ -2665,6 +2666,12 @@
 "downloads.remove.confirm" = "Remove";
 "downloads.remove.confirm.delete" = "Remove and delete files";
 "downloads.remove.failed" = "Some downloads could not be removed. Try again to send only those.";
+"downloads.remove.hide.title.one" = "Hide this download?";
+"downloads.remove.hide.title.many" = "Hide %1$d downloads?";
+"downloads.remove.hide.one" = "%1$@ is read-only, so it keeps this job and its files. HolyArrs only hides it here.";
+"downloads.remove.hide.some" = "%1$@ is read-only, so it keeps its jobs and their files. HolyArrs only hides them here.";
+"downloads.remove.hide.many" = "Read-only Downloaders keep their jobs and files. HolyArrs only hides them here.";
+"downloads.remove.hide.confirm" = "Hide";
 "downloads.speed.title" = "Speed limit";
 "downloads.speed.hint" = "In MB/s for each Downloader. 0 means no limit.";
 "downloads.speed.download" = "Download";
@@ -3722,6 +3729,14 @@
 "settings.status.standing.none" = "No HolyArrs release is published yet.";
 "settings.status.standing.current" = "This is the newest release.";
 "settings.status.standing.unchecked" = "Not checked yet.";
+"settings.status.standing.offline" = "Offline mode is on.";
+"settings.status.outside.title" = "Calls to HolyArrs";
+"settings.status.outside.metadata" = "Metadata";
+"settings.status.outside.addons" = "Add-on updates";
+"settings.status.outside.app" = "App update checks";
+"settings.status.outside.on" = "On";
+"settings.status.outside.off" = "Off";
+"settings.status.outside.offline" = "Off: offline mode";
 "settings.status.update.checked" = "Checked %1$@";
 "settings.status.what.changed" = "What changed";
 "settings.status.check.now" = "Check now";
@@ -4866,6 +4881,8 @@
 "acq.se.refuse.early.hint" = "Likely fakes. Choose a release still shows them, with a warning.";
 "acq.se.refuse.tiny" = "Turn down fakes by size and file type";
 "acq.se.refuse.tiny.hint" = "Too-small Releases, empty files, cut-off videos and .wmv or .asf under HD names";
+"acq.se.name.audio" = "Skip Releases that don't name the audio language";
+"acq.se.name.audio.hint" = "When a Version needs an audio language, Releases named only MULTI or DUAL, or with no language, are skipped before download. Off: names that show the language still come first";
 "acq.se.grace" = "Hours a Release may be early";
 "acq.se.grace.hint" = "For time zones. Default 24.";
 "acq.se.floors" = "Check file sizes at import";
@@ -5278,6 +5295,9 @@
 "acq.dl.none.text" = "Add a torrent or Usenet app.";
 "acq.dl.torrents" = "Torrents";
 "acq.dl.usenet" = "Usenet";
+"acq.dl.builtin" = "HolyArrs Built-in";
+"acq.dl.soulseek" = "Soulseek";
+"acq.dl.direct" = "HTTP / HTTPS";
 "acq.dl.sub" = "%1$@ · %2$@";
 "acq.dl.detail" = "%1$@ · Priority %2$d · %3$@";
 "acq.dl.active" = "%1$d active";
@@ -5341,6 +5361,7 @@
 "acq.dl.secret.qbit" = "qBittorrent 5.2 or newer: Options, Web UI, API key.";
 "acq.dl.secret.deluge" = "The Deluge Web UI password.";
 "acq.dl.secret.aria2" = "The rpc-secret from aria2.conf (or --rpc-secret). Leave it empty only if aria2 runs without one.";
+"acq.dl.secret.engine" = "The token of the HolyArrs engine (HOLYARRS_ENGINE_TOKEN).";
 "acq.dl.secret.token" = "Secret token";
 "acq.dl.secret.kept" = "Kept encrypted, never shown again. Moving the address to another host needs it again.";
 "acq.dl.deluge.note" = "Deluge Web UI must be connected to a daemon with the Label plugin on.";
@@ -5362,6 +5383,7 @@
 "acq.dl.cat.rtorrent" = "Stored as the rTorrent label, shown in ruTorrent's Label column.";
 "acq.dl.cat.aria2" = "aria2 has no labels, so this is a folder name. HolyArrs saves into aria2's download folder plus this name, and only touches downloads in that folder.";
 "acq.dl.cat.nzbget" = "Sent as the NZBGet category.";
+"acq.dl.cat.engine" = "Sent to the HolyArrs engine as the category.";
 "acq.dl.cat.qbit" = "Made in qBittorrent if missing.";
 "acq.dl.priority" = "Priority";
 "acq.dl.priority.hint" = "1–50, lowest first";
@@ -6448,6 +6470,9 @@
 "people.server.name" = "%1$@ (%2$@)";
 "people.server.failed" = "The %1$@ server did not answer.";
 "people.server.taken" = "· Linked to %1$@";
+"people.server.owner" = "%1$@ · counts for the owner";
+"people.server.owner.yours" = "%1$@ has one profile and no accounts to pick. What it plays already counts for you, so it needs no link.";
+"people.server.owner.others" = "%1$@ has one profile, and what it plays counts for the owner. It can't be linked to anyone else.";
 "aiconnect.title" = "Connect an AI app";
 "aiconnect.paste.title" = "AI app link";
 "aiconnect.paste.placeholder" = "Paste the link from your AI app";
@@ -7139,10 +7164,11 @@
 "cleanup.delete.at.once.hint" = "Deleted and replaced files are removed for good, with no holding folder and no undo";
 "cleanup.deleted.movies" = "Deleted movies";
 "cleanup.deleted.episodes" = "Deleted episodes";
+"cleanup.deleted.tracks" = "Deleted tracks";
 "cleanup.deleted.leave" = "Leave them as they are";
 "cleanup.deleted.stop" = "Stop looking for them";
 "cleanup.deleted.look.again" = "Look for them again";
-"cleanup.deleted.hint" = "What happens to a movie or episode whose file a rescan finds gone from disk";
+"cleanup.deleted.hint" = "What happens to a movie, episode or track whose file a rescan finds gone from disk";
 "cleanup.gone.for.good" = "Deleted for good, no undo";
 "cleanup.note.deleted.for.good" = "%1$@ deleted for good";
 "cleanup.series.delete.for.good" = "Delete HolyArrs-managed files for good";

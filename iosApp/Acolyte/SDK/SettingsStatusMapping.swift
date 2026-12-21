@@ -142,6 +142,13 @@ extension Mapping {
             updateProblem: s.updateProblem,
             updateFailed: s.updateFailed,
             standing: StatusStandingID(rawValue: key(s.standing)) ?? .loading,
+            outside: s.outside.map {
+                StatusOutsideInfo(
+                    metadata: StatusOutsideID(rawValue: key($0.metadata)) ?? .off,
+                    addons: StatusOutsideID(rawValue: key($0.addons)) ?? .off,
+                    app: StatusOutsideID(rawValue: key($0.app)) ?? .off
+                )
+            },
             updateNotes: s.updateNotes,
             updateLink: s.updateLink,
             updateAvailable: s.updateAvailable,

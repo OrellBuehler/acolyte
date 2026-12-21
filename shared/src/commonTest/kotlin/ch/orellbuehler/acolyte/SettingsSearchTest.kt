@@ -183,4 +183,24 @@ class SettingsSearchTest {
             other.load()
             assertFalse(other.state.value.allowed)
         }
+
+    @Test
+    fun namesThatShowTheAudioLanguageAreASwitch() =
+        runTest {
+            val server = server()
+            server.json("PUT", "/api/v1/settings/search", settings)
+            val p = presenter(server)
+            p.load()
+            assertFalse(p.state.value.isOn(SettingsSearchSwitch.NAME_SHOWS_AUDIO))
+            p.setSwitch("name_shows_audio", true)
+            assertTrue(p.state.value.isOn("name_shows_audio"))
+            p.save()
+            assertTrue(
+                server
+                    .request("PUT", "/api/v1/settings/search")
+                    .body
+                    .orEmpty()
+                    .contains(""""name_shows_audio":true"""),
+            )
+        }
 }

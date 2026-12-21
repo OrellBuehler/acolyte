@@ -477,6 +477,7 @@ extension DownloadsNoticeInfo {
         case .importQueued: L10n.tr("downloads.notice.import.queued")
         case .removed: L10n.format("downloads.notice.removed", count)
         case .removedKept: L10n.format("downloads.notice.removed.kept", text)
+        case .hidden: L10n.format("downloads.notice.hidden", count)
         case .markedFailed: L10n.tr("downloads.notice.marked.failed")
         case .allStarted: L10n.tr("downloads.notice.all.started")
         case .allPaused: L10n.tr("downloads.notice.all.paused")

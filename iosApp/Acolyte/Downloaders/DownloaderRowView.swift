@@ -51,7 +51,7 @@ struct DownloaderRowView: View {
                 Text(row.name)
                     .font(.headline)
                     .foregroundStyle(Theme.text)
-                Text(L10n.format("acq.dl.sub", row.appName, L10n.tr(row.usenet ? "acq.dl.usenet" : "acq.dl.torrents")))
+                Text(L10n.format("acq.dl.sub", row.appName, DownloadersWords.transfer(row.transfer)))
                     .font(.subheadline)
                     .foregroundStyle(Theme.textMuted)
             }

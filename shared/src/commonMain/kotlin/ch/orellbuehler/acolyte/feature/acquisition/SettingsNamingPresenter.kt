@@ -125,6 +125,7 @@ data class SettingsNamingState(
             SettingsNamingChoice.ID_FILES -> files.idFiles
             SettingsNamingChoice.DELETED_MOVIES -> deletedChoice(files.unkeepDeletedMovies, files.lookAgainDeletedMovies)
             SettingsNamingChoice.DELETED_EPISODES -> deletedChoice(files.unkeepDeletedEpisodes, files.lookAgainDeletedEpisodes)
+            SettingsNamingChoice.DELETED_TRACKS -> deletedChoice(files.unkeepDeletedTracks, files.lookAgainDeletedTracks)
         }
 
     fun choice(wire: String): String = SettingsNamingChoice.of(wire)?.let { choice(it) }.orEmpty()
@@ -367,7 +368,8 @@ class SettingsNamingPresenter internal constructor(
         val filesField =
             field == SettingsNamingChoice.ID_FILES ||
                 field == SettingsNamingChoice.DELETED_MOVIES ||
-                field == SettingsNamingChoice.DELETED_EPISODES
+                field == SettingsNamingChoice.DELETED_EPISODES ||
+                field == SettingsNamingChoice.DELETED_TRACKS
         if (filesField) {
             mutableState.update { s ->
                 if (value !in field.options) {
@@ -379,6 +381,8 @@ class SettingsNamingPresenter internal constructor(
                                 s.files.copy(unkeepDeletedMovies = value == "stop", lookAgainDeletedMovies = value == "look_again")
                             SettingsNamingChoice.DELETED_EPISODES ->
                                 s.files.copy(unkeepDeletedEpisodes = value == "stop", lookAgainDeletedEpisodes = value == "look_again")
+                            SettingsNamingChoice.DELETED_TRACKS ->
+                                s.files.copy(unkeepDeletedTracks = value == "stop", lookAgainDeletedTracks = value == "look_again")
                             else -> s.files.copy(idFiles = value)
                         }
                     s.copy(files = files, saveError = null)
@@ -398,7 +402,11 @@ class SettingsNamingPresenter internal constructor(
                 SettingsNamingChoice.AIR_DATE -> it.copy(airDateStyle = value)
                 SettingsNamingChoice.ABSOLUTE_DIGITS -> it.copy(absoluteDigits = value.toIntOrNull() ?: it.absoluteDigits)
                 SettingsNamingChoice.TITLE_LANGUAGE -> it.copy(titleLanguage = value)
-                SettingsNamingChoice.ID_FILES, SettingsNamingChoice.DELETED_MOVIES, SettingsNamingChoice.DELETED_EPISODES -> it
+                SettingsNamingChoice.ID_FILES,
+                SettingsNamingChoice.DELETED_MOVIES,
+                SettingsNamingChoice.DELETED_EPISODES,
+                SettingsNamingChoice.DELETED_TRACKS,
+                -> it
             }
         }
     }

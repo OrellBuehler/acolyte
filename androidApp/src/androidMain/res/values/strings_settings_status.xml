@@ -137,6 +137,14 @@
     <string name="settings_status_standing_none">No HolyArrs release is published yet.</string>
     <string name="settings_status_standing_current">This is the newest release.</string>
     <string name="settings_status_standing_unchecked">Not checked yet.</string>
+    <string name="settings_status_standing_offline">Offline mode is on.</string>
+    <string name="settings_status_outside_title">Calls to HolyArrs</string>
+    <string name="settings_status_outside_metadata">Metadata</string>
+    <string name="settings_status_outside_addons">Add-on updates</string>
+    <string name="settings_status_outside_app">App update checks</string>
+    <string name="settings_status_outside_on">On</string>
+    <string name="settings_status_outside_off">Off</string>
+    <string name="settings_status_outside_offline">Off: offline mode</string>
     <string name="settings_status_update_checked">Checked %1$s</string>
     <string name="settings_status_what_changed">What changed</string>
     <string name="settings_status_check_now">Check now</string>

@@ -131,12 +131,22 @@ struct RemoveSheet: View {
     }
 
     private var title: String {
-        current.keys.count == 1
-            ? L10n.tr("downloads.remove.title.one")
-            : L10n.format("downloads.remove.title.many", current.keys.count)
+        let count = current.keys.count
+        if current.hideOnly {
+            return count == 1 ? L10n.tr("downloads.remove.hide.title.one") : L10n.format("downloads.remove.hide.title.many", count)
+        }
+        return count == 1 ? L10n.tr("downloads.remove.title.one") : L10n.format("downloads.remove.title.many", count)
+    }
+
+    private var hideNote: String {
+        if current.hideClient.isEmpty { return L10n.tr("downloads.remove.hide.many") }
+        return current.hides == 1
+            ? L10n.format("downloads.remove.hide.one", current.hideClient)
+            : L10n.format("downloads.remove.hide.some", current.hideClient)
     }
 
     private var confirmLabel: String {
+        if current.hideOnly { return L10n.tr("downloads.remove.hide.confirm") }
         if deleteFiles && current.showDeleteFiles && current.keepsPath.isEmpty {
             return L10n.tr("downloads.remove.confirm.delete")
         }
@@ -147,6 +157,9 @@ struct RemoveSheet: View {
         NavigationStack {
             Form {
                 namesSection
+                if current.hides > 0 {
+                    Section { Text(hideNote).font(.callout) }
+                }
                 if current.showDeleteFiles { filesSection }
                 if current.showTurnDown { turnDownSection }
                 if current.blocked > 0 {

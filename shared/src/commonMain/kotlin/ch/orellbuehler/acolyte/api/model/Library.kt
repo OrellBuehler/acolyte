@@ -43,6 +43,7 @@ data class GridTitle(
     val artist: GridArtist? = null,
     val resolutions: List<Int> = emptyList(),
     @SerialName("extra_copies") val extraCopies: Int = 0,
+    @SerialName("file_versions") val fileVersions: Int = 0,
 )
 
 @Serializable

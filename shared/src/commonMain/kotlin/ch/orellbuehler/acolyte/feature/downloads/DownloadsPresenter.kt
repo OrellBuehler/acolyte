@@ -92,6 +92,9 @@ data class DownloadRemovePlan(
     val filesClients: String,
     val keepsSome: Boolean,
     val keepsPath: String,
+    val hides: Int = 0,
+    val hideOnly: Boolean = false,
+    val hideClient: String = "",
 )
 
 data class SpeedTarget(
@@ -755,7 +758,7 @@ class DownloadsPresenter internal constructor(
         val first = all.first()
         val singleOwn = single && !first.clientItem && first.id > 0
         val finishedOwn = { r: DownloadRow -> !r.clientItem && (r.state == "finished" || r.state == "seeding") }
-        val doneInLibrary = singleOwn && finishedOwn(first) && first.phase == "done"
+        val doneInLibrary = singleOwn && finishedOwn(first) && first.phase == "done" && !DownloadRules.hidesOnly(first)
         val doneLine =
             if (doneInLibrary) {
                 val seeding = first.protocol != "usenet" && (first.seeding || first.state == "seeding")
@@ -777,11 +780,12 @@ class DownloadsPresenter internal constructor(
                         ?: Triple(true, false, true)
                 else -> Triple(true, false, true)
             }
-        val allGone = rows.isNotEmpty() && rows.all { it.downloaderGone }
-        val deleteFiles = !allGone && !(singleOwn && finishedOwn(first)) && defaults.first
+        val hiding = rows.filter { DownloadRules.hidesOnly(it) }
+        val filesOut = rows.isNotEmpty() && rows.all { it.downloaderGone || DownloadRules.hidesOnly(it) }
+        val deleteFiles = !filesOut && !(singleOwn && finishedOwn(first)) && defaults.first
         val showTurnDown = singleOwn && !finishedOwn(first) && first.phase != "done"
-        val deleting = rows.filter { !it.filesStay }
-        val stay = rows.size - deleting.size
+        val deleting = rows.filter { !it.filesStay && !DownloadRules.hidesOnly(it) }
+        val stay = rows.size - hiding.size - deleting.size
         val clients =
             deleting
                 .map { it.downloader }
@@ -802,7 +806,7 @@ class DownloadsPresenter internal constructor(
             releaseName = if (single) first.name else "",
             doneLine = doneLine,
             downloader = first.downloader,
-            showDeleteFiles = !allGone,
+            showDeleteFiles = !filesOut,
             showTurnDown = showTurnDown,
             deleteFiles = deleteFiles,
             turnDown = showTurnDown && defaults.second,
@@ -813,6 +817,14 @@ class DownloadsPresenter internal constructor(
             filesClients = clients,
             keepsSome = stay > 0 && !(stay == 1 && rows.size == 1),
             keepsPath = if (stay == 1 && rows.size == 1) rows[0].path else "",
+            hides = hiding.size,
+            hideOnly = rows.isNotEmpty() && hiding.size == rows.size,
+            hideClient =
+                hiding
+                    .map { it.downloader }
+                    .distinct()
+                    .singleOrNull()
+                    .orEmpty(),
         )
     }
 
@@ -831,11 +843,12 @@ class DownloadsPresenter internal constructor(
         var removed = 0
         val single = rows.size == 1
         for (r in rows.filter { !it.clientItem && it.id > 0 }) {
+            val files = deleteFiles && !r.downloaderGone && !DownloadRules.hidesOnly(r)
             val body =
                 if (single && plan.showTurnDown) {
-                    RemoveBody(deleteFiles, turnDown, turnDown && searchAgain)
+                    RemoveBody(files, turnDown, turnDown && searchAgain)
                 } else {
-                    RemoveBody(deleteFiles && !r.downloaderGone, false, false)
+                    RemoveBody(files, false, false)
                 }
             when (val result = api.result(DownloadsEndpoints.remove, body, "id" to r.id)) {
                 is ApiResult.Ok -> {
@@ -848,7 +861,18 @@ class DownloadsPresenter internal constructor(
                 }
             }
         }
-        val clientItems = rows.filter { it.clientItem || it.id <= 0 }
+        val (hiding, clientItems) = rows.filter { it.clientItem || it.id <= 0 }.partition { DownloadRules.hidesOnly(it) }
+        for ((id, group) in hiding.groupBy { it.downloaderId }) {
+            for (part in group.chunked(HIDE_AT_ONCE)) {
+                when (val result = api.result(DownloadsEndpoints.bulk, BulkBody("hide", part.map { it.hash }), "id" to id)) {
+                    is ApiResult.Ok -> removed += part.size
+                    is ApiResult.Failed -> {
+                        failed += part.map { DownloadRules.keyOf(it) }
+                        if (error == null) error = result.error
+                    }
+                }
+            }
+        }
         val (torrents, usenet) = clientItems.partition { DownloadRules.protocolOf(it) != "usenet" }
         for ((id, group) in torrents.groupBy { it.downloaderId }) {
             when (val result = api.result(DownloadsEndpoints.bulk, BulkBody("remove", group.map { it.hash }, deleteFiles), "id" to id)) {
@@ -878,7 +902,9 @@ class DownloadsPresenter internal constructor(
         }
         mutableState.update { it.copy(batchBusy = false, actionError = error, selection = it.selection - plan.keys.toSet()) }
         if (removed > 0) {
-            if (note.isNotEmpty()) {
+            if (rows.all { DownloadRules.hidesOnly(it) }) {
+                notice(NoticeKind.HIDDEN, count = removed)
+            } else if (note.isNotEmpty()) {
                 notice(
                     NoticeKind.REMOVED_KEPT,
                     text = note,
@@ -1111,6 +1137,7 @@ class DownloadsPresenter internal constructor(
         const val BATCH = "batch"
         const val REFRESH = "refresh"
         const val MAX_FILES = 500
+        const val HIDE_AT_ONCE = 1000
         val SINGLE =
             setOf(
                 DownloadAction.PAUSE,

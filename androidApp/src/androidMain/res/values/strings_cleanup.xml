@@ -83,10 +83,11 @@
     <string name="cleanup_delete_at_once_hint">Deleted and replaced files are removed for good, with no holding folder and no undo</string>
     <string name="cleanup_deleted_movies">Deleted movies</string>
     <string name="cleanup_deleted_episodes">Deleted episodes</string>
+    <string name="cleanup_deleted_tracks">Deleted tracks</string>
     <string name="cleanup_deleted_leave">Leave them as they are</string>
     <string name="cleanup_deleted_stop">Stop looking for them</string>
     <string name="cleanup_deleted_look_again">Look for them again</string>
-    <string name="cleanup_deleted_hint">What happens to a movie or episode whose file a rescan finds gone from disk</string>
+    <string name="cleanup_deleted_hint">What happens to a movie, episode or track whose file a rescan finds gone from disk</string>
     <string name="cleanup_gone_for_good">Deleted for good, no undo</string>
     <string name="cleanup_note_deleted_for_good">%1$s deleted for good</string>
     <string name="cleanup_series_delete_for_good">Delete HolyArrs-managed files for good</string>

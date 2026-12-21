@@ -58,6 +58,8 @@ data class FileSettings(
     @SerialName("unkeep_deleted_episodes") val unkeepDeletedEpisodes: Boolean = false,
     @SerialName("look_again_deleted_movies") val lookAgainDeletedMovies: Boolean = false,
     @SerialName("look_again_deleted_episodes") val lookAgainDeletedEpisodes: Boolean = false,
+    @SerialName("unkeep_deleted_tracks") val unkeepDeletedTracks: Boolean = false,
+    @SerialName("look_again_deleted_tracks") val lookAgainDeletedTracks: Boolean = false,
     @SerialName("id_files") val idFiles: String = "off",
 )
 

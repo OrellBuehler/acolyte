@@ -5,6 +5,7 @@ import ch.orellbuehler.acolyte.api.model.SettingsUpdateInfo
 
 enum class SettingsStatusStanding {
     LOADING,
+    OFFLINE,
     OFF,
     BEHIND,
     PROBLEM,
@@ -12,6 +13,18 @@ enum class SettingsStatusStanding {
     CURRENT,
     UNCHECKED,
 }
+
+enum class SettingsStatusOutsideState {
+    ON,
+    OFF,
+    OFFLINE,
+}
+
+data class SettingsStatusOutside(
+    val metadata: SettingsStatusOutsideState,
+    val addons: SettingsStatusOutsideState,
+    val app: SettingsStatusOutsideState,
+)
 
 enum class SettingsStatusMode(
     val wire: String,
@@ -129,12 +142,25 @@ internal object SettingsStatusUpdates {
     fun standing(info: SettingsUpdateInfo?): SettingsStatusStanding =
         when {
             info == null -> SettingsStatusStanding.LOADING
+            info.offline -> SettingsStatusStanding.OFFLINE
             !info.on -> SettingsStatusStanding.OFF
             info.newer -> SettingsStatusStanding.BEHIND
             info.problem.isNotEmpty() -> SettingsStatusStanding.PROBLEM
             info.noRelease -> SettingsStatusStanding.NONE
             info.checkedAt.isNotEmpty() -> SettingsStatusStanding.CURRENT
             else -> SettingsStatusStanding.UNCHECKED
+        }
+
+    fun outside(info: SettingsUpdateInfo?): SettingsStatusOutside? =
+        info?.outside?.let {
+            SettingsStatusOutside(outsideState(it.metadata), outsideState(it.addonUpdates), outsideState(it.updateCheck))
+        }
+
+    private fun outsideState(word: String): SettingsStatusOutsideState =
+        when (word) {
+            "on" -> SettingsStatusOutsideState.ON
+            "offline" -> SettingsStatusOutsideState.OFFLINE
+            else -> SettingsStatusOutsideState.OFF
         }
 
     fun releaseLink(link: String): String {

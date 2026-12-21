@@ -27,6 +27,9 @@ struct StatusUpdatesView: View {
                     }
                 }
             }
+            if let outside = info.outside {
+                StatusOutsideCard(outside: outside)
+            }
             if info.canAct, let install = info.install {
                 StatusInAppCard(info: info, install: install, store: store)
             }
@@ -99,12 +102,33 @@ struct StatusVersionBand: View {
     private var standingText: String {
         switch info.standing {
         case .loading: "…"
+        case .offline: L10n.tr("settings.status.standing.offline")
         case .off: L10n.tr("settings.status.standing.off")
         case .behind: L10n.tr("settings.status.standing.behind")
         case .problem: L10n.tr("settings.status.standing.problem")
         case .none: L10n.tr("settings.status.standing.none")
         case .current: L10n.tr("settings.status.standing.current")
         case .unchecked: L10n.tr("settings.status.standing.unchecked")
+        }
+    }
+}
+
+struct StatusOutsideCard: View {
+    let outside: StatusOutsideInfo
+
+    var body: some View {
+        StatusPlate(title: L10n.tr("settings.status.outside.title")) {
+            LabeledContent(L10n.tr("settings.status.outside.metadata"), value: word(outside.metadata))
+            LabeledContent(L10n.tr("settings.status.outside.addons"), value: word(outside.addons))
+            LabeledContent(L10n.tr("settings.status.outside.app"), value: word(outside.app))
+        }
+    }
+
+    private func word(_ state: StatusOutsideID) -> String {
+        switch state {
+        case .on: L10n.tr("settings.status.outside.on")
+        case .off: L10n.tr("settings.status.outside.off")
+        case .offline: L10n.tr("settings.status.outside.offline")
         }
     }
 }

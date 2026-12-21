@@ -17,6 +17,7 @@ import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloade
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRulesIssue
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRulesPresenter
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderSwitch
+import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderTransfer
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloadersPresenter
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.connectHelpUrl
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.isAbsolutePath
@@ -886,4 +887,56 @@ class SettingsDownloadersTest {
         assertFalse(parsed.removeTurnDown)
         assertTrue(parsed.removeSearchAgain)
     }
+
+    @Test
+    fun builtInKindsAreAGroupOfTheirOwn() {
+        val builtIns = SettingsDownloaderKind.builtIns
+        assertEquals(
+            listOf("holyarrs-torrent", "holyarrs-usenet", "holyarrs-soulseek", "holyarrs-direct"),
+            builtIns.map { it.wire },
+        )
+        assertTrue(SettingsDownloaderKind.torrents.none { it in builtIns })
+        assertTrue(SettingsDownloaderKind.usenetKinds.none { it in builtIns })
+        assertEquals("music", SettingsDownloaderForm.starting(SettingsDownloaderKind.HOLYARRS_SOULSEEK).category)
+        val form =
+            SettingsDownloaderForm
+                .starting(SettingsDownloaderKind.HOLYARRS_USENET)
+                .copy(url = "http://nas:8090", username = "ignored")
+        assertEquals("holyarrs", form.category)
+        assertTrue(form.issues.contains(SettingsDownloaderIssue.SECRET))
+        assertTrue(form.copy(secret = "token").canSave)
+        assertFalse(form.clearsFinished)
+        val usenet = form.copy(secret = "token").body()
+        assertEquals("holyarrs-usenet", usenet.kind)
+        assertEquals("", usenet.username)
+        assertNull(usenet.clearFinished)
+        assertEquals(false, usenet.ownOnly)
+        assertNull(usenet.afterSeeding)
+        assertNotNull(SettingsDownloaderForm.starting(SettingsDownloaderKind.HOLYARRS_TORRENT).body().afterSeeding)
+    }
+
+    @Test
+    fun rowsNameTheirTransfer() =
+        runTest {
+            val server = FakeServer()
+            server.list(
+                """{"id":1,"name":"Songs","kind":"holyarrs-soulseek","protocol":"soulseek"}""",
+                """{"id":2,"name":"Web","kind":"holyarrs-direct","protocol":"direct"}""",
+                """{"id":3,"name":"News","kind":"holyarrs-usenet"}""",
+                """{"id":4,"name":"Odd","kind":"other","protocol":"pigeon"}""",
+            )
+            (1..4).forEach { server.json("GET", "/api/v1/downloaders/$it/attempts", """{"attempts":[]}""") }
+            val presenter = presenter(server)
+            presenter.load()
+            assertEquals(
+                listOf(
+                    SettingsDownloaderTransfer.SOULSEEK,
+                    SettingsDownloaderTransfer.DIRECT,
+                    SettingsDownloaderTransfer.USENET,
+                    SettingsDownloaderTransfer.TORRENT,
+                ),
+                presenter.state.value.rows
+                    .map { it.transfer },
+            )
+        }
 }

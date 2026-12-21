@@ -262,6 +262,7 @@ fun noticeText(notice: DownloadsNotice): String {
         NoticeKind.IMPORT_QUEUED -> stringResource(R.string.downloads_notice_import_queued)
         NoticeKind.REMOVED -> stringResource(R.string.downloads_notice_removed, notice.count)
         NoticeKind.REMOVED_KEPT -> stringResource(R.string.downloads_notice_removed_kept, notice.text)
+        NoticeKind.HIDDEN -> stringResource(R.string.downloads_notice_hidden, notice.count)
         NoticeKind.MARKED_FAILED -> stringResource(R.string.downloads_notice_marked_failed)
         NoticeKind.ALL_STARTED -> stringResource(R.string.downloads_notice_all_started)
         NoticeKind.ALL_PAUSED -> stringResource(R.string.downloads_notice_all_paused)

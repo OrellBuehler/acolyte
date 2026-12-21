@@ -101,6 +101,7 @@ enum class NoticeKind {
     REMOVED,
     REMOVED_KEPT,
     MARKED_FAILED,
+    HIDDEN,
     ALL_STARTED,
     ALL_PAUSED,
     ALL_FAILED,

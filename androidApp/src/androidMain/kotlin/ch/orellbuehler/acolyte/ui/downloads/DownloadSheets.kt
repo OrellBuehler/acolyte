@@ -86,10 +86,11 @@ internal fun RemoveDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                if (current.keys.size == 1) {
-                    stringResource(R.string.downloads_remove_title_one)
-                } else {
-                    stringResource(R.string.downloads_remove_title_many, current.keys.size)
+                when {
+                    current.hideOnly && current.keys.size == 1 -> stringResource(R.string.downloads_remove_hide_title_one)
+                    current.hideOnly -> stringResource(R.string.downloads_remove_hide_title_many, current.keys.size)
+                    current.keys.size == 1 -> stringResource(R.string.downloads_remove_title_one)
+                    else -> stringResource(R.string.downloads_remove_title_many, current.keys.size)
                 },
             )
         },
@@ -120,6 +121,16 @@ internal fun RemoveDialog(
                             RemoveDoneLine.PART_IDLE -> R.string.downloads_remove_part_idle
                         }
                     Text(stringResource(res, client), style = MaterialTheme.typography.bodyMedium)
+                }
+                if (current.hides > 0) {
+                    Text(
+                        when {
+                            current.hideClient.isEmpty() -> stringResource(R.string.downloads_remove_hide_many)
+                            current.hides == 1 -> stringResource(R.string.downloads_remove_hide_one, current.hideClient)
+                            else -> stringResource(R.string.downloads_remove_hide_some, current.hideClient)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
                 if (current.showDeleteFiles) {
                     CheckLine(stringResource(R.string.downloads_remove_delete_files), deleteFiles) { deleteFiles = it }
@@ -192,10 +203,11 @@ internal fun RemoveDialog(
                 },
             ) {
                 val label =
-                    if (deleteFiles && current.showDeleteFiles && current.keepsPath.isEmpty()) {
-                        stringResource(R.string.downloads_remove_confirm_delete)
-                    } else {
-                        stringResource(R.string.downloads_remove_confirm)
+                    when {
+                        current.hideOnly -> stringResource(R.string.downloads_remove_hide_confirm)
+                        deleteFiles && current.showDeleteFiles && current.keepsPath.isEmpty() ->
+                            stringResource(R.string.downloads_remove_confirm_delete)
+                        else -> stringResource(R.string.downloads_remove_confirm)
                     }
                 Text(label, color = MaterialTheme.acolyte.failText)
             }

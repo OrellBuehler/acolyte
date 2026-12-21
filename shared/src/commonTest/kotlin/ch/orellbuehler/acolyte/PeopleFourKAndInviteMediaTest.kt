@@ -215,4 +215,24 @@ class PeopleFourKAndInviteMediaTest {
             assertEquals("", invites[1].mediaServerName)
             assertEquals(0, invites[2].mediaServer)
         }
+
+    @Test
+    fun serversWithoutAccountsCountForTheOwner() =
+        runTest {
+            val server = server()
+            server.json(
+                "GET",
+                "/api/v1/users/media-accounts",
+                """{"servers":[],"owner_servers":[{"id":4,"name":"Living room","kind":"kodi","account":"Kodi"},
+                    {"id":5,"name":"Cellar","kind":"kodi","error":"no answer"}]}""",
+            )
+            val people = presenter(server)
+            people.load()
+            people.loadServers()
+            val state = people.state.value
+            assertEquals(emptyList(), state.servers)
+            assertEquals(listOf("Living room", "Cellar"), state.ownerServers.map { it.name })
+            assertEquals("Kodi", state.ownerServers[0].account)
+            assertEquals("no answer", state.ownerServers[1].error)
+        }
 }

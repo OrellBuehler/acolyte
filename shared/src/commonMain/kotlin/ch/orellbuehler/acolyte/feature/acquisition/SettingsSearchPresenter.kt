@@ -46,6 +46,7 @@ enum class SettingsSearchSwitch(
     MISSING_SHOWS("missing_search_shows"),
     REFUSE_EARLY("refuse_early_releases"),
     REFUSE_TINY("refuse_tiny_releases"),
+    NAME_SHOWS_AUDIO("name_shows_audio"),
     SIZE_FLOORS("import_size_floors"),
     HOLD_UNKNOWN("hold_unknown_releases"),
     MULTI_SEASON_PACKS("multi_season_packs"),
@@ -149,6 +150,7 @@ data class SettingsSearchState(
             SettingsSearchSwitch.MISSING_SHOWS -> draft.missingSearchShows
             SettingsSearchSwitch.REFUSE_EARLY -> draft.refuseEarlyReleases
             SettingsSearchSwitch.REFUSE_TINY -> draft.refuseTinyReleases
+            SettingsSearchSwitch.NAME_SHOWS_AUDIO -> draft.nameShowsAudio
             SettingsSearchSwitch.SIZE_FLOORS -> draft.importSizeFloors
             SettingsSearchSwitch.HOLD_UNKNOWN -> draft.holdUnknownReleases
             SettingsSearchSwitch.MULTI_SEASON_PACKS -> draft.multiSeasonPacks
@@ -263,6 +265,7 @@ class SettingsSearchPresenter internal constructor(
             SettingsSearchSwitch.MISSING_SHOWS -> it.copy(missingSearchShows = on)
             SettingsSearchSwitch.REFUSE_EARLY -> it.copy(refuseEarlyReleases = on)
             SettingsSearchSwitch.REFUSE_TINY -> it.copy(refuseTinyReleases = on)
+            SettingsSearchSwitch.NAME_SHOWS_AUDIO -> it.copy(nameShowsAudio = on)
             SettingsSearchSwitch.SIZE_FLOORS -> it.copy(importSizeFloors = on)
             SettingsSearchSwitch.HOLD_UNKNOWN -> it.copy(holdUnknownReleases = on)
             SettingsSearchSwitch.MULTI_SEASON_PACKS -> it.copy(multiSeasonPacks = on)

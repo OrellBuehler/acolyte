@@ -684,7 +684,9 @@ object DownloadRules {
 
     fun clientOk(r: DownloadRow): Boolean = r.canAct && !r.clientLocked
 
-    fun mayRemove(r: DownloadRow): Boolean = r.canAct && (!r.clientLocked || r.downloaderGone || r.state == "failed")
+    fun mayRemove(r: DownloadRow): Boolean = r.hideOnly || (r.canAct && (!r.clientLocked || r.downloaderGone || r.state == "failed"))
+
+    fun hidesOnly(r: DownloadRow): Boolean = r.hideOnly && !r.downloaderGone
 
     fun saysCannotChange(r: DownloadRow): Boolean = (!r.canAct || r.clientLocked) && !r.canImport && r.importFolder.isEmpty()
 

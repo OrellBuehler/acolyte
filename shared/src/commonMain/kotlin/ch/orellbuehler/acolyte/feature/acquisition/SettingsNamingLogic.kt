@@ -76,6 +76,7 @@ enum class SettingsNamingChoice(
     ID_FILES("id_files", listOf("off", "plex", "nfo", "both")),
     DELETED_MOVIES("deleted_movies", DELETED_OPTIONS),
     DELETED_EPISODES("deleted_episodes", DELETED_OPTIONS),
+    DELETED_TRACKS("deleted_tracks", DELETED_OPTIONS),
     ;
 
     companion object {

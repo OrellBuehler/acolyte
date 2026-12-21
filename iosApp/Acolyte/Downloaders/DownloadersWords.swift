@@ -72,6 +72,15 @@ enum DownloadersWords {
         }
     }
 
+    nonisolated static func transfer(_ kind: DownloaderTransferKind) -> String {
+        switch kind {
+        case .torrent: L10n.tr("acq.dl.torrents")
+        case .usenet: L10n.tr("acq.dl.usenet")
+        case .soulseek: L10n.tr("acq.dl.soulseek")
+        case .direct: L10n.tr("acq.dl.direct")
+        }
+    }
+
     nonisolated static func categoryHint(_ wire: String) -> String {
         switch wire {
         case "sabnzbd": L10n.tr("acq.dl.cat.sab")
@@ -80,6 +89,7 @@ enum DownloadersWords {
         case "rtorrent": L10n.tr("acq.dl.cat.rtorrent")
         case "aria2": L10n.tr("acq.dl.cat.aria2")
         case "nzbget": L10n.tr("acq.dl.cat.nzbget")
+        case "holyarrs-torrent", "holyarrs-usenet", "holyarrs-soulseek", "holyarrs-direct": L10n.tr("acq.dl.cat.engine")
         default: L10n.tr("acq.dl.cat.qbit")
         }
     }

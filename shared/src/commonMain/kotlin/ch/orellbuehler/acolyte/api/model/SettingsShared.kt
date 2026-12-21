@@ -63,8 +63,18 @@ data class SettingsScheduleRun(
 )
 
 @Serializable
+data class SettingsOutsideCalls(
+    val offline: Boolean = false,
+    val metadata: String = "",
+    @SerialName("addon_updates") val addonUpdates: String = "",
+    @SerialName("update_check") val updateCheck: String = "",
+)
+
+@Serializable
 data class SettingsUpdateInfo(
     val on: Boolean = false,
+    val offline: Boolean = false,
+    val outside: SettingsOutsideCalls? = null,
     val feed: String = "",
     @SerialName("checked_at") val checkedAt: String = "",
     val latest: String = "",

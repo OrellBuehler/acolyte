@@ -108,6 +108,7 @@ fun SearchEarlyCard(
     SettingsCard(stringResource(R.string.acq_se_early), subtitle = stringResource(R.string.acq_se_early_desc)) {
         SearchFlag(SettingsSearchSwitch.REFUSE_EARLY, R.string.acq_se_refuse_early, R.string.acq_se_refuse_early_hint, state, vm)
         SearchFlag(SettingsSearchSwitch.REFUSE_TINY, R.string.acq_se_refuse_tiny, R.string.acq_se_refuse_tiny_hint, state, vm)
+        SearchFlag(SettingsSearchSwitch.NAME_SHOWS_AUDIO, R.string.acq_se_name_audio, R.string.acq_se_name_audio_hint, state, vm)
         SearchFlag(SettingsSearchSwitch.SIZE_FLOORS, R.string.acq_se_floors, R.string.acq_se_floors_hint, state, vm)
         SearchNumberField(SettingsSearchNumber.MIN_VIDEO_MB, R.string.acq_se_min_video, R.string.acq_se_min_video_hint, state, vm)
         SearchNumberField(SettingsSearchNumber.MIN_TRACK_KB, R.string.acq_se_min_track, R.string.acq_se_min_track_hint, state, vm)

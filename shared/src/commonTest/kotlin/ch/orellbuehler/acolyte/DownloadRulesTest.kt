@@ -330,6 +330,19 @@ class DownloadRulesTest {
         assertNull(Day.parse("2026-13-01"))
         assertEquals(Day(2026, 11, 24), Day.parse("2026-11-24T23:59:00Z"))
     }
+
+    @Test
+    fun endedJobsOfAReadOnlyDownloaderCanOnlyBeHidden() {
+        val running = DownloadRow(id = 5, state = "downloading", canAct = true, clientLocked = true)
+        assertFalse(DownloadRules.mayRemove(running))
+        val ended = DownloadRow(state = "finished", clientItem = true, clientLocked = true, hideOnly = true)
+        assertTrue(DownloadRules.mayRemove(ended))
+        assertTrue(DownloadRules.hidesOnly(ended))
+        val gone = ended.copy(downloaderGone = true)
+        assertTrue(DownloadRules.mayRemove(gone))
+        assertFalse(DownloadRules.hidesOnly(gone))
+        assertFalse(DownloadRules.hidesOnly(running))
+    }
 }
 
 internal object RowFixtures {

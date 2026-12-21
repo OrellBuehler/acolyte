@@ -27,6 +27,8 @@ import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.health.HealthState
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInstallView
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusMode
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusOutside
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusOutsideState
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusPhase
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusStanding
 import ch.orellbuehler.acolyte.ui.components.StatusChip
@@ -53,6 +55,7 @@ fun LazyListScope.updatesTab(
     }
     item(key = "update-band") { VersionBand(state, viewModel) }
     if (state.updateNotes.isNotEmpty()) item(key = "update-notes") { NotesCard(state) }
+    state.outside?.let { outside -> item(key = "update-outside") { OutsideCard(outside) } }
     val install = state.install
     if (state.canAct && install != null) item(key = "update-inapp") { InAppCard(state, install, viewModel) }
 }
@@ -61,6 +64,7 @@ fun LazyListScope.updatesTab(
 private fun standingText(state: HealthState): String =
     when (state.standing) {
         SettingsStatusStanding.LOADING -> "…"
+        SettingsStatusStanding.OFFLINE -> stringResource(R.string.settings_status_standing_offline)
         SettingsStatusStanding.OFF -> stringResource(R.string.settings_status_standing_off)
         SettingsStatusStanding.BEHIND -> stringResource(R.string.settings_status_standing_behind)
         SettingsStatusStanding.PROBLEM -> stringResource(R.string.settings_status_standing_problem)
@@ -118,6 +122,25 @@ private fun NotesCard(state: HealthState) {
         }
     }
 }
+
+@Composable
+private fun OutsideCard(outside: SettingsStatusOutside) {
+    SettingsCard(stringResource(R.string.settings_status_outside_title)) {
+        KeyValueText(stringResource(R.string.settings_status_outside_metadata), outsideText(outside.metadata))
+        KeyValueText(stringResource(R.string.settings_status_outside_addons), outsideText(outside.addons))
+        KeyValueText(stringResource(R.string.settings_status_outside_app), outsideText(outside.app))
+    }
+}
+
+@Composable
+private fun outsideText(state: SettingsStatusOutsideState): String =
+    stringResource(
+        when (state) {
+            SettingsStatusOutsideState.ON -> R.string.settings_status_outside_on
+            SettingsStatusOutsideState.OFF -> R.string.settings_status_outside_off
+            SettingsStatusOutsideState.OFFLINE -> R.string.settings_status_outside_offline
+        },
+    )
 
 @Composable
 private fun InAppCard(

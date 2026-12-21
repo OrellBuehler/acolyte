@@ -392,6 +392,14 @@ struct PeopleServerInfo: Identifiable, Hashable, Sendable {
     let failed: Bool
 }
 
+struct PeopleOwnerServerInfo: Identifiable, Hashable, Sendable {
+    let id: Int64
+    let name: String
+    let kind: String
+    let account: String
+    let failed: Bool
+}
+
 struct PeopleInviteLibraryInfo: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
@@ -441,6 +449,7 @@ struct PeopleListInfo: Hashable, Sendable {
     let actionError: ErrorInfo?
     let noWayIn: PeopleNoWayInInfo?
     let servers: [PeopleServerInfo]
+    let ownerServers: [PeopleOwnerServerInfo]
     let inviteServers: [PeopleInviteServerInfo]
     let minPasswordLength: Int
     let newPeople: PeopleNewPeopleInfo?
@@ -461,6 +470,7 @@ struct PeopleListInfo: Hashable, Sendable {
         actionError: nil,
         noWayIn: nil,
         servers: [],
+        ownerServers: [],
         inviteServers: [],
         minPasswordLength: 8,
         newPeople: nil

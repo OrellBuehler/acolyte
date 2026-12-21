@@ -21,6 +21,7 @@ data class SettingsSearchValues(
     @SerialName("refuse_early_releases") val refuseEarlyReleases: Boolean = false,
     @SerialName("early_release_grace_hours") val earlyReleaseGraceHours: Int = 24,
     @SerialName("refuse_tiny_releases") val refuseTinyReleases: Boolean = false,
+    @SerialName("name_shows_audio") val nameShowsAudio: Boolean = false,
     @SerialName("import_min_video_mb") val importMinVideoMb: Int = 0,
     @SerialName("import_min_track_kb") val importMinTrackKb: Int = 0,
     @SerialName("import_size_floors") val importSizeFloors: Boolean = false,

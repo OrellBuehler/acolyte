@@ -392,6 +392,25 @@ private fun ServerDialog(
                         )
                     }
                 }
+                state.ownerServers.forEach { server ->
+                    Text(server.name, style = MaterialTheme.typography.titleSmall)
+                    if (server.error.isNotEmpty()) {
+                        Text(server.error, color = MaterialTheme.colorScheme.error)
+                    } else {
+                        Text(
+                            stringResource(R.string.people_server_owner, server.account.ifEmpty { server.name }),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        stringResource(
+                            if (user.role == "owner") R.string.people_server_owner_yours else R.string.people_server_owner_others,
+                            server.name,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.myaccount_close)) } },
