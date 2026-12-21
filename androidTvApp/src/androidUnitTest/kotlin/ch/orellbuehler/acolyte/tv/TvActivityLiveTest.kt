@@ -97,7 +97,7 @@ class TvActivityLiveTest {
         waitForText("Today")
         shoot("live-calendar")
         press("Downloads")
-        waitForText("No downloads yet")
+        waitForText("Nothing on its way")
         shoot("live-downloads")
     }
 }
