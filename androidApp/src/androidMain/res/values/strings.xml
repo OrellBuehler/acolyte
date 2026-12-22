@@ -2509,6 +2509,12 @@
     <string name="downloads_remove_confirm">Remove</string>
     <string name="downloads_remove_confirm_delete">Remove and delete files</string>
     <string name="downloads_remove_failed">Some downloads could not be removed. Try again to send only those.</string>
+    <string name="downloads_remove_hide_title_one">Hide this download?</string>
+    <string name="downloads_remove_hide_title_many">Hide %1$d downloads?</string>
+    <string name="downloads_remove_hide_one">%1$s is read-only, so it keeps this job and its files. HolyArrs only hides it here.</string>
+    <string name="downloads_remove_hide_some">%1$s is read-only, so it keeps its jobs and their files. HolyArrs only hides them here.</string>
+    <string name="downloads_remove_hide_many">Read-only Downloaders keep their jobs and files. HolyArrs only hides them here.</string>
+    <string name="downloads_remove_hide_confirm">Hide</string>
     <string name="downloads_speed_title">Speed limit</string>
     <string name="downloads_speed_hint">In MB/s for each Downloader. 0 means no limit.</string>
     <string name="downloads_speed_download">Download</string>
@@ -3244,6 +3250,8 @@
     <string name="acq_se_refuse_early_hint">Likely fakes. Choose a release still shows them, with a warning.</string>
     <string name="acq_se_refuse_tiny">Turn down fakes by size and file type</string>
     <string name="acq_se_refuse_tiny_hint">Too-small Releases, empty files, cut-off videos and .wmv or .asf under HD names</string>
+    <string name="acq_se_name_audio">Skip Releases that don\'t name the audio language</string>
+    <string name="acq_se_name_audio_hint">When a Version needs an audio language, Releases named only MULTI or DUAL, or with no language, are skipped before download. Off: names that show the language still come first</string>
     <string name="acq_se_grace">Hours a Release may be early</string>
     <string name="acq_se_grace_hint">For time zones. Default 24.</string>
     <string name="acq_se_floors">Check file sizes at import</string>
@@ -3670,6 +3678,9 @@
     <string name="acq_dl_none_text">Add a torrent or Usenet app.</string>
     <string name="acq_dl_torrents">Torrents</string>
     <string name="acq_dl_usenet">Usenet</string>
+    <string name="acq_dl_builtin">HolyArrs Built-in</string>
+    <string name="acq_dl_soulseek">Soulseek</string>
+    <string name="acq_dl_direct">HTTP / HTTPS</string>
     <string name="acq_dl_sub">%1$s · %2$s</string>
     <string name="acq_dl_detail">%1$s · Priority %2$d · %3$s</string>
     <string name="acq_dl_active">%1$d active</string>
@@ -3733,6 +3744,7 @@
     <string name="acq_dl_secret_qbit">qBittorrent 5.2 or newer: Options, Web UI, API key.</string>
     <string name="acq_dl_secret_deluge">The Deluge Web UI password.</string>
     <string name="acq_dl_secret_aria2">The rpc-secret from aria2.conf (or --rpc-secret). Leave it empty only if aria2 runs without one.</string>
+    <string name="acq_dl_secret_engine">The token of the HolyArrs engine (HOLYARRS_ENGINE_TOKEN).</string>
     <string name="acq_dl_secret_token">Secret token</string>
     <string name="acq_dl_secret_kept">Kept encrypted, never shown again. Moving the address to another host needs it again.</string>
     <string name="acq_dl_deluge_note">Deluge Web UI must be connected to a daemon with the Label plugin on.</string>
@@ -3754,6 +3766,7 @@
     <string name="acq_dl_cat_rtorrent">Stored as the rTorrent label, shown in ruTorrent\'s Label column.</string>
     <string name="acq_dl_cat_aria2">aria2 has no labels, so this is a folder name. HolyArrs saves into aria2\'s download folder plus this name, and only touches downloads in that folder.</string>
     <string name="acq_dl_cat_nzbget">Sent as the NZBGet category.</string>
+    <string name="acq_dl_cat_engine">Sent to the HolyArrs engine as the category.</string>
     <string name="acq_dl_cat_qbit">Made in qBittorrent if missing.</string>
     <string name="acq_dl_priority">Priority</string>
     <string name="acq_dl_priority_hint">1–50, lowest first</string>
@@ -4856,6 +4869,9 @@
     <string name="people_unlink_anyway">Unlink anyway</string>
     <string name="people_server_account">Server account</string>
     <string name="people_linked_to">Linked to %1$s</string>
+    <string name="people_server_owner">%1$s · counts for the owner</string>
+    <string name="people_server_owner_yours">%1$s has one profile and no accounts to pick. What it plays already counts for you, so it needs no link.</string>
+    <string name="people_server_owner_others">%1$s has one profile, and what it plays counts for the owner. It can\'t be linked to anyone else.</string>
     <string name="people_notice_revoked">Invite taken back</string>
     <string name="people_notice_saved">%1$s saved</string>
     <string name="people_notice_off">%1$s turned off</string>

@@ -103,12 +103,20 @@ enum DownloaderRulesIssueKind: String, Hashable, Sendable {
     case hoursRange = "hoursrange"
 }
 
+enum DownloaderTransferKind: String, Hashable, Sendable {
+    case torrent
+    case usenet
+    case soulseek
+    case direct
+}
+
 struct DownloaderKindInfo: Hashable, Sendable, Identifiable {
     let wire: String
     let appName: String
     let badge: String
     let placeholder: String
     let usenet: Bool
+    let builtIn: Bool
     let signIn: DownloaderSignInKind
     let seeding: DownloaderSeedingKind
 
@@ -137,7 +145,7 @@ struct DownloaderRowInfo: Hashable, Sendable, Identifiable {
     let name: String
     let appName: String
     let badge: String
-    let usenet: Bool
+    let transfer: DownloaderTransferKind
     let host: String
     let priority: Int
     let category: String
@@ -205,7 +213,7 @@ struct DownloaderFormInfo: Hashable, Sendable {
     let ownOnly: Bool
     let clearFinished: Bool
     let seeding: DownloaderSeedingKind
-    let usenet: Bool
+    let clearsFinished: Bool
     let canSave: Bool
     let canFetchKey: Bool
     let keyPageURL: URL?
@@ -253,6 +261,7 @@ struct DownloadersInfo: Hashable, Sendable {
     let rows: [DownloaderRowInfo]
     let torrentKinds: [DownloaderKindInfo]
     let usenetKinds: [DownloaderKindInfo]
+    let builtInKinds: [DownloaderKindInfo]
     let form: DownloaderFormInfo?
     let formError: ErrorInfo?
     let saving: Bool
@@ -272,6 +281,7 @@ struct DownloadersInfo: Hashable, Sendable {
         rows: [],
         torrentKinds: [],
         usenetKinds: [],
+        builtInKinds: [],
         form: nil,
         formError: nil,
         saving: false,

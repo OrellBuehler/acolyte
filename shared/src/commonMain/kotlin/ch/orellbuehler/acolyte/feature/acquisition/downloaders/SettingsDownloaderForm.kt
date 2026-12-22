@@ -21,6 +21,18 @@ enum class SettingsDownloaderSeedingFields {
     GOALS,
 }
 
+enum class SettingsDownloaderTransfer {
+    TORRENT,
+    USENET,
+    SOULSEEK,
+    DIRECT,
+    ;
+
+    companion object {
+        fun from(protocol: String): SettingsDownloaderTransfer = entries.firstOrNull { it.name.lowercase() == protocol } ?: TORRENT
+    }
+}
+
 enum class SettingsDownloaderKind(
     val wire: String,
     val appName: String,
@@ -30,6 +42,7 @@ enum class SettingsDownloaderKind(
     val signIn: SettingsDownloaderSignIn,
     val seeding: SettingsDownloaderSeedingFields,
     val canMakeCategory: Boolean = false,
+    val builtIn: Boolean = false,
 ) {
     QBITTORRENT(
         "qbittorrent",
@@ -96,14 +109,56 @@ enum class SettingsDownloaderKind(
         SettingsDownloaderSignIn.USER_AND_PASSWORD,
         SettingsDownloaderSeedingFields.NONE,
     ),
+    HOLYARRS_TORRENT(
+        "holyarrs-torrent",
+        "HolyArrs Torrent",
+        false,
+        "HT",
+        "http://192.168.1.10:8090",
+        SettingsDownloaderSignIn.SECRET_TOKEN,
+        SettingsDownloaderSeedingFields.REMOVE,
+        builtIn = true,
+    ),
+    HOLYARRS_USENET(
+        "holyarrs-usenet",
+        "HolyArrs Usenet",
+        true,
+        "HU",
+        "http://192.168.1.10:8090",
+        SettingsDownloaderSignIn.SECRET_TOKEN,
+        SettingsDownloaderSeedingFields.NONE,
+        builtIn = true,
+    ),
+    HOLYARRS_SOULSEEK(
+        "holyarrs-soulseek",
+        "HolyArrs Soulseek",
+        false,
+        "HS",
+        "http://192.168.1.10:8090",
+        SettingsDownloaderSignIn.SECRET_TOKEN,
+        SettingsDownloaderSeedingFields.NONE,
+        builtIn = true,
+    ),
+    HOLYARRS_DIRECT(
+        "holyarrs-direct",
+        "HolyArrs Direct",
+        false,
+        "HD",
+        "http://192.168.1.10:8090",
+        SettingsDownloaderSignIn.SECRET_TOKEN,
+        SettingsDownloaderSeedingFields.NONE,
+        builtIn = true,
+    ),
     ;
 
     companion object {
         fun from(wire: String): SettingsDownloaderKind? = entries.firstOrNull { it.wire == wire }
 
-        val torrents: List<SettingsDownloaderKind> get() = entries.filter { !it.usenet }
+        val torrents: List<SettingsDownloaderKind> get() = entries.filter { !it.usenet && !it.builtIn }
 
-        val usenetKinds: List<SettingsDownloaderKind> get() = entries.filter { it.usenet }
+        val usenetKinds: List<SettingsDownloaderKind> get() = entries.filter { it.usenet && !it.builtIn }
+
+        val builtIns: List<SettingsDownloaderKind> get() = entries.filter { it.builtIn }
     }
 }
 
@@ -252,6 +307,8 @@ data class SettingsDownloaderForm(
 
     val usenet: Boolean get() = kindInfo?.usenet == true
 
+    val clearsFinished: Boolean get() = usenet && kindInfo?.builtIn != true
+
     val appName: String get() = kindInfo?.appName ?: kind
 
     val signIn: SettingsDownloaderSignIn? get() = kindInfo?.signIn
@@ -330,8 +387,8 @@ data class SettingsDownloaderForm(
             categoryAfterImport = if (kind == SettingsDownloaderKind.QBITTORRENT.wire) categoryAfterImport.trim() else null,
             categoryAfterReplace = if (kind == SettingsDownloaderKind.QBITTORRENT.wire) categoryAfterReplace.trim() else null,
             clearSecret = if (dropsKey) true else null,
-            clearFinished = if (usenet) clearFinished else null,
-            ownOnly = if (usenet) null else ownOnly,
+            clearFinished = if (clearsFinished) clearFinished else null,
+            ownOnly = if (clearsFinished) null else ownOnly,
             afterSeeding = if (seedingFields == SettingsDownloaderSeedingFields.NONE) null else seeding(),
         )
     }
@@ -404,7 +461,8 @@ data class SettingsDownloaderForm(
             val waySwitched = original?.let { login != it.username.isNotEmpty() } ?: false
             if (login && secret.isBlank() && (isNew || waySwitched || !hasSecret)) found += SettingsDownloaderIssue.SECRET
         }
-        if (kind == SettingsDownloaderKind.SABNZBD.wire && isNew && secret.isBlank()) found += SettingsDownloaderIssue.SECRET
+        val needsSecret = kind == SettingsDownloaderKind.SABNZBD.wire || kindInfo?.builtIn == true
+        if (needsSecret && isNew && secret.isBlank()) found += SettingsDownloaderIssue.SECRET
         return found
     }
 
@@ -416,7 +474,12 @@ data class SettingsDownloaderForm(
                 kind = kind.wire,
                 picked = true,
                 name = kind.appName,
-                category = if (kind == SettingsDownloaderKind.SABNZBD) "movies" else "holyarrs",
+                category =
+                    when (kind) {
+                        SettingsDownloaderKind.SABNZBD -> "movies"
+                        SettingsDownloaderKind.HOLYARRS_SOULSEEK -> "music"
+                        else -> "holyarrs"
+                    },
             )
 
         fun fromInfo(info: DownloaderInfo): SettingsDownloaderForm {

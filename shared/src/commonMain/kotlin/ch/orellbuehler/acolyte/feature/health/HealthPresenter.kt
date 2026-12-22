@@ -60,6 +60,7 @@ import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusMarker
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusMode
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusNotice
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusNoticeKind
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusOutside
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusPhase
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusRead
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusReason
@@ -118,6 +119,7 @@ data class HealthState(
     val updateProblem: String = "",
     val updateFailed: Boolean = false,
     val standing: SettingsStatusStanding = SettingsStatusStanding.LOADING,
+    val outside: SettingsStatusOutside? = null,
     val updateNotes: List<String> = emptyList(),
     val updateLink: String = "",
     val updateAvailable: Boolean = false,
@@ -719,6 +721,7 @@ class HealthPresenter internal constructor(
             updateProblem = raw.update?.problem.orEmpty(),
             updateFailed = raw.updateFailed,
             standing = SettingsStatusUpdates.standing(raw.update),
+            outside = SettingsStatusUpdates.outside(raw.update),
             updateNotes = SettingsStatusUpdates.noteLines(raw.update),
             updateLink = SettingsStatusUpdates.releaseLink(raw.update?.link.orEmpty()),
             updateAvailable = raw.update?.newer == true,

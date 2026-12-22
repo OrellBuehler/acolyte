@@ -157,6 +157,7 @@
     <string name="downloads_notice_priority">Priorität gesetzt</string>
     <string name="downloads_notice_removed">Downloads entfernt: %1$d</string>
     <string name="downloads_notice_removed_kept">Hier entfernt; der Downloader hat ihn noch: %1$s</string>
+    <string name="downloads_notice_hidden">Downloads ausgeblendet: %1$d</string>
     <string name="downloads_notice_retried">Zurück in die Warteschlange geschickt</string>
     <string name="downloads_notice_searching">Wird erneut gesucht: %1$s</string>
     <string name="downloads_notice_seeding_set">Seed-Regeln gesetzt</string>

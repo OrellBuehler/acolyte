@@ -3,13 +3,14 @@ import Foundation
 
 extension Mapping {
     static func downloaderKinds(_ s: SettingsDownloadersState) -> [DownloaderKindInfo] {
-        (s.torrentKinds + s.usenetKinds).map {
+        (s.torrentKinds + s.usenetKinds + s.builtInKinds).map {
             DownloaderKindInfo(
                 wire: $0.wire,
                 appName: $0.appName,
                 badge: $0.badge,
                 placeholder: $0.placeholder,
                 usenet: $0.usenet,
+                builtIn: $0.builtIn,
                 signIn: DownloaderSignInKind(rawValue: key($0.signIn)) ?? .apiKey,
                 seeding: DownloaderSeedingKind(rawValue: key($0.seeding)) ?? .nothing
             )
@@ -37,7 +38,7 @@ extension Mapping {
             name: info.name,
             appName: r.appName,
             badge: kind?.badge ?? String(r.appName.prefix(2)),
-            usenet: r.usenet,
+            transfer: DownloaderTransferKind(rawValue: key(r.transfer)) ?? .torrent,
             host: r.host,
             priority: Int(info.priority),
             category: info.category,
@@ -106,7 +107,7 @@ extension Mapping {
             ownOnly: f.ownOnly,
             clearFinished: f.clearFinished,
             seeding: DownloaderSeedingKind(rawValue: key(f.seedingFields)) ?? .nothing,
-            usenet: f.usenet,
+            clearsFinished: f.clearsFinished,
             canSave: f.canSave,
             canFetchKey: f.canFetchKey,
             keyPageURL: URL(string: f.keyPageUrl),
@@ -122,8 +123,9 @@ extension Mapping {
             canEdit: s.canEdit,
             owner: s.owner,
             rows: s.rows.map { downloaderRow($0, kinds: kinds) },
-            torrentKinds: kinds.filter { !$0.usenet },
-            usenetKinds: kinds.filter { $0.usenet },
+            torrentKinds: kinds.filter { !$0.usenet && !$0.builtIn },
+            usenetKinds: kinds.filter { $0.usenet && !$0.builtIn },
+            builtInKinds: kinds.filter { $0.builtIn },
             form: s.form.map { downloaderForm($0, state: s, kinds: kinds) },
             formError: error(s.formError),
             saving: s.saving,

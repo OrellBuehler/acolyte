@@ -244,6 +244,7 @@ class SettingsNamingTest {
             p.setNumber("holding_days", "30")
             p.setChoice("deleted_movies", "stop")
             p.setChoice("deleted_episodes", "look_again")
+            p.setChoice("deleted_tracks", "stop")
             p.setSwitch("delete_at_once", true)
             assertTrue(p.state.value.canSave)
             p.save()
@@ -257,6 +258,8 @@ class SettingsNamingTest {
             assertTrue(sent[1].body.orEmpty().contains(""""look_again_deleted_movies":false"""))
             assertTrue(sent[1].body.orEmpty().contains(""""unkeep_deleted_episodes":false"""))
             assertTrue(sent[1].body.orEmpty().contains(""""look_again_deleted_episodes":true"""))
+            assertTrue(sent[1].body.orEmpty().contains(""""unkeep_deleted_tracks":true"""))
+            assertTrue(sent[1].body.orEmpty().contains(""""look_again_deleted_tracks":false"""))
             assertTrue(sent[1].body.orEmpty().contains(""""delete_at_once":true"""))
             val s = p.state.value
             assertEquals(1, s.savedCount)

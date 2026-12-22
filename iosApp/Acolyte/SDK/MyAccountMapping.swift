@@ -183,6 +183,15 @@ extension Mapping {
             actionError: error(s.actionError),
             noWayIn: noWayIn,
             servers: s.servers.map { peopleServer($0) },
+            ownerServers: s.ownerServers.map {
+                PeopleOwnerServerInfo(
+                    id: $0.id,
+                    name: $0.name,
+                    kind: $0.kind,
+                    account: $0.account.isEmpty ? $0.name : $0.account,
+                    failed: !$0.error.isEmpty
+                )
+            },
             inviteServers: s.inviteServers.map { peopleInviteServer($0) },
             minPasswordLength: Int(s.minPasswordLength),
             newPeople: s.showNewPeople ? peopleNewPeople(s) : nil

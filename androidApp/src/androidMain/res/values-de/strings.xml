@@ -2507,6 +2507,12 @@
     <string name="downloads_remove_confirm">Entfernen</string>
     <string name="downloads_remove_confirm_delete">Entfernen und Dateien löschen</string>
     <string name="downloads_remove_failed">Einige Downloads konnten nicht entfernt werden. Versuche es erneut, um nur diese zu senden.</string>
+    <string name="downloads_remove_hide_title_one">Diesen Download ausblenden?</string>
+    <string name="downloads_remove_hide_title_many">%1$d Downloads ausblenden?</string>
+    <string name="downloads_remove_hide_one">%1$s steht auf «nur lesen» und behält diesen Auftrag samt Dateien. HolyArrs blendet ihn nur hier aus.</string>
+    <string name="downloads_remove_hide_some">%1$s steht auf «nur lesen» und behält seine Aufträge samt Dateien. HolyArrs blendet sie nur hier aus.</string>
+    <string name="downloads_remove_hide_many">Downloader auf «nur lesen» behalten ihre Aufträge und Dateien. HolyArrs blendet sie nur hier aus.</string>
+    <string name="downloads_remove_hide_confirm">Ausblenden</string>
     <string name="downloads_speed_title">Tempolimit</string>
     <string name="downloads_speed_hint">In MB/s pro Downloader. 0 heisst kein Limit.</string>
     <string name="downloads_speed_download">Download</string>
@@ -3242,6 +3248,8 @@
     <string name="acq_se_refuse_early_hint">Wahrscheinlich Fälschungen. «Release auswählen» zeigt sie trotzdem, mit einer Warnung.</string>
     <string name="acq_se_refuse_tiny">Fälschungen nach Grösse und Dateityp verwerfen</string>
     <string name="acq_se_refuse_tiny_hint">Zu kleine Releases, leere Dateien, abgeschnittene Videos und .wmv oder .asf unter HD-Namen</string>
+    <string name="acq_se_name_audio">Releases überspringen, die die Audiosprache nicht nennen</string>
+    <string name="acq_se_name_audio_hint">Verlangt eine Version eine Audiosprache, werden Releases, die nur MULTI oder DUAL oder gar keine Sprache nennen, vor dem Download übersprungen. Aus: Namen mit der Sprache kommen trotzdem zuerst</string>
     <string name="acq_se_grace">Stunden, die ein Release zu früh sein darf</string>
     <string name="acq_se_grace_hint">Wegen Zeitzonen. Standard 24.</string>
     <string name="acq_se_floors">Dateigrössen beim Import prüfen</string>
@@ -3667,6 +3675,9 @@
     <string name="acq_dl_none_text">Füge eine Torrent- oder Usenet-App hinzu.</string>
     <string name="acq_dl_torrents">Torrents</string>
     <string name="acq_dl_usenet">Usenet</string>
+    <string name="acq_dl_builtin">HolyArrs Built-in</string>
+    <string name="acq_dl_soulseek">Soulseek</string>
+    <string name="acq_dl_direct">HTTP / HTTPS</string>
     <string name="acq_dl_sub">%1$s · %2$s</string>
     <string name="acq_dl_detail">%1$s · Priorität %2$d · %3$s</string>
     <string name="acq_dl_active">%1$d aktiv</string>
@@ -3730,6 +3741,7 @@
     <string name="acq_dl_secret_qbit">qBittorrent 5.2 oder neuer: Options, Web UI, API key.</string>
     <string name="acq_dl_secret_deluge">Das Passwort der Deluge-Weboberfläche.</string>
     <string name="acq_dl_secret_aria2">Das rpc-secret aus aria2.conf (oder --rpc-secret). Nur leer lassen, wenn aria2 ohne läuft.</string>
+    <string name="acq_dl_secret_engine">Das Token der HolyArrs-Engine (HOLYARRS_ENGINE_TOKEN).</string>
     <string name="acq_dl_secret_token">Geheimes Token</string>
     <string name="acq_dl_secret_kept">Wird verschlüsselt gespeichert und nie wieder angezeigt. Zieht die Adresse auf einen anderen Host um, wird er erneut gebraucht.</string>
     <string name="acq_dl_deluge_note">Die Deluge-Weboberfläche muss mit einem Daemon verbunden sein, bei dem das Label-Plugin aktiv ist.</string>
@@ -3751,6 +3763,7 @@
     <string name="acq_dl_cat_rtorrent">Wird als rTorrent-Label gespeichert und in der Label-Spalte von ruTorrent angezeigt.</string>
     <string name="acq_dl_cat_aria2">aria2 hat keine Labels, deshalb ist das ein Ordnername. HolyArrs speichert im Download-Ordner von aria2 plus diesem Namen und fasst nur Downloads in diesem Ordner an.</string>
     <string name="acq_dl_cat_nzbget">Wird als NZBGet-Kategorie gesendet.</string>
+    <string name="acq_dl_cat_engine">Wird der HolyArrs-Engine als Kategorie mitgegeben.</string>
     <string name="acq_dl_cat_qbit">Wird in qBittorrent angelegt, falls sie fehlt.</string>
     <string name="acq_dl_priority">Priorität</string>
     <string name="acq_dl_priority_hint">1–50, niedrigste zuerst</string>
@@ -4853,6 +4866,9 @@
     <string name="people_unlink_anyway">Trotzdem trennen</string>
     <string name="people_server_account">Serverkonto</string>
     <string name="people_linked_to">Verknüpft mit %1$s</string>
+    <string name="people_server_owner">%1$s · zählt für den Besitzer</string>
+    <string name="people_server_owner_yours">%1$s hat ein einziges Profil und keine Konten zur Auswahl. Was dort läuft, zählt schon für dich und braucht keine Verknüpfung.</string>
+    <string name="people_server_owner_others">%1$s hat ein einziges Profil, und was dort läuft, zählt für den Besitzer. Es lässt sich mit niemand anderem verknüpfen.</string>
     <string name="people_notice_revoked">Einladung zurückgenommen</string>
     <string name="people_notice_saved">%1$s gespeichert</string>
     <string name="people_notice_off">%1$s ausgeschaltet</string>

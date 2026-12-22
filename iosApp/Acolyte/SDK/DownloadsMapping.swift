@@ -502,7 +502,10 @@ extension Mapping {
             filesPath: p.filesPath,
             filesClients: p.filesClients,
             keepsSome: p.keepsSome,
-            keepsPath: p.keepsPath
+            keepsPath: p.keepsPath,
+            hides: Int(p.hides),
+            hideOnly: p.hideOnly,
+            hideClient: p.hideClient
         )
     }
 

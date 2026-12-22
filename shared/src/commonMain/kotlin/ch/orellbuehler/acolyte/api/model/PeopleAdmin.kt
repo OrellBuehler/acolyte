@@ -150,8 +150,18 @@ data class PeopleMediaServer(
 )
 
 @Serializable
+data class PeopleOwnerServer(
+    val id: Long = 0,
+    val name: String = "",
+    val kind: String = "",
+    val account: String = "",
+    val error: String = "",
+)
+
+@Serializable
 data class PeopleMediaAccounts(
     val servers: List<PeopleMediaServer> = emptyList(),
+    @SerialName("owner_servers") val ownerServers: List<PeopleOwnerServer> = emptyList(),
 )
 
 @Serializable

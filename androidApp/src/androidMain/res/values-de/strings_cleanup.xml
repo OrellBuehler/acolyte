@@ -83,10 +83,11 @@
     <string name="cleanup_delete_at_once_hint">Gelöschte und ersetzte Dateien werden endgültig entfernt, ohne Halteordner und ohne Rückgängig</string>
     <string name="cleanup_deleted_movies">Gelöschte Filme</string>
     <string name="cleanup_deleted_episodes">Gelöschte Folgen</string>
+    <string name="cleanup_deleted_tracks">Gelöschte Musiktitel</string>
     <string name="cleanup_deleted_leave">So lassen, wie sie sind</string>
     <string name="cleanup_deleted_stop">Nicht mehr danach suchen</string>
     <string name="cleanup_deleted_look_again">Wieder danach suchen</string>
-    <string name="cleanup_deleted_hint">Was mit einem Film oder einer Folge geschieht, deren Datei ein neuer Scan nicht mehr auf der Platte findet</string>
+    <string name="cleanup_deleted_hint">Was mit einem Film, einer Folge oder einem Musiktitel geschieht, deren Datei ein neuer Scan nicht mehr auf der Platte findet</string>
     <string name="cleanup_gone_for_good">Endgültig gelöscht, kein Rückgängig</string>
     <string name="cleanup_note_deleted_for_good">%1$s endgültig gelöscht</string>
     <string name="cleanup_series_delete_for_good">Von HolyArrs verwaltete Dateien endgültig löschen</string>

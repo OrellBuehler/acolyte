@@ -107,7 +107,13 @@ data class SettingsDownloaderRow(
 
     val host: String get() = Regex("^[a-zA-Z]+://([^/?#]+)").find(info.url)?.groupValues?.get(1) ?: info.url
 
-    val usenet: Boolean get() = kind?.usenet ?: (info.protocol == "usenet")
+    val transfer: SettingsDownloaderTransfer
+        get() =
+            when {
+                info.protocol.isNotEmpty() -> SettingsDownloaderTransfer.from(info.protocol)
+                kind?.usenet == true -> SettingsDownloaderTransfer.USENET
+                else -> SettingsDownloaderTransfer.TORRENT
+            }
 
     val tone: Tone get() = health.tone
 
@@ -158,6 +164,8 @@ data class SettingsDownloadersState(
     val torrentKinds: List<SettingsDownloaderKind> get() = SettingsDownloaderKind.torrents
 
     val usenetKinds: List<SettingsDownloaderKind> get() = SettingsDownloaderKind.usenetKinds
+
+    val builtInKinds: List<SettingsDownloaderKind> get() = SettingsDownloaderKind.builtIns
 
     val rows: List<SettingsDownloaderRow>
         get() =

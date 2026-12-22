@@ -136,6 +136,7 @@ struct DownloaderFormView: View {
         Section(L10n.tr("acq.dl.which.app")) {
             tileGroup(L10n.tr("acq.dl.torrents"), info.torrentKinds, form)
             tileGroup(L10n.tr("acq.dl.usenet"), info.usenetKinds, form)
+            tileGroup(L10n.tr("acq.dl.builtin"), info.builtInKinds, form)
         }
     }
 
@@ -231,7 +232,7 @@ struct DownloaderFormView: View {
         switch kind.wire {
         case "sabnzbd", "qbittorrent": L10n.tr("acq.dl.api.key")
         case "aria2": L10n.tr("acq.dl.secret.token")
-        default: L10n.tr("acq.dl.password")
+        default: kind.builtIn ? L10n.tr("acq.dl.secret.token") : L10n.tr("acq.dl.password")
         }
     }
 
@@ -241,7 +242,7 @@ struct DownloaderFormView: View {
         case "sabnzbd": return L10n.tr("acq.dl.secret.sab") + " " + kept
         case "qbittorrent": return L10n.tr("acq.dl.secret.qbit") + " " + L10n.tr("acq.dl.secret.qbit.none") + " " + kept
         case "aria2": return L10n.tr("acq.dl.secret.aria2") + " " + kept
-        default: return L10n.tr("acq.dl.secret.deluge") + " " + kept
+        default: return L10n.tr(kind.builtIn ? "acq.dl.secret.engine" : "acq.dl.secret.deluge") + " " + kept
         }
     }
 
@@ -314,7 +315,7 @@ struct DownloaderFormView: View {
                 error: issue(form, .afterReplace, .afterReplaceSame)
             ) { store.setCategoryAfterReplace($0) }
         }
-        if !form.usenet {
+        if !form.clearsFinished {
             Toggle(isOn: Binding(get: { form.ownOnly }, set: { store.setOwnOnly($0) })) {
                 labeled(L10n.tr("acq.dl.own.only"), L10n.tr("acq.dl.own.only.hint"))
             }
@@ -456,7 +457,7 @@ struct DownloaderFormView: View {
                     }
                 }
             }
-        } else {
+        } else if form.clearsFinished {
             Section(L10n.tr("acq.dl.after.import")) {
                 Toggle(isOn: Binding(get: { form.clearFinished }, set: { store.setClearFinished($0) })) {
                     labeled(

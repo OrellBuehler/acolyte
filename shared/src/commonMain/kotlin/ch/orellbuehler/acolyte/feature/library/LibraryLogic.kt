@@ -437,7 +437,7 @@ internal object LibraryLogic {
         }
 
     fun moreThanOneCopy(t: GridTitle): Boolean {
-        if (t.extraCopies > 0) return true
+        if (t.extraCopies > 0 || t.fileVersions > 1) return true
         return t.slots
             .filter { it.file?.state == "present" }
             .map { it.versionId }

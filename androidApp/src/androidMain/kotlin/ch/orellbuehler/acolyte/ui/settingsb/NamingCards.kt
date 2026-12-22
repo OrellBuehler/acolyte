@@ -156,6 +156,13 @@ fun NamingWhereCard(
             vm,
         )
         ChoiceField(
+            SettingsNamingChoice.DELETED_TRACKS,
+            stringResource(R.string.cleanup_deleted_tracks),
+            stringResource(R.string.cleanup_deleted_hint),
+            state,
+            vm,
+        )
+        ChoiceField(
             SettingsNamingChoice.ID_FILES,
             stringResource(R.string.settings_naming_id_files),
             stringResource(R.string.settings_naming_id_files_hint),

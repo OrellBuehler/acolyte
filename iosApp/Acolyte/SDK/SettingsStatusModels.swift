@@ -148,8 +148,21 @@ enum StatusUnitID: String, Hashable, Sendable {
     case days
 }
 
+enum StatusOutsideID: String, Hashable, Sendable {
+    case on
+    case off
+    case offline
+}
+
+struct StatusOutsideInfo: Hashable, Sendable {
+    let metadata: StatusOutsideID
+    let addons: StatusOutsideID
+    let app: StatusOutsideID
+}
+
 enum StatusStandingID: String, Hashable, Sendable {
     case loading
+    case offline
     case off
     case behind
     case problem
@@ -397,6 +410,7 @@ struct HealthInfo: Hashable, Sendable {
     let updateProblem: String
     let updateFailed: Bool
     let standing: StatusStandingID
+    let outside: StatusOutsideInfo?
     let updateNotes: [String]
     let updateLink: String
     let updateAvailable: Bool
@@ -444,6 +458,7 @@ struct HealthInfo: Hashable, Sendable {
         updateProblem: "",
         updateFailed: false,
         standing: .loading,
+        outside: nil,
         updateNotes: [],
         updateLink: "",
         updateAvailable: false,

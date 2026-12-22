@@ -43,6 +43,7 @@ import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.api.model.SettingsDownloaderAttempt
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRow
+import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderTransfer
 import ch.orellbuehler.acolyte.ui.components.StatusChip
 import ch.orellbuehler.acolyte.ui.components.relativeTime
 import ch.orellbuehler.acolyte.ui.requests.ConfirmDialog
@@ -96,7 +97,14 @@ fun DownloaderCard(
                         stringResource(
                             R.string.acq_dl_sub,
                             row.appName,
-                            stringResource(if (row.usenet) R.string.acq_dl_usenet else R.string.acq_dl_torrents),
+                            stringResource(
+                                when (row.transfer) {
+                                    SettingsDownloaderTransfer.TORRENT -> R.string.acq_dl_torrents
+                                    SettingsDownloaderTransfer.USENET -> R.string.acq_dl_usenet
+                                    SettingsDownloaderTransfer.SOULSEEK -> R.string.acq_dl_soulseek
+                                    SettingsDownloaderTransfer.DIRECT -> R.string.acq_dl_direct
+                                },
+                            ),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

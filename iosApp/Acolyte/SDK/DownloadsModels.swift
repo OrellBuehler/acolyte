@@ -543,6 +543,7 @@ enum NoticeKindInfo: String, Hashable, Sendable {
     case removed
     case removedKept = "removedkept"
     case markedFailed = "markedfailed"
+    case hidden
     case allStarted = "allstarted"
     case allPaused = "allpaused"
     case allFailed = "allfailed"
@@ -652,6 +653,9 @@ struct RemovePlanInfo: Identifiable, Hashable, Sendable {
     let filesClients: String
     let keepsSome: Bool
     let keepsPath: String
+    let hides: Int
+    let hideOnly: Bool
+    let hideClient: String
 
     var id: String { keys.joined(separator: ",") }
 
@@ -674,7 +678,10 @@ struct RemovePlanInfo: Identifiable, Hashable, Sendable {
             filesPath: filesPath,
             filesClients: filesClients,
             keepsSome: keepsSome,
-            keepsPath: keepsPath
+            keepsPath: keepsPath,
+            hides: hides,
+            hideOnly: hideOnly,
+            hideClient: hideClient
         )
     }
 }

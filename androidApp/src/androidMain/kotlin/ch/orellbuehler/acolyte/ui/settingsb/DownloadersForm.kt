@@ -81,6 +81,7 @@ fun DownloaderForm(
                 Text(stringResource(R.string.acq_dl_which_app), style = MaterialTheme.typography.titleMedium)
                 KindGroup(stringResource(R.string.acq_dl_torrents), SettingsDownloaderKind.torrents, form, viewModel)
                 KindGroup(stringResource(R.string.acq_dl_usenet), SettingsDownloaderKind.usenetKinds, form, viewModel)
+                KindGroup(stringResource(R.string.acq_dl_builtin), SettingsDownloaderKind.builtIns, form, viewModel)
             }
             if (form.showFields) FormFields(state, form, viewModel)
             state.formError?.let { error -> FailText(downloaderErrorText(error)) }
@@ -262,7 +263,7 @@ private fun SignInFields(
         val label =
             when {
                 key -> R.string.acq_dl_api_key
-                kind == SettingsDownloaderKind.ARIA2 -> R.string.acq_dl_secret_token
+                kind.signIn == SettingsDownloaderSignIn.SECRET_TOKEN -> R.string.acq_dl_secret_token
                 else -> R.string.acq_dl_password
             }
         val what =
@@ -270,7 +271,7 @@ private fun SignInFields(
                 SettingsDownloaderKind.SABNZBD -> R.string.acq_dl_secret_sab
                 SettingsDownloaderKind.QBITTORRENT -> R.string.acq_dl_secret_qbit
                 SettingsDownloaderKind.ARIA2 -> R.string.acq_dl_secret_aria2
-                else -> R.string.acq_dl_secret_deluge
+                else -> if (kind.builtIn) R.string.acq_dl_secret_engine else R.string.acq_dl_secret_deluge
             }
         Field(
             form.secret,
@@ -401,7 +402,7 @@ private fun CategoryFields(
             error = issueText(form, SettingsDownloaderIssue.AFTER_REPLACE, SettingsDownloaderIssue.AFTER_REPLACE_SAME),
         )
     }
-    if (!form.usenet) {
+    if (!form.clearsFinished) {
         SwitchRow(
             stringResource(R.string.acq_dl_own_only),
             form.ownOnly,
@@ -544,6 +545,7 @@ private fun AfterFields(
 ) {
     val app = form.appName
     val fields = form.seedingFields
+    if (fields == SettingsDownloaderSeedingFields.NONE && !form.clearsFinished) return
     HorizontalDivider()
     if (fields != SettingsDownloaderSeedingFields.NONE) {
         val goals = fields == SettingsDownloaderSeedingFields.GOALS

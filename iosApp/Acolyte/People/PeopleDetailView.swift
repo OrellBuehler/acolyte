@@ -250,7 +250,7 @@ struct PeopleDetailView: View {
 
     private func serverSection(_ user: PeopleUserInfo, _ info: PeopleListInfo) -> some View {
         Section {
-            if info.servers.isEmpty {
+            if info.servers.isEmpty && info.ownerServers.isEmpty {
                 Text(L10n.tr("people.server.none"))
                     .foregroundStyle(Theme.textMuted)
             }
@@ -278,10 +278,30 @@ struct PeopleDetailView: View {
                     .disabled(account.takenBy != 0 || info.busy)
                 }
             }
+            ForEach(info.ownerServers) { server in
+                ownerServerRows(user, server)
+            }
             Button(L10n.tr("common.cancel"), role: .cancel) { mode = .idle }
         } header: {
             Text(L10n.tr("people.server.pick"))
         }
+    }
+
+    @ViewBuilder
+    private func ownerServerRows(_ user: PeopleUserInfo, _ server: PeopleOwnerServerInfo) -> some View {
+        Text(L10n.format("people.server.name", server.name, PeopleText.provider(server.kind)))
+            .font(.subheadline.weight(.semibold))
+        if server.failed {
+            Text(L10n.format("people.server.failed", PeopleText.provider(server.kind)))
+                .font(.footnote)
+                .foregroundStyle(Theme.failText)
+        } else {
+            Text(L10n.format("people.server.owner", server.account))
+                .foregroundStyle(Theme.textMuted)
+        }
+        Text(L10n.format(user.role == .owner ? "people.server.owner.yours" : "people.server.owner.others", server.name))
+            .font(.footnote)
+            .foregroundStyle(Theme.textMuted)
     }
 
     @ViewBuilder

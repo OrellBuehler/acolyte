@@ -40,6 +40,7 @@ data class DownloadRow(
     @SerialName("slot_state") val slotState: String = "",
     @SerialName("can_act") val canAct: Boolean = false,
     @SerialName("client_locked") val clientLocked: Boolean = false,
+    @SerialName("hide_only") val hideOnly: Boolean = false,
     @SerialName("downloader_gone") val downloaderGone: Boolean = false,
     @SerialName("can_import") val canImport: Boolean = false,
     @SerialName("refused_why") val refusedWhy: String = "",

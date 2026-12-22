@@ -464,4 +464,76 @@ class DownloadsPresenterTest {
             assertEquals("movie", s.presenter.titleLink(40)?.kind)
             assertEquals(1, s.server.requests.count { it.path == "/api/v1/titles/40" })
         }
+
+    private val readOnly =
+        """{"downloads":[
+            {"id":12,"state":"downloading","phase":"downloading","name":"Heat.1995","title":"Heat","kind":"movie","can_act":true,
+             "protocol":"torrent","downloader_kind":"qbittorrent","downloader_id":2,"downloader":"qBit","hash":"aaa"},
+            {"id":13,"state":"finished","phase":"done","name":"Alien.1979","title":"Alien","kind":"movie","can_act":true,"client_locked":true,
+             "hide_only":true,"protocol":"usenet","downloader_kind":"sabnzbd","downloader_id":3,"downloader":"SAB","hash":"own"},
+            {"id":0,"client_item":true,"outside":true,"client_locked":true,"hide_only":true,"name":"One","phase":"done","state":"finished",
+             "downloader_id":3,"downloader":"SAB","hash":"h1","live_key":"3:h1","protocol":"usenet"},
+            {"id":0,"client_item":true,"outside":true,"client_locked":true,"hide_only":true,"name":"Two","phase":"failed","state":"failed",
+             "downloader_id":3,"downloader":"SAB","hash":"h2","live_key":"3:h2","protocol":"usenet"}
+        ],"totals":{"speed":0,"up_speed":0},"clients":[]}"""
+
+    @Test
+    fun hidesEndedJobsOfAReadOnlyDownloader() =
+        runTest {
+            val s = setup()
+            s.server.json("GET", "/api/v1/downloads/view", readOnly)
+            s.server.json("POST", "/api/v1/downloaders/3/bulk", """{"ok":true,"count":2}""")
+            s.presenter.load()
+            val keys =
+                s.presenter.state.value.items
+                    .map { it.key }
+                    .filter { it.startsWith("c3:") }
+            val plan = assertNotNull(s.presenter.removePlan(keys))
+            assertEquals(2, plan.hides)
+            assertTrue(plan.hideOnly)
+            assertEquals("SAB", plan.hideClient)
+            assertFalse(plan.showDeleteFiles)
+            assertFalse(plan.deleteFiles)
+            assertFalse(plan.keepsSome)
+            assertTrue(s.presenter.remove(plan, deleteFiles = true, turnDown = false, searchAgain = false).isEmpty())
+            assertEquals(
+                """{"action":"hide","hashes":["h1","h2"]}""",
+                s.server.request("POST", "/api/v1/downloaders/3/bulk").body,
+            )
+            val notice = assertNotNull(s.presenter.state.value.notice)
+            assertEquals(NoticeKind.HIDDEN, notice.kind)
+            assertEquals(2, notice.count)
+        }
+
+    @Test
+    fun hidingAnOwnDownloadNeverDeletesItsFiles() =
+        runTest {
+            val s = setup()
+            s.server.json("GET", "/api/v1/downloads/view", readOnly)
+            s.server.json("POST", "/api/v1/downloads/12/remove", """{"id":12,"state":"cleaned"}""")
+            s.server.json("POST", "/api/v1/downloads/13/remove", """{"id":13,"state":"cleaned"}""")
+            s.presenter.load()
+            val one = assertNotNull(s.presenter.removePlan(listOf("d13")))
+            assertTrue(one.hideOnly)
+            assertEquals(null, one.doneLine)
+            val plan = assertNotNull(s.presenter.removePlan(listOf("d12", "d13")))
+            assertEquals(1, plan.hides)
+            assertFalse(plan.hideOnly)
+            assertTrue(plan.showDeleteFiles)
+            assertEquals("qBit", plan.filesClients)
+            assertTrue(s.presenter.remove(plan, deleteFiles = true, turnDown = false, searchAgain = false).isEmpty())
+            assertEquals(
+                """{"delete_files":true,"turn_down":false,"search_again":false}""",
+                s.server.request("POST", "/api/v1/downloads/12/remove").body,
+            )
+            assertEquals(
+                """{"delete_files":false,"turn_down":false,"search_again":false}""",
+                s.server.request("POST", "/api/v1/downloads/13/remove").body,
+            )
+            assertEquals(
+                NoticeKind.REMOVED,
+                s.presenter.state.value.notice
+                    ?.kind,
+            )
+        }
 }

@@ -177,6 +177,7 @@ struct SearchSettingsScreen: View {
         Section {
             toggle("refuse_early_releases", L10n.tr("acq.se.refuse.early"), hint: L10n.tr("acq.se.refuse.early.hint"))
             toggle("refuse_tiny_releases", L10n.tr("acq.se.refuse.tiny"), hint: L10n.tr("acq.se.refuse.tiny.hint"))
+            toggle("name_shows_audio", L10n.tr("acq.se.name.audio"), hint: L10n.tr("acq.se.name.audio.hint"))
             toggle("import_size_floors", L10n.tr("acq.se.floors"), hint: L10n.tr("acq.se.floors.hint"))
             number("import_min_video_mb", L10n.tr("acq.se.min.video"), L10n.tr("acq.se.min.video.hint"))
             number("import_min_track_kb", L10n.tr("acq.se.min.track"), L10n.tr("acq.se.min.track.hint"))

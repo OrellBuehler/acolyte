@@ -19,6 +19,7 @@ import ch.orellbuehler.acolyte.feature.library.ReleaseText
 import ch.orellbuehler.acolyte.feature.library.StatusFilter
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -234,5 +235,12 @@ class LibraryLogicTest {
                 languages = listOf("de"),
             )
         assertEquals(listOf("4K", "WEB-DL", "Dolby Vision", "x265", "5.1", "DE"), ReleaseText.tags(read))
+    }
+
+    @Test
+    fun severalFileVersionsCountAsMoreThanOneCopy() {
+        assertFalse(LibraryLogic.moreThanOneCopy(GridTitle(id = 1, kind = "movie", fileVersions = 1)))
+        assertTrue(LibraryLogic.moreThanOneCopy(GridTitle(id = 1, kind = "movie", fileVersions = 2)))
+        assertTrue(LibraryLogic.moreThanOneCopy(GridTitle(id = 1, kind = "movie", extraCopies = 1)))
     }
 }

@@ -2,6 +2,7 @@ package ch.orellbuehler.acolyte
 
 import ch.orellbuehler.acolyte.api.model.HealthCheck
 import ch.orellbuehler.acolyte.api.model.OutsideList
+import ch.orellbuehler.acolyte.api.model.SettingsOutsideCalls
 import ch.orellbuehler.acolyte.api.model.SettingsScheduleRow
 import ch.orellbuehler.acolyte.api.model.SettingsStageState
 import ch.orellbuehler.acolyte.api.model.SettingsStatusActiveJob
@@ -22,6 +23,8 @@ import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusGroup
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusHeadlineKind
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInput
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusMarker
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusOutside
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusOutsideState
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusPhase
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusReason
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusRow
@@ -600,6 +603,23 @@ class SettingsStatusUpdatesTest {
         assertEquals(SettingsStatusStanding.NONE, SettingsStatusUpdates.standing(info(noRelease = true, checked = "2026-11-24T10:00:00Z")))
         assertEquals(SettingsStatusStanding.CURRENT, SettingsStatusUpdates.standing(info(checked = "2026-11-24T10:00:00Z")))
         assertEquals(SettingsStatusStanding.UNCHECKED, SettingsStatusUpdates.standing(info()))
+    }
+
+    @Test
+    fun offlineModeAndOutsideCallsAreNamed() {
+        val offline = SettingsUpdateInfo(on = false, offline = true, newer = true)
+        assertEquals(SettingsStatusStanding.OFFLINE, SettingsStatusUpdates.standing(offline))
+        assertNull(SettingsStatusUpdates.outside(null))
+        assertNull(SettingsStatusUpdates.outside(offline))
+        val calls = SettingsOutsideCalls(offline = true, metadata = "on", addonUpdates = "offline", updateCheck = "off")
+        assertEquals(
+            SettingsStatusOutside(
+                SettingsStatusOutsideState.ON,
+                SettingsStatusOutsideState.OFFLINE,
+                SettingsStatusOutsideState.OFF,
+            ),
+            SettingsStatusUpdates.outside(offline.copy(outside = calls)),
+        )
     }
 
     @Test

@@ -97,7 +97,7 @@ fun downloaderCategoryHint(kind: SettingsDownloaderKind?): String =
             SettingsDownloaderKind.RTORRENT -> R.string.acq_dl_cat_rtorrent
             SettingsDownloaderKind.ARIA2 -> R.string.acq_dl_cat_aria2
             SettingsDownloaderKind.NZBGET -> R.string.acq_dl_cat_nzbget
-            else -> R.string.acq_dl_cat_qbit
+            else -> if (kind?.builtIn == true) R.string.acq_dl_cat_engine else R.string.acq_dl_cat_qbit
         },
     )
 

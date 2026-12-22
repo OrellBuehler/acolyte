@@ -19,6 +19,7 @@ import ch.orellbuehler.acolyte.api.model.PeopleMediaLinkBody
 import ch.orellbuehler.acolyte.api.model.PeopleMediaServer
 import ch.orellbuehler.acolyte.api.model.PeopleNewPeople
 import ch.orellbuehler.acolyte.api.model.PeopleNewPeopleBody
+import ch.orellbuehler.acolyte.api.model.PeopleOwnerServer
 import ch.orellbuehler.acolyte.api.model.PeoplePassword
 import ch.orellbuehler.acolyte.api.model.PeopleSsoUnlink
 import ch.orellbuehler.acolyte.api.model.TitleUser
@@ -193,6 +194,7 @@ data class PeopleState(
     val actionError: ApiError? = null,
     val noWayIn: PeopleSsoAsk? = null,
     val servers: List<PeopleMediaServer> = emptyList(),
+    val ownerServers: List<PeopleOwnerServer> = emptyList(),
     val inviteServers: List<PeopleInviteServer> = emptyList(),
     val minPasswordLength: Int = 8,
     val newPeople: PeopleNewPeople = PeopleNewPeople(),
@@ -524,9 +526,10 @@ class PeoplePresenter internal constructor(
 
     suspend fun loadServers() {
         if (!mutableState.value.viewerOwner) return
-        mutableState.update { it.copy(servers = emptyList()) }
+        mutableState.update { it.copy(servers = emptyList(), ownerServers = emptyList()) }
         when (val result = api.result(PeopleEndpoints.mediaAccounts)) {
-            is ApiResult.Ok -> mutableState.update { it.copy(servers = result.value.servers) }
+            is ApiResult.Ok ->
+                mutableState.update { it.copy(servers = result.value.servers, ownerServers = result.value.ownerServers) }
             is ApiResult.Failed -> mutableState.update { it.copy(actionError = result.error) }
         }
     }

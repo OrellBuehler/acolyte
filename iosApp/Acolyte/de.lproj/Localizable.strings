@@ -2611,6 +2611,7 @@
 "downloads.notice.import.queued" = "Import eingereiht";
 "downloads.notice.removed" = "Downloads entfernt: %1$d";
 "downloads.notice.removed.kept" = "Hier entfernt; der Downloader hat ihn noch: %1$@";
+"downloads.notice.hidden" = "Downloads ausgeblendet: %1$d";
 "downloads.notice.marked.failed" = "Als fehlgeschlagen markiert · das nächste Release wird gesucht";
 "downloads.notice.all.started" = "Alles gestartet";
 "downloads.notice.all.paused" = "Alles pausiert";
@@ -2665,6 +2666,12 @@
 "downloads.remove.confirm" = "Entfernen";
 "downloads.remove.confirm.delete" = "Entfernen und Dateien löschen";
 "downloads.remove.failed" = "Einige Downloads konnten nicht entfernt werden. Versuche es erneut, um nur diese zu senden.";
+"downloads.remove.hide.title.one" = "Diesen Download ausblenden?";
+"downloads.remove.hide.title.many" = "%1$d Downloads ausblenden?";
+"downloads.remove.hide.one" = "%1$@ steht auf «nur lesen» und behält diesen Auftrag samt Dateien. HolyArrs blendet ihn nur hier aus.";
+"downloads.remove.hide.some" = "%1$@ steht auf «nur lesen» und behält seine Aufträge samt Dateien. HolyArrs blendet sie nur hier aus.";
+"downloads.remove.hide.many" = "Downloader auf «nur lesen» behalten ihre Aufträge und Dateien. HolyArrs blendet sie nur hier aus.";
+"downloads.remove.hide.confirm" = "Ausblenden";
 "downloads.speed.title" = "Tempolimit";
 "downloads.speed.hint" = "In MB/s pro Downloader. 0 heisst kein Limit.";
 "downloads.speed.download" = "Download";
@@ -3722,6 +3729,14 @@
 "settings.status.standing.none" = "Es ist noch kein HolyArrs-Release veröffentlicht.";
 "settings.status.standing.current" = "Das ist das neueste Release.";
 "settings.status.standing.unchecked" = "Noch nicht geprüft.";
+"settings.status.standing.offline" = "Der Offline-Modus ist an.";
+"settings.status.outside.title" = "Verbindungen zu HolyArrs";
+"settings.status.outside.metadata" = "Metadaten";
+"settings.status.outside.addons" = "Add-on-Updates";
+"settings.status.outside.app" = "App-Updateprüfung";
+"settings.status.outside.on" = "An";
+"settings.status.outside.off" = "Aus";
+"settings.status.outside.offline" = "Aus: Offline-Modus";
 "settings.status.update.checked" = "Geprüft %1$@";
 "settings.status.what.changed" = "Was sich geändert hat";
 "settings.status.check.now" = "Jetzt prüfen";
@@ -4866,6 +4881,8 @@
 "acq.se.refuse.early.hint" = "Wahrscheinlich Fälschungen. «Release auswählen» zeigt sie trotzdem, mit einer Warnung.";
 "acq.se.refuse.tiny" = "Fälschungen nach Grösse und Dateityp verwerfen";
 "acq.se.refuse.tiny.hint" = "Zu kleine Releases, leere Dateien, abgeschnittene Videos und .wmv oder .asf unter HD-Namen";
+"acq.se.name.audio" = "Releases überspringen, die die Audiosprache nicht nennen";
+"acq.se.name.audio.hint" = "Verlangt eine Version eine Audiosprache, werden Releases, die nur MULTI oder DUAL oder gar keine Sprache nennen, vor dem Download übersprungen. Aus: Namen mit der Sprache kommen trotzdem zuerst";
 "acq.se.grace" = "Stunden, die ein Release zu früh sein darf";
 "acq.se.grace.hint" = "Wegen Zeitzonen. Standard 24.";
 "acq.se.floors" = "Dateigrössen beim Import prüfen";
@@ -5278,6 +5295,9 @@
 "acq.dl.none.text" = "Füge eine Torrent- oder Usenet-App hinzu.";
 "acq.dl.torrents" = "Torrents";
 "acq.dl.usenet" = "Usenet";
+"acq.dl.builtin" = "HolyArrs Built-in";
+"acq.dl.soulseek" = "Soulseek";
+"acq.dl.direct" = "HTTP / HTTPS";
 "acq.dl.sub" = "%1$@ · %2$@";
 "acq.dl.detail" = "%1$@ · Priorität %2$d · %3$@";
 "acq.dl.active" = "%1$d aktiv";
@@ -5341,6 +5361,7 @@
 "acq.dl.secret.qbit" = "qBittorrent 5.2 oder neuer: Options, Web UI, API key.";
 "acq.dl.secret.deluge" = "Das Passwort der Deluge-Weboberfläche.";
 "acq.dl.secret.aria2" = "Das rpc-secret aus aria2.conf (oder --rpc-secret). Nur leer lassen, wenn aria2 ohne läuft.";
+"acq.dl.secret.engine" = "Das Token der HolyArrs-Engine (HOLYARRS_ENGINE_TOKEN).";
 "acq.dl.secret.token" = "Geheimes Token";
 "acq.dl.secret.kept" = "Wird verschlüsselt gespeichert und nie wieder angezeigt. Zieht die Adresse auf einen anderen Host um, wird er erneut gebraucht.";
 "acq.dl.deluge.note" = "Die Deluge-Weboberfläche muss mit einem Daemon verbunden sein, bei dem das Label-Plugin aktiv ist.";
@@ -5362,6 +5383,7 @@
 "acq.dl.cat.rtorrent" = "Wird als rTorrent-Label gespeichert und in der Label-Spalte von ruTorrent angezeigt.";
 "acq.dl.cat.aria2" = "aria2 hat keine Labels, deshalb ist das ein Ordnername. HolyArrs speichert im Download-Ordner von aria2 plus diesem Namen und fasst nur Downloads in diesem Ordner an.";
 "acq.dl.cat.nzbget" = "Wird als NZBGet-Kategorie gesendet.";
+"acq.dl.cat.engine" = "Wird der HolyArrs-Engine als Kategorie mitgegeben.";
 "acq.dl.cat.qbit" = "Wird in qBittorrent angelegt, falls sie fehlt.";
 "acq.dl.priority" = "Priorität";
 "acq.dl.priority.hint" = "1–50, niedrigste zuerst";
@@ -6448,6 +6470,9 @@
 "people.server.name" = "%1$@ (%2$@)";
 "people.server.failed" = "Der %1$@-Server hat nicht geantwortet.";
 "people.server.taken" = "· Verknüpft mit %1$@";
+"people.server.owner" = "%1$@ · zählt für den Besitzer";
+"people.server.owner.yours" = "%1$@ hat ein einziges Profil und keine Konten zur Auswahl. Was dort läuft, zählt schon für dich und braucht keine Verknüpfung.";
+"people.server.owner.others" = "%1$@ hat ein einziges Profil, und was dort läuft, zählt für den Besitzer. Es lässt sich mit niemand anderem verknüpfen.";
 "aiconnect.title" = "KI-App verbinden";
 "aiconnect.paste.title" = "Link der KI-App";
 "aiconnect.paste.placeholder" = "Link aus deiner KI-App einfügen";
@@ -7139,10 +7164,11 @@
 "cleanup.delete.at.once.hint" = "Gelöschte und ersetzte Dateien werden endgültig entfernt, ohne Halteordner und ohne Rückgängig";
 "cleanup.deleted.movies" = "Gelöschte Filme";
 "cleanup.deleted.episodes" = "Gelöschte Folgen";
+"cleanup.deleted.tracks" = "Gelöschte Musiktitel";
 "cleanup.deleted.leave" = "So lassen, wie sie sind";
 "cleanup.deleted.stop" = "Nicht mehr danach suchen";
 "cleanup.deleted.look.again" = "Wieder danach suchen";
-"cleanup.deleted.hint" = "Was mit einem Film oder einer Folge geschieht, deren Datei ein neuer Scan nicht mehr auf der Platte findet";
+"cleanup.deleted.hint" = "Was mit einem Film, einer Folge oder einem Musiktitel geschieht, deren Datei ein neuer Scan nicht mehr auf der Platte findet";
 "cleanup.gone.for.good" = "Endgültig gelöscht, kein Rückgängig";
 "cleanup.note.deleted.for.good" = "%1$@ endgültig gelöscht";
 "cleanup.series.delete.for.good" = "Von HolyArrs verwaltete Dateien endgültig löschen";
