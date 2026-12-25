@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Replaces api/openapi.json with the spec of a HolyArrs release and records
-# the tag in api/VERSION, prints what changed for the endpoints the app uses,
-# then runs the contract test.
+# the tag in api/VERSION, regenerates the data of the simulator in mock/, prints
+# what changed for the endpoints the app uses, then runs the contract test.
 #
 # Usage: scripts/api/update-spec.sh [tag]   (default: the latest release)
 set -euo pipefail
@@ -25,6 +25,7 @@ fi
 
 cp "$NEW" api/openapi.json
 echo "$TAG" > api/VERSION
+python3 mock/data/generate.py
 echo "api/openapi.json is now HolyArrs $TAG (was $OLD)."
 
 if [ "${SKIP_TESTS:-}" != "1" ]; then

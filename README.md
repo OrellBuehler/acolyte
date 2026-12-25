@@ -143,6 +143,10 @@ eval "$(scripts/api/live-server.sh)"
 scripts/api/live-server.sh stop
 ```
 
+### Against a simulated server
+
+`mock/` is a HolyArrs simulator in Go: every screen of the app has something to show and every button works, with invented titles and nothing real behind them. `cd mock && go run .` serves it on port 6270 (sign in as `review`, password `holyarrs-demo`); see [mock/README.md](mock/README.md).
+
 ## Continuous integration
 
 | Workflow | Runs on | What it does |
@@ -150,6 +154,7 @@ scripts/api/live-server.sh stop
 | `android.yml` | pull requests and pushes to `main`, manual | ktlint, shared module build, debug APKs of the phone and TV apps (uploaded as artifacts), Android lint, shared and Android unit tests (phone and TV), informational Kover coverage. `android-gate` is the always-reporting required check. |
 | `ios.yml` | pull requests and pushes to `main`, manual | `ios-build` (string table check, shared framework and simulator app build, the fast compile signal), then `ios-tests` (Kotlin/Native tests of `shared`). `ios-gate` is the always-reporting required check. |
 | `api.yml` | pull requests and pushes to `main`; weekly and manual for the drift report | `spec`: `api/openapi.json` equals the spec of the release in `api/VERSION`. `contract`: every endpoint the client declares exists in the spec with the same parameters, permission and part, and its models fit the typed schemas. `live`: the published Docker image of that release, set up over the API, answers every read endpoint (password and API key sign-in, strict decoding). `drift` (weekly, manual): compares with the latest HolyArrs release and `main`, writes the job summary and opens or updates an `api-drift` issue when a newer release exists or an endpoint the app uses changed. `api-gate` is the always-reporting required check. |
+| `mock.yml` | pull requests that touch `mock/`, `api/` or the client endpoints, manual | Tests the simulator, checks its generated data and decodes its answers with the app's models. Not a required check. |
 | `release.yml` | published GitHub release, manual dispatch | Signed release builds, see below. |
 | `pages.yml` | pushes to `main` that touch `site/**`, manual | Deploys the website in `site/` to GitHub Pages, see Website. |
 | `store-screenshots.yml` | manual dispatch; pull requests that touch the screenshot files | Store screenshots for both stores, see below. Not a required check. |
