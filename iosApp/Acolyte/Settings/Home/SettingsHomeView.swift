@@ -101,7 +101,7 @@ struct SettingsHomeView: View {
             if !store.info.accountPages.isEmpty {
                 Section {
                     ForEach(store.info.accountPages) { page in
-                        SettingsPageRow(entry: SettingsHomePageInfo(page: page, standing: .unknown, count: 0))
+                        SettingsPageRow(entry: store.info.entry(page))
                     }
                 } header: {
                     Text(L10n.tr(SettingsGroupID.account.titleKey))
@@ -125,12 +125,13 @@ struct SettingsHomeView: View {
                 }
         } else {
             List(hits) { page in
-                SettingsLink(page: page) {
+                let entry = store.info.entry(page)
+                SettingsLink(page: entry.opens) {
                     HStack(spacing: Theme.Spacing.medium) {
                         SettingsPageIcon(page: page)
                         VStack(alignment: .leading) {
                             Text(L10n.tr(page.labelKey))
-                            Text(L10n.tr(SettingsHomeView.groupKey(of: page, in: store.info).titleKey))
+                            Text(L10n.tr(entry.standing == .off ? "section.off" : SettingsHomeView.groupKey(of: page, in: store.info).titleKey))
                                 .font(.footnote)
                                 .foregroundStyle(Theme.textMuted)
                         }
@@ -154,14 +155,16 @@ struct SettingsHomeView: View {
 }
 
 struct SettingsLink<Label: View>: View {
-    let page: SettingsPageID
+    let page: SettingsPageID?
     @ViewBuilder var label: () -> Label
 
     var body: some View {
-        if let route = page.route {
+        if let route = page?.route {
             NavigationLink(value: route, label: label)
-        } else if let section = page.section {
+        } else if let section = page?.section {
             NavigationLink(value: section, label: label)
+        } else {
+            label()
         }
     }
 }
@@ -182,12 +185,12 @@ private struct SettingsPageRow: View {
     let entry: SettingsHomePageInfo
 
     var body: some View {
-        SettingsLink(page: entry.page) {
+        SettingsLink(page: entry.opens) {
             HStack(spacing: Theme.Spacing.medium) {
                 SettingsPageIcon(page: entry.page)
                 VStack(alignment: .leading) {
                     Text(L10n.tr(entry.page.labelKey))
-                    Text(L10n.tr(entry.page.aboutKey))
+                    Text(L10n.tr(entry.standing == .off ? "section.off" : entry.page.aboutKey))
                         .font(.footnote)
                         .foregroundStyle(Theme.textMuted)
                 }

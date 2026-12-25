@@ -113,7 +113,7 @@ fun SettingsHomeScreen(
                     }
                     state.groups.forEach { group ->
                         item(key = "group:${group.group.name}") { GroupHeader(group) }
-                        items(group.pages, key = { "page:${it.page.name}" }) { SettingsPageRow(it) { page -> onOpen(page.route()) } }
+                        items(group.pages, key = { "page:${it.page.name}" }) { SettingsPageRow(it, onOpen) }
                     }
                     if (state.accountPages.isNotEmpty()) {
                         item(
@@ -122,14 +122,14 @@ fun SettingsHomeScreen(
                         items(
                             state.accountPages,
                             key = { "page:${it.name}" },
-                        ) { SettingsPageRow(SettingsHomePage(it)) { page -> onOpen(page.route()) } }
+                        ) { SettingsPageRow(SettingsHomePage(it), onOpen) }
                     }
                 } else if (found.isEmpty()) {
                     item(key = "empty") { NoResults { query = "" } }
                 } else {
                     items(found, key = { it }) { key ->
-                        val page = state.pages.firstOrNull { it.key == key }
-                        if (page != null) SearchRow(page) { onOpen(page.route()) }
+                        val entry = state.entries.firstOrNull { it.page.key == key }
+                        if (entry != null) SearchRow(entry, onOpen)
                     }
                 }
             }
@@ -287,12 +287,14 @@ private fun GroupHeader(group: SettingsHomeGroup) {
 @Composable
 private fun SettingsPageRow(
     entry: SettingsHomePage,
-    onClick: (SettingsPage) -> Unit,
+    onOpen: (Any) -> Unit,
 ) {
     val colors = MaterialTheme.acolyte
     ListItem(
         headlineContent = { Text(stringResource(entry.page.labelRes())) },
-        supportingContent = { Text(stringResource(entry.page.aboutRes())) },
+        supportingContent = {
+            Text(stringResource(if (entry.standing == SettingsHomeStanding.OFF) R.string.section_off else entry.page.aboutRes()))
+        },
         leadingContent = { PageIcon(entry.page) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
@@ -313,28 +315,35 @@ private fun SettingsPageRow(
                         )
                     else -> Unit
                 }
-                Chevron()
+                if (entry.opens != null) Chevron()
             }
         },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-        modifier = Modifier.clickable { onClick(entry.page) },
+        modifier = Modifier.opens(entry, onOpen),
     )
 }
 
 @Composable
 private fun SearchRow(
-    page: SettingsPage,
-    onClick: () -> Unit,
+    entry: SettingsHomePage,
+    onOpen: (Any) -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(stringResource(page.labelRes())) },
-        supportingContent = { Text(stringResource(page.group.titleRes())) },
-        leadingContent = { PageIcon(page) },
-        trailingContent = { Chevron() },
+        headlineContent = { Text(stringResource(entry.page.labelRes())) },
+        supportingContent = {
+            Text(stringResource(if (entry.standing == SettingsHomeStanding.OFF) R.string.section_off else entry.page.group.titleRes()))
+        },
+        leadingContent = { PageIcon(entry.page) },
+        trailingContent = if (entry.opens != null) ({ Chevron() }) else null,
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.opens(entry, onOpen),
     )
 }
+
+private fun Modifier.opens(
+    entry: SettingsHomePage,
+    onOpen: (Any) -> Unit,
+): Modifier = entry.opens?.let { page -> clickable { onOpen(page.route()) } } ?: this
 
 @Composable
 private fun PageIcon(page: SettingsPage) {

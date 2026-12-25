@@ -33,45 +33,6 @@ enum SettingsKeysText {
         side == "sonarr" ? L10n.tr("settings.keys.seerr.shows.lower") : L10n.tr("settings.keys.seerr.movies.lower")
     }
 
-    static func groupLabel(_ group: String) -> String {
-        switch group {
-        case "see": L10n.tr("settings.keys.group.see")
-        case "add": L10n.tr("settings.keys.group.add")
-        case "control": L10n.tr("settings.keys.group.control")
-        case "settings": L10n.tr("settings.keys.group.settings")
-        case "delete": L10n.tr("settings.keys.group.delete")
-        case "admin": L10n.tr("settings.keys.group.admin")
-        case "approve": L10n.tr("settings.keys.group.approve")
-        default: L10n.tr("settings.keys.short.plugins")
-        }
-    }
-
-    static func groupHint(_ group: String) -> String? {
-        switch group {
-        case "admin": L10n.tr("settings.keys.group.admin.hint")
-        case "approve": L10n.tr("settings.keys.group.approve.hint")
-        default: nil
-        }
-    }
-
-    static func groupShort(_ group: String) -> String {
-        switch group {
-        case "see": L10n.tr("settings.keys.short.see")
-        case "add": L10n.tr("settings.keys.short.add")
-        case "control": L10n.tr("settings.keys.short.control")
-        case "settings": L10n.tr("settings.keys.short.settings")
-        case "delete": L10n.tr("settings.keys.short.delete")
-        case "admin": L10n.tr("settings.keys.short.admin")
-        case "approve": L10n.tr("settings.keys.short.approve")
-        default: L10n.tr("settings.keys.short.plugins")
-        }
-    }
-
-    static func canLine(_ groups: [String]) -> String {
-        let list = groups.isEmpty ? L10n.tr("settings.keys.ai.can.nothing") : groups.map { groupShort($0) }.joined(separator: " · ")
-        return L10n.format("settings.keys.ai.can", list)
-    }
-
     static func usage(_ createdAt: Date?, _ lastUsedAt: Date?) -> String {
         let made = createdAt?.formatted(date: .abbreviated, time: .omitted) ?? ""
         if let lastUsedAt {
@@ -85,12 +46,9 @@ enum SettingsKeysText {
         case .keyRevoked: L10n.format("settings.keys.notice.revoked", notice.name)
         case .keyRevokeFailed: L10n.tr("settings.keys.notice.revoke.failed")
         case .keyMakeFailed, .seerrKeyMakeFailed: L10n.tr("settings.keys.notice.make.failed")
-        case .seerrSaveFailed, .aiSaveFailed: L10n.tr("settings.keys.notice.save.failed")
+        case .seerrSaveFailed: L10n.tr("settings.keys.notice.save.failed")
         case .seerrKeyRemoved: L10n.tr("settings.keys.notice.seerr.removed")
         case .seerrKeyRemoveFailed: L10n.tr("settings.keys.notice.seerr.remove.failed")
-        case .aiOn: L10n.tr("settings.keys.notice.ai.on")
-        case .aiOff: L10n.tr("settings.keys.notice.ai.off")
-        case .groupsSaved: L10n.format("settings.keys.notice.groups.saved", notice.name)
         }
         guard let error = notice.error else { return base }
         return [base, error.localized, notice.detail].filter { !$0.isEmpty }.joined(separator: "\n")
@@ -176,27 +134,6 @@ struct SettingsKeysRowView<Actions: View>: View {
             .padding(.top, Theme.Spacing.xSmall)
         }
         .padding(.vertical, Theme.Spacing.xSmall)
-    }
-}
-
-struct SettingsKeysGroupToggle: View {
-    let group: String
-    let isOn: Bool
-    let enabled: Bool
-    let onChange: (Bool) -> Void
-
-    var body: some View {
-        Toggle(isOn: Binding(get: { isOn }, set: { onChange($0) })) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(SettingsKeysText.groupLabel(group))
-                if let hint = SettingsKeysText.groupHint(group) {
-                    Text(hint)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.textMuted)
-                }
-            }
-        }
-        .disabled(!enabled)
     }
 }
 

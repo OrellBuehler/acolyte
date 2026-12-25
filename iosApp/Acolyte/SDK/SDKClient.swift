@@ -354,16 +354,8 @@ final class SDKClient: @unchecked Sendable {
         MyDevicesDriver(presenter: sdk.accountDevices(userId: userId.map { KotlinLong(value: $0) }))
     }
 
-    func makeAiApprovals() -> AiApprovalsDriver {
-        AiApprovalsDriver(presenter: sdk.aiApprovals())
-    }
-
     func makePeople() -> PeopleDriver {
         PeopleDriver(presenter: sdk.people())
-    }
-
-    func makeAiConnect(_ link: String) -> AiConnectDriver {
-        AiConnectDriver(presenter: sdk.aiConnect(link: link))
     }
 
     func cleanName(_ raw: String) -> String {
@@ -435,10 +427,6 @@ final class SDKClient: @unchecked Sendable {
 
     func makeSettingsApi() -> SettingsApiDriver {
         SettingsApiDriver(presenter: sdk.settingsApi())
-    }
-
-    func makeSettingsAi() -> SettingsAiDriver {
-        SettingsAiDriver(presenter: sdk.settingsAi())
     }
 
     func settingsRemoteAccessURL() -> URL? {

@@ -33,8 +33,8 @@ Dark mode, English; the invented demo titles come from the `Store Screenshots` w
 - **Home, Explore and Search**: what is new on your server, browsing by genre, person or collection, and title pages with cast, seasons, episodes and trailers.
 - **Library**: films, series and music with filters you can save.
 - **Requests**: ask for a title and follow it; approvers answer requests in the app.
-- **Calendar and Downloads**: what is coming up and what the server is working on, updated live.
-- **Manage** (phones, for managers): status and health checks, people and permissions, and the server settings.
+- **Calendar and Downloads**: what is coming up and what the server is working on, updated live. Managers can also control the torrent and Usenet downloads of their server on the phone: add torrents by magnet link or file, pause, prioritise and remove them. Everything downloads to the server, not to your device.
+- **Manage** (phones, for managers): status and health checks, people and permissions, and the server settings, including the torrent and Usenet apps the server uses (such as qBittorrent and SABnzbd) and the indexers it searches. Pages that are switched off on the server are listed as "Off on this server".
 - **Sign-in**: HolyArrs password with two-factor, a Jellyfin, Emby, Silo or Plex account, or an API key. Secrets are kept in the Android Keystore or the Apple Keychain. Single sign-on (OIDC) is not supported yet.
 - English and German, light and dark mode.
 

@@ -41,16 +41,20 @@ enum Mapping {
             moreTab: key(a.moreTab) == "manage" ? .manage : .more,
             moreGroups: a.moreGroups.compactMap { group in
                 SectionGroupID(rawValue: key(group.group)).map { id in
-                    MoreGroupInfo(group: id, sections: group.sections.compactMap { SectionID(rawValue: key($0)) })
+                    MoreGroupInfo(
+                        group: id,
+                        sections: group.sections.compactMap { SectionID(rawValue: key($0)) },
+                        off: group.off.compactMap { SectionID(rawValue: key($0)) }
+                    )
                 }
             },
+            canSwitchParts: a.canSwitchParts,
             twoFactor: a.twoFactor,
             hasPassword: a.hasPassword,
             authMethod: a.authMethod,
             via: a.via,
             setupOpen: a.setupOpen,
             setupSkipped: a.setupSkipped,
-            aiAppsAvailable: a.aiAppsAvailable,
             usesCookies: a.usesCookies,
             opening: SectionID(rawValue: key(a.opening)) ?? .home,
             openingTab: Int(a.openingTab),
@@ -100,8 +104,7 @@ enum Mapping {
             busy: s.busy,
             error: s.error.map { signInError($0) },
             certificate: s.certificate.map { certificate($0) },
-            plainHttp: s.plainHttp,
-            discreet: s.discreet
+            plainHttp: s.plainHttp
         )
     }
 

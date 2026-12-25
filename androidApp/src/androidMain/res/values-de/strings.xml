@@ -17,6 +17,7 @@
     <string name="section_shows">Serien</string>
     <string name="section_stats">Statistik</string>
     <string name="section_history">Verlauf</string>
+    <string name="section_off">Auf diesem Server ausgeschaltet</string>
     <string name="nav_manage">Verwalten</string>
     <string name="group_library">Bibliothek</string>
     <string name="group_yours">Deine Sachen</string>
@@ -25,8 +26,6 @@
     <string name="group_you">Du</string>
     <string name="nav_more">Mehr</string>
 
-    <string name="placeholder_title">Kommt bald</string>
-    <string name="placeholder_message">Dieser Bereich fehlt in der App noch. Nutze bis dahin die HolyArrs-Web-App.</string>
 
     <string name="common_retry">Erneut versuchen</string>
     <string name="common_back">Zurück</string>
