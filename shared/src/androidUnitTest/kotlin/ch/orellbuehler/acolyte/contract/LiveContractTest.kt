@@ -178,6 +178,53 @@ class LiveContractTest {
         )
     }
 
+    private suspend fun brokenOnOlderServer(client: ApiClient): List<String> {
+        val problems = mutableListOf<String>()
+        for (endpoint in readEndpoints()) {
+            @Suppress("UNCHECKED_CAST")
+            val typed = endpoint as Endpoint<Unit, Any?>
+            try {
+                try {
+                    client.call(typed)
+                } catch (e: ApiException) {
+                    if (e.error.code != ApiErrorCode.TIMEOUT) throw e
+                    client.call(typed)
+                }
+            } catch (e: ApiException) {
+                if (e.error.status == 404) continue
+                problems += "${endpoint.key}: ${e.error.code} ${e.error.status} ${e.error.message.take(300)}"
+            }
+        }
+        return problems
+    }
+
+    @Test
+    fun olderServersStillWork() {
+        assumeTrue("ACOLYTE_LIVE_URL is not set", url.isNotBlank() && user.isNotBlank())
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            try {
+                for (device in listOf(null, "Live test TV")) {
+                    val sdk = sdk(scope)
+                    sdk.session.restore()
+                    val flow = sdk.signIn(device)
+                    flow.connect(url)
+                    flow.signIn(user, password)
+                    assertEquals(SignInStep.DONE, flow.state.value.step, "sign-in as $device: ${flow.state.value.error}")
+                    val failed = everydayScreens(sdk).filterValues { it != null }
+                    assertEquals(emptyMap(), failed, "screens that failed, signed in as $device")
+                    if (device == null) {
+                        val client = sdk.session.client ?: fail("no client after sign-in")
+                        assertEquals(emptyList(), brokenOnOlderServer(client), "read endpoints that fail against the older server")
+                    }
+                    sdk.session.signOut()
+                }
+            } finally {
+                scope.cancel()
+            }
+        }
+    }
+
     @Test
     fun appSignInReachesWhatTheTelevisionsShow() {
         assumeTrue("ACOLYTE_LIVE_URL is not set", url.isNotBlank() && user.isNotBlank())
