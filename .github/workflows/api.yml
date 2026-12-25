@@ -5,7 +5,9 @@ name: API Conformance
 #   contract every endpoint the client calls exists in that spec with the same
 #            parameters, permission and part, and its models fit the typed schemas
 #   live     the published image of that release, set up over the API, answers
-#            every read endpoint in a shape the models decode strictly
+#            every read endpoint in a shape the models decode strictly; the
+#            release in api/MIN_VERSION, the oldest one a release claims to work
+#            with, still serves the everyday screens
 #   drift    (weekly and manual) what changed upstream, in the latest release and
 #            on main, for the endpoints the app uses; opens or updates an issue
 
@@ -128,6 +130,12 @@ jobs:
 
       - name: Run the client against the live server
         run: ./gradlew shared:testDebugUnitTest --tests 'ch.orellbuehler.acolyte.contract.LiveContractTest'
+
+      - name: Boot the oldest supported HolyArrs
+        run: ACOLYTE_LIVE_IMAGE="holyarrs/holyarrs:$(tr -d '[:space:]' < api/MIN_VERSION)" scripts/api/live-server.sh start
+
+      - name: Run the client against the oldest supported server
+        run: ./gradlew shared:testDebugUnitTest --tests 'ch.orellbuehler.acolyte.contract.LiveContractTest.olderServersStillWork'
 
       - name: Server log
         if: failure()

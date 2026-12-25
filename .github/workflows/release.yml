@@ -259,8 +259,10 @@ jobs:
           # release reads as the previous version.
           releaseName: ${{ steps.version.outputs.tag }}
 
-  # Adds a "Downloads" section to the release notes that says which file is for which device.
-  # The owner's text is kept: the section is appended once, found again by its marker.
+  # Adds two sections to the release notes: which HolyArrs versions the release works with
+  # (api/MIN_VERSION and api/VERSION at the release's tag, both tested by api.yml) and which
+  # file is for which device. The owner's text is kept: each section is appended once, found
+  # again by its marker.
   release-notes:
     needs: release-exists
     if: contains(needs.release-exists.outputs.platforms, ' android ') || contains(needs.release-exists.outputs.platforms, ' androidtv ')
@@ -269,7 +271,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Append the downloads section
+      - name: Append the compatibility and downloads sections
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -287,29 +289,48 @@ jobs:
             if gh release view "$candidate" > /dev/null 2>&1; then RELEASE="$candidate"; break; fi
           done
           if [ -z "$RELEASE" ]; then
-            echo "::notice::No GitHub release found for $TAG; nothing to add the downloads section to."
+            echo "::notice::No GitHub release found for $TAG; nothing to add the sections to."
             exit 0
           fi
-          BODY="$(gh release view "$RELEASE" --json body --jq .body)"
-          if printf '%s' "$BODY" | grep -q 'acolyte-downloads'; then
+          NOTES="$RUNNER_TEMP/notes.md"
+          gh release view "$RELEASE" --json body --jq .body > "$NOTES"
+
+          pinned() {
+            gh api -H 'Accept: application/vnd.github.raw' "repos/$GH_REPO/contents/api/$1?ref=$RELEASE" | tr -d '[:space:]'
+          }
+          if grep -q 'acolyte-compatibility' "$NOTES"; then
+            echo "The release notes already have a compatibility section."
+          elif OLDEST="$(pinned MIN_VERSION)" && NEWEST="$(pinned VERSION)"; then
+            {
+              echo
+              echo '<!-- acolyte-compatibility -->'
+              echo '## Compatible HolyArrs versions'
+              echo
+              echo "HolyArrs **$OLDEST** to **$NEWEST**, both tested with this release. Newer servers usually work too, but were not tested. Features that HolyArrs added after your server's version need a server update."
+            } >> "$NOTES"
+          else
+            echo "::warning::Could not read api/MIN_VERSION and api/VERSION at $RELEASE; the release notes do not say which HolyArrs versions it works with."
+          fi
+
+          if grep -q 'acolyte-downloads' "$NOTES"; then
             echo "The release notes already have a downloads section."
-            exit 0
+          else
+            {
+              echo
+              echo '<!-- acolyte-downloads -->'
+              echo '## Downloads'
+              echo
+              case "$PLATFORMS" in *' android '*)
+                echo "- \`acolyte-$VERSION.apk\`: Android phones and tablets (install directly)"
+                echo "- \`acolyte-$VERSION.aab\`: the same app as an Android App Bundle for Google Play (not installable)" ;;
+              esac
+              case "$PLATFORMS" in *' androidtv '*)
+                echo "- \`acolyte-tv-$VERSION.apk\`: Android TV and Google TV (install directly, for example with \`adb install\`)"
+                echo "- \`acolyte-tv-$VERSION.aab\`: the same app as an Android App Bundle for Google Play (not installable)" ;;
+              esac
+            } >> "$NOTES"
           fi
-          {
-            printf '%s\n\n' "$BODY"
-            echo '<!-- acolyte-downloads -->'
-            echo '## Downloads'
-            echo
-            case "$PLATFORMS" in *' android '*)
-              echo "- \`acolyte-$VERSION.apk\`: Android phones and tablets (install directly)"
-              echo "- \`acolyte-$VERSION.aab\`: the same app as an Android App Bundle for Google Play (not installable)" ;;
-            esac
-            case "$PLATFORMS" in *' androidtv '*)
-              echo "- \`acolyte-tv-$VERSION.apk\`: Android TV and Google TV (install directly, for example with \`adb install\`)"
-              echo "- \`acolyte-tv-$VERSION.aab\`: the same app as an Android App Bundle for Google Play (not installable)" ;;
-            esac
-          } > "$RUNNER_TEMP/notes.md"
-          gh release edit "$RELEASE" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release edit "$RELEASE" --notes-file "$NOTES"
 
   androidtv-release:
     needs: release-exists

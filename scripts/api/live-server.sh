@@ -4,6 +4,8 @@
 # LiveContractTest reads (appended to $GITHUB_ENV in CI).
 #
 # Usage: scripts/api/live-server.sh [start|stop]
+# ACOLYTE_LIVE_IMAGE=holyarrs/holyarrs:<tag> boots another release, such as the
+# oldest supported one in api/MIN_VERSION.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -69,7 +71,7 @@ if [ -n "${GITHUB_ENV:-}" ]; then
 	echo "::add-mask::$PASSWORD"
 	echo "::add-mask::$key"
 	echo "$vars" >> "$GITHUB_ENV"
-	echo "HolyArrs $VERSION is set up on $BASE"
+	echo "$IMAGE is set up on $BASE"
 else
 	echo "$vars" | sed 's/^/export /'
 fi
