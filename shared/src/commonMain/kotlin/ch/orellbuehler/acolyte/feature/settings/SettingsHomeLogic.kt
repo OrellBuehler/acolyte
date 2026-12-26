@@ -3,11 +3,13 @@ package ch.orellbuehler.acolyte.feature.settings
 import ch.orellbuehler.acolyte.api.model.SettingsStatusAnswer
 import ch.orellbuehler.acolyte.api.model.SettingsStatusItem
 import ch.orellbuehler.acolyte.feature.Tone
+import ch.orellbuehler.acolyte.session.Account
 
 enum class SettingsHomeStanding {
     OK,
     ATTENTION,
     UNSET,
+    OFF,
     UNKNOWN,
 }
 
@@ -22,6 +24,7 @@ data class SettingsHomePage(
     val page: SettingsPage,
     val standing: SettingsHomeStanding = SettingsHomeStanding.UNKNOWN,
     val count: Int = 0,
+    val opens: SettingsPage? = page,
 )
 
 data class SettingsHomeGroup(
@@ -91,19 +94,25 @@ internal object SettingsHomeLogic {
     }
 
     fun groups(
-        pages: List<Pair<SettingsGroup, List<SettingsPage>>>,
+        account: Account,
         answer: SettingsStatusAnswer?,
     ): List<SettingsHomeGroup> =
-        pages
+        SettingsCatalog
+            .groups(account)
             .filter { it.first != SettingsGroup.ACCOUNT }
             .map { (group, list) ->
-                val (groupStanding, groupCount) = standing(answer, list.map { it.href })
+                val (off, on) = list.partition { SettingsCatalog.isOff(account, it) }
+                val (groupStanding, groupCount) = standing(answer, on.map { it.href })
                 SettingsHomeGroup(
                     group = group,
                     pages =
                         list.map { page ->
-                            val (pageStanding, pageCount) = standing(answer, listOf(page.href))
-                            SettingsHomePage(page, pageStanding, pageCount)
+                            if (page in off) {
+                                SettingsHomePage(page, SettingsHomeStanding.OFF, opens = SettingsCatalog.whereToTurnOn(account, page))
+                            } else {
+                                val (pageStanding, pageCount) = standing(answer, listOf(page.href))
+                                SettingsHomePage(page, pageStanding, pageCount)
+                            }
                         },
                     standing = groupStanding,
                     count = groupCount,

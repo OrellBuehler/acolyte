@@ -22,7 +22,6 @@
     <string name="tv_phone_what_other">Dieser Bildschirm</string>
     <string name="tv_phone_what_person">Personenseiten</string>
     <string name="tv_phone_what_reports">Meldungen</string>
-    <string name="tv_placeholder_body">%1$s kommt bald auf Android TV. Nutze vorerst die App auf deinem Telefon.</string>
     <string name="tv_reload">Neu laden</string>
     <string name="tv_section_account">Mein Konto</string>
     <string name="tv_section_calendar">Kalender</string>
@@ -43,6 +42,7 @@
     <string name="tv_section_stats">Statistik</string>
     <string name="tv_settings_account">Angemeldet als</string>
     <string name="tv_settings_server">Server</string>
+    <string name="tv_settings_off">Auf diesem Server ausgeschaltet</string>
     <string name="tv_settings_sign_out">Abmelden</string>
     <string name="tv_settings_privacy">Datenschutzerklärung: orellbuehler.github.io/acolyte/de/privacy</string>
     <string name="tv_signin_name">Name</string>

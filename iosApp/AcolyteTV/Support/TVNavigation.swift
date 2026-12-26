@@ -85,6 +85,11 @@ enum TVSections {
     static func tabs(for account: AccountInfo) -> [SectionID] {
         order.filter { visible($0, for: account) } + [.settings]
     }
+
+    static func off(for account: AccountInfo) -> [SectionID] {
+        let off = account.moreGroups.flatMap(\.off)
+        return order.filter { off.contains($0) }
+    }
 }
 
 struct TVTabHost<Root: View>: View {
@@ -197,28 +202,6 @@ struct TVOpenOnPhoneView: View {
                 .font(.title2.bold())
                 .foregroundStyle(Theme.text)
             Text(L10n.format("tv.phone.body", what))
-                .font(.callout)
-                .foregroundStyle(Theme.textMuted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: Theme.TV.readableWidth)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-struct TVPlaceholderView: View {
-    let section: SectionID
-
-    var body: some View {
-        VStack(spacing: 28) {
-            Image(systemName: section.symbol)
-                .font(.system(size: 96))
-                .foregroundStyle(Theme.textMuted)
-                .accessibilityHidden(true)
-            Text(section.title)
-                .font(.title2.bold())
-                .foregroundStyle(Theme.text)
-            Text(L10n.format("tv.placeholder.body", section.title))
                 .font(.callout)
                 .foregroundStyle(Theme.textMuted)
                 .multilineTextAlignment(.center)

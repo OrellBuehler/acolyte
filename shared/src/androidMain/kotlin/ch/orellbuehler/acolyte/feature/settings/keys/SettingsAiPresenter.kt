@@ -1,5 +1,6 @@
 package ch.orellbuehler.acolyte.feature.settings.keys
 
+import ch.orellbuehler.acolyte.aiAppsAvailable
 import ch.orellbuehler.acolyte.api.Api
 import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiErrorCode
@@ -25,6 +26,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+data class SettingsKeysAiKey(
+    val id: Long,
+    val label: String,
+    val hint: String,
+    val createdAt: String,
+    val lastUsedAt: String?,
+    val groups: List<String>,
+)
 
 data class SettingsAiState(
     val status: LoadStatus = LoadStatus(),
@@ -75,7 +85,7 @@ class SettingsAiPresenter internal constructor(
     suspend fun refresh() {
         lock.withLock {
             val me = account()
-            if (me == null || me.isHeld(SettingsKeysLogic.AI_FEATURE)) {
+            if (me == null || !me.aiAppsAvailable) {
                 mutableState.update { it.copy(status = LoadStatus.ready, available = false) }
                 return
             }

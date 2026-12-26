@@ -1,15 +1,8 @@
 package ch.orellbuehler.acolyte.ui.settings
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
-import ch.orellbuehler.acolyte.R
-import ch.orellbuehler.acolyte.ui.components.EmptyView
-import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
 import ch.orellbuehler.acolyte.ui.nav.SettingsAiRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsAlertsRoute
 import ch.orellbuehler.acolyte.ui.nav.SettingsApiRoute
@@ -52,18 +45,4 @@ fun NavGraphBuilder.settingsRoutes(nav: NavHostController) {
     composable<SettingsMediaServersRoute> { SettingsMediaServersScreen(pop, open) }
     composable<SettingsStorageRoute> { SettingsStorageScreen(pop) }
     composable<SettingsStorageGroupsRoute> { SettingsStorageGroupsScreen(pop) }
-}
-
-@Composable
-fun SettingsPagePlaceholder(
-    title: Int,
-    onBack: () -> Unit,
-) {
-    ScreenScaffold(title = stringResource(title), onBack = onBack) { padding ->
-        EmptyView(
-            title = stringResource(R.string.placeholder_title),
-            message = stringResource(R.string.placeholder_message),
-            modifier = Modifier.padding(padding),
-        )
-    }
 }

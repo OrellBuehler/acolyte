@@ -19,13 +19,10 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import ch.orellbuehler.acolyte.nav.Section
 import ch.orellbuehler.acolyte.session.Account
 import ch.orellbuehler.acolyte.tv.R
-import ch.orellbuehler.acolyte.tv.components.TvPlaceholderView
 
 object TvSections {
     val order: List<Section> =
@@ -39,6 +36,8 @@ object TvSections {
     ): Boolean = section in account.tabs || account.moreGroups.any { section in it.sections }
 
     fun tabs(account: Account): List<Section> = order.filter { visible(it, account) } + Section.SETTINGS
+
+    fun off(account: Account): List<Section> = order.filter { account.isOff(it) }
 }
 
 @get:StringRes
@@ -95,8 +94,3 @@ val Section.icon: ImageVector
             Section.SETTINGS -> Icons.Rounded.Settings
             Section.ACCOUNT -> Icons.Rounded.AccountCircle
         }
-
-@Composable
-fun TvSectionPlaceholder(section: Section) {
-    TvPlaceholderView(stringResource(section.titleRes), section.icon)
-}

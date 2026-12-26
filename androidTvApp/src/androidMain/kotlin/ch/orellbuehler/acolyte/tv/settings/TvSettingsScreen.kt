@@ -24,6 +24,8 @@ import ch.orellbuehler.acolyte.tv.R
 import ch.orellbuehler.acolyte.tv.components.TvActionButton
 import ch.orellbuehler.acolyte.tv.components.TvConfirmDialog
 import ch.orellbuehler.acolyte.tv.nav.LocalTvSignOut
+import ch.orellbuehler.acolyte.tv.nav.TvSections
+import ch.orellbuehler.acolyte.tv.nav.titleRes
 import ch.orellbuehler.acolyte.tv.theme.TvColors
 import ch.orellbuehler.acolyte.tv.theme.TvMetrics
 import ch.orellbuehler.acolyte.tv.theme.TvType
@@ -47,6 +49,8 @@ fun TvSettingsScreen(account: Account) {
         Column(Modifier.widthIn(max = TvMetrics.readableWidth), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SettingsRow(stringResource(R.string.tv_settings_server), account.serverName.ifEmpty { account.serverUrl })
             SettingsRow(stringResource(R.string.tv_settings_account), account.displayName.ifEmpty { account.userName })
+            val off = TvSections.off(account).map { stringResource(it.titleRes) }
+            if (off.isNotEmpty()) SettingsRow(stringResource(R.string.tv_settings_off), off.joinToString())
         }
         trusted?.let { pin ->
             Column(Modifier.widthIn(max = TvMetrics.readableWidth), verticalArrangement = Arrangement.spacedBy(6.dp)) {

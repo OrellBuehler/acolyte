@@ -38,6 +38,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.orellbuehler.acolyte.R
+import ch.orellbuehler.acolyte.aiApprovalsAvailable
+import ch.orellbuehler.acolyte.aiAppsAvailable
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.image.ImageSize

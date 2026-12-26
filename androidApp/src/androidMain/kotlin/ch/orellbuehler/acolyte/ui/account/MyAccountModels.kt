@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.orellbuehler.acolyte.AcolyteSdk
+import ch.orellbuehler.acolyte.aiConnect
 import ch.orellbuehler.acolyte.api.model.AccountFollow
 import ch.orellbuehler.acolyte.api.model.AccountSession
 import ch.orellbuehler.acolyte.api.model.AccountSsoLink

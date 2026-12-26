@@ -30,6 +30,13 @@ struct MoreView: View {
                         }
                         .badge(section == .requests ? model.inbox.requestsBadge : 0)
                     }
+                    ForEach(group.off) { section in
+                        if account.canSwitchParts {
+                            NavigationLink(value: Route.settingsParts) { offRow(section) }
+                        } else {
+                            offRow(section)
+                        }
+                    }
                 } header: {
                     if let title = group.group.title {
                         Text(title)
@@ -52,6 +59,19 @@ struct MoreView: View {
             Button(L10n.tr("account.sign.out"), role: .destructive) { model.signOut() }
         } message: {
             Text(L10n.tr("account.sign.out.message"))
+        }
+    }
+
+    private func offRow(_ section: SectionID) -> some View {
+        Label {
+            VStack(alignment: .leading) {
+                Text(section.title)
+                Text(L10n.tr("section.off"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textMuted)
+            }
+        } icon: {
+            Image(systemName: section.symbol)
         }
     }
 

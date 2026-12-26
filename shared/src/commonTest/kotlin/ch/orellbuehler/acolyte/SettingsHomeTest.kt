@@ -5,6 +5,7 @@ import ch.orellbuehler.acolyte.api.model.PartView
 import ch.orellbuehler.acolyte.api.model.Parts
 import ch.orellbuehler.acolyte.api.model.SettingsStatusAnswer
 import ch.orellbuehler.acolyte.api.model.SettingsStatusItem
+import ch.orellbuehler.acolyte.api.platformHasAiApps
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.downloads.DownloadBadges
@@ -47,7 +48,7 @@ class SettingsHomeTest {
         assertTrue(SettingsPage.REMOTE_ACCESS in pages)
         assertTrue(SettingsPage.PARTS in pages)
         assertFalse(SettingsPage.AI in pages)
-        assertTrue(SettingsPage.AI in pagesOf(account("owner", listOf("settings"), held = emptyList())))
+        assertEquals(platformHasAiApps, SettingsPage.AI in pagesOf(account("owner", listOf("settings"), held = emptyList())))
     }
 
     @Test
@@ -90,6 +91,31 @@ class SettingsHomeTest {
         val allOff = pagesOf(account("owner", listOf("settings"), off = listOf("movies", "shows", "music")))
         assertFalse(SettingsPage.TITLE_DEFAULTS in allOff)
         assertFalse(SettingsPage.NAMING in allOff)
+    }
+
+    private fun offPages(account: Account) =
+        SettingsHomeLogic
+            .groups(account, answer)
+            .flatMap { it.pages }
+            .filter { it.standing == SettingsHomeStanding.OFF }
+
+    @Test
+    fun switchedOffPagesAreListedAndLeadToParts() {
+        val off = listOf("music", "subtitles")
+        val owner = offPages(account("owner", listOf("settings"), off = off, held = emptyList()))
+        assertEquals(listOf(SettingsPage.MUSIC, SettingsPage.SUBTITLES), owner.map { it.page })
+        assertTrue(owner.all { it.opens == SettingsPage.PARTS })
+        val editor = offPages(account("member", listOf("settings"), off = off, held = emptyList()))
+        assertEquals(listOf(SettingsPage.MUSIC, SettingsPage.SUBTITLES), editor.map { it.page })
+        assertTrue(editor.all { it.opens == null })
+        assertTrue(offPages(account("owner", listOf("settings"), off = off, mustTwoFactor = true)).isEmpty())
+    }
+
+    @Test
+    fun heldPagesAreListedWhereTheAppHasThem() {
+        val held = offPages(account("owner", listOf("settings")))
+        assertEquals(if (platformHasAiApps) listOf(SettingsPage.AI) else emptyList(), held.map { it.page })
+        assertTrue(held.all { it.opens == null })
     }
 
     @Test
@@ -137,7 +163,7 @@ class SettingsHomeTest {
         assertEquals(SettingsHomeStanding.OK to 0, SettingsHomeLogic.standing(answer, listOf("/settings/alerts")))
         assertEquals(SettingsHomeStanding.UNKNOWN to 0, SettingsHomeLogic.standing(answer, listOf("/settings/logs")))
         assertEquals(SettingsHomeStanding.UNKNOWN to 0, SettingsHomeLogic.standing(null, listOf("/settings/backups")))
-        val groups = SettingsHomeLogic.groups(SettingsCatalog.groups(account("owner", listOf("settings"))), answer)
+        val groups = SettingsHomeLogic.groups(account("owner", listOf("settings")), answer)
         val system = groups.first { it.group == SettingsGroup.SYSTEM }
         assertEquals(SettingsHomeStanding.ATTENTION, system.standing)
         assertEquals(1, system.count)

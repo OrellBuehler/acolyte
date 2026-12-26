@@ -412,33 +412,3 @@ final class PeopleDriver: @unchecked Sendable, ReauthHosting {
         presenter.state.value.users.first { $0.id == id }
     }
 }
-
-final class AiConnectDriver: @unchecked Sendable, ReauthHosting {
-    private let presenter: AiConnectPresenter
-
-    let reauth: ReauthDriver
-
-    init(presenter: AiConnectPresenter) {
-        self.presenter = presenter
-        reauth = ReauthDriver(gate: presenter.reauth)
-    }
-
-    func watch(deliver: @MainActor @Sendable (AiConnectInfo) -> Void) async {
-        for await state in presenter.state {
-            let mapped = Mapping.aiConnect(state)
-            await deliver(mapped)
-        }
-    }
-
-    func load() async {
-        do {
-            try await presenter.load()
-        } catch {}
-    }
-
-    func allow() async {
-        do {
-            try await presenter.allow()
-        } catch {}
-    }
-}

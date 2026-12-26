@@ -13,8 +13,11 @@ struct TVSignInView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 40) {
-                if !store.info.discreet {
+                VStack(spacing: 16) {
                     TVBrandMark(size: 140)
+                    Text(verbatim: "Acolyte")
+                        .font(.headline)
+                        .foregroundStyle(Theme.text)
                 }
                 if store.info.plainHttp {
                     TVNoticeBanner(text: L10n.tr("signin.plain.http"))
