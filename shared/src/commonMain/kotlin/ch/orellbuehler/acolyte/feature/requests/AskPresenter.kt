@@ -214,20 +214,10 @@ class AskPresenter internal constructor(
                     return
                 }
                 show = found
-                val library =
-                    if (found.titleId >
-                        0
-                    ) {
-                        api
-                            .result(RequestsEndpoints.titleSeasons, "id" to found.titleId)
-                            .valueOrNull()
-                            ?.seasons
-                            .orEmpty()
-                    } else {
-                        emptyList()
-                    }
-                val kept = library.filter { it.keepUpToDate }.map { it.number }.toSet()
-                val complete = library.filter { it.number > 0 && it.aired > 0 && it.inLibrary >= it.aired }.map { it.number }.toSet()
+                val owned =
+                    if (found.titleId > 0) api.result(LibraryEndpoints.titleVersions, "id" to found.titleId).valueOrNull() else null
+                val kept = owned?.let { keptSeasons(it) }.orEmpty()
+                val complete = owned?.let { completeSeasons(it) }.orEmpty()
                 val rows =
                     found.seasons.sortedBy { it.number }.map { s ->
                         AskSeasonRow(
@@ -342,6 +332,7 @@ class AskPresenter internal constructor(
         mutableState.update { it.copy(busy = true, error = null) }
         val lines = (listOf(start.selected) + start.alsoPills.filter { it.key in start.also }.map { it.key }).filter { it !in sent }
         var last: AskAnswer? = null
+        var refused: ApiError? = null
         for (line in lines.ifEmpty { listOf("") }) {
             when (val result = api.result(RequestsEndpoints.make, body(start, line))) {
                 is ApiResult.Ok -> {
@@ -349,12 +340,19 @@ class AskPresenter internal constructor(
                     last = result.value
                 }
                 is ApiResult.Failed -> {
-                    mutableState.update { it.copy(busy = false, error = result.error, also = it.also - sent) }
-                    return
+                    if (result.error.status != CONFLICT) {
+                        refused = result.error
+                        break
+                    }
+                    refused = refused ?: result.error
                 }
             }
         }
-        inbox.refresh()
+        if (last != null) inbox.refresh()
+        if (refused != null) {
+            mutableState.update { it.copy(busy = false, error = refused, also = it.also - sent) }
+            return
+        }
         val answer = last
         val outcome =
             when {
@@ -408,6 +406,8 @@ class AskPresenter internal constructor(
         transform: (AskSeasonRow) -> AskSeasonRow,
     ) = mutableState.update { s -> s.copy(seasons = s.seasons.map { if (it.number == number) transform(it) else it }) }
 }
+
+private const val CONFLICT = 409
 
 internal fun showId(
     show: LookupShow?,

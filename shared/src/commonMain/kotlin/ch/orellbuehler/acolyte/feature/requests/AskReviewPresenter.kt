@@ -271,11 +271,10 @@ class AskReviewPresenter internal constructor(
         change { s ->
             val row = rows(s).firstOrNull { it.number == number } ?: return@change s
             val pick = seasonPick(row, s.seasonTicks[number])
-            val next = if (pick.tick == Tick.ALL) emptyList() else row.episodes.ifEmpty { pick.asked }
-            if (pick.tick != Tick.ALL && row.episodes.isEmpty()) {
+            if (row.episodes.isEmpty() && pick.tick == Tick.NONE) {
                 s.copy(seasonTicks = s.seasonTicks - number)
             } else {
-                s.copy(seasonTicks = s.seasonTicks + (number to next))
+                s.copy(seasonTicks = s.seasonTicks + (number to if (pick.tick == Tick.ALL) emptyList() else row.episodes))
             }
         }
 

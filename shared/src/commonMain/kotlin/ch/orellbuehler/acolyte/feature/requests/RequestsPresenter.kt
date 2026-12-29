@@ -388,6 +388,7 @@ class RequestsPresenter internal constructor(
             is ApiResult.Ok -> {
                 mutableState.update { s -> s.copy(asks = s.asks.filter { it.id != id }, busy = false) }
                 note(RequestsNoteKind.REMOVED, count = 1)
+                inbox.refresh()
                 read(quiet = true)
             }
             is ApiResult.Failed -> {
@@ -427,6 +428,7 @@ class RequestsPresenter internal constructor(
             .onSuccess { answer ->
                 mutableState.update { it.copy(busy = false) }
                 note(if (answer.removed > 0) RequestsNoteKind.REMOVED else RequestsNoteKind.NOTHING_TO_REMOVE, count = answer.removed)
+                inbox.refresh()
                 read(quiet = true)
             }.onFailure { error ->
                 mutableState.update { it.copy(busy = false) }
@@ -441,6 +443,7 @@ class RequestsPresenter internal constructor(
             is ApiResult.Ok -> {
                 mutableState.update { s -> s.copy(asks = s.asks.filter { it.id != id }, busy = false) }
                 note(RequestsNoteKind.TAKEN_BACK, name = ask.name)
+                inbox.refresh()
                 read(quiet = true)
                 null
             }

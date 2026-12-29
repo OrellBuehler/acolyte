@@ -298,16 +298,3 @@ data class AskableAlbum(
     val kept: Boolean = false,
     @SerialName("left_out") val leftOut: Boolean = false,
 )
-
-@Serializable
-data class AskTitleSeason(
-    val number: Int = 0,
-    val aired: Int = 0,
-    @SerialName("in_library") val inLibrary: Int = 0,
-    @SerialName("keep_up_to_date") val keepUpToDate: Boolean = false,
-)
-
-@Serializable
-data class AskTitleSeasons(
-    val seasons: List<AskTitleSeason> = emptyList(),
-)

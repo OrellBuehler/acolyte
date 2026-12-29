@@ -19,6 +19,8 @@ import ch.orellbuehler.acolyte.api.model.TitleScore
 import ch.orellbuehler.acolyte.api.model.TitleVideo
 import ch.orellbuehler.acolyte.api.model.replacingStates
 import ch.orellbuehler.acolyte.feature.Tone
+import ch.orellbuehler.acolyte.feature.requests.completeSeasons
+import ch.orellbuehler.acolyte.feature.requests.keptSeasons
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -321,22 +323,8 @@ object TitleLogic {
         all: List<Int>,
         owned: OwnedTitle,
     ): List<Int> {
-        val kept =
-            if (owned.keepUpToDate) {
-                owned.show
-                    ?.seasons
-                    .orEmpty()
-                    .filter { it.keepUpToDate }
-                    .map { it.number }
-            } else {
-                emptyList()
-            }
-        val complete =
-            owned.show
-                ?.seasons
-                .orEmpty()
-                .filter { it.number > 0 && it.aired > 0 && it.inLibrary >= it.aired }
-                .map { it.number }
+        val kept = keptSeasons(owned)
+        val complete = completeSeasons(owned)
         return all.filter { it > 0 && it !in kept && it !in complete }.sorted()
     }
 
