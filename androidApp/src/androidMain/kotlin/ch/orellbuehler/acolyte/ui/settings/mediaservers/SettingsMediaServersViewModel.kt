@@ -49,9 +49,19 @@ class SettingsMediaServersViewModel(
 
     fun setOnDelete(on: Boolean) = presenter.setOnDelete(on)
 
-    fun setPathFrom(text: String) = presenter.setPathFrom(text)
+    fun setPathFrom(
+        index: Int,
+        text: String,
+    ) = presenter.setPathFrom(index, text)
 
-    fun setPathTo(text: String) = presenter.setPathTo(text)
+    fun setPathTo(
+        index: Int,
+        text: String,
+    ) = presenter.setPathTo(index, text)
+
+    fun addPath() = presenter.addPath()
+
+    fun removePath(index: Int) = presenter.removePath(index)
 
     fun setAllowLocalNetwork(on: Boolean) = presenter.setAllowLocalNetwork(on)
 

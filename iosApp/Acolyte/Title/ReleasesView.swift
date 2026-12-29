@@ -328,6 +328,8 @@ private struct ReleaseFilesList: View {
 
     private func reasonText(_ reason: String) -> String {
         switch reason {
+        case "old_server": L10n.format("common.needs.server", "1.4.13")
+        case "check_gone": L10n.tr("title.release.files.none.gone")
         case "usenet": L10n.tr("title.release.files.none.usenet")
         case "magnet": L10n.tr("title.release.files.none.magnet")
         case "grab_limit": L10n.tr("title.release.files.none.grab.limit")

@@ -8,5 +8,5 @@ fun SettingsApiScreen(
     onBack: () -> Unit,
     onOpen: (Any) -> Unit,
 ) {
-    SettingsApiPage(onBack)
+    SettingsApiPage(onBack, onOpen)
 }

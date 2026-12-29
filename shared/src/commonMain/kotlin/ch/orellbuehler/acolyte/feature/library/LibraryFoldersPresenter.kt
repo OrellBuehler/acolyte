@@ -32,6 +32,7 @@ import kotlinx.coroutines.sync.withLock
 enum class FolderHealth {
     OK,
     MISSING,
+    OTHER_DRIVE,
     READ_ONLY,
     NO_HARDLINK,
     COPIES_EXPECTED,
@@ -138,6 +139,7 @@ class LibraryFoldersPresenter internal constructor(
 
     private fun health(f: LibraryFolder): Pair<FolderHealth, Tone> =
         when {
+            f.otherDrive -> FolderHealth.OTHER_DRIVE to Tone.FAIL
             f.lookOnly && f.health == "missing" -> FolderHealth.MISSING to Tone.FAIL
             f.lookOnly -> FolderHealth.LOOK_ONLY to Tone.OK
             f.health == "ok" -> FolderHealth.OK to Tone.OK
@@ -305,6 +307,10 @@ class LibraryFoldersPresenter internal constructor(
         on: Boolean,
     ) {
         if (change(id, FolderChange(copiesExpected = on))) check(id)
+    }
+
+    suspend fun useThisDrive(id: Long) {
+        if (change(id, FolderChange(thisDrive = true))) check(id)
     }
 
     suspend fun setLookOnly(

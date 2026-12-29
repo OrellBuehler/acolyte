@@ -236,6 +236,8 @@ fun statusNoticeText(notice: SettingsStatusNotice): String {
             SettingsStatusNoticeKind.UPDATE_SAVE_FAILED -> stringResource(R.string.settings_status_notice_save_failed)
             SettingsStatusNoticeKind.UPDATE_INSTALL_FAILED -> stringResource(R.string.settings_status_notice_install_failed)
             SettingsStatusNoticeKind.UPDATE_GO_BACK_FAILED -> stringResource(R.string.settings_status_notice_go_back_failed)
+            SettingsStatusNoticeKind.UPDATE_DONE -> stringResource(R.string.settings_status_notice_updated, notice.version)
+            SettingsStatusNoticeKind.UPDATE_WENT_BACK -> stringResource(R.string.settings_status_notice_went_back, notice.version)
             SettingsStatusNoticeKind.BUNDLE_FAILED -> stringResource(R.string.settings_status_notice_bundle_failed)
         }
     val error = notice.error

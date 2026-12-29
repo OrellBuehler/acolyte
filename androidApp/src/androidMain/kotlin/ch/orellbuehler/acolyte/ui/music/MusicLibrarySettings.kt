@@ -89,6 +89,8 @@ fun MusicLibrarySettings(
                 false,
             ) { actions.act { refreshDetails() } }
             HorizontalDivider()
+            SettingRow(stringResource(R.string.match_title), stringResource(R.string.match_artist_hint), false) { actions.openSheet("match") }
+            HorizontalDivider()
             SettingRow(stringResource(R.string.music_lib_history), null, false) { actions.nav.openRoute(Routes.history(state.titleId)) }
             HorizontalDivider()
             SettingRow(stringResource(R.string.music_lib_delete), null, true) { actions.openSheet("remove") }

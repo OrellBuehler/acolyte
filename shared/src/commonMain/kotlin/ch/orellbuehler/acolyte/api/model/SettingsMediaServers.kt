@@ -21,11 +21,18 @@ internal data class SettingsMediaServersItem(
     @SerialName("on_delete") val onDelete: Boolean = false,
     @SerialName("path_from") val pathFrom: String = "",
     @SerialName("path_to") val pathTo: String = "",
+    @SerialName("extra_path_mappings") val extraPathMappings: List<SettingsMediaServersPathPair> = emptyList(),
     @SerialName("allow_local_network") val allowLocalNetwork: Boolean = false,
     @SerialName("web_url") val webUrl: String = "",
     @SerialName("plain_password") val plainPassword: Boolean = false,
     @SerialName("last_ok_at") val lastOkAt: String = "",
     @SerialName("last_error") val lastError: String = "",
+)
+
+@Serializable
+internal data class SettingsMediaServersPathPair(
+    @SerialName("path_from") val pathFrom: String = "",
+    @SerialName("path_to") val pathTo: String = "",
 )
 
 @Serializable
@@ -41,6 +48,7 @@ internal data class SettingsMediaServersInput(
     @SerialName("on_delete") val onDelete: Boolean? = null,
     @SerialName("path_from") val pathFrom: String? = null,
     @SerialName("path_to") val pathTo: String? = null,
+    @SerialName("extra_path_mappings") val extraPathMappings: List<SettingsMediaServersPathPair>? = null,
     @SerialName("allow_local_network") val allowLocalNetwork: Boolean? = null,
     @SerialName("plain_password") val plainPassword: Boolean? = null,
     @SerialName("web_url") val webUrl: String? = null,

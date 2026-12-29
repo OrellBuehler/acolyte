@@ -27,6 +27,7 @@ fun tvLibraryLabel(status: LibraryStatus): String =
         LibraryLabel.FAILED_EPISODES -> pluralStringResource(R.plurals.tv_title_state_failed_episodes, status.count, status.count)
         LibraryLabel.EPISODES_OF -> stringResource(R.string.tv_title_state_episodes_of, status.count, status.total)
         LibraryLabel.DOWNLOAD_FAILED -> stringResource(R.string.tv_title_state_download_failed)
+        LibraryLabel.MISSING_FILE -> stringResource(R.string.tv_title_state_missing_file)
         LibraryLabel.NOT_DOWNLOADED -> stringResource(R.string.tv_title_state_not_downloaded)
     }
 

@@ -223,6 +223,10 @@ final class TitleDriver: @unchecked Sendable {
         RelinkDriver(presenter: presenter.relink(versionId: versionId))
     }
 
+    func makeChangeMatch() -> ChangeMatchDriver {
+        ChangeMatchDriver(presenter: presenter.changeMatch())
+    }
+
     func makeSeasonBrowser() -> SeasonBrowserDriver {
         let year = Calendar.current.component(.year, from: Date())
         return SeasonBrowserDriver(presenter: presenter.seasonBrowser(thisYear: Int32(year)))
@@ -240,6 +244,14 @@ final class ShowSeasonsDriver: @unchecked Sendable {
     init(presenter: ShowSeasonsPresenter, title: TitlePresenter) {
         self.presenter = presenter
         self.title = title
+    }
+
+    func clearNamesProblem() { presenter.clearNamesProblem() }
+
+    func saveNames(_ season: Int, _ names: [SeasonNameInfo]) async -> Bool {
+        let list = names.map { SeasonSearchName(name: $0.name, first: $0.first.map { KotlinInt(int: Int32($0)) }) }
+        let saved = try? await presenter.saveNames(season: Int32(season), names: list)
+        return saved?.boolValue ?? false
     }
 
     func watch(deliver: @MainActor @Sendable (ShowSeasonsInfo) -> Void) async {

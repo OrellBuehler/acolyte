@@ -161,7 +161,7 @@ class AcolyteSdk internal constructor(
 
     fun signIn(appSignInDevice: String? = null): SignInFlow = SignInFlow(session, appSignInDevice?.trim()?.takeIf { it.isNotEmpty() })
 
-    fun health(): HealthPresenter = HealthPresenter(session.api, { session.account })
+    fun health(): HealthPresenter = HealthPresenter(session.api, { session.account }, reauthGate())
 
     private val libraryPrefs = LibraryPrefs(store)
 
@@ -440,7 +440,7 @@ class AcolyteSdk internal constructor(
 
     fun people(): PeoplePresenter = PeoplePresenter(session.api, { session.account }, reauthGate())
 
-    fun apiKeys(): AccountKeysPresenter = AccountKeysPresenter(session.api, reauthGate(), false)
+    fun apiKeys(): AccountKeysPresenter = AccountKeysPresenter(session.api, { session.account }, reauthGate())
 
     fun importPeople(kind: String): AccountImportPresenter = AccountImportPresenter(session.api, reauthGate(), kind)
 

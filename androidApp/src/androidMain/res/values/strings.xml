@@ -4313,7 +4313,7 @@
     <string name="acq_mv_list_people">People</string>
         <!-- acq_src begin -->
     <string name="acq_src_lead">Priority 1 goes first. A Source that fails is skipped for up to six hours. For sites without a feed, add Jackett or Prowlarr as a Torznab feed.</string>
-    <string name="acq_src_built_in">Built-in sites need no Jackett or Prowlarr: Knaben, TorrentsCSV, SubsPlease, IPTorrents. Choose Built-in site under Kind of feed.</string>
+    <string name="acq_src_built_in">Built-in sites need no Jackett or Prowlarr. Choose Built-in site under Kind of feed.</string>
     <string name="acq_src_add">Add a Source</string>
     <string name="acq_src_none_title">No Sources</string>
     <string name="acq_src_none_text">Add a built-in site, a Torznab or Newznab feed, or Jackett or Prowlarr.</string>
@@ -4394,7 +4394,6 @@
     <string name="acq_src_api_key_hint">Retype it if the address moves host</string>
     <string name="acq_src_use_for">Use it for</string>
     <string name="acq_src_newest">Newest list</string>
-    <string name="acq_src_no_newest">TorrentsCSV has no newest list: turning this on finds nothing.</string>
     <string name="acq_src_auto">Automatic searches</string>
     <string name="acq_src_hand">Choose a release</string>
     <string name="acq_src_media">Media</string>

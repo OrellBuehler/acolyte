@@ -2,12 +2,18 @@ package ch.orellbuehler.acolyte
 
 import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiErrorCode
+import ch.orellbuehler.acolyte.api.ApiJson
 import ch.orellbuehler.acolyte.api.model.SettingsSourceDay
 import ch.orellbuehler.acolyte.api.model.SettingsSourceHealth
 import ch.orellbuehler.acolyte.api.model.SettingsSourceLimits
+import ch.orellbuehler.acolyte.api.model.SettingsSourceSeedGoal
+import ch.orellbuehler.acolyte.api.model.SettingsSourceSite
+import ch.orellbuehler.acolyte.api.model.SettingsSourceSites
 import ch.orellbuehler.acolyte.api.model.SettingsSourceUse
 import ch.orellbuehler.acolyte.api.model.SourceRef
 import ch.orellbuehler.acolyte.feature.Tone
+import ch.orellbuehler.acolyte.feature.sources.SettingsSourceAddressHint
+import ch.orellbuehler.acolyte.feature.sources.SettingsSourceBuiltIn
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceDownloader
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceForm
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceKeyKind
@@ -76,55 +82,146 @@ class SettingsSourcesLogicTest {
         assertEquals(25, body.priority)
     }
 
+    private val sites =
+        SettingsSourceBuiltIn.from(
+            ApiJson.lenient.decodeFromString(
+                SettingsSourceSites.serializer(),
+                """{"sites":[
+                {"id":"open","name":"Open","url":"https://open.example","private":false,"sign_in":"none","kinds":["tv"],"gap_ms":2000,"per_hour":100,"timeout_ms":20000},
+                {"id":"unit3d","name":"UNIT3D","url":"","private":true,"sign_in":"key","kinds":["movie","tv"],"gap_ms":2500,"per_hour":100,"timeout_ms":30000},
+                {"id":"keyed","name":"Keyed","url":"https://keyed.example","private":true,"sign_in":"key","user":"user ID","kinds":["movie"],"gap_ms":3000,"per_hour":60,"timeout_ms":30000},
+                {"id":"nzb","name":"Nzb","url":"https://nzb.example","private":true,"sign_in":"key","uses":"newznab","key_name":"API key","key_where":"On your profile","kinds":["movie","tv"],"gap_ms":1000,"per_hour":60,"timeout_ms":30000},
+                {"id":"cookied","name":"Cookied","url":"https://cookied.example","private":true,"sign_in":"cookie","kinds":["movie"],"gap_ms":3000,"per_hour":60,"timeout_ms":30000},
+                {"id":"signed","name":"Signed","url":"https://signed.example","private":true,"sign_in":"password","second_name":"Pin","kinds":["movie"],"gap_ms":3000,"per_hour":60,"timeout_ms":30000},
+                {"id":"trade","name":"Trade","url":"https://trade.example","private":true,"sign_in":"password","uses":"avistaz","second_name":"PID","key_where":"On your profile","kinds":["movie"],"gap_ms":3000,"per_hour":60,"timeout_ms":30000},
+                {"id":"feed","name":"Feed","url":"https://feed.example","private":false,"sign_in":"none","uses":"rss","kinds":["tv"],"gap_ms":3000,"per_hour":60,"timeout_ms":30000}
+                ],"facts":{"signed":{"about":"","languages":["en"],"experimental":true}},"status":null}""",
+            ),
+        )
+
+    private fun siteForm(id: String) = SettingsSourceForm(sites = sites).withFormat("site").withSite(id)
+
     @Test
     fun pickingASiteFillsTheForm() {
-        val site = SettingsSourceForm.blank().withFormat("site")
-        assertEquals("knaben", site.site)
-        assertEquals("Knaben", site.name)
-        assertEquals("https://api.knaben.org", site.url)
+        val empty = SettingsSourceForm(sites = sites).withFormat("site")
+        assertEquals("", empty.site)
+        assertTrue(SettingsSourceProblem.SITE in empty.problems())
+        val site = empty.withSite("open")
+        assertEquals("Open", site.name)
+        assertEquals("https://open.example", site.url)
         assertEquals("torrent", site.protocolName)
         assertEquals("100", site.searchesPerWindow)
         assertEquals("2000", site.gapMs)
         assertEquals("20", site.timeoutSeconds)
-        val ipt = site.withSite("iptorrents")
-        assertEquals("IPTorrents", ipt.name)
-        assertEquals("60", ipt.searchesPerWindow)
-        assertEquals("3000", ipt.gapMs)
-        val named = site.copy(name = "My own").withSite("subsplease")
+        assertEquals(SettingsSourceKeyKind.NONE, site.keyKind)
+        assertNull(site.body().siteLogin)
+        val named = site.copy(name = "My own", apiKey = "typed").withSite("keyed")
         assertEquals("My own", named.name)
-        assertEquals(listOf("tv"), named.kinds)
-        assertFalse(site.withSite("torrentscsv").feed)
-        assertTrue(site.withSite("unknown").site == "knaben")
+        assertEquals("", named.apiKey)
+        assertEquals(listOf("movie"), named.kinds)
+        assertEquals("open", site.withSite("unknown").site)
+        assertFalse(siteForm("feed").showSearchUse)
+        assertFalse(siteForm("feed").body().useFor.autoSearch)
     }
 
     @Test
-    fun ipTorrentsSignInModes() {
-        val passkey =
-            SettingsSourceForm
-                .blank()
-                .withFormat("site")
-                .withSite("iptorrents")
-                .copy(siteUser = " 12345 ", apiKey = "pk")
-        assertEquals(SettingsSourceKeyKind.PASSKEY, passkey.keyKind)
-        assertTrue(passkey.showUser)
-        assertTrue(passkey.showLoginChoice)
-        val body = passkey.body()
-        assertEquals("site", body.format)
-        assertEquals("iptorrents", body.site)
-        assertEquals("passkey", body.siteLogin)
-        assertEquals("12345", body.siteUser)
-        assertNull(body.siteAgent)
-        assertEquals("torrent", body.protocolName)
-        val cookie = passkey.copy(siteLogin = "cookie", siteAgent = " Mozilla ", apiKey = "uid=1; pass=2")
+    fun sitesAskForWhatTheyNeed() {
+        val keyed = siteForm("keyed").copy(siteUser = " 12345 ", apiKey = "pk")
+        assertEquals(SettingsSourceKeyKind.PASSKEY, keyed.keyKind)
+        assertTrue(keyed.showUser)
+        assertEquals("", keyed.userLabel)
+        assertFalse(keyed.showLoginChoice)
+        assertEquals("12345", keyed.body().siteUser)
+        assertNull(keyed.body().siteLogin)
+        val tracker = siteForm("unit3d")
+        assertEquals(SettingsSourceKeyKind.TOKEN, tracker.keyKind)
+        assertEquals(SettingsSourceAddressHint.TRACKER, tracker.addressHint)
+        assertTrue(
+            tracker
+                .copy(freeleechOnly = true)
+                .body()
+                .limits.freeleechOnly,
+        )
+        val usenet = siteForm("nzb")
+        assertEquals("usenet", usenet.body().protocolName)
+        assertEquals("API key", usenet.keyLabel)
+        assertEquals("On your profile", usenet.keyHint)
+        assertFalse(usenet.showSeedGoal)
+        assertFalse(
+            usenet
+                .copy(freeleechOnly = true)
+                .body()
+                .limits.freeleechOnly,
+        )
+        val cookie = siteForm("cookied").copy(siteAgent = " Mozilla ", apiKey = "uid=1; pass=2")
         assertEquals(SettingsSourceKeyKind.COOKIE, cookie.keyKind)
         assertTrue(cookie.showAgent)
-        val cookieBody = cookie.body()
-        assertEquals("cookie", cookieBody.siteLogin)
-        assertEquals("Mozilla", cookieBody.siteAgent)
-        assertNull(cookieBody.siteUser)
-        val knaben = SettingsSourceForm.blank().withFormat("site")
-        assertEquals(SettingsSourceKeyKind.NONE, knaben.keyKind)
-        assertNull(knaben.body().siteLogin)
+        assertEquals("Mozilla", cookie.body().siteAgent)
+        assertNull(cookie.body().siteLogin)
+    }
+
+    @Test
+    fun passwordSitesTakeANameAPasswordAndASecondSecret() {
+        val form = siteForm("signed").copy(siteUser = " ana ", apiKey = "pw", siteSecret = "1234")
+        assertTrue(form.experimental)
+        assertEquals(SettingsSourceKeyKind.PASSWORD, form.keyKind)
+        assertTrue(form.showLoginChoice)
+        assertTrue(form.loginIsPassword)
+        assertEquals("Pin", form.secretLabel)
+        val body = form.body()
+        assertEquals("passkey", body.siteLogin)
+        assertEquals("ana", body.siteUser)
+        assertEquals("1234", body.siteSecret)
+        val cookie = form.withLogin("cookie")
+        assertEquals("", cookie.apiKey)
+        assertEquals(SettingsSourceKeyKind.COOKIE, cookie.keyKind)
+        assertEquals("cookie", cookie.body().siteLogin)
+        assertNull(cookie.body().siteSecret)
+        assertNull(cookie.body().siteUser)
+        val trade = siteForm("trade")
+        assertFalse(trade.showLoginChoice)
+        assertEquals("On your profile", trade.secretHint)
+        assertEquals("passkey", trade.body().siteLogin)
+        assertTrue(trade.showFreeleech)
+        assertEquals(listOf(SettingsSourceProblem.SITE_NAME), form.copy(siteUser = "x".repeat(201)).problems())
+    }
+
+    @Test
+    fun aSiteAddedByNameKeepsItsWordsForTheKey() {
+        val form = SettingsSourceForm.from(SourceRef(id = 1, name = "N", format = "newznab", namedSite = "nzb")).settled(null, sites)
+        assertEquals(SettingsSourceKeyKind.API_KEY, form.keyKind)
+        assertEquals("On your profile", form.keyHint)
+        assertNull(form.body().site)
+    }
+
+    private val oldSites =
+        SettingsSourceBuiltIn.from(
+            SettingsSourceSites(
+                listOf(
+                    SettingsSourceSite(id = "iptorrents", name = "IPTorrents", url = "https://iptorrents.com", isPrivate = true),
+                    SettingsSourceSite(id = "torrentday", name = "TorrentDay", url = "https://torrentday.example", isPrivate = true),
+                    SettingsSourceSite(id = "unit3d", name = "UNIT3D", isPrivate = true),
+                    SettingsSourceSite(id = "open", name = "Open", url = "https://open.example"),
+                ),
+            ),
+        )
+
+    @Test
+    fun serversWithoutSignInWordsKeepTheirOldChoices() {
+        val passkey = SettingsSourceForm(sites = oldSites).withFormat("site").withSite("iptorrents").copy(siteUser = "12345", apiKey = "pk")
+        assertEquals(SettingsSourceKeyKind.PASSKEY, passkey.keyKind)
+        assertTrue(passkey.showLoginChoice)
+        assertEquals("passkey", passkey.body().siteLogin)
+        assertEquals("12345", passkey.body().siteUser)
+        assertNull(passkey.body().siteAgent)
+        val cookie = passkey.withLogin("cookie").copy(siteAgent = " Mozilla ", apiKey = "uid=1")
+        assertEquals(SettingsSourceKeyKind.COOKIE, cookie.keyKind)
+        assertEquals("cookie", cookie.body().siteLogin)
+        assertEquals("Mozilla", cookie.body().siteAgent)
+        assertNull(cookie.body().siteUser)
+        assertEquals(SettingsSourceKeyKind.COOKIE, passkey.withSite("torrentday").keyKind)
+        assertEquals(SettingsSourceKeyKind.TOKEN, passkey.withSite("unit3d").keyKind)
+        assertEquals(SettingsSourceKeyKind.NONE, passkey.withSite("open").keyKind)
     }
 
     @Test
@@ -142,16 +239,25 @@ class SettingsSourcesLogicTest {
                 url = "https://iptorrents.com",
                 apiKey = "••••••••",
                 useFor = SettingsSourceUse(true, true, false),
+                onlyIfEmpty = true,
                 kinds = listOf("tv"),
                 minSeeders = 2,
-                limits = SettingsSourceLimits(searchesPerWindow = 60, windowSeconds = 5400, gapMs = 3000, timeoutMs = 30000),
+                limits =
+                    SettingsSourceLimits(
+                        searchesPerWindow = 60,
+                        grabsPerWindow = 5,
+                        windowSeconds = 5400,
+                        gapMs = 3000,
+                        timeoutMs = 30000,
+                        seedGoal = SettingsSourceSeedGoal(packRatio = 2.5),
+                    ),
                 priority = 7,
                 tags = listOf("a"),
                 multiLanguages = listOf("fr", "en"),
                 noLanguageLanguages = listOf("uk"),
                 downloaderId = 2,
             )
-        val form = SettingsSourceForm.from(source)
+        val form = SettingsSourceForm.from(source).settled(null, oldSites)
         assertFalse(form.isNew)
         assertTrue(form.formatLocked)
         assertTrue(form.siteLocked)
@@ -161,6 +267,19 @@ class SettingsSourcesLogicTest {
         assertEquals("fr, en", form.multiLanguages)
         assertEquals("cookie", form.siteLogin)
         assertEquals("••••••••", form.body().apiKey)
+        assertTrue(form.body().onlyIfEmpty)
+        assertEquals(5, form.body().limits.grabsPerWindow)
+        assertEquals(
+            2.5,
+            form
+                .body()
+                .limits.seedGoal
+                ?.packRatio,
+        )
+        val gone = SettingsSourceForm.from(source.copy(protocolName = "usenet")).settled(null, sites)
+        assertEquals("iptorrents", gone.body().site)
+        assertEquals("usenet", gone.body().protocolName)
+        assertNull(gone.body().siteLogin)
         val bridge = SettingsSourceForm.from(source.copy(format = "bridge", site = ""))
         assertEquals("torznab", bridge.format)
         assertFalse(bridge.formatLocked)
@@ -186,9 +305,8 @@ class SettingsSourcesLogicTest {
         assertEquals(listOf(SettingsSourceProblem.GAP), torznab.copy(gapMs = "600001").problems())
         assertEquals(listOf(SettingsSourceProblem.TIMEOUT), torznab.copy(timeoutSeconds = "301").problems())
         assertEquals(listOf(SettingsSourceProblem.LANGUAGES), torznab.copy(noLanguageLanguages = "uk, 12").problems())
-        val ipt = SettingsSourceForm.blank().withFormat("site").withSite("iptorrents")
-        assertEquals(listOf(SettingsSourceProblem.SITE_USER), ipt.copy(siteUser = "12a").problems())
-        assertEquals(listOf(SettingsSourceProblem.SITE_AGENT), ipt.copy(siteLogin = "cookie", siteAgent = "a\nb").problems())
+        assertEquals(listOf(SettingsSourceProblem.SITE_USER), siteForm("keyed").copy(siteUser = "12a").problems())
+        assertEquals(listOf(SettingsSourceProblem.SITE_AGENT), siteForm("cookied").copy(siteAgent = "a\nb").problems())
     }
 
     @Test

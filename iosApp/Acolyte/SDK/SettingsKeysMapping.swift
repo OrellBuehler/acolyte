@@ -44,21 +44,48 @@ extension Mapping {
         return SettingsSeerrCardInfo(enabled: c.enabled, deleteFiles: c.deleteFiles, sides: sides, sent: sent)
     }
 
+    static func settingsKeyRow(_ k: AccountKey) -> SettingsKeysRowInfo {
+        SettingsKeysRowInfo(
+            id: k.id,
+            label: k.label,
+            hint: k.hint,
+            createdAt: Format.date(iso: k.createdAt),
+            lastUsedAt: Format.date(iso: k.lastUsedAt),
+            owner: k.owner
+        )
+    }
+
+    static func keyScope(_ scope: MyKeyScopeKind) -> AccountKeyScope {
+        switch scope {
+        case .readWrite: .readWrite
+        case .read: .read
+        case .all: .all
+        }
+    }
+
+    static func myKeys(_ s: AccountKeysState) -> MyKeysInfo {
+        MyKeysInfo(
+            load: load(s.status),
+            keys: s.keys.map { settingsKeyRow($0) },
+            needsSignIn: s.needsSignIn,
+            unavailable: s.unavailable,
+            locked: s.locked,
+            made: s.made.map { SettingsKeysFreshInfo(id: $0.id, name: $0.label, key: $0.key) },
+            busy: s.busy,
+            revoked: s.revoked,
+            labelMax: Int(s.labelMax),
+            error: error(s.error)
+        )
+    }
+
     static func settingsApi(_ s: SettingsApiState) -> SettingsApiInfo {
         SettingsApiInfo(
             load: load(s.status),
             allowed: s.allowed,
             baseAddress: s.baseAddress,
             openApiAddress: s.openApiAddress,
-            keys: s.keys.map { k in
-                SettingsKeysRowInfo(
-                    id: k.id,
-                    label: k.label,
-                    hint: k.hint,
-                    createdAt: Format.date(iso: k.createdAt),
-                    lastUsedAt: Format.date(iso: k.lastUsedAt)
-                )
-            },
+            onlyMine: s.onlyMine,
+            keys: s.keys.map { settingsKeyRow($0) },
             keysError: error(s.keysError),
             keysNeedPassword: s.keysNeedPassword,
             fresh: settingsKeysFresh(s.fresh),

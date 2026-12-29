@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="myaccount_keys">API-Schlüssel</string>
+    <string name="myaccount_keys_about">Für andere Apps, die mit deinem Server sprechen. Ein Schlüssel darf nie mehr als du. Wenn du dein Passwort änderst, enden alle.</string>
+    <string name="myaccount_keys_sign_in">Du bist mit einem API-Schlüssel angemeldet. Melde dich mit Name und Passwort an, um deine Schlüssel zu verwalten.</string>
+    <string name="myaccount_keys_unavailable">Dein Server bietet hier keine eigenen API-Schlüssel an. Dafür braucht es HolyArrs 1.4.22 oder neuer und seine Hauptadresse.</string>
+    <string name="myaccount_keys_locked">Bestätige, dass du es bist, um deine API-Schlüssel zu sehen.</string>
+    <string name="myaccount_keys_unlock">Bestätigen</string>
+    <string name="myaccount_keys_scope">Was er darf</string>
+    <string name="myaccount_keys_scope_read_write">Ansehen und ändern</string>
+    <string name="myaccount_keys_scope_read">Nur ansehen</string>
+    <string name="myaccount_keys_scope_all">Alles, was du darfst</string>
+    <string name="myaccount_keys_revoked">%1$s wurde widerrufen</string>
+    <string name="settings_keys_api_owner">%1$s · von %2$s</string>
+    <string name="settings_keys_api_mine">Eigene Schlüssel erstellst und widerrufst du in «Mein Konto». Der Besitzer sieht hier die Schlüssel von allen.</string>
+    <string name="settings_keys_api_mine_open">Deine API-Schlüssel öffnen</string>
+</resources>

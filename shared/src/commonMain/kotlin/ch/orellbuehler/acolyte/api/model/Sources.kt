@@ -15,6 +15,7 @@ data class SettingsSourceSeedGoal(
     val ratio: Double? = null,
     val minutes: Int? = null,
     @SerialName("pack_minutes") val packMinutes: Int? = null,
+    @SerialName("pack_ratio") val packRatio: Double? = null,
 )
 
 @Serializable
@@ -24,6 +25,7 @@ data class SettingsSourceLimits(
     @SerialName("window_seconds") val windowSeconds: Int = 0,
     @SerialName("gap_ms") val gapMs: Int = 0,
     @SerialName("timeout_ms") val timeoutMs: Int = 0,
+    @SerialName("freeleech_only") val freeleechOnly: Boolean = false,
     @SerialName("seed_goal") val seedGoal: SettingsSourceSeedGoal? = null,
 )
 
@@ -56,12 +58,15 @@ data class SourceRef(
     @SerialName("protocol") val protocolName: String = "",
     val format: String = "",
     val site: String = "",
+    @SerialName("named_site") val namedSite: String = "",
     @SerialName("site_user") val siteUser: String = "",
     @SerialName("site_login") val siteLogin: String = "",
     @SerialName("site_agent") val siteAgent: String = "",
+    @SerialName("site_secret") val siteSecret: String = "",
     val url: String = "",
     @SerialName("api_key") val apiKey: String = "",
     @SerialName("use_for") val useFor: SettingsSourceUse = SettingsSourceUse(),
+    @SerialName("only_if_empty") val onlyIfEmpty: Boolean = false,
     val kinds: List<String> = emptyList(),
     val categories: Map<String, List<Int>>? = null,
     @SerialName("min_seeders") val minSeeders: Int? = null,
@@ -93,10 +98,12 @@ data class SettingsSourceInput(
     @SerialName("site_user") val siteUser: String? = null,
     @SerialName("site_login") val siteLogin: String? = null,
     @SerialName("site_agent") val siteAgent: String? = null,
+    @SerialName("site_secret") val siteSecret: String? = null,
     @SerialName("protocol") val protocolName: String = "",
     val url: String = "",
     @SerialName("api_key") val apiKey: String = "",
     @SerialName("use_for") val useFor: SettingsSourceUse = SettingsSourceUse(),
+    @SerialName("only_if_empty") val onlyIfEmpty: Boolean = false,
     val kinds: List<String> = emptyList(),
     @SerialName("min_seeders") val minSeeders: Int = 0,
     val priority: Int = 25,
@@ -119,6 +126,57 @@ data class SettingsSourceTest(
     val health: SettingsSourceHealth = SettingsSourceHealth(),
     val cause: String = "",
     val items: Int = 0,
+    @SerialName("sign_in") val signIn: SettingsSourceSignInAsk? = null,
+)
+
+@Serializable
+data class SettingsSourceSignInAsk(
+    val step: String = "",
+    val picture: String = "",
+    val code: Boolean = false,
+)
+
+@Serializable
+data class SettingsSourceSignInAnswer(
+    val step: String = "",
+    val answer: String = "",
+    val code: String = "",
+)
+
+@Serializable
+data class SettingsSourceTestBody(
+    @SerialName("sign_in") val signIn: SettingsSourceSignInAnswer? = null,
+)
+
+@Serializable
+data class SettingsSourceSite(
+    val id: String = "",
+    val name: String = "",
+    val url: String = "",
+    @SerialName("private") val isPrivate: Boolean = false,
+    @SerialName("sign_in") val signIn: String = "",
+    val user: String = "",
+    val uses: String = "",
+    @SerialName("key_name") val keyName: String = "",
+    @SerialName("key_where") val keyWhere: String = "",
+    @SerialName("second_name") val secondName: String = "",
+    val kinds: List<String> = emptyList(),
+    @SerialName("gap_ms") val gapMs: Int = 0,
+    @SerialName("per_hour") val perHour: Int = 0,
+    @SerialName("timeout_ms") val timeoutMs: Int = 0,
+)
+
+@Serializable
+data class SettingsSourceSiteFacts(
+    val about: String = "",
+    val languages: List<String> = emptyList(),
+    val experimental: Boolean = false,
+)
+
+@Serializable
+data class SettingsSourceSites(
+    val sites: List<SettingsSourceSite> = emptyList(),
+    val facts: Map<String, SettingsSourceSiteFacts> = emptyMap(),
 )
 
 @Serializable

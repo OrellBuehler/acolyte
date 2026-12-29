@@ -12,6 +12,7 @@ import ch.orellbuehler.acolyte.api.model.OwnedVersion
 import ch.orellbuehler.acolyte.api.model.TitleCard
 import ch.orellbuehler.acolyte.api.model.TitleRelease
 import ch.orellbuehler.acolyte.api.model.TitleReview
+import ch.orellbuehler.acolyte.feature.library.ChangeMatchPresenter
 import ch.orellbuehler.acolyte.feature.title.AddTitlePresenter
 import ch.orellbuehler.acolyte.feature.title.EpisodePresenter
 import ch.orellbuehler.acolyte.feature.title.LeftoversPresenter
@@ -28,13 +29,13 @@ import ch.orellbuehler.acolyte.feature.title.TitleState
 import ch.orellbuehler.acolyte.feature.title.TrailerSource
 import ch.orellbuehler.acolyte.feature.title.VersionStopPresenter
 import ch.orellbuehler.acolyte.ui.nav.TitleRoute
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 sealed interface TitleSheet {
     data object Cast : TitleSheet
@@ -115,6 +116,10 @@ sealed interface TitleSheet {
 
     data class Relink(
         val presenter: RelinkPresenter,
+    ) : TitleSheet
+
+    data class ChangeMatch(
+        val presenter: ChangeMatchPresenter,
     ) : TitleSheet
 
     data class Review(
@@ -231,6 +236,8 @@ class TitleViewModel(
     ) = open(TitleSheet.StopVersion(presenter.versionStop(versionId, deleteFiles)))
 
     fun openRelink(versionId: Long) = open(TitleSheet.Relink(presenter.relink(versionId)))
+
+    fun openChangeMatch() = open(TitleSheet.ChangeMatch(presenter.changeMatch()))
 
     fun playTrailer() {
         if (trailerLoading) return

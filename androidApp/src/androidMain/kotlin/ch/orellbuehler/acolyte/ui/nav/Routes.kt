@@ -67,6 +67,9 @@ data object AccountAlertsRoute
 data object AccountDevicesRoute
 
 @Serializable
+data object AccountKeysRoute
+
+@Serializable
 data object AiConnectRoute
 
 @Serializable

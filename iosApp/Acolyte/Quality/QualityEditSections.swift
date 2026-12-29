@@ -333,11 +333,11 @@ struct QualityTrashSection: View {
                 Text(synced.name.isEmpty ? L10n.tr("acq.q.e.trash.profile.fallback") : synced.name)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.text)
-                Text(L10n.format("acq.q.e.trash.synced", QualityWords.trashApp(synced.app), when))
+                Text(L10n.format(synced.fromGuides ? "acq.q.e.trash.synced" : "acq.q.e.trash.imported", QualityWords.trashApp(synced.app), when))
                     .font(.footnote)
                     .foregroundStyle(Theme.textMuted)
             }
-            if info.mayEdit {
+            if info.mayEdit && synced.fromGuides {
                 Button {
                     store.syncAgain()
                 } label: {

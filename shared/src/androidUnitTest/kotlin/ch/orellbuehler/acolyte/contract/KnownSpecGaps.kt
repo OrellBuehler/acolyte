@@ -50,10 +50,8 @@ internal object KnownSpecGaps {
                     "internal/music/explore_new_music_page.go decodes {name, artist, release_date}",
                 "POST /api/v1/artists body.follow: sent by the model but not in the spec" to
                     "internal/music/music.go reads follow (default true) to put the artist on the calendar",
-                "GET /api/v1/titles: query parameter 'grid' is not in the spec (it has [q, kind])" to
+                "GET /api/v1/titles: query parameter 'grid' is not in the spec (it has [q, kind, brief, ids, newest])" to
                     "presence flag read with Query().Has(\"grid\") in cmd/holyarrs/wire_titles.go; the Library grid shape",
-                "GET /api/v1/titles: query parameter 'brief' is not in the spec (it has [q, kind])" to
-                    "presence flag in cmd/holyarrs/titles_brief.go; ids and posters only",
                 "GET /api/v1/collections/missing: query parameter 'ids' is not in the spec (it has [])" to
                     "the handler reads ids, up to 50 TMDB collection ids (CollectionMissing.svelte)",
                 "PUT /api/v1/collections/{id}/keep: sends a body but the spec takes none" to
@@ -351,22 +349,26 @@ internal object KnownSpecGaps {
                     "Choices and MoveInput in internal/migrate/plan_types.go and routes_move.go",
                 "POST /api/v1/migrate/downloaders: sends a body but the spec takes none" to
                     "bringDownloaders in internal/migrate/routes_move.go reads {snapshots}",
-                "POST /api/v1/sources body.site_user: sent by the model but not in the spec" to
-                    "IPTorrents user id (sources.Input.SiteUser)",
-                "POST /api/v1/sources body.site_login: sent by the model but not in the spec" to
-                    "passkey or cookie sign-in (sources.Input.SiteLogin)",
-                "POST /api/v1/sources body.site_agent: sent by the model but not in the spec" to
-                    "browser user agent for the cookie (sources.Input.SiteAgent)",
                 "POST /api/v1/sources body.downloader_id: sent by the model but not in the spec" to
                     "the one Downloader a Source sends to (sources.Input.DownloaderID)",
-                "PUT /api/v1/sources/{id} body.site_user: sent by the model but not in the spec" to
-                    "IPTorrents user id (sources.Input.SiteUser)",
-                "PUT /api/v1/sources/{id} body.site_login: sent by the model but not in the spec" to
-                    "passkey or cookie sign-in (sources.Input.SiteLogin)",
-                "PUT /api/v1/sources/{id} body.site_agent: sent by the model but not in the spec" to
-                    "browser user agent for the cookie (sources.Input.SiteAgent)",
                 "PUT /api/v1/sources/{id} body.downloader_id: sent by the model but not in the spec" to
                     "the one Downloader a Source sends to (sources.Input.DownloaderID)",
+                "POST /api/v1/sources body.only_if_empty: sent by the model but not in the spec" to
+                    "ask this Source only when the others found nothing (sources.Input.OnlyIfEmpty)",
+                "PUT /api/v1/sources/{id} body.only_if_empty: sent by the model but not in the spec" to
+                    "ask this Source only when the others found nothing (sources.Input.OnlyIfEmpty)",
+                "POST /api/v1/sources body.limits.freeleech_only: sent by the model but not in the spec" to
+                    "only free releases (sources.Limits.FreeleechOnly)",
+                "PUT /api/v1/sources/{id} body.limits.freeleech_only: sent by the model but not in the spec" to
+                    "only free releases (sources.Limits.FreeleechOnly)",
+                "GET /api/v1/sources/sites: query parameter 'refresh' is not in the spec (it has [])" to
+                    "routes_sites.go fetches the online list again with refresh=1",
+                "PUT /api/v1/library-folders/{id} body.this_drive: sent by the model but not in the spec" to
+                    "takes the folder on the drive that is there now (update in internal/library/routes_folders.go)",
+                "POST /api/v1/own-traits body.specs: sent by the model but not in the spec" to
+                    "the conditions of an own trait (quality.OwnTrait.Specs)",
+                "PUT /api/v1/own-traits/{id} body.specs: sent by the model but not in the spec" to
+                    "the conditions of an own trait (quality.OwnTrait.Specs)",
                 "POST /api/v1/sources/check: sends a body but the spec takes none" to
                     "routes_check.go reads {query, kind}; both are optional",
             )

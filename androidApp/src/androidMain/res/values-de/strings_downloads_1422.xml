@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_disk_still_head">Früher als fehlend markiert</string>
+    <string name="library_disk_still_left">Fehlen noch und werden nicht gesucht: %1$d. „Aktuell halten“ ist dafür aus, oder die Kopie ist geschützt oder gerade in Gebrauch.</string>
+    <string name="library_disk_look_again">Erneut danach suchen</string>
+    <string name="library_disk_look_again_text">HolyArrs lädt neue Kopien der gelisteten Dateien herunter, sobald es welche findet. Falls ein Laufwerk oder eine Freigabe nicht eingehängt ist, hänge es zuerst ein.</string>
+    <string name="library_disk_looking_again">Erneut gesucht: %1$d</string>
+    <string name="library_folders_health_other_drive">Nicht das übliche Laufwerk</string>
+    <string name="library_folders_other_drive">Dieser Ordner ist leer oder sieht nicht aus wie das bisher verwendete Laufwerk, darum wird hier nichts abgelegt. Prüfe, ob das Laufwerk oder die Freigabe eingehängt ist. In Docker danach den Container neu starten. Falls es das richtige oder ein neues Laufwerk ist, verwende es.</string>
+    <string name="library_folders_use_drive">Dieses Laufwerk verwenden</string>
+</resources>

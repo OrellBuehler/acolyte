@@ -103,6 +103,10 @@ internal data class DiskReport(
     val gone: List<DiskEntry> = emptyList(),
     val back: List<DiskEntry> = emptyList(),
     val titles: List<DiskTitle> = emptyList(),
+    @SerialName("still_missing") val stillMissing: List<DiskEntry> = emptyList(),
+    @SerialName("still_missing_total") val stillMissingTotal: Int = 0,
+    @SerialName("still_left") val stillLeft: Int = 0,
+    @SerialName("still_mostly_gone") val stillMostlyGone: Boolean = false,
     @SerialName("gone_total") val goneTotal: Int = 0,
     @SerialName("back_total") val backTotal: Int = 0,
     @SerialName("titles_total") val titlesTotal: Int = 0,
@@ -127,6 +131,7 @@ internal data class DiskTitle(
 internal data class DiskFix(
     val missing: List<Long> = emptyList(),
     val present: List<Long> = emptyList(),
+    @SerialName("look_again") val lookAgain: List<Long> = emptyList(),
     val remove: List<Long> = emptyList(),
     val mounted: Boolean = false,
 )
@@ -135,6 +140,7 @@ internal data class DiskFix(
 internal data class DiskFixed(
     val missing: Int = 0,
     val present: Int = 0,
+    @SerialName("look_again") val lookAgain: Int = 0,
     val removed: Int = 0,
     val skipped: Int = 0,
     @SerialName("not_removed") val notRemoved: List<String> = emptyList(),

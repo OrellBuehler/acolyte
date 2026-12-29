@@ -171,6 +171,8 @@ enum StatusText {
         case .updateSaveFailed: head = L10n.tr("settings.status.notice.save.failed")
         case .updateInstallFailed: head = L10n.tr("settings.status.notice.install.failed")
         case .updateGoBackFailed: head = L10n.tr("settings.status.notice.go.back.failed")
+        case .updateDone: head = L10n.format("settings.status.notice.updated", notice.version)
+        case .updateWentBack: head = L10n.format("settings.status.notice.went.back", notice.version)
         case .bundleFailed: head = L10n.tr("settings.status.notice.bundle.failed")
         }
         let detail: String

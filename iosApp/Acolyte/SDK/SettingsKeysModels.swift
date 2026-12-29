@@ -30,6 +30,7 @@ struct SettingsKeysRowInfo: Hashable, Sendable, Identifiable {
     let hint: String
     let createdAt: Date?
     let lastUsedAt: Date?
+    let owner: String
 }
 
 struct SettingsSeerrSideInfo: Hashable, Sendable, Identifiable {
@@ -72,6 +73,7 @@ struct SettingsApiInfo: Hashable, Sendable {
     let allowed: Bool
     let baseAddress: String
     let openApiAddress: String
+    let onlyMine: Bool
     let keys: [SettingsKeysRowInfo]
     let keysError: ErrorInfo?
     let keysNeedPassword: Bool
@@ -91,6 +93,7 @@ struct SettingsApiInfo: Hashable, Sendable {
         allowed: true,
         baseAddress: "",
         openApiAddress: "",
+        onlyMine: false,
         keys: [],
         keysError: nil,
         keysNeedPassword: false,

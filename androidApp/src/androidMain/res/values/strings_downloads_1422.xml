@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_disk_still_head">Marked missing earlier</string>
+    <string name="library_disk_still_left">Still missing and not looked for: %1$d. Keep up to date is off for them, or the copy is protected or busy.</string>
+    <string name="library_disk_look_again">Look for them again</string>
+    <string name="library_disk_look_again_text">HolyArrs downloads new copies of the listed files when it finds them. If a drive or share is not mounted, mount it first.</string>
+    <string name="library_disk_looking_again">Looking again for: %1$d</string>
+    <string name="library_folders_health_other_drive">Not the usual drive</string>
+    <string name="library_folders_other_drive">This folder is empty or does not look like the drive used before, so nothing is put here. Check that the drive or share is mounted. In Docker, restart the container after that. If this is the right drive, or a new one, use it.</string>
+    <string name="library_folders_use_drive">Use this drive</string>
+</resources>

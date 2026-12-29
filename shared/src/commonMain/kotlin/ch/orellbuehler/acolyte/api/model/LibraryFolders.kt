@@ -26,6 +26,7 @@ data class LibraryFolder(
     @SerialName("look_only") val lookOnly: Boolean = false,
     val flat: Boolean = false,
     @SerialName("storage_group") val storageGroup: String = "",
+    @SerialName("other_drive") val otherDrive: Boolean = false,
 ) {
     val shown: String get() = label.ifBlank { path }
 }
@@ -45,6 +46,7 @@ internal data class FolderInput(
 
 @Serializable
 internal data class FolderChange(
+    @SerialName("this_drive") val thisDrive: Boolean? = null,
     val label: String? = null,
     @SerialName("default_pick_rules_id") val defaultPickRulesId: Long? = null,
     @SerialName("copies_expected") val copiesExpected: Boolean? = null,

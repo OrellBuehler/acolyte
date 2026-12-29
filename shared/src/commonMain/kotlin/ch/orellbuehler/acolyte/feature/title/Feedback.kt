@@ -41,6 +41,7 @@ enum class FeedbackKind {
     NOTHING_TO_CLEAN,
     SUBTITLE_TURNED_DOWN,
     MATCHED,
+    MATCH_CHANGED,
     UNMATCHED,
     RESCANNING,
     RESCAN_DONE,

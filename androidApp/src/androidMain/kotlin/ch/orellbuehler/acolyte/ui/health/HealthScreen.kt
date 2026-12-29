@@ -51,9 +51,11 @@ import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusRead
 import ch.orellbuehler.acolyte.ui.LocalSdk
 import ch.orellbuehler.acolyte.ui.components.ErrorBanner
 import ch.orellbuehler.acolyte.ui.components.MessageView
+import ch.orellbuehler.acolyte.ui.components.ReauthSheet
 import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
 import ch.orellbuehler.acolyte.ui.components.StatusContent
 import ch.orellbuehler.acolyte.ui.settings.shareTransferredFile
+import ch.orellbuehler.acolyte.ui.settings.status.InstallPromptDialog
 import ch.orellbuehler.acolyte.ui.settings.status.ToneDot
 import ch.orellbuehler.acolyte.ui.settings.status.aboutTab
 import ch.orellbuehler.acolyte.ui.settings.status.jobsTab
@@ -102,6 +104,8 @@ fun HealthScreen(
             viewModel.bundleHandled()
         }
     }
+    ReauthSheet(viewModel.reauth)
+    state.installPrompt?.let { InstallPromptDialog(it, viewModel::acceptPrompt, viewModel::closePrompt) }
     ScreenScaffold(
         title = stringResource(R.string.section_health),
         onBack = onBack,

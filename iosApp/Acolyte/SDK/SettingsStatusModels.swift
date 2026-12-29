@@ -213,6 +213,8 @@ enum StatusNoticeKindID: String, Hashable, Sendable {
     case updateSaveFailed = "updatesavefailed"
     case updateInstallFailed = "updateinstallfailed"
     case updateGoBackFailed = "updategobackfailed"
+    case updateDone = "updatedone"
+    case updateWentBack = "updatewentback"
     case bundleFailed = "bundlefailed"
 }
 
@@ -320,6 +322,29 @@ struct StatusInstallInfo: Hashable, Sendable {
     let progressMessage: String
     let ready: String
     let oneWay: Bool
+    let offline: Bool
+    let back: Bool
+    let progressPercent: Int
+}
+
+enum StatusInstallAskID: String, Hashable, Sendable {
+    case update
+    case oneWay = "oneway"
+    case goBack = "goback"
+}
+
+enum StatusSkippedID: String, Hashable, Sendable {
+    case none
+    case chosen
+    case failed
+}
+
+struct StatusInstallPromptInfo: Hashable, Sendable {
+    let ask: StatusInstallAskID
+    let version: String
+    let skipped: StatusSkippedID
+    let oneWay: Bool
+    let dataFrom: Date?
 }
 
 struct StatusAboutInfo: Hashable, Sendable {
@@ -366,6 +391,7 @@ struct StatusNoticeInfo: Hashable, Sendable {
     let row: StatusRowInfo?
     let detail: String
     let error: ErrorInfo?
+    let version: String
 }
 
 struct StatusFileInfo: Identifiable, Hashable, Sendable {
@@ -420,6 +446,8 @@ struct HealthInfo: Hashable, Sendable {
     let installCanGoBack: Bool
     let installMoving: Bool
     let installBusy: Bool
+    let installOffer: String
+    let installPrompt: StatusInstallPromptInfo?
     let about: StatusAboutInfo
     let aboutLoad: StatusAboutLoadID
     let bundleBusy: Bool
@@ -468,6 +496,8 @@ struct HealthInfo: Hashable, Sendable {
         installCanGoBack: false,
         installMoving: false,
         installBusy: false,
+        installOffer: "",
+        installPrompt: nil,
         about: .empty,
         aboutLoad: .loading,
         bundleBusy: false,

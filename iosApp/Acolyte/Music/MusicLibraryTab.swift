@@ -9,6 +9,7 @@ enum MusicLibraryArtistText {
         case .notOutYet: L10n.tr("music.lib.not.out.yet")
         case .notKept: L10n.tr("music.lib.state.not.kept")
         case .partial: L10n.tr("music.lib.state.partial")
+        case .missingFile: L10n.tr("library.state.missing.file")
         case .missing: L10n.tr("music.lib.state.missing")
         case .downloading: L10n.tr("music.lib.state.downloading")
         case .failed: L10n.tr("music.lib.state.failed")

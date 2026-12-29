@@ -359,6 +359,8 @@ final class MusicLibraryArtistStore {
 
     func makeLeftovers() -> MusicLeftoversStore { MusicLeftoversStore(titleId: titleId) }
 
+    func makeChangeMatch() -> ChangeMatchStore { ChangeMatchStore(driver: driver.makeChangeMatch()) }
+
     func makeRename() -> RenameStore { RenameStore(driver: SDKClient.shared.makeMusicRename(titleId: titleId)) }
 
     func makeRemove() -> RemoveStore {

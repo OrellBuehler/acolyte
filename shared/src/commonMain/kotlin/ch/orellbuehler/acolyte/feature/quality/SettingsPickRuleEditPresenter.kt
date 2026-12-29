@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -458,7 +459,9 @@ class SettingsPickRuleEditPresenter internal constructor(
     }
 
     suspend fun syncAgain() {
-        val synced = mutableState.value.form.synced ?: return
+        val synced =
+            mutableState.value.form.synced
+                ?.takeIf { it.fromGuides } ?: return
         runTrash(synced.app, synced.profileId)
     }
 
@@ -501,8 +504,9 @@ class SettingsPickRuleEditPresenter internal constructor(
         detail: PickRuleDetail,
         copy: Boolean,
     ) {
-        val body = PickBody.from(detail.body)
-        val form = body.toForm(if (copy) settingsPickRuleCopyName(detail.name) else detail.name, detail.kinds, detail.body)
+        val source = if (copy) settingsPickRuleCopyBody(detail.body) else detail.body
+        val body = PickBody.from(source)
+        val form = body.toForm(if (copy) settingsPickRuleCopyName(detail.name) else detail.name, detail.kinds, source)
         mutableState.update {
             it.copy(
                 id = if (copy) 0 else detail.id,
@@ -526,6 +530,12 @@ class SettingsPickRuleEditPresenter internal constructor(
 private inline fun <T> List<T>.anyIndexed(predicate: (Int, T) -> Boolean): Boolean {
     for (i in indices) if (predicate(i, this[i])) return true
     return false
+}
+
+internal fun settingsPickRuleCopyBody(body: JsonObject): JsonObject {
+    val synced = body["synced"] as? JsonObject ?: return body
+    if ((synced["from"] as? JsonPrimitive)?.contentOrNull != "import") return body
+    return JsonObject(body + ("synced" to JsonObject(synced + ("profile_id" to JsonPrimitive("")))))
 }
 
 private fun choicesOf(traits: List<OwnTrait>): List<SettingsTraitChoice> =

@@ -16,6 +16,7 @@ enum TitleSheet: Identifiable {
     case rename(RenameStore)
     case remove(RemoveStore)
     case relink(RelinkStore)
+    case changeMatch(ChangeMatchStore)
     case version(TitleVersionInfo?, Int64)
     case edition(Int64, String)
     case adopt(Int64)
@@ -40,6 +41,7 @@ enum TitleSheet: Identifiable {
         case .rename: "rename"
         case .remove: "remove"
         case .relink: "relink"
+        case .changeMatch: "change-match"
         case let .version(version, file): "version-\(version?.id ?? 0)-\(file)"
         case let .edition(file, _): "edition-\(file)"
         case let .adopt(version): "adopt-\(version)"
@@ -163,6 +165,10 @@ final class TitleStore {
 
     func openRelink(versionId: Int64) {
         sheet = .relink(RelinkStore(driver: driver.makeRelink(versionId: versionId)))
+    }
+
+    func openChangeMatch() {
+        sheet = .changeMatch(ChangeMatchStore(driver: driver.makeChangeMatch()))
     }
 
     func playTrailer() {

@@ -92,7 +92,8 @@ fun TitleSheets(
         is TitleSheet.Trailer -> TrailerPlayer(sheet.source, viewModel, sheetLinks, onDismiss = viewModel::close)
         else -> {
             val full =
-                sheet is TitleSheet.Releases || sheet is TitleSheet.Subtitles || sheet is TitleSheet.Add || sheet is TitleSheet.Leftovers
+                sheet is TitleSheet.Releases || sheet is TitleSheet.Subtitles || sheet is TitleSheet.Add ||
+                    sheet is TitleSheet.Leftovers || sheet is TitleSheet.ChangeMatch
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = full)
             val host = remember(sheet) { SnackbarHostState() }
             ModalBottomSheet(onDismissRequest = viewModel::close, sheetState = sheetState) {
@@ -138,6 +139,7 @@ private fun SheetBody(
         is TitleSheet.Rename -> RenameContent(sheet.presenter, state.name, viewModel)
         is TitleSheet.Remove -> RemoveContent(sheet.presenter, viewModel)
         is TitleSheet.Relink -> RelinkContent(sheet.presenter, viewModel)
+        is TitleSheet.ChangeMatch -> ChangeMatchContent(sheet.presenter, viewModel::launch, viewModel::close)
         is TitleSheet.VersionForm -> VersionForm(sheet.version, sheet.keepFileId, state, viewModel)
         is TitleSheet.Edition -> EditionForm(sheet.fileId, sheet.current, viewModel)
         is TitleSheet.Adopt -> AdoptForm(sheet.versionId, viewModel)

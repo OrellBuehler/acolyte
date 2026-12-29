@@ -109,7 +109,7 @@ private fun HealthHeader(
     model: SourceHealthViewModel,
 ) {
     Column(Modifier.padding(horizontal = Spacing.Screen), verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-        val uses = sourceUsesText(row.feed, row.autoSearch, row.handSearch)
+        val uses = sourceUsesText(row.feed, row.autoSearch, row.handSearch, row.onlyIfEmpty)
         Text(
             stringResource(
                 R.string.acq_src_health_subtitle,

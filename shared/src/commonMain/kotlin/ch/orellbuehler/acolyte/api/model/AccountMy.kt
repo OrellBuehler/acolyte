@@ -147,6 +147,7 @@ data class AccountKey(
     @SerialName("last_used_at") val lastUsedAt: String = "",
     val scopes: List<String> = emptyList(),
     @SerialName("mcp_groups") val mcpGroups: List<String> = emptyList(),
+    val owner: String = "",
 )
 
 @Serializable

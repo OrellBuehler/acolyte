@@ -4,6 +4,7 @@ import ch.orellbuehler.acolyte.api.Api
 import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.clearTransfers
 import ch.orellbuehler.acolyte.feature.Phase
+import ch.orellbuehler.acolyte.feature.account.ReauthGate
 import ch.orellbuehler.acolyte.feature.health.HealthPresenter
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusAboutLoad
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusDiskKind
@@ -11,11 +12,14 @@ import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusDiskLevel
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusDueKind
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusGroup
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusHeadlineKind
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInstallAsk
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInstallPrompt
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusMarker
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusMode
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusNoticeKind
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusPhase
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusRead
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusSkipped
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusStanding
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusWord
 import ch.orellbuehler.acolyte.live.LiveEvent
@@ -140,7 +144,7 @@ internal fun FakeServer.statusRoutes() {
 private fun FakeServer.presenter(
     account: Account = downloadsAccount(),
     api: Api = api(client(listOf(FakeServer.SESSION), csrf = "token")),
-): HealthPresenter = HealthPresenter(api, { account }, { STATUS_NOW })
+): HealthPresenter = HealthPresenter(api, { account }, ReauthGate({ _, _ -> null }, { account }), { STATUS_NOW })
 
 private fun settingsOnly(): Account = downloadsAccount(role = "user", perms = listOf("manage_library", "settings"))
 
@@ -676,7 +680,8 @@ class HealthPresenterTest {
             val puts = server.recorded().count { it.method == "PUT" }
             limited.setMode(SettingsStatusMode.OFF)
             limited.setCheckOn(true)
-            limited.installNow()
+            limited.askInstall()
+            limited.acceptPrompt()
             limited.goBack()
             assertEquals(puts, server.recorded().count { it.method == "PUT" })
             assertTrue(server.recorded().none { it.path == "/api/v1/app/update/install" && it.method == "POST" })
@@ -735,12 +740,86 @@ class HealthPresenterTest {
                 presenter.state.value.notice
                     ?.kind,
             )
-            presenter.installNow()
+            presenter.askInstall()
+            assertTrue(
+                presenter.state.value.installPrompt
+                    ?.oneWay == true,
+            )
+            presenter.acceptPrompt()
+            assertEquals("""{"one_way":true}""", server.request("POST", "/api/v1/app/update/install").body)
+            assertNull(presenter.state.value.installPrompt)
             val state = presenter.state.value
             assertEquals(SettingsStatusPhase.DOWNLOADING, state.installPhase)
             assertTrue(state.installMoving)
             assertFalse(state.installReady)
             assertFalse(state.installCanGoBack)
+            assertFalse(state.installBusy)
+        }
+
+    @Test
+    fun anUpdateThatIsNotDownloadedYetIsOfferedByNewerServersOnly() =
+        runTest {
+            val server = FakeServer()
+            server.statusRoutes()
+            val waiting = INSTALL.replace("\"ready\":\"1.4.0\",\"one_way\":true,", "")
+            server.json("GET", "/api/v1/app/update/install", waiting)
+            val old = server.presenter()
+            old.load()
+            assertEquals("", old.state.value.installOffer)
+
+            server.json("GET", "/api/v1/app/update", UPDATE.replace("1.4.0", "1.4.23"))
+            server.json(
+                "GET",
+                "/api/v1/app/update/install",
+                waiting.replace("\"running\":\"1.3.0\"", "\"skipped\":\"failed\",\"running\":\"1.4.22\""),
+            )
+            server.json("POST", "/api/v1/app/update/install", """{"error":"nobody can go back","one_way":true}""", 409)
+            val presenter = server.presenter()
+            presenter.load()
+            assertEquals("1.4.23", presenter.state.value.installOffer)
+            presenter.askInstall()
+            assertEquals(
+                SettingsStatusInstallPrompt(SettingsStatusInstallAsk.UPDATE, "1.4.23", SettingsStatusSkipped.FAILED),
+                presenter.state.value.installPrompt,
+            )
+            presenter.acceptPrompt()
+            assertEquals("{}", server.request("POST", "/api/v1/app/update/install").body)
+            assertEquals(
+                SettingsStatusInstallAsk.ONE_WAY,
+                presenter.state.value.installPrompt
+                    ?.ask,
+            )
+            assertNull(presenter.state.value.notice)
+            presenter.acceptPrompt()
+            assertEquals("""{"one_way":true}""", server.request("POST", "/api/v1/app/update/install").body)
+        }
+
+    @Test
+    fun goingBackAsksBeforeOlderDataIsPutBack() =
+        runTest {
+            val server = FakeServer()
+            server.statusRoutes()
+            server.on("POST", "/api/v1/app/update/go-back") {
+                val body = (it.body as TextContent).text
+                if ("\"data\":true" in body) {
+                    respondJson(INSTALL.replace("\"phase\":\"idle\"", "\"phase\":\"copying\",\"back\":true"), 202)
+                } else {
+                    respondJson("""{"error":"send data","data_from":"2026-12-28T10:00:00Z"}""", 409)
+                }
+            }
+            val presenter = server.presenter()
+            presenter.load()
+            presenter.goBack()
+            assertEquals(
+                SettingsStatusInstallPrompt(SettingsStatusInstallAsk.GO_BACK, "1.2.0", dataFrom = "2026-12-28T10:00:00Z"),
+                presenter.state.value.installPrompt,
+            )
+            assertNull(presenter.state.value.notice)
+            presenter.acceptPrompt()
+            val state = presenter.state.value
+            assertNull(state.installPrompt)
+            assertTrue(state.installMoving)
+            assertTrue(state.install?.back == true)
             assertFalse(state.installBusy)
         }
 
@@ -752,7 +831,8 @@ class HealthPresenterTest {
             server.json("POST", "/api/v1/app/update/install", """{"error":"no update is downloaded and checked yet"}""", 409)
             val presenter = server.presenter()
             presenter.load()
-            presenter.installNow()
+            presenter.askInstall()
+            presenter.acceptPrompt()
             assertEquals(
                 SettingsStatusNoticeKind.UPDATE_INSTALL_FAILED,
                 presenter.state.value.notice

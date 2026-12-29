@@ -33,6 +33,7 @@ enum class MusicNoteKind {
     SEARCHING_BETTER,
     EDITION_KEPT,
     EDITION_FAILED,
+    MATCH_CHANGED,
 }
 
 data class MusicNote(

@@ -166,14 +166,13 @@
     <string name="settings_status_inapp_auto_hint">Automatic: releases marked safe install on their own when nothing is importing.</string>
     <string name="settings_status_inapp_from_image">Running the version in the image.</string>
     <string name="settings_status_inapp_from_update">Running a version installed from the app.</string>
-    <string name="settings_status_inapp_went_back">Back on %1$s, as you asked. %2$s won\'t be installed again; the next newer version is offered as usual.</string>
+    <string name="settings_status_inapp_went_back">Back on %1$s, as you asked. %2$s won\'t install by itself again.</string>
     <string name="settings_status_inapp_rolled_back">Went back on its own: %1$s</string>
     <string name="settings_status_inapp_exec_error">The downloaded version could not start here, so the image\'s version runs: %1$s</string>
     <string name="settings_status_inapp_downloading">Downloading %1$s…</string>
     <string name="settings_status_inapp_checking">Checking %1$s…</string>
     <string name="settings_status_inapp_waiting">Waiting for %1$s to finish…</string>
     <string name="settings_status_inapp_copying">Copying the database…</string>
-    <string name="settings_status_inapp_restarting">Restarting…</string>
     <string name="settings_status_inapp_failed">The update stopped: %1$s</string>
     <string name="settings_status_inapp_ready">%1$s is downloaded and checked.</string>
     <string name="settings_status_inapp_one_way">After this update you can\'t go back to an older version.</string>
@@ -299,4 +298,17 @@
         <item quantity="one">%1$d waiting</item>
         <item quantity="other">%1$d waiting</item>
     </plurals>
+    <string name="settings_status_inapp_update_to">Update to %1$s</string>
+    <string name="settings_status_inapp_ask_update">HolyArrs downloads %1$s if needed and restarts. It usually takes a minute or two.</string>
+    <string name="settings_status_inapp_ask_left">HolyArrs went back from %1$s before.</string>
+    <string name="settings_status_inapp_ask_failed">%1$s didn\'t start, so HolyArrs went back.</string>
+    <string name="settings_status_inapp_ask_back">HolyArrs restarts on %1$s with your data from just before the update (%2$s). Changes since then are lost.</string>
+    <string name="settings_status_inapp_back_button">Go back</string>
+    <string name="settings_status_inapp_going_back">Putting back your data from before the update…</string>
+    <string name="settings_status_inapp_back_failed">Couldn\'t go back: %1$s</string>
+    <string name="settings_status_inapp_restarting_long">Restarting. With a big Library this can take several minutes.</string>
+    <string name="settings_status_inapp_pull_image">Pull the new image to get this update.</string>
+    <string name="settings_status_inapp_ask_admin">The owner or an admin can install this update.</string>
+    <string name="settings_status_notice_updated">Updated to %1$s</string>
+    <string name="settings_status_notice_went_back">Back on %1$s</string>
 </resources>

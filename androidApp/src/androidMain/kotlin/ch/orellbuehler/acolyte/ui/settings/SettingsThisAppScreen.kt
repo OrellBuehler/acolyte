@@ -381,6 +381,7 @@ private fun ProxyCard(
                 label = { Text(stringResource(R.string.settings_controls_proxy_password)) },
                 supportingText = {
                     if (state.proxyPasswordHint) Text(stringResource(R.string.settings_controls_proxy_password_kept))
+                    if (state.proxyPasswordAgain) Text(stringResource(R.string.settings_controls_proxy_password_again))
                 },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),

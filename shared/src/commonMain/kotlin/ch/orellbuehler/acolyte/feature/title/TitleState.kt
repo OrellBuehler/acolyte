@@ -112,6 +112,7 @@ enum class TitleAction {
     KEEP,
     STOP_KEEPING,
     REFRESH,
+    CHANGE_MATCH,
     HISTORY,
     DELETE,
     REPORT,
@@ -397,6 +398,7 @@ data class TitleState(
                     listOf(
                         if (o.keepUpToDate) TitleAction.STOP_KEEPING else TitleAction.KEEP,
                         TitleAction.REFRESH,
+                        TitleAction.CHANGE_MATCH,
                         TitleAction.HISTORY,
                         TitleAction.DELETE,
                     )
@@ -686,10 +688,10 @@ data class TitleState(
                     main = main,
                     badges = badges,
                     versionId = slot.versionId,
-                    removable = version?.main == false || (main && missing && o.versions.size > 1),
+                    removable = version?.main == false || (main && ((version?.handsMainTo ?: 0) > 0 || (missing && o.versions.size > 1))),
                     fileMissing = missing,
                     relinkable = file == null || missing,
-                    nextMain = if (main && missing) TitleLogic.nextMain(o, slot.versionId) else "",
+                    nextMain = if (main && (missing || (version?.handsMainTo ?: 0) > 0)) TitleLogic.nextMain(o, slot.versionId) else "",
                     details = file?.let { TitleLibraryLogic.fileDetails(it) }.orEmpty(),
                     lengthOff = slot.lengthOff,
                     keepsUpToDate = version?.keepUpToDate == true,

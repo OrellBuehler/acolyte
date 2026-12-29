@@ -429,7 +429,8 @@ extension Mapping {
             stateLabel: t.stateLabel,
             tone: tone(t.tone),
             multiDisc: t.multiDisc,
-            slots: t.slots.map { MusicSlotChipInfo(version: $0.version, label: $0.label, tone: tone($0.tone)) }
+            slots: t.slots.map { MusicSlotChipInfo(version: $0.version, label: $0.label, tone: tone($0.tone)) },
+            fileMissing: t.fileMissing
         )
     }
 

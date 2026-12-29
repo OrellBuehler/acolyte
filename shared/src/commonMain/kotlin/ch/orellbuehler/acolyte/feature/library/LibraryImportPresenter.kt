@@ -20,7 +20,6 @@ import ch.orellbuehler.acolyte.api.model.TidyResult
 import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,14 +59,6 @@ data class ImportRow(
     val albums: Int,
     val tracks: Int,
     val version: String = "",
-)
-
-data class LookupResult(
-    val key: String,
-    val name: String,
-    val year: Int,
-    val poster: String,
-    val inLibrary: Boolean,
 )
 
 data class ImportLookup(
@@ -168,6 +159,7 @@ class LibraryImportPresenter internal constructor(
     private var named: Map<String, ImportPick> = emptyMap()
     private var ticked: Set<String> = emptySet()
     private var tidyHash = ""
+    private val titles = TitleLookup(api)
 
     val state: StateFlow<LibraryImportState> = mutableState.asStateFlow()
 
@@ -335,54 +327,7 @@ class LibraryImportPresenter internal constructor(
         val text = term.trim()
         if (text.isEmpty()) return
         mutableState.update { it.copy(lookup = lookup.copy(term = text, busy = true, error = null, nothing = false)) }
-        val found: ApiResult<List<LookupResult>> =
-            when (plan?.kind) {
-                "music" -> lookupArtists(text)
-                "show" ->
-                    when (val r = api.result(LibraryEndpoints.lookupShows, "term" to text)) {
-                        is ApiResult.Ok ->
-                            ApiResult.Ok(
-                                r.value.shows.mapNotNull { s ->
-                                    showId(s.source, s.ids).takeIf { it.isNotEmpty() }?.let {
-                                        LookupResult(
-                                            it,
-                                            s.name,
-                                            s.year,
-                                            s.poster,
-                                            s.titleId > 0,
-                                        )
-                                    }
-                                },
-                            )
-                        is ApiResult.Failed -> r
-                    }
-                else -> {
-                    val match = YEAR.matchEntire(text)
-                    val r =
-                        if (match != null) {
-                            api.result(LibraryEndpoints.lookupMovies, "term" to match.groupValues[1], "year" to match.groupValues[2])
-                        } else {
-                            api.result(LibraryEndpoints.lookupMovies, "term" to text)
-                        }
-                    when (r) {
-                        is ApiResult.Ok ->
-                            ApiResult.Ok(
-                                r.value.movies.mapNotNull { m ->
-                                    m.ids["tmdb"]?.takeIf { it.isNotEmpty() }?.let {
-                                        LookupResult(
-                                            it,
-                                            m.name,
-                                            m.year,
-                                            m.poster,
-                                            m.titleId > 0,
-                                        )
-                                    }
-                                },
-                            )
-                        is ApiResult.Failed -> r
-                    }
-                }
-            }
+        val found = titles.find(plan?.kind.orEmpty(), text)
         mutableState.update { s ->
             val open = s.lookup?.takeIf { it.folder == lookup.folder } ?: return@update s
             when (found) {
@@ -390,34 +335,6 @@ class LibraryImportPresenter internal constructor(
                 is ApiResult.Failed -> s.copy(lookup = open.copy(busy = false, error = found.error))
             }
         }
-    }
-
-    private suspend fun lookupArtists(text: String): ApiResult<List<LookupResult>> {
-        repeat(ARTIST_TRIES) {
-            when (val r = api.result(LibraryEndpoints.lookupArtists, "term" to text)) {
-                is ApiResult.Ok -> {
-                    if (!r.value.pending || it == ARTIST_TRIES - 1) {
-                        return ApiResult.Ok(
-                            r.value.artists.map { a ->
-                                val name = if (a.disambiguation.isNotEmpty()) "${a.name} (${a.disambiguation})" else a.name
-                                LookupResult("mbid:${a.mbid}", name, 0, a.image, a.titleId > 0)
-                            },
-                        )
-                    }
-                }
-                is ApiResult.Failed -> return r
-            }
-            delay(ARTIST_WAIT)
-        }
-        return ApiResult.Ok(emptyList())
-    }
-
-    private fun showId(
-        source: String,
-        ids: Map<String, String>,
-    ): String {
-        for (k in listOf(source, "tmdb", "tvdb", "tvmaze", "imdb")) ids[k]?.takeIf { it.isNotEmpty() }?.let { return "$k:$it" }
-        return ""
     }
 
     fun useLookup(result: LookupResult) {
@@ -721,10 +638,7 @@ class LibraryImportPresenter internal constructor(
 
     private companion object {
         val PROGRESS = Regex("(\\d+)\\D+?(\\d+)")
-        val YEAR = Regex("^(.*?)\\s+\\(?((?:19|20)\\d\\d)\\)?$")
         const val PART_ITEMS = 250
         const val PART_BYTES = 32 * 1024
-        const val ARTIST_TRIES = 6
-        const val ARTIST_WAIT = 1_500L
     }
 }

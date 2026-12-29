@@ -65,6 +65,10 @@ enum MusicText {
         return [line.artist, tail].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    static func trackState(_ track: MusicLibTrackInfo) -> String {
+        track.fileMissing ? L10n.tr("library.state.missing.file") : track.stateLabel
+    }
+
     static func note(_ note: MusicNoteInfo) -> String {
         switch note.kind {
         case .failed: note.error?.localized ?? ""
@@ -94,6 +98,7 @@ enum MusicText {
         case .searchingBetter: L10n.plural("library.notice.copies", note.count)
         case .editionKept: L10n.format("music.note.edition.kept", note.text)
         case .editionFailed: L10n.tr("music.note.edition.failed")
+        case .matchChanged: L10n.format("match.done", note.text)
         }
     }
 

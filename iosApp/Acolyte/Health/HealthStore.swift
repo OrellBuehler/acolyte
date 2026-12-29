@@ -6,7 +6,15 @@ import Observation
 final class HealthStore {
     private(set) var info: HealthInfo = .initial
 
-    private let driver = SDKClient.shared.makeHealth()
+    let reauth: ReauthStore
+
+    private let driver: HealthDriver
+
+    init() {
+        let driver = SDKClient.shared.makeHealth()
+        self.driver = driver
+        reauth = ReauthStore(driver: driver.reauth)
+    }
 
     func watch() async {
         await driver.watch { [weak self] value in
@@ -61,9 +69,17 @@ final class HealthStore {
         Task { await driver.setMode(mode) }
     }
 
-    func installNow() {
+    func askInstall() {
+        driver.askInstall()
+    }
+
+    func closePrompt() {
+        driver.closePrompt()
+    }
+
+    func acceptPrompt() {
         let driver = self.driver
-        Task { await driver.installNow() }
+        Task { await driver.acceptPrompt() }
     }
 
     func goBack() {

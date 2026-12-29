@@ -17,7 +17,12 @@ import ch.orellbuehler.acolyte.api.model.TitleReleaseReason
 import ch.orellbuehler.acolyte.api.model.TitleReleaseSource
 import ch.orellbuehler.acolyte.api.model.TitleScore
 import ch.orellbuehler.acolyte.api.model.TitleVideo
+import ch.orellbuehler.acolyte.api.model.replacingStates
 import ch.orellbuehler.acolyte.feature.Tone
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -39,6 +44,7 @@ enum class LibraryLabel {
     EPISODES_OF,
     DOWNLOAD_FAILED,
     NOT_DOWNLOADED,
+    MISSING_FILE,
 }
 
 data class LibraryStatus(
@@ -138,6 +144,13 @@ object TitleLogic {
         owned: OwnedTitle,
         versionId: Long,
     ): String {
+        val main = owned.versions.firstOrNull { it.id == versionId }
+        if (main != null && main.handsMainTo > 0) {
+            return owned.versions
+                .firstOrNull { it.id == main.handsMainTo }
+                ?.label
+                .orEmpty()
+        }
         val rest = owned.versions.filter { it.id != versionId }.sortedBy { it.id }
         val next =
             rest.firstOrNull { v ->
@@ -182,11 +195,19 @@ object TitleLogic {
                 LibraryStatus(LibraryKind.DOWNLOADING, LibraryLabel.DOWNLOADING)
             }
         }
-        if (owned.slots.any { it.file != null }) return LibraryStatus(LibraryKind.HAVE, LibraryLabel.IN_LIBRARY)
+        if (owned.slots.any { it.file != null && it.file.state != "missing" }) {
+            return LibraryStatus(
+                LibraryKind.HAVE,
+                LibraryLabel.IN_LIBRARY,
+            )
+        }
         if (owned.slots.any { leftInDownloader(it) }) return LibraryStatus(LibraryKind.HAVE, LibraryLabel.DOWNLOADED)
         if (owned.slots.any { it.state == "failed" }) return LibraryStatus(LibraryKind.FAILED, LibraryLabel.DOWNLOAD_FAILED)
+        if (owned.slots.any { fileGone(it) }) return LibraryStatus(LibraryKind.MISSING, LibraryLabel.MISSING_FILE)
         return LibraryStatus(LibraryKind.MISSING, LibraryLabel.NOT_DOWNLOADED)
     }
+
+    fun fileGone(slot: OwnedSlot): Boolean = slot.file?.state == "missing" && slot.state !in replacingStates
 
     fun activeSlot(owned: OwnedTitle): OwnedSlot? =
         owned.slots.firstOrNull { it.download?.active == true || it.state == "downloading" || it.state == "importing" }
@@ -341,7 +362,8 @@ object TitleLogic {
 
     fun episodeTone(episode: OwnedEpisode): EpisodeTone {
         val slot = episode.mainSlot
-        return episodeTone(slot?.state.orEmpty(), slot?.file != null || (slot?.fileId ?: 0) > 0)
+        if (slot?.gone == true) return EpisodeTone.MISSING
+        return episodeTone(slot?.state.orEmpty(), slot != null && !slot.lost && (slot.file != null || slot.fileId > 0))
     }
 
     fun epQuality(file: OwnedFile?): String {
@@ -363,6 +385,14 @@ object TitleLogic {
         showKept: Boolean,
         seasons: List<OwnedSeason>,
     ): Boolean = !showKept && seasons.any { it.keepUpToDate }
+
+    fun searchableMissing(
+        season: OwnedSeason,
+        showKept: Boolean,
+    ): Boolean =
+        season.missing > 0 ||
+            season.byVersion.values.any { it.missing > 0 } ||
+            (showKept && (season.fileMissingKept > 0 || season.byVersion.values.any { it.fileMissingKept > 0 }))
 
     fun getAllMissingShown(
         showKept: Boolean,
@@ -568,6 +598,14 @@ object TitleLogic {
             .sortedBy { it.name.lowercase() }
 
     fun fileCount(release: TitleRelease): Int = release.files.coerceAtLeast(0)
+
+    fun overLimit(release: TitleRelease): Boolean = release.reasons.any { it.code == "limit.source_limit" }
+
+    internal fun forcedReasons(body: String): List<String> =
+        runCatching { (Json.parseToJsonElement(body) as? JsonObject)?.get("reasons") as? JsonArray }
+            .getOrNull()
+            .orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
 
     fun canListFiles(release: TitleRelease): Boolean = release.protocolName == "torrent" && release.id > 0
 

@@ -125,23 +125,36 @@ internal fun MediaServerFormSheet(
                     hint = stringResource(R.string.settings_mediaservers_a_delete_hint),
                 )
                 if (form.takesPathMap) {
-                    MediaServerField(
-                        form.pathFrom,
-                        revision,
-                        viewModel::setPathFrom,
-                        stringResource(R.string.settings_mediaservers_path_from),
-                        placeholder = "/data/movies",
-                        mono = true,
+                    form.paths.forEachIndexed { index, path ->
+                        MediaServerField(
+                            path.from,
+                            revision,
+                            { viewModel.setPathFrom(index, it) },
+                            stringResource(R.string.settings_mediaservers_path_from),
+                            placeholder = "/data/movies",
+                            mono = true,
+                        )
+                        MediaServerField(
+                            path.to,
+                            revision,
+                            { viewModel.setPathTo(index, it) },
+                            stringResource(R.string.settings_mediaservers_path_to),
+                            placeholder = "/movies",
+                            mono = true,
+                        )
+                        if (path.isHalf) FailText(stringResource(R.string.settings_mediaservers_path_half))
+                        if (form.paths.size > 1) {
+                            TextButton(onClick = { viewModel.removePath(index) }) {
+                                Text(stringResource(R.string.settings_mediaservers_path_remove, index + 1))
+                            }
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.settings_mediaservers_path_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    MediaServerField(
-                        form.pathTo,
-                        revision,
-                        viewModel::setPathTo,
-                        stringResource(R.string.settings_mediaservers_path_to),
-                        hint = stringResource(R.string.settings_mediaservers_path_hint),
-                        placeholder = "/movies",
-                        mono = true,
-                    )
+                    TextButton(onClick = viewModel::addPath) { Text(stringResource(R.string.settings_mediaservers_path_add)) }
                 }
                 MediaServerCheckRow(
                     form.allowLocalNetwork,

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_needs_server">This needs HolyArrs %1$s or newer on your server.</string>
+    <string name="match_title">Change match</string>
+    <string name="match_search">Name or id of the right one</string>
+    <string name="match_note_movie">Pick the right movie. Your files, copies and choices stay, and no file moves.</string>
+    <string name="match_note_show">Pick the right show. Your choices stay, no file moves, and each file goes to the same season and episode number.</string>
+    <string name="match_note_artist">Pick the right artist. Your choices stay, no file moves, and the files are placed on the new artist\'s albums.</string>
+    <string name="match_artist_hint">Pick the right artist when this one is wrong</string>
+    <string name="match_now">Matched now</string>
+    <string name="match_done">Now matched to %1$s</string>
+    <string name="title_season_file_missing">Missing files: %1$d</string>
+    <string name="season_names_label">Search names</string>
+    <string name="season_names_change">Change</string>
+    <string name="season_names_from">%1$s (from %2$d)</string>
+    <string name="season_names_name">Name %1$d</string>
+    <string name="season_names_first">First number</string>
+    <string name="season_names_hint">Names releases use for this season, such as an arc. If one arc runs over two seasons, add its name to both and give the later season the number it starts at. Up to 3.</string>
+    <string name="season_names_bad">Use up to 3 names of up to 6 words each. A name can\'t be just a number like \"Season 2\", or the show\'s own name. If another season has the same name, the later season needs a higher first number.</string>
+    <string name="title_release_files_none_gone">The results of this check are no longer kept. Search again.</string>
+</resources>

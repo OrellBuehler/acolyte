@@ -4311,7 +4311,7 @@
     <string name="acq_mv_list_people">Personen</string>
         <!-- acq_src begin -->
     <string name="acq_src_lead">Priorität 1 kommt zuerst. Eine Quelle, die ausfällt, wird bis zu sechs Stunden übersprungen. Für Seiten ohne Feed füge Jackett oder Prowlarr als Torznab-Feed hinzu.</string>
-    <string name="acq_src_built_in">Eingebaute Seiten brauchen weder Jackett noch Prowlarr: Knaben, TorrentsCSV, SubsPlease, IPTorrents. Wähle unter Art des Feeds die Option Eingebaute Seite.</string>
+    <string name="acq_src_built_in">Eingebaute Seiten brauchen weder Jackett noch Prowlarr. Wähle unter Art des Feeds die Option Eingebaute Seite.</string>
     <string name="acq_src_add">Quelle hinzufügen</string>
     <string name="acq_src_none_title">Keine Quellen</string>
     <string name="acq_src_none_text">Füge eine eingebaute Seite, einen Torznab- oder Newznab-Feed oder Jackett oder Prowlarr hinzu.</string>
@@ -4392,7 +4392,6 @@
     <string name="acq_src_api_key_hint">Gib ihn neu ein, wenn die Adresse auf einen anderen Host wechselt</string>
     <string name="acq_src_use_for">Verwenden für</string>
     <string name="acq_src_newest">Neueste Liste</string>
-    <string name="acq_src_no_newest">TorrentsCSV hat keine Liste des Neuesten: Wenn du das einschaltest, wird nichts gefunden.</string>
     <string name="acq_src_auto">Automatische Suchen</string>
     <string name="acq_src_hand">Release auswählen</string>
     <string name="acq_src_media">Medien</string>

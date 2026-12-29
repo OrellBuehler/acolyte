@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +34,6 @@ import ch.orellbuehler.acolyte.feature.sources.SettingsSourceAddressHint
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceForm
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceKeyKind
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceProblem
-import ch.orellbuehler.acolyte.feature.sources.SettingsSourceSites
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourcesState
 import ch.orellbuehler.acolyte.ui.components.NoticeBanner
 import ch.orellbuehler.acolyte.ui.requests.FailText
@@ -57,6 +57,8 @@ fun SourceFormCard(
     fun update(next: SettingsSourceForm) {
         form = model.settled(next)
     }
+
+    LaunchedEffect(state.sites) { update(form) }
 
     val problems = form.problems().toSet()
 
@@ -124,11 +126,14 @@ fun SourceFormCard(
         if (form.isSite) {
             PickerField(
                 stringResource(R.string.acq_src_site),
-                SettingsSourceSites.all.map { it.id to it.name },
+                siteOptions(form),
                 form.site,
                 { update(form.withSite(it)) },
                 enabled = !form.siteLocked,
+                hint = if (form.experimental) stringResource(R.string.acq_src_experimental_tip) else null,
             )
+            problemFor(SettingsSourceProblem.SITE, false)?.let { FailText(it) }
+            if (form.isNew) SitesMissing(state, model)
         } else {
             PickerField(
                 stringResource(R.string.acq_src_downloads),
@@ -151,6 +156,7 @@ fun SourceFormCard(
                 stringResource(
                     when (form.addressHint) {
                         SettingsSourceAddressHint.RSS -> R.string.acq_src_address_rss
+                        SettingsSourceAddressHint.TRACKER -> R.string.acq_src_address_tracker
                         SettingsSourceAddressHint.SITE -> R.string.acq_src_address_site
                         SettingsSourceAddressHint.FEED -> R.string.acq_src_address_feed
                     },
@@ -163,14 +169,40 @@ fun SourceFormCard(
             PickerField(
                 stringResource(R.string.acq_src_login),
                 listOf(
-                    SettingsSourceForm.LOGIN_PASSKEY to stringResource(R.string.acq_src_login_passkey),
+                    SettingsSourceForm.LOGIN_PASSKEY to
+                        stringResource(if (form.loginIsPassword) R.string.acq_src_login_password else R.string.acq_src_login_passkey),
                     SettingsSourceForm.LOGIN_COOKIE to stringResource(R.string.acq_src_login_cookie),
                 ),
                 form.siteLogin,
-                { update(form.copy(siteLogin = it)) },
+                { update(form.withLogin(it)) },
+            )
+        }
+        if (form.showName) {
+            field(
+                form.nameLabel.ifEmpty { stringResource(R.string.acq_src_site_name) },
+                form.siteUser,
+                { update(form.copy(siteUser = it)) },
+                hint = form.nameHint.ifEmpty { null },
+                error = problemFor(SettingsSourceProblem.SITE_NAME, true),
             )
         }
         when (form.keyKind) {
+            SettingsSourceKeyKind.PASSWORD ->
+                field(
+                    stringResource(R.string.acq_src_site_password),
+                    form.apiKey,
+                    { update(form.copy(apiKey = it)) },
+                    hint = stringResource(R.string.acq_src_site_password_hint),
+                    password = true,
+                )
+            SettingsSourceKeyKind.TOKEN ->
+                field(
+                    form.keyLabel.ifEmpty { stringResource(R.string.acq_src_token) },
+                    form.apiKey,
+                    { update(form.copy(apiKey = it)) },
+                    hint = form.keyHint.ifEmpty { stringResource(R.string.acq_src_token_hint) },
+                    password = true,
+                )
             SettingsSourceKeyKind.COOKIE ->
                 field(
                     stringResource(R.string.acq_src_cookie),
@@ -181,21 +213,33 @@ fun SourceFormCard(
                 )
             SettingsSourceKeyKind.PASSKEY ->
                 field(
-                    stringResource(R.string.acq_src_passkey),
+                    form.keyLabel.ifEmpty { stringResource(R.string.acq_src_passkey) },
                     form.apiKey,
                     { update(form.copy(apiKey = it)) },
-                    hint = stringResource(R.string.acq_src_passkey_hint),
+                    hint = form.keyHint.ifEmpty { stringResource(R.string.acq_src_passkey_hint) },
                     password = true,
                 )
             SettingsSourceKeyKind.API_KEY ->
                 field(
-                    stringResource(R.string.acq_src_api_key),
+                    form.keyLabel.ifEmpty { stringResource(R.string.acq_src_api_key) },
                     form.apiKey,
                     { update(form.copy(apiKey = it)) },
-                    hint = stringResource(R.string.acq_src_api_key_hint),
+                    hint =
+                        form.keyHint.ifEmpty {
+                            stringResource(if (form.isSite) R.string.acq_src_passkey_hint else R.string.acq_src_api_key_hint)
+                        },
                     password = true,
                 )
             SettingsSourceKeyKind.NONE -> Unit
+        }
+        if (form.showSecret) {
+            field(
+                form.secretLabel,
+                form.siteSecret,
+                { update(form.copy(siteSecret = it)) },
+                hint = form.secretHint.ifEmpty { stringResource(R.string.acq_src_site_second_hint) },
+                password = true,
+            )
         }
         if (form.showAgent) {
             field(
@@ -208,7 +252,7 @@ fun SourceFormCard(
         }
         if (form.showUser) {
             field(
-                stringResource(R.string.acq_src_user),
+                form.userLabel.ifEmpty { stringResource(R.string.acq_src_user) },
                 form.siteUser,
                 { update(form.copy(siteUser = it)) },
                 hint = stringResource(R.string.acq_src_user_hint),
@@ -218,10 +262,14 @@ fun SourceFormCard(
         }
         Text(stringResource(R.string.acq_src_use_for), style = MaterialTheme.typography.titleSmall)
         CheckLine(stringResource(R.string.acq_src_newest), form.feed) { update(form.copy(feed = it)) }
-        if (form.feed && !form.newestListWorks) Hint(stringResource(R.string.acq_src_no_newest))
         if (form.showSearchUse) {
             CheckLine(stringResource(R.string.acq_src_auto), form.autoSearch) { update(form.copy(autoSearch = it)) }
             CheckLine(stringResource(R.string.acq_src_hand), form.handSearch) { update(form.copy(handSearch = it)) }
+            CheckLine(
+                stringResource(R.string.acq_src_only_if_empty),
+                form.onlyIfEmpty,
+                hint = stringResource(R.string.acq_src_only_if_empty_hint),
+            ) { update(form.copy(onlyIfEmpty = it)) }
         }
         Text(stringResource(R.string.acq_src_media), style = MaterialTheme.typography.titleSmall)
         listOf(
@@ -251,6 +299,13 @@ fun SourceFormCard(
                     keyboard = KeyboardType.Number,
                 )
             }
+        }
+        if (form.showFreeleech) {
+            CheckLine(
+                stringResource(R.string.acq_src_freeleech),
+                form.freeleechOnly,
+                hint = stringResource(R.string.acq_src_freeleech_hint),
+            ) { update(form.copy(freeleechOnly = it)) }
         }
         field(
             stringResource(R.string.acq_src_tags),
@@ -334,6 +389,13 @@ fun SourceFormCard(
                     keyboard = KeyboardType.Decimal,
                 )
                 field(
+                    stringResource(R.string.acq_src_pack_ratio),
+                    form.packRatio,
+                    { update(form.copy(packRatio = it.take(8))) },
+                    error = problemFor(SettingsSourceProblem.PACK_RATIO, true),
+                    keyboard = KeyboardType.Decimal,
+                )
+                field(
                     stringResource(R.string.acq_src_pack_hours),
                     form.packHours,
                     { update(form.copy(packHours = it.take(8))) },
@@ -376,6 +438,31 @@ fun SourceFormCard(
                 Text(stringResource(R.string.acq_src_save))
             }
             OutlinedButton(onClick = model::cancelEdit, enabled = !state.saving) { Text(stringResource(R.string.acq_src_cancel)) }
+        }
+    }
+}
+
+@Composable
+private fun siteOptions(form: SettingsSourceForm): List<Pair<String, String>> {
+    val experimental = stringResource(R.string.acq_src_experimental)
+    val choose = stringResource(R.string.acq_src_site_choose)
+    return buildList {
+        if (form.site.isEmpty()) add("" to choose)
+        if (form.site.isNotEmpty() && form.builtIn == null) add(form.site to form.site)
+        form.sites.forEach { add(it.id to if (it.experimental) "${it.name} ($experimental)" else it.name) }
+    }
+}
+
+@Composable
+private fun SitesMissing(
+    state: SettingsSourcesState,
+    model: SourcesViewModel,
+) {
+    if (state.sitesMissing) Hint(stringResource(R.string.acq_src_sites_missing))
+    state.sitesError?.let { FailText(sourceErrorText(it)) }
+    if (state.sitesMissing || state.sitesError != null) {
+        OutlinedButton(onClick = { model.readSites(refresh = state.sitesLoaded) }, enabled = !state.sitesBusy) {
+            Text(stringResource(if (state.sitesLoaded) R.string.acq_src_sites_refresh else R.string.acq_src_retry))
         }
     }
 }

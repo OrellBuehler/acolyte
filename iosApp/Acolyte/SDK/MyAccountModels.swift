@@ -480,3 +480,37 @@ struct PeopleListInfo: Hashable, Sendable {
         users.first { $0.id == id }
     }
 }
+
+enum MyKeyScopeKind: String, CaseIterable, Hashable, Sendable, Identifiable {
+    case readWrite = "readwrite"
+    case read
+    case all
+
+    var id: String { rawValue }
+}
+
+struct MyKeysInfo: Hashable, Sendable {
+    let load: LoadInfo
+    let keys: [SettingsKeysRowInfo]
+    let needsSignIn: Bool
+    let unavailable: Bool
+    let locked: Bool
+    let made: SettingsKeysFreshInfo?
+    let busy: Bool
+    let revoked: String?
+    let labelMax: Int
+    let error: ErrorInfo?
+
+    static let initial = MyKeysInfo(
+        load: .loading,
+        keys: [],
+        needsSignIn: false,
+        unavailable: false,
+        locked: false,
+        made: nil,
+        busy: false,
+        revoked: nil,
+        labelMax: 64,
+        error: nil
+    )
+}

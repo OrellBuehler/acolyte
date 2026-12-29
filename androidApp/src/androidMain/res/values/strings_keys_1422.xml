@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="myaccount_keys">API keys</string>
+    <string name="myaccount_keys_about">For other apps that talk to your server. A key can do no more than you can. Changing your password ends all of them.</string>
+    <string name="myaccount_keys_sign_in">You are signed in with an API key. Sign in with your name and password to manage your keys.</string>
+    <string name="myaccount_keys_unavailable">Your server does not offer your own API keys here. It needs HolyArrs 1.4.22 or newer, and its main address.</string>
+    <string name="myaccount_keys_locked">Confirm that it is you to see your API keys.</string>
+    <string name="myaccount_keys_unlock">Confirm</string>
+    <string name="myaccount_keys_scope">What it may do</string>
+    <string name="myaccount_keys_scope_read_write">Look and change</string>
+    <string name="myaccount_keys_scope_read">Look only</string>
+    <string name="myaccount_keys_scope_all">Everything you may do</string>
+    <string name="myaccount_keys_revoked">%1$s was revoked</string>
+    <string name="settings_keys_api_owner">%1$s · of %2$s</string>
+    <string name="settings_keys_api_mine">Make and revoke your own keys in My account. The owner sees everyone\'s keys here.</string>
+    <string name="settings_keys_api_mine_open">Open your API keys</string>
+</resources>

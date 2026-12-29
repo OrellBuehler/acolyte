@@ -175,7 +175,7 @@ struct MusicLibraryAlbumTrackRow: View {
     @ViewBuilder
     private var slotChips: some View {
         if track.slots.isEmpty {
-            StatusChip(text: track.stateLabel, tone: track.tone)
+            StatusChip(text: MusicText.trackState(track), tone: track.tone)
         } else {
             MusicAlbumFlowLayout(spacing: 6) {
                 ForEach(track.slots.indices, id: \.self) { index in

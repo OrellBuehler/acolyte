@@ -52,6 +52,7 @@ import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
 import ch.orellbuehler.acolyte.ui.components.StatusContent
 import ch.orellbuehler.acolyte.ui.components.errorText
 import ch.orellbuehler.acolyte.ui.components.relativeTime
+import ch.orellbuehler.acolyte.ui.nav.AccountKeysRoute
 import ch.orellbuehler.acolyte.ui.requests.ConfirmDialog
 import ch.orellbuehler.acolyte.ui.requests.FailText
 import ch.orellbuehler.acolyte.ui.requests.Hint
@@ -63,7 +64,10 @@ import ch.orellbuehler.acolyte.ui.theme.Spacing
 import ch.orellbuehler.acolyte.ui.theme.acolyte
 
 @Composable
-fun SettingsApiPage(onBack: () -> Unit) {
+fun SettingsApiPage(
+    onBack: () -> Unit,
+    onOpen: (Any) -> Unit,
+) {
     val sdk = LocalSdk.current
     val viewModel = viewModel { SettingsApiViewModel(sdk) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,7 +86,9 @@ fun SettingsApiPage(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
                     ) {
                         state.status.error?.let { error -> item(key = "error") { ErrorBanner(error) } }
-                        item(key = "keys") { ApiKeysCard(state, viewModel, copy) { shareText(context, it) } }
+                        item(key = "keys") {
+                            ApiKeysCard(state, viewModel, copy, onOpenMine = { onOpen(AccountKeysRoute) }) { shareText(context, it) }
+                        }
                         item(key = "start") { StartCard(state, copy) }
                         if (!state.seerrGone) item(key = "seerr") { SeerrCard(state, viewModel, copy) { shareText(context, it) } }
                         item(key = "reference") { ReferenceCard { runCatching { uri.openUri(state.openApiAddress) } } }
@@ -101,6 +107,7 @@ private fun ApiKeysCard(
     state: SettingsApiState,
     viewModel: SettingsApiViewModel,
     copy: (String, String) -> Unit,
+    onOpenMine: () -> Unit,
     onShare: (String) -> Unit,
 ) {
     var label by rememberSaveable { mutableStateOf("") }
@@ -109,7 +116,10 @@ private fun ApiKeysCard(
     LaunchedEffect(state.fresh?.id) { if (state.fresh != null) label = "" }
     SettingsCard(stringResource(R.string.settings_keys_api_keys_title), subtitle = stringResource(R.string.settings_keys_api_keys_hint)) {
         val error = state.keysError
-        if (error != null) {
+        if (state.onlyMine) {
+            Hint(stringResource(R.string.settings_keys_api_mine))
+            OutlinedButton(onClick = onOpenMine) { Text(stringResource(R.string.settings_keys_api_mine_open)) }
+        } else if (error != null) {
             FailText(if (state.keysNeedPassword) stringResource(R.string.settings_keys_api_sign_in) else errorText(error))
         } else {
             state.fresh?.let { fresh ->
@@ -162,7 +172,7 @@ private fun ApiKeysCard(
 }
 
 @Composable
-private fun ApiKeyRow(
+fun ApiKeyRow(
     key: AccountKey,
     enabled: Boolean,
     onRevoke: () -> Unit,
@@ -173,7 +183,10 @@ private fun ApiKeyRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(key.label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (key.owner.isEmpty()) key.label else stringResource(R.string.settings_keys_api_owner, key.label, key.owner),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             Text(
                 key.hint,
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),

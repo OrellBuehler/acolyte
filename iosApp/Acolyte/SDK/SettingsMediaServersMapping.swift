@@ -57,6 +57,10 @@ extension Mapping {
         )
     }
 
+    private static func mediaServerPath(_ p: SettingsMediaServersPath) -> SettingsMediaServersPathInfo {
+        SettingsMediaServersPathInfo(from: p.from, to: p.to, isHalf: p.isHalf)
+    }
+
     private static func mediaServerRow(_ r: SettingsMediaServersRow) -> SettingsMediaServersRowInfo {
         SettingsMediaServersRowInfo(
             id: r.id,
@@ -68,9 +72,7 @@ extension Mapping {
             onRename: r.onRename,
             onDelete: r.onDelete,
             toldNothing: r.toldNothing,
-            pathFrom: r.pathFrom,
-            pathTo: r.pathTo,
-            hasPathMap: r.hasPathMap,
+            paths: r.paths.map { mediaServerPath($0) },
             showsFailure: r.showsFailure,
             showsLastError: r.showsLastError,
             showsLastChecked: r.showsLastChecked,
@@ -98,8 +100,7 @@ extension Mapping {
             onImport: f.onImport,
             onRename: f.onRename,
             onDelete: f.onDelete,
-            pathFrom: f.pathFrom,
-            pathTo: f.pathTo,
+            paths: f.paths.map { mediaServerPath($0) },
             allowLocalNetwork: f.allowLocalNetwork,
             enabled: f.enabled,
             usePlexSignIn: f.usePlexSignIn,

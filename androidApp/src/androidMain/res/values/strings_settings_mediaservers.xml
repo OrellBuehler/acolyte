@@ -51,7 +51,7 @@
     <string name="settings_mediaservers_a_delete_hint">Only when files were removed</string>
     <string name="settings_mediaservers_path_from">HolyArrs path</string>
     <string name="settings_mediaservers_path_to">Same folder on the server</string>
-    <string name="settings_mediaservers_path_hint">Only if the server sees your files under another path</string>
+    <string name="settings_mediaservers_path_hint">Only if the server sees your files under another path. If several folders match, the most specific one wins.</string>
     <string name="settings_mediaservers_local">Reach the local network</string>
     <string name="settings_mediaservers_send">Send updates</string>
     <string name="settings_mediaservers_plex_find">Find my servers</string>

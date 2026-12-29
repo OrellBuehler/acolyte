@@ -12,6 +12,7 @@ import ch.orellbuehler.acolyte.api.deviceLanguage
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersItem
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersLabels
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersOwnedBody
+import ch.orellbuehler.acolyte.api.model.SettingsMediaServersPathPair
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersPlexItem
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersTested
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersTracks
@@ -113,6 +114,11 @@ class SettingsMediaServersPresenter internal constructor(
             is ApiResult.Failed -> result.error
         }
 
+    private fun SettingsMediaServersItem.paths(): List<SettingsMediaServersPath> =
+        (listOf(SettingsMediaServersPathPair(pathFrom, pathTo)) + extraPathMappings)
+            .filter { it.pathFrom.isNotEmpty() }
+            .map { SettingsMediaServersPath(it.pathFrom, it.pathTo) }
+
     private suspend fun reloadServers() {
         loadServers()?.let { error -> mutableState.update { it.copy(status = it.status.failed(error)) } }
     }
@@ -130,8 +136,7 @@ class SettingsMediaServersPresenter internal constructor(
                     onImport = item.onImport,
                     onRename = item.onRename,
                     onDelete = item.onDelete,
-                    pathFrom = item.pathFrom,
-                    pathTo = item.pathTo,
+                    paths = item.paths(),
                     lastOkAt = item.lastOkAt,
                     lastError = item.lastError,
                     countsOwned = item.token.isNotEmpty(),
@@ -175,8 +180,8 @@ class SettingsMediaServersPresenter internal constructor(
                 onImport = item.onImport,
                 onRename = item.onRename,
                 onDelete = item.onDelete,
-                pathFrom = item.pathFrom,
-                pathTo = item.pathTo,
+                paths = item.paths().ifEmpty { listOf(SettingsMediaServersPath()) },
+                hadExtraPaths = item.extraPathMappings.isNotEmpty(),
                 allowLocalNetwork = item.allowLocalNetwork,
                 enabled = item.enabled,
             )
@@ -233,9 +238,29 @@ class SettingsMediaServersPresenter internal constructor(
 
     fun setOnDelete(on: Boolean) = edit { it.copy(onDelete = on) }
 
-    fun setPathFrom(text: String) = edit { it.copy(pathFrom = text) }
+    fun setPathFrom(
+        index: Int,
+        text: String,
+    ) = editPath(index) { it.copy(from = text) }
 
-    fun setPathTo(text: String) = edit { it.copy(pathTo = text) }
+    fun setPathTo(
+        index: Int,
+        text: String,
+    ) = editPath(index) { it.copy(to = text) }
+
+    private fun editPath(
+        index: Int,
+        transform: (SettingsMediaServersPath) -> SettingsMediaServersPath,
+    ) = edit { form -> form.copy(paths = form.paths.mapIndexed { i, path -> if (i == index) transform(path) else path }) }
+
+    fun addPath() = edit { it.copy(paths = it.paths + SettingsMediaServersPath()) }
+
+    fun removePath(index: Int) {
+        edit { form ->
+            form.copy(paths = form.paths.filterIndexed { i, _ -> i != index }.ifEmpty { listOf(SettingsMediaServersPath()) })
+        }
+        mutableState.update { it.copy(formRevision = it.formRevision + 1) }
+    }
 
     fun setAllowLocalNetwork(on: Boolean) = edit { it.copy(allowLocalNetwork = on) }
 
@@ -335,12 +360,15 @@ class SettingsMediaServersPresenter internal constructor(
                     is ApiResult.Ok -> {
                         results = results - form.id - result.value.id
                         plexItems = emptyList()
+                        val dropped = form.extraPaths.isNotEmpty() && result.value.extraPathMappings.isEmpty()
+                        val kind =
+                            if (dropped) SettingsMediaServersNoticeKind.PATHS_DROPPED else SettingsMediaServersNoticeKind.SAVED
                         mutableState.update {
                             it.copy(
                                 saving = false,
                                 form = null,
                                 plex = SettingsMediaServersPlexPick(),
-                                notice = makeNotice(SettingsMediaServersNoticeKind.SAVED, form.name.trim()),
+                                notice = makeNotice(kind, form.name.trim()),
                             )
                         }
                         reloadServers()
