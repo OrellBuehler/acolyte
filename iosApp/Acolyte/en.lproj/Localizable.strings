@@ -7645,9 +7645,9 @@
 "acq.q.ot.v.multi" = "Several episodes";
 "acq.q.ot.v.season.pack" = "Whole season";
 "acq.q.ot.v.freeleech" = "Freeleech";
-"acq.q.ot.v.freeleech.75" = "75% freeleech";
+"acq.q.ot.v.freeleech.75" = "Freeleech (75%)";
 "acq.q.ot.v.halfleech" = "Half freeleech (50%)";
-"acq.q.ot.v.freeleech.25" = "25% freeleech";
+"acq.q.ot.v.freeleech.25" = "Freeleech (25%)";
 "acq.q.ot.v.double.upload" = "Double upload";
 "acq.q.ot.v.internal" = "Internal";
 "acq.q.ot.v.scene" = "Scene";
