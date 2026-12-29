@@ -424,3 +424,34 @@ final class ReviewsStore {
         Task { await action(driver) }
     }
 }
+
+@MainActor
+@Observable
+final class ChangeMatchStore {
+    private(set) var info: ChangeMatchInfo?
+    var term = ""
+    let driver: ChangeMatchDriver
+
+    init(driver: ChangeMatchDriver) {
+        self.driver = driver
+    }
+
+    func watch() async {
+        await driver.watch { [weak self] value in
+            guard let self else { return }
+            if self.info == nil { self.term = value.term }
+            self.info = value
+        }
+    }
+
+    func look() {
+        let driver = self.driver
+        driver.setTerm(term)
+        Task { await driver.look() }
+    }
+
+    func use(_ key: String) {
+        let driver = self.driver
+        Task { await driver.use(key) }
+    }
+}
