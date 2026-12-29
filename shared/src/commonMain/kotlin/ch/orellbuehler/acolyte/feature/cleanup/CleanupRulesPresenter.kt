@@ -87,6 +87,7 @@ data class CleanupPreviewState(
     val bytes: Long = 0,
     val folderTitles: Int = 0,
     val tooWide: Boolean = false,
+    val unread: Boolean = false,
 ) {
     val isEmpty: Boolean get() = !loading && error == null && matches.isEmpty() && skipped.isEmpty()
 }
@@ -212,7 +213,7 @@ class CleanupRulesPresenter internal constructor(
 
     fun setFinished(on: Boolean) = edit { it.copy(finished = on && mutableState.value.watchHistory) }
 
-    fun setFinishedDays(text: String) = edit { it.copy(finishedDays = CleanupLogic.days(text) ?: 0) }
+    fun setFinishedDays(text: String) = edit { it.copy(finishedDays = CleanupLogic.days(text)) }
 
     fun togglePerson(key: String) = edit { it.copy(people = if (key in it.people) it.people - key else it.people + key) }
 
@@ -221,6 +222,8 @@ class CleanupRulesPresenter internal constructor(
     fun setAddedUnwatched(text: String) = edit { it.copy(addedUnwatched = CleanupLogic.days(text)) }
 
     fun toggleAsker(id: Long) = edit { it.copy(askedBy = if (id in it.askedBy) it.askedBy - id else it.askedBy + id) }
+
+    fun setCollection(name: String) = edit { it.copy(collection = name.take(MAX_NAME)) }
 
     fun setGrace(text: String) = edit { it.copy(grace = CleanupLogic.graceDays(text)) }
 
@@ -325,6 +328,7 @@ class CleanupRulesPresenter internal constructor(
                                 bytes = result.value.bytes,
                                 folderTitles = result.value.folderTitles,
                                 tooWide = result.value.tooWide,
+                                unread = result.value.unread,
                             ),
                     )
                 is ApiResult.Failed -> it.copy(preview = CleanupPreviewState(name = name, loading = false, error = result.error))

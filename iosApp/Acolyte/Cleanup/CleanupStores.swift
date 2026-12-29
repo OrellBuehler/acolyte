@@ -39,6 +39,7 @@ final class CleanupRulesStore {
 
     func setLastWatched(_ text: String) { driver.setLastWatched(text) }
 
+    func setCollection(_ name: String) { driver.setCollection(name) }
     func setAddedUnwatched(_ text: String) { driver.setAddedUnwatched(text) }
 
     func toggleAsker(_ id: Int64) { driver.toggleAsker(id) }

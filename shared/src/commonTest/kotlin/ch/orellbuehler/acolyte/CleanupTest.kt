@@ -211,6 +211,44 @@ class CleanupTest {
         }
 
     @Test
+    fun conditionsTheEditorDoesNotShowSurviveAChange() =
+        runTest {
+            val server = server()
+            server.json(
+                "GET",
+                "/api/v1/library/cleanup-rules",
+                """{"rules":[{"id":4,"name":"Old episodes","kind":"show","applies_to":"episodes","library_folder_id":null,
+                    "conditions":{"keep_newest":3,"in_collection":"Done"},"grace_days":14,"state":"preview","previewed_at":"${at(-2)}"}],
+                    "watch_history":true,"people":[]}""",
+            )
+            server.json("PUT", "/api/v1/library/cleanup-rules/4", """{"id":4,"name":"Old episodes"}""")
+            val p = presenter(server)
+            p.load()
+            assertEquals(
+                listOf(CleanupLineKind.IN_COLLECTION, CleanupLineKind.KEEP_NEWEST, CleanupLineKind.GRACE),
+                p.state.value.rows
+                    .single()
+                    .line
+                    .map { it.kind },
+            )
+            p.turnOn(4)
+            val on = server.request("PUT", "/api/v1/library/cleanup-rules/4").body.orEmpty()
+            assertTrue(on.contains(""""applies_to":"episodes""""))
+            assertTrue(on.contains(""""keep_newest":3"""))
+            assertTrue(on.contains(""""in_collection":"Done""""))
+            p.openEdit(4)
+            p.setCollection(" Watched ")
+            p.save()
+            val saved =
+                server.requests
+                    .last { it.method == "PUT" }
+                    .body
+                    .orEmpty()
+            assertTrue(saved.contains(""""in_collection":"Watched""""))
+            assertTrue(saved.contains(""""keep_newest":3"""))
+        }
+
+    @Test
     fun turningOnSendsTheWholeRuleAndAConflictSaysToPreviewFirst() =
         runTest {
             val server = server()
@@ -340,7 +378,8 @@ class CleanupTest {
         assertEquals(3650, CleanupLogic.days("99999"))
         assertEquals(12, CleanupLogic.days("1a2"))
         assertEquals(365, CleanupLogic.graceDays("999"))
-        assertEquals(0, CleanupLogic.graceDays(""))
+        assertEquals(0, CleanupLogic.graceDays("0"))
+        assertEquals(null, CleanupLogic.graceDays(""))
         val now = 1_000_000_000_000L
         val rule = CleanupRule(id = 1, previewedAt = Instant.fromEpochMilliseconds(now - 23 * hour).toString())
         assertTrue(CleanupLogic.mayTurnOn(rule, now))
@@ -360,6 +399,10 @@ class CleanupTest {
         assertEquals(0L, draft.folder)
         assertTrue(draft.ready)
         assertFalse(draft.copy(finished = false, askedBy = emptyList()).ready)
+        assertTrue(draft.copy(finished = false, askedBy = emptyList(), collection = "Old").ready)
+        assertFalse(draft.copy(finishedDays = null).ready)
+        assertTrue(draft.copy(finished = false, finishedDays = null).ready)
+        assertFalse(draft.copy(grace = null).ready)
     }
 
     private val leaving =

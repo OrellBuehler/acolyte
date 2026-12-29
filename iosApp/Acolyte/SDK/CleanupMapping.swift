@@ -25,7 +25,7 @@ extension Mapping {
             kind: row.kind,
             state: CleanupStateID(rawValue: key(row.state)) ?? .preview,
             line: row.line.compactMap { part in
-                CleanupLineKindID(rawValue: key(part.kind)).map { CleanupLinePartInfo(kind: $0, count: Int(part.count)) }
+                CleanupLineKindID(rawValue: key(part.kind)).map { CleanupLinePartInfo(kind: $0, count: Int(part.count), name: part.name) }
             },
             canTurnOn: row.canTurnOn,
             busy: row.busy
@@ -41,12 +41,13 @@ extension Mapping {
             kind: d.kind,
             folder: d.folder,
             finished: d.finished,
-            finishedDays: Int(d.finishedDays),
+            finishedDays: d.finishedDays.map { Int($0.intValue) },
             people: d.people,
             lastWatched: d.lastWatched.map { Int($0.intValue) },
             addedUnwatched: d.addedUnwatched.map { Int($0.intValue) },
             askedBy: d.askedBy.map { $0.int64Value },
-            grace: Int(d.grace),
+            collection: d.collection,
+            grace: d.grace.map { Int($0.intValue) },
             neverAdd: d.neverAdd,
             plexLabel: d.plexLabel,
             saving: e.saving,
@@ -65,6 +66,7 @@ extension Mapping {
             bytes: p.bytes,
             folderTitles: Int(p.folderTitles),
             tooWide: p.tooWide,
+            unread: p.unread,
             isEmpty: p.isEmpty
         )
     }

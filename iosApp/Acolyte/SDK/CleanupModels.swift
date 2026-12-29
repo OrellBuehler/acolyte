@@ -11,6 +11,8 @@ enum CleanupLineKindID: String, Hashable, Sendable {
     case lastWatched = "lastwatched"
     case addedUnwatched = "addedunwatched"
     case askedBy = "askedby"
+    case inCollection = "incollection"
+    case keepNewest = "keepnewest"
     case grace
 }
 
@@ -28,6 +30,7 @@ enum CleanupNoticeKindID: String, Hashable, Sendable {
 struct CleanupLinePartInfo: Hashable, Sendable {
     let kind: CleanupLineKindID
     let count: Int
+    let name: String
 }
 
 struct CleanupRuleInfo: Identifiable, Hashable, Sendable {
@@ -60,12 +63,13 @@ struct CleanupEditorInfo: Hashable, Sendable {
     let kind: String
     let folder: Int64
     let finished: Bool
-    let finishedDays: Int
+    let finishedDays: Int?
     let people: [String]
     let lastWatched: Int?
     let addedUnwatched: Int?
     let askedBy: [Int64]
-    let grace: Int
+    let collection: String
+    let grace: Int?
     let neverAdd: Bool
     let plexLabel: Bool
     let saving: Bool
@@ -94,6 +98,7 @@ struct CleanupPreviewInfo: Hashable, Sendable {
     let bytes: Int64
     let folderTitles: Int
     let tooWide: Bool
+    let unread: Bool
     let isEmpty: Bool
 }
 

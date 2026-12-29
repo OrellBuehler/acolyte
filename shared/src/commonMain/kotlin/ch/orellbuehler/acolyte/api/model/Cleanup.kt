@@ -22,6 +22,7 @@ data class CleanupRule(
     val id: Long = 0,
     val name: String = "",
     val kind: String = "movie",
+    @SerialName("applies_to") val appliesTo: String = "",
     @SerialName("library_folder_id") val libraryFolderId: Long? = null,
     val conditions: CleanupConditions = CleanupConditions(),
     @SerialName("grace_days") val graceDays: Int = 0,
@@ -37,6 +38,8 @@ data class CleanupConditions(
     @SerialName("last_watched_days") val lastWatchedDays: Int? = null,
     @SerialName("added_unwatched_days") val addedUnwatchedDays: Int? = null,
     @SerialName("asked_by") val askedBy: List<Long> = emptyList(),
+    @SerialName("in_collection") val inCollection: String? = null,
+    @SerialName("keep_newest") val keepNewest: Int? = null,
 )
 
 @Serializable
@@ -49,6 +52,7 @@ data class CleanupFinishedBy(
 internal data class CleanupRuleBody(
     val name: String,
     val kind: String,
+    @SerialName("applies_to") val appliesTo: String?,
     @SerialName("library_folder_id") val libraryFolderId: Long?,
     val conditions: CleanupConditions,
     @SerialName("grace_days") val graceDays: Int,
@@ -65,6 +69,7 @@ data class CleanupPreview(
     @SerialName("folder_titles") val folderTitles: Int = 0,
     @SerialName("too_wide") val tooWide: Boolean = false,
     @SerialName("watch_history") val watchHistory: Boolean = false,
+    val unread: Boolean = false,
 )
 
 @Serializable

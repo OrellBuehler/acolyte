@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cleanup_in_collection">In a media server collection named</string>
+    <string name="cleanup_collection_example">Ask for deletion</string>
+    <string name="cleanup_collection_hint">A collection you made in Plex, Jellyfin, Emby or Silo. Anyone who can add to it can put a title up for deletion. Leave empty to not use this.</string>
+    <string name="cleanup_unread">A media server could not be read, so this list may be incomplete. Preview again when it is back.</string>
+    <string name="cleanup_line_in_collection">In collection: %1$s</string>
+    <string name="cleanup_line_keep_newest">Episodes, keeps the newest: %1$d</string>
+    <string name="cleanup_why_in_collection">In the collection</string>
+    <string name="cleanup_why_keep_newest">Not among the newest episodes</string>
+    <string name="cleanup_skip_hands_off">Hands-off mode keeps files on disk</string>
+    <string name="cleanup_skip_file_kept">Its file is one HolyArrs never deletes</string>
+    <string name="cleanup_skip_shared_file">Its file also holds an episode that stays</string>
+    <string name="cleanup_skip_other_folder">It also has a copy in another Library folder</string>
+</resources>
