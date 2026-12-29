@@ -200,17 +200,3 @@ fun TvOpenOnPhoneView(
         modifier = modifier,
     )
 }
-
-@Composable
-fun TvPlaceholderView(
-    title: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-) {
-    TvMessage(
-        icon = icon,
-        title = title,
-        message = stringResource(R.string.tv_placeholder_body, title),
-        modifier = modifier,
-    )
-}

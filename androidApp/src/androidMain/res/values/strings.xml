@@ -19,6 +19,7 @@
     <string name="section_shows">TV shows</string>
     <string name="section_stats">Stats</string>
     <string name="section_history">History</string>
+    <string name="section_off">Off on this server</string>
     <string name="nav_manage">Manage</string>
     <string name="group_library">Library</string>
     <string name="group_yours">Your stuff</string>
@@ -26,9 +27,6 @@
     <string name="group_system">System</string>
     <string name="group_you">You</string>
     <string name="nav_more">More</string>
-
-    <string name="placeholder_title">Coming soon</string>
-    <string name="placeholder_message">This part is not in the app yet. Use the HolyArrs web app in the meantime.</string>
 
     <string name="common_retry">Try again</string>
     <string name="common_back">Back</string>

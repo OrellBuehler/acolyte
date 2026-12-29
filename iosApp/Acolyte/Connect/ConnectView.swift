@@ -8,10 +8,13 @@ struct ConnectView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Theme.Spacing.large) {
-                if !store.info.discreet {
+                VStack(spacing: Theme.Spacing.small) {
                     BrandMark(size: 72)
-                        .padding(.top, 48)
+                    Text(verbatim: "Acolyte")
+                        .font(.headline)
+                        .foregroundStyle(Theme.text)
                 }
+                .padding(.top, 48)
                 if store.info.plainHttp {
                     NoticeBanner(text: L10n.tr("signin.plain.http"))
                 }

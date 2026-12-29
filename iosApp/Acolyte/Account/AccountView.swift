@@ -63,20 +63,6 @@ struct AccountView: View {
                     alertsLink
                     devicesLink
                 }
-                if account.mayConnectAiApps {
-                    NavigationLink {
-                        AiConnectView(account: account)
-                    } label: {
-                        Label(L10n.tr("myaccount.ai.connect"), systemImage: "sparkles")
-                    }
-                }
-                if account.mayApproveAiActions {
-                    NavigationLink {
-                        AiApprovalsView()
-                    } label: {
-                        Label(L10n.tr("approvals.title"), systemImage: "checkmark.shield")
-                    }
-                }
             }
             Section {
                 LabeledContent(L10n.tr("account.server"), value: account.serverName)

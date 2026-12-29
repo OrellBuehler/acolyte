@@ -424,7 +424,7 @@ class DiscoverPresenterTest {
         }
 
     @Test
-    fun statsSkipTitleLayersForAdmins() =
+    fun statsListTheRows() =
         runTest {
             val server = FakeServer()
             server.json(
@@ -432,9 +432,13 @@ class DiscoverPresenterTest {
                 "/api/v1/explore/row-stats",
                 """{"days":30,"rows":[{"row_type":"best","title":"Best","shown":4,"opens":1}]}""",
             )
-            val presenter = ExploreStatsPresenter(server.api()) { discoverAccount(role = "admin", perms = MANAGER_PERMS) }
+            val presenter = ExploreStatsPresenter(server.api())
             presenter.load()
-            assertEquals(1, presenter.state.value.rows.size)
-            assertTrue(server.requests.none { it.path == "/api/v1/explore/title-stats" })
+            assertEquals(
+                listOf("Best"),
+                presenter.state.value.rows
+                    .map { it.title },
+            )
+            assertFalse(presenter.state.value.isEmpty)
         }
 }

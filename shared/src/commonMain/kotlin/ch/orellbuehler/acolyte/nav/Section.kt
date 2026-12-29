@@ -20,6 +20,7 @@ enum class MoreTab {
 data class MoreGroup(
     val group: SectionGroup,
     val sections: List<Section>,
+    val off: List<Section> = emptyList(),
 )
 
 enum class Section(

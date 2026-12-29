@@ -682,7 +682,6 @@ extension HistoryWhoKind {
         case .all: L10n.tr("downloads.history.all")
         case .me: L10n.tr("downloads.history.you")
         case .people: L10n.tr("downloads.history.members")
-        case .ai: L10n.tr("downloads.history.ai")
         case .holyArrs: L10n.tr("downloads.history.holyarrs")
         }
     }

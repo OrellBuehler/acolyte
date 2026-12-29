@@ -38,7 +38,9 @@ data class SettingsHomeState(
     val copiesUndo: Long = 0,
     val copiesError: ApiError? = null,
 ) {
-    val pages: List<SettingsPage> get() = groups.flatMap { group -> group.pages.map { it.page } } + accountPages
+    val entries: List<SettingsHomePage> get() = groups.flatMap { it.pages } + accountPages.map { SettingsHomePage(it) }
+
+    val pages: List<SettingsPage> get() = entries.map { it.page }
 }
 
 class SettingsHomePresenter internal constructor(
@@ -152,7 +154,6 @@ class SettingsHomePresenter internal constructor(
         update: SettingsUpdateInfo? = null,
     ): SettingsHomeState {
         if (me == null) return SettingsHomeState()
-        val groups = SettingsCatalog.groups(me)
         val updateNews = update != null && update.on && update.newer && update.latest.isNotEmpty()
         val items = answer?.items.orEmpty()
         val settingItems = items.filter { it.severity != "info" && !(updateNews && SettingsHomeLogic.isUpdateNews(it)) }
@@ -178,8 +179,8 @@ class SettingsHomePresenter internal constructor(
         }
         return SettingsHomeState(
             allowed = SettingsCatalog.hasHome(me),
-            groups = SettingsHomeLogic.groups(groups, answer),
-            accountPages = groups.filter { it.first == SettingsGroup.ACCOUNT }.flatMap { it.second },
+            groups = SettingsHomeLogic.groups(me, answer),
+            accountPages = SettingsCatalog.pages(me).filter { it.group == SettingsGroup.ACCOUNT },
             reasons = reasons,
             showFinishSetup = me.setupSkipped && me.role == Role.OWNER,
             needsAttention = me.can(Need.SETTINGS) && items.any { it.severity != "info" },

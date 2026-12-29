@@ -65,11 +65,7 @@ data class Account(
 ) {
     fun isHeld(feature: String): Boolean = feature in held
 
-    val aiAppsAvailable: Boolean get() = "ai_apps" !in held
-
     val usesCookies: Boolean get() = method != SignInMethod.API_KEY
-
-    val aiApprovalsAvailable: Boolean get() = aiAppsAvailable && can(Need.SETTINGS) && usesCookies
 
     fun can(need: Need): Boolean =
         when {
@@ -95,18 +91,28 @@ data class Account(
 
     val isManager: Boolean get() = can(Need.MANAGE_LIBRARY) || can(Need.APPROVE) || can(Need.SETTINGS)
 
-    fun shows(section: Section): Boolean {
-        if (section == Section.ACCOUNT) return true
-        if (mustSetUpTwoFactor || !isOn(section.part)) return false
-        return when (section) {
-            Section.REQUESTS -> can(Need.ASK) || can(Need.APPROVE)
+    fun shows(section: Section): Boolean = section == Section.ACCOUNT || (permits(section) && partsOn(section))
+
+    fun isOff(section: Section): Boolean = isManager && permits(section) && !partsOn(section)
+
+    val canSwitchParts: Boolean get() = !mustSetUpTwoFactor && can(Need.USERS)
+
+    private fun permits(section: Section): Boolean =
+        !mustSetUpTwoFactor &&
+            when (section) {
+                Section.REQUESTS -> can(Need.ASK) || can(Need.APPROVE)
+                Section.MUSIC -> !isKid
+                Section.SETTINGS -> can(Need.SETTINGS) || can(Need.USERS)
+                else -> can(section.need)
+            }
+
+    private fun partsOn(section: Section): Boolean =
+        when (section) {
             Section.MOVIES -> partOn(Part.MOVIES)
             Section.SHOWS -> partOn(Part.SHOWS)
-            Section.MUSIC -> partOn(Part.MUSIC) && !isKid
-            Section.SETTINGS -> can(Need.SETTINGS) || can(Need.USERS)
-            else -> can(section.need)
+            Section.MUSIC -> partOn(Part.MUSIC)
+            else -> isOn(section.part)
         }
-    }
 
     val sections: List<Section> get() = Section.entries.filter { shows(it) }
 
@@ -142,9 +148,10 @@ data class Account(
         get() {
             val inTabs = tabs.toSet()
             val visible = sections.filter { it !in inTabs }
+            val off = Section.entries.filter { isOff(it) }
             return SectionGroup.entries
-                .map { group -> MoreGroup(group, visible.filter { groupOf(it) == group }) }
-                .filter { it.sections.isNotEmpty() }
+                .map { group -> MoreGroup(group, visible.filter { groupOf(it) == group }, off.filter { groupOf(it) == group }) }
+                .filter { it.sections.isNotEmpty() || it.off.isNotEmpty() }
         }
 
     fun groupOf(section: Section): SectionGroup =

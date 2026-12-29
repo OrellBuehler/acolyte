@@ -18,17 +18,6 @@ extension Mapping {
         return SettingsKeysFreshInfo(id: f.id, name: f.name, key: f.key)
     }
 
-    static func settingsAiKey(_ k: SettingsKeysAiKey) -> SettingsAiKeyInfo {
-        SettingsAiKeyInfo(
-            id: k.id,
-            label: k.label,
-            hint: k.hint,
-            createdAt: Format.date(iso: k.createdAt),
-            lastUsedAt: k.lastUsedAt.flatMap { Format.date(iso: $0) },
-            groups: k.groups
-        )
-    }
-
     static func settingsSeerrCard(_ c: SettingsSeerrCard?) -> SettingsSeerrCardInfo? {
         guard let c else { return nil }
         let sides = c.sides.map { side in
@@ -81,34 +70,6 @@ extension Mapping {
             seerrSaving: s.seerrSaving,
             seerrFresh: s.seerrFresh.map { SettingsSeerrFreshInfo(side: $0.side, key: $0.key) },
             notice: settingsKeysNotice(s.notice),
-            labelMax: Int(s.labelMax)
-        )
-    }
-
-    static func settingsAi(_ s: SettingsAiState) -> SettingsAiInfo {
-        SettingsAiInfo(
-            load: load(s.status),
-            available: s.available,
-            enabled: s.enabled,
-            isOwner: s.isOwner,
-            canManageKeys: s.canManageKeys,
-            canChange: s.canChange,
-            changeNeedsSession: s.changeNeedsSession,
-            address: s.address,
-            saving: s.saving,
-            keys: s.keys.map { settingsAiKey($0) },
-            keysError: error(s.keysError),
-            keysNeedPassword: s.keysNeedPassword,
-            fresh: settingsKeysFresh(s.fresh),
-            making: s.making,
-            revokingId: s.revokingId,
-            changing: s.changing,
-            changeError: error(s.changeError),
-            changeDetail: s.changeDetail,
-            changedCount: Int(s.changedCount),
-            notice: settingsKeysNotice(s.notice),
-            offeredGroups: s.offeredGroups,
-            defaultGroups: s.defaultGroups,
             labelMax: Int(s.labelMax)
         )
     }

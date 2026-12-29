@@ -11,8 +11,6 @@ import ch.orellbuehler.acolyte.feature.account.AccountKeysPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountProfilePresenter
 import ch.orellbuehler.acolyte.feature.account.AccountSecurityPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountWizardPresenter
-import ch.orellbuehler.acolyte.feature.account.AiApprovalsPresenter
-import ch.orellbuehler.acolyte.feature.account.AiConnectPresenter
 import ch.orellbuehler.acolyte.feature.account.PeoplePresenter
 import ch.orellbuehler.acolyte.feature.account.ReauthGate
 import ch.orellbuehler.acolyte.feature.acquisition.AcquisitionPage
@@ -94,7 +92,6 @@ import ch.orellbuehler.acolyte.feature.settings.controls.SettingsControlsDangerP
 import ch.orellbuehler.acolyte.feature.settings.controls.SettingsControlsPartsPresenter
 import ch.orellbuehler.acolyte.feature.settings.controls.SettingsControlsSchedulesPresenter
 import ch.orellbuehler.acolyte.feature.settings.controls.SettingsControlsThisAppPresenter
-import ch.orellbuehler.acolyte.feature.settings.keys.SettingsAiPresenter
 import ch.orellbuehler.acolyte.feature.settings.keys.SettingsApiPresenter
 import ch.orellbuehler.acolyte.feature.settings.look.SettingsLookAppearancePresenter
 import ch.orellbuehler.acolyte.feature.settings.look.SettingsLookDefaultsPresenter
@@ -338,7 +335,7 @@ class AcolyteSdk internal constructor(
         genres: List<String>,
     ): HideSheetPresenter = HideSheetPresenter(session.api, { session.account }, tmdb, kind, name, genres)
 
-    fun exploreStats(): ExploreStatsPresenter = ExploreStatsPresenter(session.api) { session.account }
+    fun exploreStats(): ExploreStatsPresenter = ExploreStatsPresenter(session.api)
 
     val downloadBadges: DownloadBadges by lazy { DownloadBadges(session.api, { session.account }) }
 
@@ -378,8 +375,6 @@ class AcolyteSdk internal constructor(
         SettingsMediaServersPresenter(session.api, { session.account }, reauthGate())
 
     fun settingsApi(): SettingsApiPresenter = SettingsApiPresenter(session.api, { session.account }, reauthGate())
-
-    fun settingsAi(): SettingsAiPresenter = SettingsAiPresenter(session.api, { session.account }, reauthGate())
 
     fun settingsRemoteAccessUrl(): String = session.account?.let { SettingsKeysAddresses.remoteAccess(it.serverUrl) }.orEmpty()
 
@@ -445,13 +440,7 @@ class AcolyteSdk internal constructor(
 
     fun people(): PeoplePresenter = PeoplePresenter(session.api, { session.account }, reauthGate())
 
-    fun aiConnect(link: String): AiConnectPresenter = AiConnectPresenter(session.api, { session.account }, reauthGate(), link)
-
-    fun aiApprovals(): AiApprovalsPresenter = AiApprovalsPresenter(session.api)
-
     fun apiKeys(): AccountKeysPresenter = AccountKeysPresenter(session.api, reauthGate(), false)
-
-    fun aiKeys(): AccountKeysPresenter = AccountKeysPresenter(session.api, reauthGate(), true)
 
     fun importPeople(kind: String): AccountImportPresenter = AccountImportPresenter(session.api, reauthGate(), kind)
 

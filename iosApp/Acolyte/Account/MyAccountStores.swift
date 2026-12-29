@@ -297,34 +297,3 @@ final class MyDevicesStore {
         driver.consume()
     }
 }
-
-@MainActor
-@Observable
-final class AiConnectStore {
-    private(set) var info: AiConnectInfo = .initial
-
-    let reauth: ReauthStore
-
-    private let driver: AiConnectDriver
-
-    init(link: String) {
-        let driver = SDKClient.shared.makeAiConnect(link)
-        self.driver = driver
-        reauth = ReauthStore(driver: driver.reauth)
-    }
-
-    func watch() async {
-        await driver.watch { [weak self] value in
-            self?.info = value
-        }
-    }
-
-    func load() async {
-        await driver.load()
-    }
-
-    func allow() {
-        let driver = self.driver
-        Task { await driver.allow() }
-    }
-}

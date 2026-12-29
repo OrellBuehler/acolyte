@@ -39,6 +39,7 @@ enum MoreTabKind: Hashable, Sendable {
 struct MoreGroupInfo: Identifiable, Hashable, Sendable {
     let group: SectionGroupID
     let sections: [SectionID]
+    let off: [SectionID]
 
     var id: SectionGroupID { group }
 }
@@ -81,13 +82,13 @@ struct AccountInfo: Hashable, Sendable {
     let tabs: [SectionID]
     let moreTab: MoreTabKind
     let moreGroups: [MoreGroupInfo]
+    let canSwitchParts: Bool
     let twoFactor: Bool
     let hasPassword: Bool
     let authMethod: String
     let via: String
     let setupOpen: Bool
     let setupSkipped: Bool
-    let aiAppsAvailable: Bool
     let usesCookies: Bool
     let opening: SectionID
     let openingTab: Int
@@ -271,7 +272,6 @@ struct SignInInfo: Hashable, Sendable {
     let error: SignInErrorInfo?
     let certificate: CertificateDetails?
     let plainHttp: Bool
-    let discreet: Bool
 
     static let initial = SignInInfo(
         step: .server,
@@ -291,7 +291,6 @@ struct SignInInfo: Hashable, Sendable {
         busy: false,
         error: nil,
         certificate: nil,
-        plainHttp: false,
-        discreet: false
+        plainHttp: false
     )
 }

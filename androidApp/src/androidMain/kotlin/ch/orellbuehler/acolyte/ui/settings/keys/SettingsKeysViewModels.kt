@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.feature.settings.keys.SettingsAiState
 import ch.orellbuehler.acolyte.feature.settings.keys.SettingsApiState
+import ch.orellbuehler.acolyte.settingsAi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 

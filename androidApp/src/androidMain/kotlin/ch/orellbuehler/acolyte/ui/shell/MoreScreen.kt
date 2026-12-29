@@ -51,6 +51,7 @@ fun MoreScreen(
     onOpen: (Section) -> Unit,
     onSignOut: () -> Unit,
     onOpenDecisions: () -> Unit = {},
+    onOpenParts: () -> Unit = {},
 ) {
     val badges = LocalSdk.current.downloadBadges
     val badge by badges.state.collectAsStateWithLifecycle()
@@ -86,6 +87,9 @@ fun MoreScreen(
                         section == Section.SETTINGS && settingsState.needsAttention,
                         onOpen,
                     )
+                }
+                items(group.off, key = { "off:${it.name}" }) { section ->
+                    OffRow(section, onOpenParts.takeIf { account.canSwitchParts })
                 }
             }
             item(key = "sign-out") {
@@ -132,6 +136,33 @@ private fun SectionRow(
         },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
         modifier = Modifier.clickable { onOpen(section) },
+    )
+}
+
+@Composable
+private fun OffRow(
+    section: Section,
+    onOpen: (() -> Unit)?,
+) {
+    val destination = section.destination
+    ListItem(
+        headlineContent = { Text(stringResource(destination.label)) },
+        supportingContent = { Text(stringResource(R.string.section_off)) },
+        leadingContent = { Icon(destination.icon, contentDescription = null) },
+        trailingContent =
+            if (onOpen != null) {
+                {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                null
+            },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        modifier = if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier,
     )
 }
 

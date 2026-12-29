@@ -209,22 +209,4 @@ extension Mapping {
             saved: s.newPeople.perms
         )
     }
-
-    static func aiConnect(_ s: AiConnectState) -> AiConnectInfo {
-        AiConnectInfo(
-            load: load(s.status),
-            valid: s.valid,
-            clientName: s.info.clientName,
-            returnsTo: s.info.returnsTo,
-            local: s.info.local,
-            nameVerified: s.info.nameVerified,
-            enabled: s.info.enabled,
-            denyURL: s.info.denyUrl.isEmpty ? nil : URL(string: s.info.denyUrl),
-            mayAllow: s.mayAllow,
-            canAllow: s.canAllow,
-            busy: s.busy,
-            redirect: s.redirect.flatMap { $0.isEmpty ? nil : URL(string: $0) },
-            error: error(s.error)
-        )
-    }
 }

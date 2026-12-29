@@ -635,20 +635,10 @@ struct RowStatInfo: Identifiable, Hashable, Sendable {
     let asks: Int
 }
 
-struct LayerStatInfo: Identifiable, Hashable, Sendable {
-    var id: String { layer }
-    let layer: String
-    let shown: Int
-    let opens: Int
-    let asks: Int
-    let rate: Double
-}
-
 struct ExploreStatsInfo: Hashable, Sendable {
     let load: LoadInfo
     let rows: [RowStatInfo]
-    let layers: [LayerStatInfo]
     let isEmpty: Bool
 
-    static let initial = ExploreStatsInfo(load: .loading, rows: [], layers: [], isEmpty: false)
+    static let initial = ExploreStatsInfo(load: .loading, rows: [], isEmpty: false)
 }

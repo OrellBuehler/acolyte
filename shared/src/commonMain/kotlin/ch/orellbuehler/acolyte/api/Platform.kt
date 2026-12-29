@@ -8,3 +8,5 @@ internal expect fun platformEngine(trust: TlsTrust = TlsTrust()): HttpClientEngi
 internal expect fun deviceLanguage(): String
 
 internal expect val platformName: String
+
+internal expect val platformHasAiApps: Boolean

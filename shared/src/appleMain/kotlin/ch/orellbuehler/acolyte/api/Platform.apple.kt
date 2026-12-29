@@ -19,3 +19,5 @@ internal actual fun platformEngine(trust: TlsTrust): HttpClientEngine =
     }
 
 internal actual fun deviceLanguage(): String = (NSLocale.preferredLanguages.firstOrNull() as? String ?: "en").lowercase()
+
+internal actual val platformHasAiApps: Boolean = false

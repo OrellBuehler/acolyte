@@ -464,9 +464,6 @@ extension Mapping {
         ExploreStatsInfo(
             load: load(s.status),
             rows: s.rows.map { RowStatInfo(rowType: $0.rowType, title: $0.title, shown: Int($0.shown), opens: Int($0.opens), asks: Int($0.asks)) },
-            layers: s.layers.map {
-                LayerStatInfo(layer: $0.layer, shown: Int($0.shown), opens: Int($0.opens), asks: Int($0.asks), rate: $0.rate)
-            },
             isEmpty: s.isEmpty
         )
     }
