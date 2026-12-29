@@ -100,13 +100,27 @@ class AccountTest {
     }
 
     @Test
-    fun onlyCookieSessionsOfStaffMayApproveAiActions() {
-        val staff = account("admin", listOf("settings"))
-        assertTrue(staff.aiApprovalsAvailable)
-        assertFalse(account("member", listOf("ask")).aiApprovalsAvailable)
-        val keyed = staff.copy(method = SignInMethod.API_KEY)
-        assertFalse(keyed.aiApprovalsAvailable)
-        assertFalse(keyed.usesCookies)
-        assertFalse(staff.copy(held = listOf("ai_apps")).aiApprovalsAvailable)
+    fun managersSeeSwitchedOffSections() {
+        val owner = account("owner", emptyList(), off = listOf("wishlist", "music"))
+        assertEquals(listOf(Section.MUSIC), owner.moreGroups.first { it.group == SectionGroup.LIBRARY }.off)
+        assertEquals(listOf(Section.REQUESTS), owner.moreGroups.first { it.group == SectionGroup.YOURS }.off)
+        assertTrue(owner.canSwitchParts)
+        val approver = account("member", listOf("ask", "approve"), off = listOf("music"))
+        assertTrue(approver.isOff(Section.MUSIC))
+        assertFalse(approver.isOff(Section.STATS))
+        assertFalse(approver.canSwitchParts)
+        val member = account("member", listOf("ask"), off = listOf("music", "wishlist"))
+        assertTrue(member.moreGroups.all { it.off.isEmpty() })
+        assertTrue(account("owner", emptyList()).moreGroups.all { it.off.isEmpty() })
+        val locked = account("owner", emptyList(), off = listOf("music"), mustTwoFactor = true)
+        assertTrue(locked.moreGroups.all { it.off.isEmpty() })
+    }
+
+    @Test
+    fun aGroupWithOnlySwitchedOffSectionsStays() {
+        val owner = account("owner", emptyList(), off = listOf("movies", "shows", "music"))
+        val discover = owner.moreGroups.first { it.group == SectionGroup.DISCOVER }
+        assertTrue(discover.sections.isEmpty())
+        assertEquals(listOf(Section.HOME, Section.EXPLORE, Section.SEARCH, Section.POPULAR), discover.off)
     }
 }

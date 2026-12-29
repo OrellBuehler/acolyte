@@ -43,9 +43,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.R
+import ch.orellbuehler.acolyte.exploreTitleStats
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.discover.ExploreStatsState
 import ch.orellbuehler.acolyte.feature.discover.HiddenState
+import ch.orellbuehler.acolyte.feature.discover.LayerStatLine
 import ch.orellbuehler.acolyte.feature.discover.SeriesMovie
 import ch.orellbuehler.acolyte.feature.discover.SeriesOutcome
 import ch.orellbuehler.acolyte.feature.discover.SeriesState
@@ -354,14 +356,17 @@ class ExploreStatsViewModel(
     sdk: AcolyteSdk,
 ) : ViewModel() {
     private val presenter = sdk.exploreStats()
+    private val titleStats = sdk.exploreTitleStats()
 
     val state: StateFlow<ExploreStatsState> = presenter.state
+    val layers: StateFlow<List<LayerStatLine>> = titleStats.layers
 
     init {
-        viewModelScope.launch { presenter.load() }
+        refresh()
     }
 
     fun refresh() {
+        viewModelScope.launch { titleStats.refresh() }
         viewModelScope.launch { presenter.refresh() }
     }
 }
@@ -371,10 +376,11 @@ fun ExploreStatsScreen(onBack: () -> Unit) {
     val sdk = LocalSdk.current
     val viewModel = viewModel { ExploreStatsViewModel(sdk) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val layers by viewModel.layers.collectAsStateWithLifecycle()
     ScreenScaffold(title = stringResource(R.string.discover_stats_title), onBack = onBack) { padding ->
         StatusContent(
             status = state.status,
-            isEmpty = state.isEmpty,
+            isEmpty = state.isEmpty && layers.isEmpty(),
             onRefresh = viewModel::refresh,
             modifier = Modifier.padding(padding),
             empty = { EmptyView(title = stringResource(R.string.discover_stats_empty), icon = Icons.Rounded.BarChart) },
@@ -394,12 +400,12 @@ fun ExploreStatsScreen(onBack: () -> Unit) {
                 items(state.rows, key = { it.rowType + it.title }) { row ->
                     StatLine(row.title.ifEmpty { rowTypeText(row.rowType) }, row.shown, row.opens, row.asks, null)
                 }
-                if (state.layers.isNotEmpty()) {
+                if (layers.isNotEmpty()) {
                     item(key = "layers-head") {
                         SectionHeader(stringResource(R.string.discover_stats_titles))
                         StatHead(stringResource(R.string.discover_stats_layer), false)
                     }
-                    items(state.layers, key = { it.layer }) { layer ->
+                    items(layers, key = { it.layer }) { layer ->
                         val rate = if (layer.rate < 0) "–" else "%.1f%%".format(layer.rate * 100)
                         StatLine(layerText(layer.layer), layer.shown, layer.opens, layer.asks, rate)
                     }

@@ -8,10 +8,6 @@ enum SettingsKeysNoticeKindInfo: String, Hashable, Sendable {
     case seerrKeyMakeFailed = "seerrkeymakefailed"
     case seerrKeyRemoved = "seerrkeyremoved"
     case seerrKeyRemoveFailed = "seerrkeyremovefailed"
-    case aiOn = "aion"
-    case aiOff = "aioff"
-    case aiSaveFailed = "aisavefailed"
-    case groupsSaved = "groupssaved"
 }
 
 struct SettingsKeysNoticeInfo: Hashable, Sendable {
@@ -34,15 +30,6 @@ struct SettingsKeysRowInfo: Hashable, Sendable, Identifiable {
     let hint: String
     let createdAt: Date?
     let lastUsedAt: Date?
-}
-
-struct SettingsAiKeyInfo: Hashable, Sendable, Identifiable {
-    let id: Int64
-    let label: String
-    let hint: String
-    let createdAt: Date?
-    let lastUsedAt: Date?
-    let groups: [String]
 }
 
 struct SettingsSeerrSideInfo: Hashable, Sendable, Identifiable {
@@ -116,58 +103,6 @@ struct SettingsApiInfo: Hashable, Sendable {
         seerrSaving: false,
         seerrFresh: nil,
         notice: nil,
-        labelMax: 64
-    )
-}
-
-struct SettingsAiInfo: Hashable, Sendable {
-    let load: LoadInfo
-    let available: Bool
-    let enabled: Bool
-    let isOwner: Bool
-    let canManageKeys: Bool
-    let canChange: Bool
-    let changeNeedsSession: Bool
-    let address: String
-    let saving: Bool
-    let keys: [SettingsAiKeyInfo]
-    let keysError: ErrorInfo?
-    let keysNeedPassword: Bool
-    let fresh: SettingsKeysFreshInfo?
-    let making: Bool
-    let revokingId: Int64
-    let changing: Bool
-    let changeError: ErrorInfo?
-    let changeDetail: String
-    let changedCount: Int
-    let notice: SettingsKeysNoticeInfo?
-    let offeredGroups: [String]
-    let defaultGroups: [String]
-    let labelMax: Int
-
-    static let initial = SettingsAiInfo(
-        load: .loading,
-        available: true,
-        enabled: false,
-        isOwner: false,
-        canManageKeys: false,
-        canChange: false,
-        changeNeedsSession: false,
-        address: "",
-        saving: false,
-        keys: [],
-        keysError: nil,
-        keysNeedPassword: false,
-        fresh: nil,
-        making: false,
-        revokingId: 0,
-        changing: false,
-        changeError: nil,
-        changeDetail: "",
-        changedCount: 0,
-        notice: nil,
-        offeredGroups: [],
-        defaultGroups: [],
         labelMax: 64
     )
 }

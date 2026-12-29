@@ -16,3 +16,5 @@ internal actual fun platformEngine(trust: TlsTrust): HttpClientEngine =
 internal actual fun deviceLanguage(): String = Locale.getDefault().toLanguageTag().lowercase()
 
 internal actual val platformName: String = "Android"
+
+internal actual val platformHasAiApps: Boolean = true

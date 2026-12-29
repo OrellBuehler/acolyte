@@ -23,7 +23,12 @@ extension Mapping {
             group: id,
             pages: g.pages.compactMap { entry in
                 SettingsPageID(rawValue: entry.page.key).map {
-                    SettingsHomePageInfo(page: $0, standing: standing(entry.standing), count: Int(entry.count))
+                    SettingsHomePageInfo(
+                        page: $0,
+                        standing: standing(entry.standing),
+                        count: Int(entry.count),
+                        opens: entry.opens.flatMap { SettingsPageID(rawValue: $0.key) }
+                    )
                 }
             },
             standing: standing(g.standing),

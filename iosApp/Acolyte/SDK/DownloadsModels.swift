@@ -964,7 +964,6 @@ enum HistoryWhoKind: String, CaseIterable, Hashable, Sendable, Identifiable {
     case all
     case me
     case people
-    case ai
     case holyArrs = "holyarrs"
 
     var id: String { rawValue }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -77,9 +78,9 @@ import ch.orellbuehler.acolyte.tv.nav.LocalTvSignOut
 import ch.orellbuehler.acolyte.tv.nav.TvApp
 import ch.orellbuehler.acolyte.tv.nav.TvMainTabs
 import ch.orellbuehler.acolyte.tv.nav.TvNavigator
-import ch.orellbuehler.acolyte.tv.nav.TvSectionPlaceholder
 import ch.orellbuehler.acolyte.tv.nav.TvSections
 import ch.orellbuehler.acolyte.tv.nav.TvTabSelection
+import ch.orellbuehler.acolyte.tv.nav.titleRes
 import ch.orellbuehler.acolyte.tv.settings.TvSettingsScreen
 import ch.orellbuehler.acolyte.tv.signin.TvSignInScreen
 import ch.orellbuehler.acolyte.tv.theme.TvColors
@@ -166,7 +167,7 @@ class TvScreensTest {
     @Test
     fun tabsListSectionsAndSettingsLast() {
         val selection = TvTabSelection(TvSections.tabs(account))
-        show { TvMainTabs(account, selection) { TvSectionPlaceholder(it) } }
+        show { TvMainTabs(account, selection) { TvOpenOnPhoneView(stringResource(it.titleRes)) } }
         compose.onAllNodesWithText("Home").onFirst().assertIsDisplayed()
         compose.onAllNodesWithText("Settings").onFirst().assertIsDisplayed()
         shoot("tabs")
@@ -359,6 +360,15 @@ class TvScreensTest {
         compose.waitForIdle()
         compose.onNodeWithText("Cancel").assertIsFocused()
         shoot("ask")
+    }
+
+    @Test
+    fun settingsNameWhatIsOffOnTheServer() {
+        val off = account.copy(parts = listOf(PartView(part = "wishlist", on = false)))
+        show { TvSettingsScreen(off) }
+        compose.onNodeWithText("Off on this server").assertIsDisplayed()
+        compose.onNodeWithText("Requests").assertIsDisplayed()
+        shoot("settings-off")
     }
 
     @Test

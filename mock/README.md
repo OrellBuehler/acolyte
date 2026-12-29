@@ -43,7 +43,7 @@ An iPhone or Apple TV needs an `https` address, so put it behind a host that add
 - Plex, Jellyfin, Emby and Silo sign-in, Plex and Trakt links, invites and the password reset work too (code `000000`), and take any name and password.
 - `<address>/new-server` is a server that was never set up: it shows the first-run setup.
 - Any address typed into the app that contains `offline` does not answer, to show the error states.
-- Nothing is held back (`held` is empty). Current HolyArrs releases still hold back the AI apps and the title statistics, so the app shows more here than on such a server.
+- Nothing is held back (`held` is empty). Current HolyArrs releases still hold back the AI apps and the title statistics, so the Android app shows more here than on such a server. The Apple apps have neither.
 
 ## How it is built
 

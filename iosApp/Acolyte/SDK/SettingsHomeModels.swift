@@ -21,7 +21,6 @@ enum SettingsPageID: String, CaseIterable, Hashable, Sendable, Identifiable {
     case appearance = "appearance"
     case mediaServers = "media_servers"
     case alerts = "alerts"
-    case ai = "ai"
     case api = "api"
     case remoteAccess = "remote_access"
     case metadata = "metadata"
@@ -61,7 +60,6 @@ enum SettingsPageID: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .appearance: "paintpalette"
         case .mediaServers: "server.rack"
         case .alerts: "bell"
-        case .ai: "sparkles"
         case .api: "key"
         case .remoteAccess: "globe"
         case .metadata: "text.magnifyingglass"
@@ -96,7 +94,6 @@ enum SettingsPageID: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .appearance: .settingsAppearance
         case .mediaServers: .settingsMediaServers
         case .alerts: .settingsAlerts
-        case .ai: .settingsAi
         case .api: .settingsApi
         case .remoteAccess: .settingsRemoteAccess
         case .metadata: .settingsMetadata
@@ -138,6 +135,7 @@ enum SettingsStandingKind: String, Hashable, Sendable {
     case ok
     case attention
     case unset
+    case off
     case unknown
 }
 
@@ -152,6 +150,7 @@ struct SettingsHomePageInfo: Identifiable, Hashable, Sendable {
     let page: SettingsPageID
     let standing: SettingsStandingKind
     let count: Int
+    let opens: SettingsPageID?
 
     var id: SettingsPageID { page }
 }
@@ -191,6 +190,10 @@ struct SettingsHomeInfo: Hashable, Sendable {
     let copiesError: ErrorInfo?
 
     var pages: [SettingsPageID] { groups.flatMap { $0.pages.map(\.page) } + accountPages }
+
+    func entry(_ page: SettingsPageID) -> SettingsHomePageInfo {
+        groups.flatMap(\.pages).first { $0.page == page } ?? SettingsHomePageInfo(page: page, standing: .unknown, count: 0, opens: page)
+    }
 
     static let initial = SettingsHomeInfo(
         load: .loading,

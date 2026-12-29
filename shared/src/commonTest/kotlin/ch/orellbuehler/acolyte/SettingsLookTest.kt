@@ -2,7 +2,6 @@ package ch.orellbuehler.acolyte
 
 import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.feature.Phase
-import ch.orellbuehler.acolyte.feature.discover.ExploreStatsPresenter
 import ch.orellbuehler.acolyte.feature.settings.look.SettingsLookAppearancePresenter
 import ch.orellbuehler.acolyte.feature.settings.look.SettingsLookAppearanceSaved
 import ch.orellbuehler.acolyte.feature.settings.look.SettingsLookDefaultsPresenter
@@ -175,29 +174,6 @@ class SettingsLookTest {
             assertEquals(ApiErrorCode.BAD_REQUEST, s.everyoneError?.code)
             assertEquals("artwork_cache_gb is 1, 2, 5, 10 or 20", s.everyoneError?.message)
             assertFalse(s.everyoneSaving)
-        }
-
-    @Test
-    fun statsLeaveOutTitleLayersWhileTheFeatureIsHeld() =
-        runTest {
-            val server = FakeServer()
-            server.json(
-                "GET",
-                "/api/v1/explore/row-stats",
-                """{"days":30,"rows":[{"row_type":"best","title":"Best","shown":4,"opens":1}]}""",
-            )
-            server.json("GET", "/api/v1/explore/title-stats", """{"layers":[{"layer":"plain","shown":10,"opens":2,"asks":1}]}""")
-            val owner = discoverAccount(role = "owner", perms = emptyList())
-            val open = ExploreStatsPresenter(server.api()) { owner }
-            open.load()
-            assertEquals(1, open.state.value.layers.size)
-            val held = ExploreStatsPresenter(server.api()) { owner.copy(held = listOf("row_title_stats")) }
-            held.load()
-            assertEquals(1, held.state.value.rows.size)
-            assertTrue(
-                held.state.value.layers
-                    .isEmpty(),
-            )
         }
 
     private val folders =

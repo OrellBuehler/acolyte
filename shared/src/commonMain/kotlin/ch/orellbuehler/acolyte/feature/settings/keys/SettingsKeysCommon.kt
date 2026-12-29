@@ -32,15 +32,6 @@ data class SettingsKeysFresh(
     val key: String,
 )
 
-data class SettingsKeysAiKey(
-    val id: Long,
-    val label: String,
-    val hint: String,
-    val createdAt: String,
-    val lastUsedAt: String?,
-    val groups: List<String>,
-)
-
 data class SettingsSeerrFresh(
     val side: String,
     val key: String,
@@ -85,7 +76,6 @@ internal class SettingsKeysNotices {
 internal object SettingsKeysLogic {
     const val LABEL_MAX = 64
     const val AI_SCOPE = "mcp"
-    const val AI_FEATURE = "ai_apps"
     const val PLUGINS = "plugins"
 
     val offeredGroups: List<String> = listOf("see", "add", "control", "settings", "delete", "admin", "approve")

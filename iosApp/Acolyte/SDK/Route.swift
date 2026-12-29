@@ -37,7 +37,6 @@ enum Route: Hashable, Sendable, Identifiable {
     case settingsNeverAdd
     case settingsSignIn
     case settingsApi
-    case settingsAi
     case settingsRemoteAccess
     case settingsAppearance
     case settingsTitleDefaults

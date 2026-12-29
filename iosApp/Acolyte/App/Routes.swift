@@ -45,8 +45,6 @@ struct SectionScreen: View {
             HistoryView(titleId: 0, episodeId: 0)
         case .people:
             PeopleView()
-        default:
-            PlaceholderView(section: section)
         }
     }
 }
@@ -201,8 +199,6 @@ struct RouteScreen: View {
             SettingsSignInView()
         case .settingsApi:
             SettingsApiView()
-        case .settingsAi:
-            SettingsAiView()
         case .settingsRemoteAccess:
             SettingsRemoteAccessView()
         case .settingsAppearance:
@@ -262,14 +258,5 @@ struct RouteScreen: View {
         case .settingsStorageGroups:
             SettingsStorageGroupsView()
         }
-    }
-}
-
-struct PlaceholderView: View {
-    let section: SectionID
-
-    var body: some View {
-        EmptyStateView(title: L10n.tr("placeholder.title"), message: L10n.tr("placeholder.message"), systemImage: section.symbol)
-            .navigationTitle(section.title)
     }
 }

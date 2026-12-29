@@ -3,6 +3,7 @@ package ch.orellbuehler.acolyte.ui.account
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.orellbuehler.acolyte.AcolyteSdk
+import ch.orellbuehler.acolyte.aiApprovals
 import ch.orellbuehler.acolyte.feature.account.AiApprovalsPresenter
 import kotlinx.coroutines.launch
 

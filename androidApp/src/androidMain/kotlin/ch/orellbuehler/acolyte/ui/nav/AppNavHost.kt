@@ -190,6 +190,7 @@ fun AppNavHost(
                 onOpen = { nav.navigate(it.destination.route) },
                 onSignOut = onSignOut,
                 onOpenDecisions = { nav.navigate(Routes.downloads(show = "problems.decide")) },
+                onOpenParts = { nav.navigate(SettingsPartsRoute) },
             )
         }
         composable<TitleRoute> { entry -> TitleScreen(entry.toRoute(), nav, onBack = { nav.popBackStack() }) }

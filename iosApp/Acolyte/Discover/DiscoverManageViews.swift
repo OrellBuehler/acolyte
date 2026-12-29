@@ -297,25 +297,12 @@ struct ExploreStatsView: View {
             List {
                 Section {
                     ForEach(store.info.rows) { row in
-                        StatRow(name: row.title.isEmpty ? rowName(row.rowType) : row.title, shown: row.shown, opens: row.opens, asks: row.asks, rate: nil)
+                        StatRow(name: row.title.isEmpty ? rowName(row.rowType) : row.title, shown: row.shown, opens: row.opens, asks: row.asks)
                     }
                 } header: {
                     Text(L10n.tr("discover.stats.row"))
                 } footer: {
                     Text(L10n.tr("discover.stats.intro"))
-                }
-                if !store.info.layers.isEmpty {
-                    Section(L10n.tr("discover.stats.titles")) {
-                        ForEach(store.info.layers) { layer in
-                            StatRow(
-                                name: layerName(layer.layer),
-                                shown: layer.shown,
-                                opens: layer.opens,
-                                asks: layer.asks,
-                                rate: layer.rate < 0 ? "–" : String(format: "%.1f%%", layer.rate * 100)
-                            )
-                        }
-                    }
                 }
             }
             .refreshable { await store.refresh() }
@@ -339,18 +326,6 @@ struct ExploreStatsView: View {
         default: type
         }
     }
-
-    private func layerName(_ layer: String) -> String {
-        switch layer {
-        case "occasion": L10n.tr("discover.stats.layer.occasion")
-        case "time": L10n.tr("discover.stats.layer.time")
-        case "genre": L10n.tr("discover.stats.layer.genre")
-        case "taste": L10n.tr("discover.stats.layer.taste")
-        case "reason": L10n.tr("discover.stats.layer.reason")
-        case "plain": L10n.tr("discover.stats.layer.plain")
-        default: layer
-        }
-    }
 }
 
 private struct StatRow: View {
@@ -358,7 +333,6 @@ private struct StatRow: View {
     let shown: Int
     let opens: Int
     let asks: Int
-    let rate: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -367,7 +341,6 @@ private struct StatRow: View {
                 Text("\(L10n.tr("discover.stats.shown")) \(shown)")
                 Text("\(L10n.tr("discover.stats.opens")) \(opens)")
                 Text("\(L10n.tr("discover.stats.asks")) \(asks)")
-                if let rate { Text("\(L10n.tr("discover.stats.rate")) \(rate)") }
             }
             .font(.footnote.monospacedDigit())
             .foregroundStyle(Theme.textMuted)

@@ -13,7 +13,6 @@ import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.session.Account
-import ch.orellbuehler.acolyte.session.Role
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -273,29 +272,16 @@ data class RowStatLine(
     val asks: Int,
 )
 
-data class LayerStatLine(
-    val layer: String,
-    val shown: Int,
-    val opens: Int,
-    val asks: Int,
-) {
-    val rate: Double get() = if (shown > 0) (opens + asks).toDouble() / shown else -1.0
-}
-
 data class ExploreStatsState(
     val status: LoadStatus = LoadStatus(),
     val days: Int = 30,
     val rows: List<RowStatLine> = emptyList(),
-    val layers: List<LayerStatLine> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = status.phase == Phase.READY && rows.isEmpty() && layers.isEmpty()
+    val isEmpty: Boolean get() = status.phase == Phase.READY && rows.isEmpty()
 }
-
-private const val ROW_TITLE_STATS = "row_title_stats"
 
 class ExploreStatsPresenter internal constructor(
     private val api: Api,
-    private val account: () -> Account?,
 ) {
     private val mutableState = MutableStateFlow(ExploreStatsState())
 
@@ -309,27 +295,10 @@ class ExploreStatsPresenter internal constructor(
         mutableState.update { it.copy(status = it.status.started()) }
         when (val result = api.result(DiscoverEndpoints.rowStats)) {
             is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(result.error)) }
-            is ApiResult.Ok -> {
-                val layers =
-                    if (account()?.role == Role.OWNER && account()?.isHeld(ROW_TITLE_STATS) != true) {
-                        api
-                            .result(DiscoverEndpoints.titleStats)
-                            .valueOrNull()
-                            ?.layers
-                            .orEmpty()
-                            .map { LayerStatLine(it.layer, it.shown, it.opens, it.asks) }
-                    } else {
-                        emptyList()
-                    }
+            is ApiResult.Ok ->
                 mutableState.update {
-                    it.copy(
-                        status = LoadStatus.ready,
-                        days = result.value.days,
-                        rows = result.value.rows.map(ExploreRowStat::line),
-                        layers = layers,
-                    )
+                    it.copy(status = LoadStatus.ready, days = result.value.days, rows = result.value.rows.map(ExploreRowStat::line))
                 }
-            }
         }
     }
 }

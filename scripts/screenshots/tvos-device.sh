@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates and boots an Apple TV 4K simulator at 3840 x 2160 and prints its UDID. The runner's
-# tvOS 27.0 runtime is listed but does not always boot, so every tvOS runtime and device type is tried in turn, up to three rounds.
+# tvOS 27.0 runtime does not always boot and stalls UI tests when it does, so every tvOS runtime (newest first) and device type is tried in turn, up to three rounds.
 set -uo pipefail
 
 TYPES=$(xcrun simctl list devicetypes --json | jq -r '
@@ -12,7 +12,7 @@ if [ -z "$TYPES" ]; then
 fi
 
 for attempt in 1 2 3; do
-  for runtime in $(xcrun simctl list runtimes --json | jq -r '.runtimes[] | select(.platform == "tvOS") | .identifier' | sort); do
+  for runtime in $(xcrun simctl list runtimes --json | jq -r '.runtimes[] | select(.platform == "tvOS") | .identifier' | sort -r); do
     while IFS='|' read -r name type; do
       echo "Trying $name on $runtime" >&2
       id=$(xcrun simctl create "Acolyte Apple TV" "$type" "$runtime") || continue

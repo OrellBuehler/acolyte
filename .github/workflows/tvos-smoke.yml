@@ -92,6 +92,7 @@ jobs:
           sleep 15
 
       - name: Run the smoke tests
+        timeout-minutes: 50
         working-directory: iosApp
         run: |
           OUT="$RUNNER_TEMP/smoke"
@@ -105,6 +106,8 @@ jobs:
             -destination "platform=tvOS Simulator,id=$DEVICE_ID" \
             -configuration Debug \
             -derivedDataPath build/DerivedData \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 360 \
             CODE_SIGNING_ALLOWED=NO \
             ARCHS=arm64 > "$OUT/xcodebuild.log" 2>&1 || status=$?
           grep -E "Test Case .*(passed|failed)|error:|Executed" "$OUT/xcodebuild.log" || tail -100 "$OUT/xcodebuild.log"
@@ -119,6 +122,7 @@ jobs:
             find ~/Library/Logs/DiagnosticReports -type f -name 'AcolyteTV*' -newer "$OUT/start" -exec cp {} "$OUT/crashes/" \; || true
           fi
           ls "$OUT/crashes"
+          tail -40 "$OUT/xcodebuild.log" || true
           cp "$RUNNER_TEMP/demo-server.log" "$OUT/" || true
 
       - name: Shut the simulator down

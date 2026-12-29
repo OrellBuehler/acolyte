@@ -14,6 +14,10 @@ struct TVSettingsView: View {
                     L10n.tr("tv.settings.account"),
                     value: account.displayName.isEmpty ? account.userName : account.displayName
                 )
+                let off = TVSections.off(for: account)
+                if !off.isEmpty {
+                    LabeledContent(L10n.tr("section.off"), value: off.map(\.title).joined(separator: ", "))
+                }
             }
             if let pin = model.trustedCertificate {
                 Section(L10n.tr("cert.settings.title")) {

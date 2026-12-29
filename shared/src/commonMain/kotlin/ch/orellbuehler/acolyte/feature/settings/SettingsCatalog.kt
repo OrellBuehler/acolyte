@@ -2,6 +2,7 @@ package ch.orellbuehler.acolyte.feature.settings
 
 import ch.orellbuehler.acolyte.api.Need
 import ch.orellbuehler.acolyte.api.Part
+import ch.orellbuehler.acolyte.api.platformHasAiApps
 import ch.orellbuehler.acolyte.session.Account
 import ch.orellbuehler.acolyte.session.Role
 
@@ -219,7 +220,7 @@ object SettingsCatalog {
     fun pages(account: Account): List<SettingsPage> = SettingsPage.entries.filter { mayOpen(account, it) }
 
     fun groups(account: Account): List<Pair<SettingsGroup, List<SettingsPage>>> {
-        val visible = pages(account)
+        val visible = SettingsPage.entries.filter { mayOpen(account, it) || isOff(account, it) }
         return SettingsGroup.entries.map { group -> group to visible.filter { it.group == group } }.filter { it.second.isNotEmpty() }
     }
 
@@ -228,11 +229,34 @@ object SettingsCatalog {
     fun mayOpen(
         account: Account,
         page: SettingsPage,
+    ): Boolean = permits(account, page) && isOn(account, page)
+
+    fun isOff(
+        account: Account,
+        page: SettingsPage,
+    ): Boolean = permits(account, page) && !isOn(account, page)
+
+    private fun isOn(
+        account: Account,
+        page: SettingsPage,
+    ): Boolean = account.isOn(page.part) && !isHeld(account, page)
+
+    private fun isHeld(
+        account: Account,
+        page: SettingsPage,
+    ): Boolean = page.feature != null && account.isHeld(page.feature)
+
+    internal fun whereToTurnOn(
+        account: Account,
+        page: SettingsPage,
+    ): SettingsPage? = SettingsPage.PARTS.takeIf { !isHeld(account, page) && mayOpen(account, it) }
+
+    private fun permits(
+        account: Account,
+        page: SettingsPage,
     ): Boolean {
         if (page == SettingsPage.ACCOUNT) return true
-        if (account.mustSetUpTwoFactor) return false
-        if (page.feature != null && account.isHeld(page.feature)) return false
-        if (!account.isOn(page.part)) return false
+        if (account.mustSetUpTwoFactor || (page == SettingsPage.AI && !platformHasAiApps)) return false
         return when (page.gate) {
             SettingsGate.SELF -> true
             SettingsGate.USERS -> account.can(Need.USERS)
