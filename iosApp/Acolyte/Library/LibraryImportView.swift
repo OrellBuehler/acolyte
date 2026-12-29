@@ -284,6 +284,7 @@ enum LibraryImportText {
         case "exists": L10n.format("library.import.tidy.why.exists", move.path)
         case "two": L10n.format("library.import.tidy.why.two", move.path)
         case "has_movie": L10n.format("library.import.tidy.why.has.movie", move.path)
+        case "no_movie": L10n.tr("library.import.tidy.why.no.movie")
         default: move.problem
         }
     }

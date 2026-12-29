@@ -262,5 +262,14 @@ internal object MoveRules {
             else -> null
         }
 
+    fun broughtDownloaders(move: MoveRecord?): Set<String> {
+        val report = move?.report ?: return emptySet()
+        if (move.running || move.state == "undone" || report.undo) return emptySet()
+        return report.lines
+            .filter { it.group == "downloaders" && (it.result == "created" || it.detail.startsWith("imported before")) }
+            .map { it.key }
+            .toSet()
+    }
+
     fun wire(choice: MovePersonChoice): String = choice.name.lowercase()
 }

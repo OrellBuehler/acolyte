@@ -138,6 +138,13 @@ struct MoveDoneStepView: View {
             if run.plainNext {
                 ForEach(run.next, id: \.self) { line in Text(line) }
             } else {
+                ForEach(run.downloaders) { row in
+                    MoveDownloaderRowView(
+                        row: row,
+                        onResume: { store.resumeDownloader(row.id) },
+                        onEdit: { onOpen(.settingsDownloaders) }
+                    )
+                }
                 if run.noFolder > 0 {
                     todoRow(
                         L10n.plural("acq.mv.no.folder.n", run.noFolder),

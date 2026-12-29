@@ -3945,12 +3945,10 @@
     <string name="acq_mv_state_undoing">Undoing</string>
     <string name="acq_mv_state_undo_failed">Undo failed</string>
     <string name="acq_mv_brought_title">Downloaders brought along</string>
-    <string name="acq_mv_brought_text">They arrive paused. Add what the old app kept hidden in Downloaders.</string>
-    <string name="acq_mv_brought_ready">Added paused</string>
+    <string name="acq_mv_brought_text">They arrive paused, and nothing downloads until you resume them. Add what the old app kept hidden in Downloaders.</string>
     <string name="acq_mv_needs_key">Needs a key</string>
     <string name="acq_mv_needs_password">Needs a password</string>
     <string name="acq_mv_needs_token">Needs a token</string>
-    <string name="acq_mv_open_downloaders">Open Downloaders</string>
     <string name="acq_mv_sheet_add">Add an app</string>
     <string name="acq_mv_sheet_edit">Edit %1$s</string>
     <string name="acq_mv_app">App</string>

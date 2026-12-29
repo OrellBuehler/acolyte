@@ -19,6 +19,16 @@ internal data class MoveHere(
     val kind: String,
 )
 
+internal data class MoveDownloaderCheck(
+    val phase: MoveDownloaderPhase = MoveDownloaderPhase.CHECKING,
+    val problem: MoveProblem? = null,
+)
+
+internal data class MovePausedDownloader(
+    val id: Long,
+    val name: String,
+)
+
 internal data class MoveInner(
     val status: LoadStatus = LoadStatus(),
     val loaded: Boolean = false,
@@ -33,6 +43,8 @@ internal data class MoveInner(
     val here: List<MoveHere> = emptyList(),
     val picked: List<Long> = emptyList(),
     val brought: List<MoveBrought> = emptyList(),
+    val paused: List<MovePausedDownloader> = emptyList(),
+    val checks: Map<Long, MoveDownloaderCheck> = emptyMap(),
     val sheet: MoveSheetState = MoveSheetState(),
     val plan: MovePlan? = null,
     val planning: Boolean = false,
@@ -141,7 +153,7 @@ internal object MoveView {
             savedKeys = i.savedKeys.map { MoveSavedKeyRow(it.kind, it.address) },
             moves = i.moves.map(::earlier),
             movesProblem = i.movesProblem,
-            brought = i.brought.map { MoveBroughtRow(it.id, MoveVocabulary.appName(it.app), it.name, it.kind, it.needs) },
+            brought = i.brought.map { downloader(i, it.id, it.name, MoveVocabulary.appName(it.app), it.kind, it.needs) },
             sheet = i.sheet,
             choose = if (i.step == SettingsMoveStep.CHOOSE) choose(i) else MoveChooseState(checkingNow = i.checkingNow),
             run = run(i),
@@ -155,6 +167,18 @@ internal object MoveView {
             canStart = i.dry != null && !i.stale && !i.starting,
             holder = MoveHolder(i),
         )
+    }
+
+    private fun downloader(
+        i: MoveInner,
+        id: Long,
+        name: String,
+        app: String = "",
+        kind: String = "",
+        needs: String = "",
+    ): MoveDownloaderRow {
+        val check = i.checks[id] ?: MoveDownloaderCheck()
+        return MoveDownloaderRow(id, name, app, kind, needs, check.phase, check.problem)
     }
 
     private fun reads(i: MoveInner): List<MoveReadRow> {
@@ -279,7 +303,7 @@ internal object MoveView {
                     .isEmpty()
             }
         val inviteOn = peopleOn && invitees.isNotEmpty()
-        val asked = peopleItems.filter { it.person?.wasOwner == true || it.person?.wasAdmin == true }
+        val asked = if (i.owner) peopleItems.filter { it.person?.wasOwner == true || it.person?.wasAdmin == true } else emptyList()
         val kindOf =
             plan.groups.firstOrNull { it.name == "folders" }?.items.orEmpty().associate {
                 (it.folder?.oldPath ?: "") to
@@ -448,11 +472,12 @@ internal object MoveView {
                         MoveVocabulary.summary(list.groupingBy { it.result }.eachCount(), true, isUndo),
                     )
                 }
+        val downloaders = if (plainNext || undone || m.running) emptyList() else i.paused.map { downloader(i, it.id, it.name) }
         val needsYou =
             if (plainNext) {
                 rep?.next.orEmpty().isNotEmpty()
             } else {
-                renameNext || noFolder > 0 || open > 0 || failed > 0 || seasons.isNotEmpty()
+                renameNext || noFolder > 0 || open > 0 || failed > 0 || seasons.isNotEmpty() || downloaders.isNotEmpty()
             }
         return MoveRunState(
             id = m.id,
@@ -477,6 +502,7 @@ internal object MoveView {
             renameNext = renameNext,
             openChoices = open,
             seasons = seasons.map { MoveSeasonRow(MoveRules.seasonName(it), it.titleId) },
+            downloaders = downloaders,
             madeAlerts = madeAlerts,
             outcome = if (rep != null && !isUndo) MoveRules.folderOutcome(lines).takeIf { it.attention > 0 || it.unchecked > 0 } else null,
             groups = groups,

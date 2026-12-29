@@ -3943,12 +3943,10 @@
     <string name="acq_mv_state_undoing">Wird rückgängig gemacht</string>
     <string name="acq_mv_state_undo_failed">Rückgängig machen fehlgeschlagen</string>
     <string name="acq_mv_brought_title">Mitgebrachte Downloader</string>
-    <string name="acq_mv_brought_text">Sie kommen pausiert an. Füge unter Downloader hinzu, was die alte App verborgen hat.</string>
-    <string name="acq_mv_brought_ready">Pausiert hinzugefügt</string>
+    <string name="acq_mv_brought_text">Sie kommen pausiert an und laden erst, wenn du sie fortsetzt. Füge unter Downloader hinzu, was die alte App verborgen hat.</string>
     <string name="acq_mv_needs_key">Braucht einen Schlüssel</string>
     <string name="acq_mv_needs_password">Braucht ein Passwort</string>
     <string name="acq_mv_needs_token">Braucht ein Token</string>
-    <string name="acq_mv_open_downloaders">Downloader öffnen</string>
     <string name="acq_mv_sheet_add">App hinzufügen</string>
     <string name="acq_mv_sheet_edit">%1$s bearbeiten</string>
     <string name="acq_mv_app">App</string>

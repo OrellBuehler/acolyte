@@ -4,6 +4,8 @@ import ch.orellbuehler.acolyte.api.Api
 import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.ApiResult
+import ch.orellbuehler.acolyte.api.DownloadersEndpoints
+import ch.orellbuehler.acolyte.api.DownloadsLinkEndpoints
 import ch.orellbuehler.acolyte.api.Endpoint
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.MoveEndpoints
@@ -452,6 +454,48 @@ class SettingsMovePresenter internal constructor(
         commit { s -> s.copy(brought = s.brought.filter { b -> made.none { it.id == b.id } } + made) }
     }
 
+    private fun check(
+        id: Long,
+        phase: MoveDownloaderPhase,
+        problem: MoveProblem? = null,
+    ) = commit { it.copy(checks = it.checks + (id to MoveDownloaderCheck(phase, problem))) }
+
+    private suspend fun checkDownloaders(ids: List<Long>) =
+        coroutineScope {
+            ids.forEach { launch { checkDownloader(it) } }
+        }
+
+    private suspend fun checkDownloader(id: Long) {
+        check(id, MoveDownloaderPhase.CHECKING)
+        when (val r = api.result(DownloadersEndpoints.test, null, "id" to id)) {
+            is ApiResult.Ok ->
+                when {
+                    !r.value.ok -> check(id, MoveDownloaderPhase.FAILED, problem(ApiError(ApiErrorCode.BAD_REQUEST, 0, r.value.text)))
+                    r.value.health.state == PAUSED -> check(id, MoveDownloaderPhase.PAUSED)
+                    else -> check(id, MoveDownloaderPhase.WORKING)
+                }
+            is ApiResult.Failed -> check(id, MoveDownloaderPhase.FAILED, problem(r.error))
+        }
+    }
+
+    suspend fun resumeDownloader(id: Long) {
+        if (inner.checks[id]?.phase != MoveDownloaderPhase.PAUSED) return
+        check(id, MoveDownloaderPhase.RESUMING)
+        when (val r = api.result(DownloadersEndpoints.resume, "id" to id)) {
+            is ApiResult.Ok -> check(id, MoveDownloaderPhase.WORKING)
+            is ApiResult.Failed -> check(id, MoveDownloaderPhase.PAUSED, problem(r.error))
+        }
+    }
+
+    private suspend fun findPaused(keys: Set<String>) {
+        commit { it.copy(paused = emptyList()) }
+        if (keys.isEmpty()) return
+        val list = (api.result(DownloadsLinkEndpoints.downloaders) as? ApiResult.Ok)?.value?.downloaders.orEmpty()
+        val paused = list.filter { it.health.state == PAUSED && "downloader:${it.url}" in keys }
+        commit { s -> s.copy(paused = paused.map { MovePausedDownloader(it.id, it.name) }) }
+        checkDownloaders(paused.map { it.id })
+    }
+
     fun enter(step: SettingsMoveStep) {
         val s0 = inner
         var s = step
@@ -652,8 +696,7 @@ class SettingsMovePresenter internal constructor(
             var defaulted = s.defaulted
             val peopleGroup = plan.groups.firstOrNull { it.name == "people" }
             val owners =
-                if (peopleGroup != null &&
-                    "people" !in s.skip
+                if (s.owner && peopleGroup != null && "people" !in s.skip
                 ) {
                     peopleGroup.items.filter { it.person?.wasOwner == true }
                 } else {
@@ -880,11 +923,12 @@ class SettingsMovePresenter internal constructor(
             }
             extra = extra.filter { x -> free.none { it.from == x.from.trim() } } + free
         }
+        val people = m.choices.people.filter { (_, choice) -> s.owner || (choice != "owner" && choice != "admin") }
         commit {
             changed(
                 it.copy(
                     picked = m.snapshots.filter { id -> it.snapshots.any { s2 -> s2.id == id } },
-                    people = it.people + m.choices.people,
+                    people = it.people + people,
                     skip = m.choices.skip,
                     noFormats = m.choices.noFormats,
                     names = if (m.choices.names == "rename") MoveNamesChoice.RENAME else MoveNamesChoice.KEEP,
@@ -978,6 +1022,17 @@ class SettingsMovePresenter internal constructor(
             launch {
                 mutableState.map { it.holder.data.followId }.distinctUntilChanged().collectLatest { if (it > 0) follow(it) }
             }
+            launch {
+                mutableState.map { it.holder.data.brought }.distinctUntilChanged().collectLatest { rows ->
+                    checkDownloaders(rows.map { it.id }.filter { inner.checks[it]?.phase in UNSETTLED })
+                }
+            }
+            launch {
+                mutableState
+                    .map { MoveRules.broughtDownloaders(it.holder.data.current) }
+                    .distinctUntilChanged()
+                    .collectLatest { findPaused(it) }
+            }
         }
     }
 
@@ -1006,6 +1061,8 @@ class SettingsMovePresenter internal constructor(
         const val MAX_DRY_TRIES = 3
         const val MAX_NOTICES = 6
         const val MAX_FIND_ADDRESSES = 20
+        const val PAUSED = "paused"
+        val UNSETTLED = setOf(null, MoveDownloaderPhase.CHECKING, MoveDownloaderPhase.FAILED)
         val BACKOFF_MILLIS = longArrayOf(2_000L, 4_000L, 10_000L)
         val LINKED_FROM = setOf("seerr", "overseerr", "prowlarr")
     }

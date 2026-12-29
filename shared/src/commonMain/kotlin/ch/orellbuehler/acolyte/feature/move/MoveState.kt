@@ -103,12 +103,22 @@ data class MoveEarlierRow(
     val canRemove: Boolean,
 )
 
-data class MoveBroughtRow(
+enum class MoveDownloaderPhase {
+    CHECKING,
+    PAUSED,
+    RESUMING,
+    WORKING,
+    FAILED,
+}
+
+data class MoveDownloaderRow(
     val id: Long,
-    val app: String,
     val name: String,
-    val kind: String,
-    val needs: String,
+    val app: String = "",
+    val kind: String = "",
+    val needs: String = "",
+    val phase: MoveDownloaderPhase = MoveDownloaderPhase.CHECKING,
+    val problem: MoveProblem? = null,
 )
 
 data class MoveFoundRow(
@@ -354,6 +364,7 @@ data class MoveRunState(
     val renameNext: Boolean,
     val openChoices: Int,
     val seasons: List<MoveSeasonRow>,
+    val downloaders: List<MoveDownloaderRow>,
     val madeAlerts: Boolean,
     val outcome: MoveFolderOutcome?,
     val groups: List<MoveResultGroup>,
@@ -379,7 +390,7 @@ data class SettingsMoveState(
     val savedKeys: List<MoveSavedKeyRow> = emptyList(),
     val moves: List<MoveEarlierRow> = emptyList(),
     val movesProblem: ApiError? = null,
-    val brought: List<MoveBroughtRow> = emptyList(),
+    val brought: List<MoveDownloaderRow> = emptyList(),
     val sheet: MoveSheetState = MoveSheetState(),
     val choose: MoveChooseState = MoveChooseState(),
     val run: MoveRunState? = null,

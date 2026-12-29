@@ -1,5 +1,71 @@
 import SwiftUI
 
+struct MoveDownloaderRowView: View {
+    let row: MoveDownloaderInfo
+    let onResume: () -> Void
+    let onEdit: () -> Void
+
+    private var about: String {
+        [row.app, row.kind].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private var problem: String {
+        guard let problem = row.problem, row.phase != .failed || row.needs.isEmpty else { return "" }
+        return MoveWords.problem(problem)
+    }
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.small) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.name)
+                if !about.isEmpty {
+                    Text(about).font(.footnote).foregroundStyle(Theme.textMuted)
+                }
+                if !problem.isEmpty {
+                    Text(problem).font(.footnote).foregroundStyle(Theme.failText)
+                }
+            }
+            Spacer()
+            chip
+            action
+        }
+    }
+
+    @ViewBuilder
+    private var chip: some View {
+        switch row.phase {
+        case .checking: StatusChip(text: L10n.tr("acq.mv.checking"), tone: .info)
+        case .paused, .resuming: StatusChip(text: L10n.tr("acq.dl.state.paused"), tone: .idle)
+        case .working: StatusChip(text: L10n.tr("acq.dl.state.working"), tone: .ok)
+        case .failed: needsChip
+        }
+    }
+
+    @ViewBuilder
+    private var needsChip: some View {
+        switch row.needs {
+        case "key": StatusChip(text: L10n.tr("acq.mv.needs.key"), tone: .wait)
+        case "password": StatusChip(text: L10n.tr("acq.mv.needs.password"), tone: .wait)
+        case "token": StatusChip(text: L10n.tr("acq.mv.needs.token"), tone: .wait)
+        default: EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var action: some View {
+        switch row.phase {
+        case .paused, .resuming:
+            Button(L10n.tr("acq.dl.resume"), action: onResume)
+                .buttonStyle(.borderless)
+                .disabled(row.phase == .resuming)
+        case .failed:
+            Button(L10n.tr("acq.mv.edit"), action: onEdit).buttonStyle(.borderless)
+        case .checking, .working:
+            EmptyView()
+        }
+    }
+}
+
 struct MoveReadStepView: View {
     let store: MoveStore
     let onAdd: () -> Void
@@ -48,19 +114,7 @@ struct MoveReadStepView: View {
             if !info.brought.isEmpty {
                 Section {
                     ForEach(info.brought) { row in
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(row.name)
-                                Text("\(row.app) · \(row.kind)")
-                                    .font(.footnote)
-                                    .foregroundStyle(Theme.textMuted)
-                            }
-                            Spacer()
-                            broughtChip(row.needs)
-                        }
-                    }
-                    if info.brought.contains(where: { !$0.needs.isEmpty }) {
-                        Button(L10n.tr("acq.mv.open.downloaders"), action: onOpenDownloaders)
+                        MoveDownloaderRowView(row: row, onResume: { store.resumeDownloader(row.id) }, onEdit: onOpenDownloaders)
                     }
                 } header: {
                     Text(L10n.tr("acq.mv.brought.title"))
@@ -85,16 +139,6 @@ struct MoveReadStepView: View {
             }
         }
         .refreshable { await store.refresh() }
-    }
-
-    @ViewBuilder
-    private func broughtChip(_ needs: String) -> some View {
-        switch needs {
-        case "key": StatusChip(text: L10n.tr("acq.mv.needs.key"), tone: .wait)
-        case "password": StatusChip(text: L10n.tr("acq.mv.needs.password"), tone: .wait)
-        case "token": StatusChip(text: L10n.tr("acq.mv.needs.token"), tone: .wait)
-        default: StatusChip(text: L10n.tr("acq.mv.brought.ready"), tone: .ok)
-        }
     }
 
     private func readRow(_ row: MoveReadInfo) -> some View {
