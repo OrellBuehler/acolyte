@@ -202,6 +202,7 @@ data class MissingTitle(
     val name: String = "",
     val kind: String = "",
     val count: Int = 0,
+    val year: Int = 0,
 )
 
 @Serializable

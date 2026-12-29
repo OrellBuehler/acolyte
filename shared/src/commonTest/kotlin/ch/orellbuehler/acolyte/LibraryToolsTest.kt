@@ -241,6 +241,51 @@ class LibraryToolsTest {
         }
 
     @Test
+    fun subtitlesFindATitleByTyping() =
+        runTest {
+            val server = FakeServer()
+            server.art()
+            server.json("GET", "/api/v1/subtitles/languages", """{"languages":[]}""")
+            val many = (1..60).joinToString(",") { """{"id":${100 + it},"name":"Show $it","kind":"show","count":1}""" }
+            server.on("GET", "/api/v1/subtitles/missing") {
+                if (it.url.parameters["titles_only"] == "1") {
+                    respondJson(
+                        """{"titles":[{"id":5,"name":"Heat","kind":"movie","count":1,"year":1995},
+                            {"id":6,"name":"Heat","kind":"movie","count":2,"year":1986},
+                            {"id":7,"name":"Paper-Kite & Söhne","kind":"show","count":3},$many]}""",
+                    )
+                } else {
+                    respondJson("""{"missing":[],"total":0}""")
+                }
+            }
+            val presenter = LibrarySubtitlesPresenter(server.api())
+            presenter.load()
+            assertTrue("titles=0" in server.request("GET", "/api/v1/subtitles/missing").query)
+            assertFalse(presenter.state.value.titlesLoaded)
+            presenter.loadTitles()
+            assertEquals(50, presenter.state.value.titleMatches.size)
+            assertTrue(presenter.state.value.moreTitles)
+            presenter.setTitleQuery("heat (1986")
+            assertEquals(
+                listOf(6L),
+                presenter.state.value.titleMatches
+                    .map { it.id },
+            )
+            presenter.setTitleQuery("paperkite and sohne")
+            assertEquals(
+                listOf(7L),
+                presenter.state.value.titleMatches
+                    .map { it.id },
+            )
+            assertFalse(presenter.state.value.moreTitles)
+            presenter.setTitle(6)
+            assertEquals("Heat (1986)", presenter.state.value.chosenName)
+            assertEquals("", presenter.state.value.titleQuery)
+            presenter.setTitle(0)
+            assertEquals("", presenter.state.value.chosenName)
+        }
+
+    @Test
     fun renameFollowsTheJob() =
         runTest {
             val server = FakeServer()

@@ -517,6 +517,16 @@ internal object LibraryLogic {
         return if (first in 'a'..'z') first.uppercaseChar().toString() else "#"
     }
 
+    fun titleKey(text: String): String =
+        text
+            .lowercase()
+            .replace("&", " and ")
+            .map { fold(it) }
+            .filter { it.isLetterOrDigit() || it.isWhitespace() }
+            .joinToString("")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
     private fun fold(c: Char): Char =
         when (c) {
             in "àáâãäåā" -> 'a'
