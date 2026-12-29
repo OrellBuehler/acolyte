@@ -88,6 +88,7 @@ data class SettingsDownloaderAttempt(
     @SerialName("downloader_id") val downloaderId: Long = 0,
     @SerialName("release_id") val releaseId: Long = 0,
     @SerialName("slot_id") val slotId: Long = 0,
+    @SerialName("release_name") val releaseName: String = "",
     val state: String = "",
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("updated_at") val updatedAt: String = "",

@@ -306,4 +306,28 @@ class DecisionRulesTest {
         assertTrue(groups[0].pack)
         assertFalse(groups[1].pack)
     }
+
+    @Test
+    fun replacesAFileThatIsInTheWay() {
+        val taken = dec("A file HolyArrs did not place is already there.").copy(inTheWay = true)
+        val plan = DecisionRules.plan(taken)
+        assertEquals(DecisionFix.REPLACE, plan.fix)
+        assertEquals(DecisionStep.REPLACE_THERE, plan.lead)
+        assertEquals(DecisionStep.KEEP_THERE, plan.beside)
+        assertEquals(DecisionFix.HAND, DecisionRules.fix(taken.copy(downloadId = 0)))
+    }
+
+    @Test
+    fun readsFoldersItMayNotReadAndRulesNames() {
+        val unread = "HolyArrs doesn't read the folder this download is saved in: /data/other. Add it in Settings > Downloaders."
+        assertEquals(DecisionFix.FOLDER, DecisionRules.fix(dec(unread, kind = "show")))
+        assertTrue(DecisionRules.canImportAgain(dec(unread)))
+        assertEquals(unread, DecisionRules.reasonLine(dec(unread)).text)
+        val link = "The file could not be placed: the source is not a plain file (a symlink or something else)."
+        assertEquals(DecisionFix.AGAIN, DecisionRules.fix(dec(link, kind = "show")))
+        val rules = "File is 720p; as HDTV-720p it is not allowed by the Pick rules \"copy in place\"."
+        assertFalse(DecisionRules.isCopyInPlace(rules))
+        val unseen = dec("Never seen in qBit after it was sent; its own log may say why; not replaced (setting).", why = "not_replaced")
+        assertEquals("Never seen in qBit after it was sent; its own log may say why.", DecisionRules.reasonLine(unseen).text)
+    }
 }

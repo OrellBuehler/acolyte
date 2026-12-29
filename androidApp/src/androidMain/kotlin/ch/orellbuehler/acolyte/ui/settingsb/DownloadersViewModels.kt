@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import ch.orellbuehler.acolyte.AcolyteSdk
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderKindField
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderNumber
+import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderPrefer
+import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRelease
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRulesState
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderSwitch
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloadersState
@@ -175,6 +177,10 @@ class DownloaderRulesViewModel(
     fun setDeadRule(on: Boolean) = presenter.setDeadRule(on)
 
     fun setFailedNothing(wait: Boolean) = presenter.setFailedNothing(wait)
+
+    fun setAfterRemove(release: SettingsDownloaderRelease) = presenter.setAfterRemove(release)
+
+    fun setPrefer(prefer: SettingsDownloaderPrefer) = presenter.setPrefer(prefer)
 
     fun discard() = presenter.discard()
 

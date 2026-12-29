@@ -92,8 +92,11 @@ fun TitleSheets(
         is TitleSheet.Trailer -> TrailerPlayer(sheet.source, viewModel, sheetLinks, onDismiss = viewModel::close)
         else -> {
             val full =
-                sheet is TitleSheet.Releases || sheet is TitleSheet.Subtitles || sheet is TitleSheet.Add ||
-                    sheet is TitleSheet.Leftovers || sheet is TitleSheet.ChangeMatch
+                sheet is TitleSheet.Releases ||
+                    sheet is TitleSheet.Subtitles ||
+                    sheet is TitleSheet.Add ||
+                    sheet is TitleSheet.Leftovers ||
+                    sheet is TitleSheet.ChangeMatch
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = full)
             val host = remember(sheet) { SnackbarHostState() }
             ModalBottomSheet(onDismissRequest = viewModel::close, sheetState = sheetState) {

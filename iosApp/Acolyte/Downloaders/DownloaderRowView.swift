@@ -151,7 +151,7 @@ struct DownloaderRowView: View {
                     .font(.footnote)
                 ForEach(row.pending) { attempt in
                     HStack {
-                        Text(L10n.format("acq.dl.attempt.line", Int(attempt.releaseId), Int(attempt.slotId), DownloadersWords.ago(attempt.createdAt)))
+                        Text(DownloadersWords.attempt(attempt))
                             .font(.footnote)
                         Spacer(minLength: Theme.Spacing.small)
                         if canEdit {

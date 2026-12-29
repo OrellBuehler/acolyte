@@ -359,6 +359,7 @@ data class FilePoints(
     @SerialName("good_enough_points") val goodEnoughPoints: Int? = null,
     @SerialName("good_enough") val goodEnough: Boolean = false,
     @SerialName("meets_version") val meetsVersion: Boolean = true,
+    @SerialName("meets_language") val meetsLanguage: Boolean = true,
     val traits: List<FileTrait> = emptyList(),
     val names: Map<String, String> = emptyMap(),
 )

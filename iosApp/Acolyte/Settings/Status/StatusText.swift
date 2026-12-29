@@ -40,6 +40,7 @@ enum StatusText {
         case .torrentDownloader: label = L10n.tr("settings.status.title.torrent.downloader")
         case .usenetDownloader: label = L10n.tr("settings.status.title.usenet.downloader")
         case .sameDownloader: label = L10n.tr("settings.status.title.same.downloader")
+        case .unconfirmedSend: label = L10n.tr("settings.status.title.unconfirmed.send")
         case .peopleCheck: label = L10n.tr("settings.status.title.people.check")
         case .metadata: label = L10n.tr("settings.status.title.metadata")
         }

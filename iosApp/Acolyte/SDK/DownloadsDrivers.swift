@@ -186,7 +186,7 @@ final class DownloadsDriver: @unchecked Sendable {
         return Mapping.removePlan(found)
     }
 
-    func remove(keys: [String], deleteFiles: Bool, turnDown: Bool, searchAgain: Bool) async -> [String] {
+    func remove(keys: [String], deleteFiles: Bool, turnDown: Bool, searchAgain: Bool, leave: Bool) async -> [String] {
         var chosen: DownloadRemovePlan?
         if let held = plan.get(), Set(held.keys) == Set(keys) {
             chosen = held
@@ -195,7 +195,13 @@ final class DownloadsDriver: @unchecked Sendable {
         }
         guard let target = chosen else { return [] }
         do {
-            let left = try await presenter.remove(plan: target, deleteFiles: deleteFiles, turnDown: turnDown, searchAgain: searchAgain)
+            let left = try await presenter.remove(
+                plan: target,
+                deleteFiles: deleteFiles,
+                turnDown: turnDown,
+                searchAgain: searchAgain,
+                leave: leave
+            )
             return Mapping.strings(left)
         } catch {
             return keys

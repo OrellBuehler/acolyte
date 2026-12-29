@@ -79,7 +79,10 @@ internal fun RemoveDialog(
     var deleteFiles by remember { mutableStateOf(plan.deleteFiles) }
     var turnDown by remember { mutableStateOf(plan.turnDown) }
     var searchAgain by remember { mutableStateOf(plan.searchAgain) }
+    var leave by remember { mutableStateOf(plan.leave) }
     var failed by remember { mutableStateOf(false) }
+    val leaving = leave && current.mayLeave
+    val deleting = deleteFiles && current.showDeleteFiles && !leaving
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val client = current.downloader.ifEmpty { stringResource(R.string.downloads_remove_the_downloader) }
     AlertDialog(
@@ -112,7 +115,7 @@ internal fun RemoveDialog(
                     }
                     if (current.more > 0) Text(stringResource(R.string.downloads_remove_and_more, current.more), color = muted)
                 }
-                current.doneLine?.let { line ->
+                current.doneLine?.takeIf { !leaving }?.let { line ->
                     val res =
                         when (line) {
                             RemoveDoneLine.DONE_SEEDING -> R.string.downloads_remove_done_seeding
@@ -132,7 +135,24 @@ internal fun RemoveDialog(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (current.showDeleteFiles) {
+                if (current.dropsImport) {
+                    Text(
+                        stringResource(R.string.downloads_remove_hide_not_imported),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted,
+                    )
+                }
+                if (current.mayLeave) {
+                    CheckLine(stringResource(R.string.downloads_remove_leave), leave) { leave = it }
+                    if (leave) {
+                        Text(
+                            stringResource(R.string.downloads_remove_leave_hint, client),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = muted,
+                        )
+                    }
+                }
+                if (current.showDeleteFiles && !leaving) {
                     CheckLine(stringResource(R.string.downloads_remove_delete_files), deleteFiles) { deleteFiles = it }
                     val clients = current.filesClients.ifEmpty { client }
                     val hint =
@@ -192,7 +212,7 @@ internal fun RemoveDialog(
             TextButton(
                 enabled = !busy && current.keys.isNotEmpty(),
                 onClick = {
-                    viewModel.remove(current, deleteFiles && current.showDeleteFiles, turnDown, searchAgain) { left ->
+                    viewModel.remove(current, deleting, turnDown, searchAgain, leaving) { left ->
                         if (left.isEmpty()) {
                             onDismiss()
                         } else {
@@ -205,7 +225,7 @@ internal fun RemoveDialog(
                 val label =
                     when {
                         current.hideOnly -> stringResource(R.string.downloads_remove_hide_confirm)
-                        deleteFiles && current.showDeleteFiles && current.keepsPath.isEmpty() ->
+                        deleting && current.keepsPath.isEmpty() ->
                             stringResource(R.string.downloads_remove_confirm_delete)
                         else -> stringResource(R.string.downloads_remove_confirm)
                     }

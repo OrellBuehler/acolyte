@@ -71,6 +71,7 @@ private fun titleRes(title: SettingsStatusTitle): Int? =
         SettingsStatusTitle.TORRENT_DOWNLOADER -> R.string.settings_status_title_torrent_downloader
         SettingsStatusTitle.USENET_DOWNLOADER -> R.string.settings_status_title_usenet_downloader
         SettingsStatusTitle.SAME_DOWNLOADER -> R.string.settings_status_title_same_downloader
+        SettingsStatusTitle.UNCONFIRMED_SEND -> R.string.settings_status_title_unconfirmed_send
         SettingsStatusTitle.PEOPLE_CHECK -> R.string.settings_status_title_people_check
         SettingsStatusTitle.METADATA -> R.string.settings_status_title_metadata
     }

@@ -443,6 +443,7 @@ fun PointsView(
             Text(stringResource(R.string.title_points_short, need - points.points), style = MaterialTheme.typography.bodySmall)
         }
         if (!points.meetsVersion) Text(stringResource(R.string.title_points_version), style = MaterialTheme.typography.bodySmall)
+        if (!points.meetsLanguage) Text(stringResource(R.string.title_points_language), style = MaterialTheme.typography.bodySmall)
     }
     if (points.traits.isEmpty()) {
         Text(

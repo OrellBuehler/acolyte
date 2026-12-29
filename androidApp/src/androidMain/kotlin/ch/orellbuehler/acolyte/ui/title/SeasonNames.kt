@@ -102,7 +102,10 @@ fun SeasonNames(
                 Button(
                     onClick = {
                         viewModel.launch {
-                            if (presenter.saveNames(season, rows.map { SeasonSearchName(it.first, it.second.toIntOrNull()) })) editing = false
+                            if (presenter.saveNames(season, rows.map { SeasonSearchName(it.first, it.second.toIntOrNull()) })) {
+                                editing =
+                                    false
+                            }
                         }
                     },
                     enabled = !state.namesBusy,

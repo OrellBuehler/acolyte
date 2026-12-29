@@ -245,6 +245,17 @@ fun clockText(iso: String): String? =
     }
 
 @Composable
+private fun withRest(
+    said: String,
+    notice: DownloadsNotice,
+): String =
+    listOfNotNull(
+        said,
+        notice.hidden.takeIf { it > 0 }?.let { stringResource(R.string.downloads_notice_hidden, it) },
+        notice.skipped.takeIf { it > 0 }?.let { stringResource(R.string.downloads_notice_running, it) },
+    ).joinToString(" · ")
+
+@Composable
 fun noticeText(notice: DownloadsNotice): String {
     val o = notice.outcome
     return when (notice.kind) {
@@ -260,9 +271,12 @@ fun noticeText(notice: DownloadsNotice): String {
         NoticeKind.ANNOUNCED -> stringResource(R.string.downloads_notice_announced)
         NoticeKind.FORCE_STARTED -> stringResource(R.string.downloads_notice_force)
         NoticeKind.IMPORT_QUEUED -> stringResource(R.string.downloads_notice_import_queued)
-        NoticeKind.REMOVED -> stringResource(R.string.downloads_notice_removed, notice.count)
+        NoticeKind.REMOVED -> withRest(stringResource(R.string.downloads_notice_removed, notice.count), notice)
         NoticeKind.REMOVED_KEPT -> stringResource(R.string.downloads_notice_removed_kept, notice.text)
-        NoticeKind.HIDDEN -> stringResource(R.string.downloads_notice_hidden, notice.count)
+        NoticeKind.HIDDEN -> withRest(stringResource(R.string.downloads_notice_hidden, notice.count), notice)
+        NoticeKind.LEFT_THERE -> withRest(stringResource(R.string.downloads_notice_left_there, notice.count), notice)
+        NoticeKind.REPLACED_THERE -> stringResource(R.string.downloads_notice_replaced_there, notice.text)
+        NoticeKind.KEPT_THERE -> stringResource(R.string.downloads_notice_kept_there, notice.text)
         NoticeKind.MARKED_FAILED -> stringResource(R.string.downloads_notice_marked_failed)
         NoticeKind.ALL_STARTED -> stringResource(R.string.downloads_notice_all_started)
         NoticeKind.ALL_PAUSED -> stringResource(R.string.downloads_notice_all_paused)

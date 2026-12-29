@@ -14,6 +14,8 @@ import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloade
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderKindField
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderMessageKind
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderNumber
+import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderPrefer
+import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRelease
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRulesIssue
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRulesPresenter
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderSwitch
@@ -905,11 +907,12 @@ class SettingsDownloadersTest {
         assertEquals("holyarrs", form.category)
         assertTrue(form.issues.contains(SettingsDownloaderIssue.SECRET))
         assertTrue(form.copy(secret = "token").canSave)
-        assertFalse(form.clearsFinished)
+        assertTrue(form.clearsFinished)
+        assertTrue(form.asksOwnOnly)
         val usenet = form.copy(secret = "token").body()
         assertEquals("holyarrs-usenet", usenet.kind)
         assertEquals("", usenet.username)
-        assertNull(usenet.clearFinished)
+        assertEquals(true, usenet.clearFinished)
         assertEquals(false, usenet.ownOnly)
         assertNull(usenet.afterSeeding)
         assertNotNull(SettingsDownloaderForm.starting(SettingsDownloaderKind.HOLYARRS_TORRENT).body().afterSeeding)
@@ -938,5 +941,42 @@ class SettingsDownloadersTest {
                 presenter.state.value.rows
                     .map { it.transfer },
             )
+        }
+
+    @Test
+    fun rulesCardAsksTheTwoRemoveQuestions() =
+        runTest {
+            val server = FakeServer()
+            server.json(
+                "GET",
+                "/api/v1/settings/downloaders",
+                """{"stalled_after_hours":6,"stalled_act_hours":24,"remove_in_client":"remove","remove_release":"search",
+                    "prefer_kind":"usenet","wait_other_minutes":30,"pack_episodes":false}""",
+            )
+            server.on("PUT", "/api/v1/settings/downloaders") { respondJson((it.body as io.ktor.http.content.TextContent).text) }
+            val presenter = rules(server)
+            presenter.load()
+            var s = presenter.state.value
+            assertTrue(s.asksInClient && s.showPrefer && s.showWaitOther && s.showPackEpisodes)
+            assertFalse(s.showFailDangerous)
+            assertEquals(SettingsDownloaderRelease.SEARCH, s.afterRemove)
+            assertEquals("30", s.number(SettingsDownloaderNumber.WAIT_OTHER))
+            presenter.setSwitch(SettingsDownloaderSwitch.LEAVE_IN_CLIENT, true)
+            presenter.setAfterRemove(SettingsDownloaderRelease.BLOCK)
+            presenter.setNumber(SettingsDownloaderNumber.WAIT_OTHER, "20000")
+            assertEquals(SettingsDownloaderRulesIssue.WAIT_RANGE, presenter.state.value.issue)
+            presenter.setNumber(SettingsDownloaderNumber.WAIT_OTHER, "45")
+            presenter.setPrefer(SettingsDownloaderPrefer.TORRENT)
+            presenter.save()
+            s = presenter.state.value
+            assertFalse(s.dirty)
+            val sent = bodyOf(server.request("PUT", "/api/v1/settings/downloaders"))
+            assertEquals("leave", sent["remove_in_client"]?.jsonPrimitive?.content)
+            assertEquals("block", sent["remove_release"]?.jsonPrimitive?.content)
+            assertEquals("torrent", sent["prefer_kind"]?.jsonPrimitive?.content)
+            assertEquals("45", sent["wait_other_minutes"]?.jsonPrimitive?.content)
+            assertFalse(sent["remove_delete_files"]!!.jsonPrimitive.boolean)
+            presenter.setPrefer(SettingsDownloaderPrefer.EITHER)
+            assertFalse(presenter.state.value.showWaitOther)
         }
 }

@@ -66,6 +66,7 @@ extension Mapping {
             goodEnoughPoints: p.goodEnoughPoints?.intValue,
             goodEnough: p.goodEnough,
             meetsVersion: p.meetsVersion,
+            meetsLanguage: p.meetsLanguage,
             traits: traits
         )
     }

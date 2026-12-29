@@ -48,6 +48,7 @@ enum StatusTitleID: String, Hashable, Sendable {
     case torrentDownloader = "torrentdownloader"
     case usenetDownloader = "usenetdownloader"
     case sameDownloader = "samedownloader"
+    case unconfirmedSend = "unconfirmedsend"
     case peopleCheck = "peoplecheck"
     case metadata
 }
@@ -521,6 +522,7 @@ enum HealthChecksKindID: String, Hashable, Sendable {
     case clearWaiting = "clearwaiting"
     case saveFolder = "savefolder"
     case sameDownloader = "samedownloader"
+    case unconfirmedSend = "unconfirmedsend"
     case torrentDownloader = "torrentdownloader"
     case usenetDownloader = "usenetdownloader"
     case trailers

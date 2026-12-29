@@ -31,6 +31,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderNumber
+import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderPrefer
+import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRelease
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderRulesState
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderSwitch
 import ch.orellbuehler.acolyte.ui.components.ErrorView
@@ -108,6 +110,33 @@ private fun DownloaderRulesCard(
     var advanced by rememberSaveable { mutableStateOf(false) }
     SettingsCard(stringResource(R.string.acq_dl_auto_title)) {
         RuleSwitch(state, viewModel, SettingsDownloaderSwitch.AUTO_DOWNLOADS, R.string.acq_dl_auto_grab, R.string.acq_dl_auto_grab_hint)
+        if (state.showPrefer) {
+            PickerField(
+                label = stringResource(R.string.acq_dl_prefer),
+                options = SettingsDownloaderPrefer.entries.map { it to stringResource(it.label()) },
+                selected = state.prefer,
+                onSelect = viewModel::setPrefer,
+                enabled = state.canEdit,
+            )
+        }
+        if (state.showWaitOther) {
+            NumberField(
+                state,
+                viewModel,
+                SettingsDownloaderNumber.WAIT_OTHER,
+                R.string.acq_dl_wait_other,
+                R.string.acq_dl_wait_other_hint,
+            )
+        }
+        if (state.showPackEpisodes) {
+            RuleSwitch(
+                state,
+                viewModel,
+                SettingsDownloaderSwitch.PACK_EPISODES,
+                R.string.acq_dl_pack_episodes,
+                R.string.acq_dl_pack_episodes_hint,
+            )
+        }
     }
     SettingsCard(stringResource(R.string.acq_dl_wrong)) {
         RuleSwitch(
@@ -140,9 +169,37 @@ private fun DownloaderRulesCard(
         RuleSwitch(state, viewModel, SettingsDownloaderSwitch.AUTO_IMPORT, R.string.acq_dl_auto_import, R.string.acq_dl_auto_import_hint)
         RuleSwitch(state, viewModel, SettingsDownloaderSwitch.SAB_OUTSIDE, R.string.acq_dl_sab_outside, R.string.acq_dl_sab_outside_hint)
         Text(stringResource(R.string.acq_dl_when_remove), style = MaterialTheme.typography.titleSmall)
-        RuleSwitch(state, viewModel, SettingsDownloaderSwitch.DELETE_FILES, R.string.acq_dl_delete_files)
-        RuleSwitch(state, viewModel, SettingsDownloaderSwitch.TURN_DOWN, R.string.acq_dl_turn_down, R.string.acq_dl_turn_down_hint)
-        RuleSwitch(state, viewModel, SettingsDownloaderSwitch.SEARCH_AGAIN, R.string.acq_dl_search_again, R.string.acq_dl_search_again_hint)
+        if (state.asksInClient) {
+            val leave = SettingsDownloaderSwitch.LEAVE_IN_CLIENT
+            PickerField(
+                label = stringResource(R.string.acq_dl_in_client),
+                options =
+                    listOf(
+                        false to stringResource(R.string.acq_dl_in_client_remove),
+                        true to stringResource(R.string.acq_dl_in_client_leave),
+                    ),
+                selected = state.flag(leave),
+                onSelect = { viewModel.setSwitch(leave, it) },
+                enabled = state.canEdit,
+            )
+            PickerField(
+                label = stringResource(R.string.acq_dl_this_release),
+                options = SettingsDownloaderRelease.entries.map { it to stringResource(it.label()) },
+                selected = state.afterRemove,
+                onSelect = viewModel::setAfterRemove,
+                enabled = state.canEdit,
+            )
+        } else {
+            RuleSwitch(state, viewModel, SettingsDownloaderSwitch.DELETE_FILES, R.string.acq_dl_delete_files)
+            RuleSwitch(state, viewModel, SettingsDownloaderSwitch.TURN_DOWN, R.string.acq_dl_turn_down, R.string.acq_dl_turn_down_hint)
+            RuleSwitch(
+                state,
+                viewModel,
+                SettingsDownloaderSwitch.SEARCH_AGAIN,
+                R.string.acq_dl_search_again,
+                R.string.acq_dl_search_again_hint,
+            )
+        }
         Row(
             Modifier.fillMaxWidth().clickable { advanced = !advanced }.padding(vertical = Spacing.Small),
             verticalAlignment = Alignment.CenterVertically,
@@ -184,13 +241,15 @@ private fun DownloaderRulesCard(
                 NumberField(state, viewModel, SettingsDownloaderNumber.CRAWL_KBPS, R.string.acq_dl_crawl_kbps)
                 NumberField(state, viewModel, SettingsDownloaderNumber.CRAWL_HOURS, R.string.acq_dl_crawl_hours, R.string.acq_dl_crawl_hint)
             }
-            RuleSwitch(
-                state,
-                viewModel,
-                SettingsDownloaderSwitch.FAIL_DANGEROUS,
-                R.string.acq_dl_fail_programs,
-                R.string.acq_dl_fail_programs_hint,
-            )
+            if (state.showFailDangerous) {
+                RuleSwitch(
+                    state,
+                    viewModel,
+                    SettingsDownloaderSwitch.FAIL_DANGEROUS,
+                    R.string.acq_dl_fail_programs,
+                    R.string.acq_dl_fail_programs_hint,
+                )
+            }
             RuleSwitch(state, viewModel, SettingsDownloaderSwitch.REPLACE_VANISHED, R.string.acq_dl_replace, R.string.acq_dl_replace_hint)
             RuleSwitch(state, viewModel, SettingsDownloaderSwitch.TRY_NEXT, R.string.acq_dl_try_next_dl, R.string.acq_dl_try_next_dl_hint)
             NumberField(state, viewModel, SettingsDownloaderNumber.SPACING, R.string.acq_dl_spacing)
@@ -198,6 +257,20 @@ private fun DownloaderRulesCard(
         if (!state.canEdit) Hint(stringResource(R.string.requests_not_allowed_text))
     }
 }
+
+private fun SettingsDownloaderPrefer.label(): Int =
+    when (this) {
+        SettingsDownloaderPrefer.EITHER -> R.string.acq_dl_prefer_either
+        SettingsDownloaderPrefer.USENET -> R.string.acq_dl_prefer_usenet
+        SettingsDownloaderPrefer.TORRENT -> R.string.acq_dl_prefer_torrent
+    }
+
+private fun SettingsDownloaderRelease.label(): Int =
+    when (this) {
+        SettingsDownloaderRelease.SEARCH -> R.string.acq_dl_release_search
+        SettingsDownloaderRelease.BLOCK -> R.string.acq_dl_release_block
+        SettingsDownloaderRelease.KEEP -> R.string.acq_dl_release_keep
+    }
 
 @Composable
 fun DownloaderRulesSaveBar(

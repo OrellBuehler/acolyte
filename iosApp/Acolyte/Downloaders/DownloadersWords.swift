@@ -60,6 +60,37 @@ enum DownloadersWords {
         case .deadMinutesRange: L10n.tr("acq.dl.rules.issue.dead")
         case .kbpsRange: L10n.tr("acq.dl.rules.issue.kbps")
         case .hoursRange: L10n.tr("acq.dl.rules.issue.hours")
+        case .waitRange: L10n.tr("acq.dl.rules.issue.wait")
+        }
+    }
+
+    nonisolated static func attempt(_ a: DownloaderAttemptInfo) -> String {
+        if a.releaseName.isEmpty {
+            return L10n.format("acq.dl.attempt.line", Int(a.releaseId), Int(a.slotId), ago(a.createdAt))
+        }
+        return L10n.format("acq.dl.attempt.line.named", a.releaseName, ago(a.createdAt))
+    }
+
+    nonisolated static func giveUp(_ a: DownloaderAttemptInfo, row: DownloaderRowInfo) -> String {
+        if a.releaseName.isEmpty {
+            return L10n.format("acq.dl.abandon.text", Int(a.releaseId), Int(a.slotId), row.name, row.appName)
+        }
+        return L10n.format("acq.dl.abandon.text.named", a.releaseName, row.name, row.appName)
+    }
+
+    nonisolated static func release(_ r: DownloaderReleaseKind) -> String {
+        switch r {
+        case .search: L10n.tr("acq.dl.release.search")
+        case .block: L10n.tr("acq.dl.release.block")
+        case .keep: L10n.tr("acq.dl.release.keep")
+        }
+    }
+
+    nonisolated static func prefer(_ p: DownloaderPreferKind) -> String {
+        switch p {
+        case .either: L10n.tr("acq.dl.prefer.either")
+        case .usenet: L10n.tr("acq.dl.prefer.usenet")
+        case .torrent: L10n.tr("acq.dl.prefer.torrent")
         }
     }
 

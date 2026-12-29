@@ -344,7 +344,7 @@ internal fun healthTarget(
         else -> AttentionTarget.SETTINGS
     }
 
-private val NAMED = setOf("source", "downloader", "library_folder", "disk_space")
+private val NAMED = setOf("source", "downloader", "unconfirmed_send", "library_folder", "disk_space")
 
 internal fun attention(
     failed: List<HomeDownload>,

@@ -156,6 +156,10 @@ final class DownloaderRulesStore {
 
     func setFailedNothing(_ wait: Bool) { driver.setFailedNothing(wait) }
 
+    func setAfterRemove(_ release: DownloaderReleaseKind) { driver.setAfterRemove(release) }
+
+    func setPrefer(_ prefer: DownloaderPreferKind) { driver.setPrefer(prefer) }
+
     func discard() { driver.discard() }
 
     func save() {

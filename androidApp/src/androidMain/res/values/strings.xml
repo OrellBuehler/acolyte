@@ -528,7 +528,6 @@
     <string name="library_subs_kind_movie">Movies</string>
     <string name="library_subs_kind_episode">Episodes</string>
     <string name="library_subs_all_titles">All of them</string>
-    <string name="library_subs_title_option">%1$s (%2$d)</string>
     <string name="library_subs_search_all">Search all</string>
     <string name="library_subs_search">Search</string>
     <string name="library_subs_hearing">%1$s, hearing-impaired only</string>

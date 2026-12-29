@@ -16,7 +16,7 @@ enum class HistoryStep(
     DOWNLOADED(listOf("download_finished", "download_seeding")),
     IMPORTED(listOf("import_done", "import_partly_done", "adopted", "media_server_told")),
     UPGRADED(listOf("file_replaced")),
-    RENAMED(listOf("renamed", "rename_planned")),
+    RENAMED(listOf("rename*")),
     DELETED(listOf("title_removed", "episodes_removed", "file_held", "holding_cleaned")),
     DECLINED(listOf("ask_turned_down", "release_turned_down", "ai_ask_turned_down", "subtitle_turned_down")),
     FAILED(
@@ -43,7 +43,7 @@ enum class HistoryStep(
     ),
     ASKED(listOf("ask_made", "ai_ask_made")),
     APPROVED(listOf("ask_approved", "ai_ask_approved")),
-    ADDED(listOf("title_added", "list_synced", "version_changed", "gate_opened")),
+    ADDED(listOf("title_added", "list_synced", "version_changed", "match_changed", "gate_opened")),
     SUBTITLES(
         listOf("subtitle_saved", "subtitle_upgraded", "subtitle_synced", "subtitle_sync_undone", "subtitle_translated", "subtitle_cleaned"),
     ),
@@ -175,6 +175,8 @@ enum class HistoryLineKind {
     REMOVED_OUTSIDE,
     REMOVED_DL,
     REMOVED_DL_FILES,
+    LEFT_THERE,
+    MATCH_CHANGED,
     DL_FAILED,
     NOT_REMOVED,
     NOT_MOVED,
@@ -200,6 +202,7 @@ data class HistoryLine(
     val kind: HistoryLineKind,
     val text: String = "",
     val number: Int = 0,
+    val other: String = "",
 )
 
 enum class WhoKind {
@@ -319,6 +322,7 @@ object HistoryRules {
             "title_added",
             "list_synced",
             "version_changed",
+            "match_changed",
             "gate_opened",
             "release_chosen",
             "release_chosen_by_hand",
@@ -335,8 +339,7 @@ object HistoryRules {
             "download_seeding",
             "download_removed",
             "download_changed",
-            "renamed",
-            "rename_planned",
+            "rename*",
             "title_removed",
             "episodes_removed",
             "file_held",
@@ -358,7 +361,7 @@ object HistoryRules {
 
     private val GROUPS: List<Pair<String, List<String>>> =
         listOf(
-            "add" to listOf("title_added", "adopted", "list_synced", "version_changed"),
+            "add" to listOf("title_added", "adopted", "list_synced", "version_changed", "match_changed"),
             "search" to listOf("search_done", "search_failed", "feed_checked"),
             "hold" to listOf("release_held", "held_removed"),
             "choose" to listOf("release_chosen", "release_chosen_by_hand", "release_turned_down", "turned_down_removed"),
@@ -375,7 +378,7 @@ object HistoryRules {
                 ),
             "fail" to listOf("download_failed", "download_vanished", "import_failed", "import_rejected", "file_hold_failed"),
             "import" to listOf("import_done", "import_partly_done", "file_replaced", "free_space_low"),
-            "rename" to listOf("renamed", "rename_planned"),
+            "rename" to listOf("rename*"),
             "delete" to
                 listOf("title_removed", "episodes_removed", "file_held", "holding_cleaned", "download_removed", "download_not_removed"),
             "subtitles" to listOf("subtitle_*"),
@@ -446,7 +449,7 @@ object HistoryRules {
             "title_refreshed" -> HistoryVerb.REFRESHED
             "albums_changed", "album_changed" -> HistoryVerb.ALBUMS_CHANGED
             "gate_opened" -> HistoryVerb.OUT_NOW
-            "title_edited", "season_changed" -> HistoryVerb.CHANGED
+            "title_edited", "season_changed", "match_changed" -> HistoryVerb.CHANGED
             "secrets_imported" -> HistoryVerb.SETTINGS_IMPORTED
             "adopted" -> HistoryVerb.ADOPTED
             else ->
@@ -483,11 +486,19 @@ object HistoryRules {
 
     fun isWarning(e: EventRecord): Boolean = e.kind == "free_space_low" || (e.kind == "health_broken" && str(e.data, "state") == "warning")
 
-    fun verbOfEvent(e: EventRecord): HistoryVerb = if (isWarning(e)) HistoryVerb.WARNING else verbOf(e.kind)
+    fun leftThere(e: EventRecord): Boolean = e.kind == "download_removed" && bool(e.data, "left")
+
+    fun verbOfEvent(e: EventRecord): HistoryVerb =
+        when {
+            isWarning(e) -> HistoryVerb.WARNING
+            leftThere(e) -> HistoryVerb.CHANGED
+            else -> verbOf(e.kind)
+        }
 
     fun checkMessage(d: JsonObject?): String {
         val message = str(d, "message")
-        return if (str(d, "check") == "update") message.replace(Regex("\\s*\\([^)]*\\)$"), "") else message
+        if (str(d, "check") == "update") return message.replace(Regex("\\s*\\([^)]*\\)$"), "")
+        return message.replaceFirst("Source ${str(d, "subject")}: ", "")
     }
 
     fun isDownloadStep(e: EventRecord): Boolean = e.downloadId > 0 && exactGroup(e.kind) in DOWNLOAD_GROUPS
@@ -635,6 +646,7 @@ object HistoryRules {
             "title_refreshed" -> HistoryLine(HistoryLineKind.CHECKED_DETAILS)
             "renamed" -> HistoryLine(HistoryLineKind.RENAMED)
             "rename_planned" -> HistoryLine(HistoryLineKind.RENAME_READY)
+            "match_changed" -> HistoryLine(HistoryLineKind.MATCH_CHANGED, str(d, "to"), other = str(d, "from"))
             "search_done" -> HistoryLine(HistoryLineKind.LOOKED)
             "search_failed" -> HistoryLine(HistoryLineKind.SEARCH_FAILED, plainWhy(str(d, "reason").ifEmpty { str(d, "error") }))
             "feed_checked" -> HistoryLine(HistoryLineKind.FEEDS)
@@ -656,6 +668,7 @@ object HistoryRules {
             "download_seeding" -> HistoryLine(HistoryLineKind.SHARING)
             "download_removed" ->
                 when {
+                    bool(d, "left") -> HistoryLine(HistoryLineKind.LEFT_THERE)
                     bool(d, "moved_out") -> HistoryLine(HistoryLineKind.MOVED_OUT)
                     bool(d, "outside") -> HistoryLine(HistoryLineKind.REMOVED_OUTSIDE)
                     bool(d, "delete_files") -> HistoryLine(HistoryLineKind.REMOVED_DL_FILES)
@@ -670,7 +683,12 @@ object HistoryRules {
                 } else {
                     HistoryLine(HistoryLineKind.DL_FAILED)
                 }
-            "download_vanished" -> HistoryLine(HistoryLineKind.REMOVED_OUTSIDE)
+            "download_vanished" ->
+                if (str(d, "reason").startsWith("never seen in ")) {
+                    HistoryLine(HistoryLineKind.REASON, reason)
+                } else {
+                    HistoryLine(HistoryLineKind.REMOVED_OUTSIDE)
+                }
             "download_not_removed" -> HistoryLine(HistoryLineKind.NOT_REMOVED)
             "download_not_moved" -> HistoryLine(HistoryLineKind.NOT_MOVED)
             "import_partly_done" -> HistoryLine(HistoryLineKind.PARTLY)
@@ -810,8 +828,10 @@ object HistoryRules {
             first("release").takeIf { it.isNotEmpty() }?.let { out += HistoryFact(HistoryFactKind.RELEASE, it) }
         }
         first("file").takeIf { it.isNotEmpty() }?.let { out += HistoryFact(HistoryFactKind.FILE, it) }
-        first("from").takeIf { it.isNotEmpty() }?.let { out += HistoryFact(HistoryFactKind.FROM, it) }
-        first("folder", "save_path", "path", "to").takeIf { it.isNotEmpty() }?.let { out += HistoryFact(HistoryFactKind.FOLDER, it) }
+        if ("match_changed" !in kinds) {
+            first("from").takeIf { it.isNotEmpty() }?.let { out += HistoryFact(HistoryFactKind.FROM, it) }
+            first("folder", "save_path", "path", "to").takeIf { it.isNotEmpty() }?.let { out += HistoryFact(HistoryFactKind.FOLDER, it) }
+        }
         val why = first("reason", "error", "message")
         if (why.isNotEmpty()) out += HistoryFact(HistoryFactKind.WHY, why)
         first("album").takeIf { it.isNotEmpty() }?.let { out += HistoryFact(HistoryFactKind.ALBUM, it) }

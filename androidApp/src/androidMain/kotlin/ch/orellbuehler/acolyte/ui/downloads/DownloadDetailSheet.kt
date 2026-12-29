@@ -763,9 +763,15 @@ private fun DecisionStep.label(): Int =
         DecisionStep.SET_EDITION -> R.string.downloads_decide_set_edition
         DecisionStep.OPEN_VERSIONS -> R.string.downloads_decide_versions
         DecisionStep.OPEN_RELEASES -> R.string.downloads_decide_releases
+        DecisionStep.REPLACE_THERE -> R.string.downloads_decide_replace_there
+        DecisionStep.KEEP_THERE -> R.string.downloads_decide_keep_there
     }
 
 private sealed interface DecisionConfirm {
+    data class ReplaceThere(
+        val d: Decision,
+    ) : DecisionConfirm
+
     data class ImportFile(
         val d: Decision,
     ) : DecisionConfirm
@@ -812,6 +818,12 @@ private fun DecisionPanel(
                 onDismiss = { confirm = null },
             ) { viewModel.decide(c.d, DecideAction.IMPORT_FILE, false) }
         }
+        is DecisionConfirm.ReplaceThere ->
+            ConfirmDialog(
+                text = stringResource(R.string.downloads_decide_replace_there_confirm, DownloadRules.decisionName(c.d)),
+                button = stringResource(R.string.downloads_decide_replace_there),
+                onDismiss = { confirm = null },
+            ) { viewModel.decide(c.d, DecideAction.REPLACE_THERE, false) }
         is DecisionConfirm.TurnDown ->
             ConfirmDialog(
                 text =
@@ -885,6 +897,8 @@ private fun DecisionCard(
             DecisionStep.IMPORT_AGAIN -> viewModel.importAgain(d)
             DecisionStep.IMPORT_FILE -> onConfirm(DecisionConfirm.ImportFile(d))
             DecisionStep.SET_EDITION -> editing = true
+            DecisionStep.REPLACE_THERE -> onConfirm(DecisionConfirm.ReplaceThere(d))
+            DecisionStep.KEEP_THERE -> viewModel.decide(d, DecideAction.KEEP_THERE, false)
             DecisionStep.OPEN_VERSIONS, DecisionStep.OPEN_RELEASES ->
                 viewModel.openTitle(d.titleId) { onOpenTitle(it.copy(openLibrary = true)) }
         }
@@ -1003,7 +1017,9 @@ private fun DecisionCard(
                 }
                 if (!group.pack) {
                     plan.beside?.let { step ->
-                        OutlinedButton(onClick = { run(step) }, enabled = !busy && !d.reading) { Text(stringResource(step.label())) }
+                        OutlinedButton(onClick = { run(step) }, enabled = !busy && !(step == DecisionStep.IMPORT_AGAIN && d.reading)) {
+                            Text(stringResource(step.label()))
+                        }
                     }
                 }
                 var open by remember { mutableStateOf(false) }

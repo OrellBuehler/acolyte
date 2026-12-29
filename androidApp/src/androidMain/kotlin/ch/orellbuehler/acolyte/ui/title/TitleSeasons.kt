@@ -214,7 +214,14 @@ private fun SeasonRow(
             }
         StatusChip("${season.inLibrary} / ${season.episodes}", tone)
         if (manage) {
-            IconButton(onClick = { viewModel.launch { viewModel.presenter.searchSeason(season.number) } }, enabled = TitleLogic.searchableMissing(season, state.owned?.keepUpToDate == true)) {
+            IconButton(
+                onClick = { viewModel.launch { viewModel.presenter.searchSeason(season.number) } },
+                enabled =
+                    TitleLogic.searchableMissing(
+                        season,
+                        state.owned?.keepUpToDate == true,
+                    ),
+            ) {
                 Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.title_get_missing_season, season.number))
             }
             IconButton(onClick = { viewModel.openReleases(ReleaseScope(ReleaseScopeKind.SEASON, season = season.number)) }) {
@@ -410,7 +417,12 @@ fun SeasonToolsContent(
         ) { tab = it }
         when (tab) {
             0 -> {
-                val names = show?.seasons?.firstOrNull { it.number == season }?.otherNames.orEmpty()
+                val names =
+                    show
+                        ?.seasons
+                        ?.firstOrNull { it.number == season }
+                        ?.otherNames
+                        .orEmpty()
                 if (show != null && show.episodeGroup?.id.isNullOrEmpty()) SeasonNames(season, names, seasons, presenter, viewModel)
                 val files = seasons.seasonFiles(season)
                 val all = seasons.seasons[season]?.episodes?.size ?: 0

@@ -34,6 +34,24 @@ enum class SettingsDownloaderSwitch {
     AUTO_DOWNLOADS,
     REMOVE_STALLED,
     AUTO_IMPORT,
+    LEAVE_IN_CLIENT,
+    PACK_EPISODES,
+}
+
+enum class SettingsDownloaderRelease(
+    internal val wire: String,
+) {
+    SEARCH("search"),
+    BLOCK("block"),
+    KEEP("keep"),
+}
+
+enum class SettingsDownloaderPrefer(
+    internal val wire: String,
+) {
+    EITHER("either"),
+    USENET("usenet"),
+    TORRENT("torrent"),
 }
 
 enum class SettingsDownloaderNumber {
@@ -43,6 +61,7 @@ enum class SettingsDownloaderNumber {
     DEAD_MINUTES,
     CRAWL_KBPS,
     CRAWL_HOURS,
+    WAIT_OTHER,
 }
 
 enum class SettingsDownloaderRulesIssue {
@@ -54,6 +73,7 @@ enum class SettingsDownloaderRulesIssue {
     DEAD_MINUTES_RANGE,
     KBPS_RANGE,
     HOURS_RANGE,
+    WAIT_RANGE,
 }
 
 const val FAILED_NOTHING_ASK = "ask"
@@ -63,6 +83,9 @@ private const val STALLED_AFTER_MIN = 0.1
 private const val STALLED_AFTER_MAX = 168.0
 private const val ACT_MAX = 720.0
 private const val SPACING_MAX = 60.0
+private const val WAIT_OTHER_MAX = 10_080
+private const val IN_CLIENT_LEAVE = "leave"
+private const val IN_CLIENT_REMOVE = "remove"
 private const val DEAD_MIN = 5.0
 private const val DEAD_MAX = 1440.0
 private const val KBPS_MAX = 100_000.0
@@ -93,7 +116,23 @@ data class SettingsDownloaderRulesState(
 
     val showFailedNothing: Boolean get() = draft.failedNothingPasses != null
 
+    val showFailDangerous: Boolean get() = !asksInClient
+
     val showRemoveStalled: Boolean get() = draft.removeFailed
+
+    val asksInClient: Boolean get() = !draft.removeInClient.isNullOrEmpty()
+
+    val afterRemove: SettingsDownloaderRelease get() =
+        SettingsDownloaderRelease.entries.firstOrNull { it.wire == draft.removeRelease } ?: SettingsDownloaderRelease.KEEP
+
+    val showPrefer: Boolean get() = draft.preferKind != null
+
+    val prefer: SettingsDownloaderPrefer get() =
+        SettingsDownloaderPrefer.entries.firstOrNull { it.wire == draft.preferKind } ?: SettingsDownloaderPrefer.EITHER
+
+    val showWaitOther: Boolean get() = showPrefer && prefer != SettingsDownloaderPrefer.EITHER && draft.waitOtherMinutes != null
+
+    val showPackEpisodes: Boolean get() = draft.packEpisodes != null
 
     val failedNothingWaits: Boolean get() = draft.failedNothingPasses == FAILED_NOTHING_WAIT
 
@@ -115,6 +154,8 @@ data class SettingsDownloaderRulesState(
             SettingsDownloaderSwitch.AUTO_DOWNLOADS -> draft.autoDownloads
             SettingsDownloaderSwitch.REMOVE_STALLED -> draft.removeStalled
             SettingsDownloaderSwitch.AUTO_IMPORT -> draft.downloadsAutoImport
+            SettingsDownloaderSwitch.LEAVE_IN_CLIENT -> draft.removeInClient == IN_CLIENT_LEAVE
+            SettingsDownloaderSwitch.PACK_EPISODES -> draft.packEpisodes == true
         }
 
     private fun findIssue(): SettingsDownloaderRulesIssue? {
@@ -131,6 +172,7 @@ data class SettingsDownloaderRulesState(
             draft.crawlKbps < 0 || draft.crawlKbps > KBPS_MAX -> SettingsDownloaderRulesIssue.KBPS_RANGE
             draft.crawlHours != 0.0 && (draft.crawlHours < 1 || draft.crawlHours > CRAWL_HOURS_MAX) ->
                 SettingsDownloaderRulesIssue.HOURS_RANGE
+            (draft.waitOtherMinutes ?: 0) !in 0..WAIT_OTHER_MAX -> SettingsDownloaderRulesIssue.WAIT_RANGE
             else -> null
         }
     }
@@ -148,6 +190,7 @@ private fun format(
             SettingsDownloaderNumber.DEAD_MINUTES -> s.deadMetadataMinutes
             SettingsDownloaderNumber.CRAWL_KBPS -> s.crawlKbps
             SettingsDownloaderNumber.CRAWL_HOURS -> s.crawlHours
+            SettingsDownloaderNumber.WAIT_OTHER -> (s.waitOtherMinutes ?: 0).toDouble()
         },
     )
 
@@ -206,8 +249,22 @@ class SettingsDownloaderRulesPresenter internal constructor(
             SettingsDownloaderSwitch.AUTO_DOWNLOADS -> it.copy(autoDownloads = on)
             SettingsDownloaderSwitch.REMOVE_STALLED -> it.copy(removeStalled = on)
             SettingsDownloaderSwitch.AUTO_IMPORT -> it.copy(downloadsAutoImport = on)
+            SettingsDownloaderSwitch.LEAVE_IN_CLIENT ->
+                it.copy(removeInClient = if (on) IN_CLIENT_LEAVE else IN_CLIENT_REMOVE, removeDeleteFiles = !on)
+            SettingsDownloaderSwitch.PACK_EPISODES -> it.copy(packEpisodes = on)
         }
     }
+
+    fun setAfterRemove(release: SettingsDownloaderRelease) =
+        edit {
+            it.copy(
+                removeRelease = release.wire,
+                removeTurnDown = release != SettingsDownloaderRelease.KEEP,
+                removeSearchAgain = release == SettingsDownloaderRelease.SEARCH,
+            )
+        }
+
+    fun setPrefer(prefer: SettingsDownloaderPrefer) = edit { it.copy(preferKind = prefer.wire) }
 
     fun setFailedNothing(wait: Boolean) = edit { it.copy(failedNothingPasses = if (wait) FAILED_NOTHING_WAIT else FAILED_NOTHING_ASK) }
 
@@ -215,7 +272,8 @@ class SettingsDownloaderRulesPresenter internal constructor(
         kind: SettingsDownloaderNumber,
         raw: String,
     ) {
-        val text = raw.filter { it.isDigit() || it == '.' }.take(NUMBER_LIMIT)
+        val whole = kind == SettingsDownloaderNumber.WAIT_OTHER
+        val text = raw.filter { it.isDigit() || (it == '.' && !whole) }.take(NUMBER_LIMIT)
         val value = parseNumber(text)
         mutableState.update { s ->
             val draft =
@@ -229,6 +287,7 @@ class SettingsDownloaderRulesPresenter internal constructor(
                         SettingsDownloaderNumber.DEAD_MINUTES -> s.draft.copy(deadMetadataMinutes = value)
                         SettingsDownloaderNumber.CRAWL_KBPS -> s.draft.copy(crawlKbps = value)
                         SettingsDownloaderNumber.CRAWL_HOURS -> s.draft.copy(crawlHours = value)
+                        SettingsDownloaderNumber.WAIT_OTHER -> s.draft.copy(waitOtherMinutes = value.toInt())
                     }
                 }
             s.copy(draft = draft, text = s.text + (kind to text), saveError = null)

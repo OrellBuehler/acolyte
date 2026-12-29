@@ -149,7 +149,7 @@ enum HomeText {
         switch kind {
         case "library_folder", "disk_space": L10n.tr("home.check.library.folder")
         case "source": L10n.tr("home.check.source")
-        case "downloader", "save_folder", "no_downloader", "same_downloader": L10n.tr("home.check.downloader")
+        case "downloader", "save_folder", "no_downloader", "same_downloader", "unconfirmed_send": L10n.tr("home.check.downloader")
         case "backups": L10n.tr("home.check.backups")
         case "update": L10n.tr("home.check.update")
         case "config_disk", "config_folder": L10n.tr("home.check.config")
@@ -175,6 +175,7 @@ enum HomeText {
         case "save_folder": L10n.tr(many ? "home.reason.no.save.folder.many" : "home.reason.no.save.folder")
         case "no_downloader": L10n.tr("home.reason.no.downloader")
         case "same_downloader": L10n.tr(many ? "home.reason.added.twice.many" : "home.reason.added.twice")
+        case "unconfirmed_send": L10n.tr(many ? "home.reason.send.to.check.many" : "home.reason.send.to.check")
         case "key_kit": L10n.tr("home.reason.no.key.kit")
         case "trailers": L10n.tr(error ? "home.reason.not.loading" : "home.reason.lookups.failing")
         case "people_check": L10n.tr("home.reason.users")

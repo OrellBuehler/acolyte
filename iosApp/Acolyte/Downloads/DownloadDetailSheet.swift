@@ -643,6 +643,7 @@ private struct LogTab: View {
 
 private enum DecisionConfirm {
     case importFile(DecisionInfo)
+    case replaceThere(DecisionInfo)
     case turnDown(DecisionInfo, pack: Bool)
     case stop(DecisionInfo, pack: Bool)
 }
@@ -813,7 +814,7 @@ private struct DecisionCardView: View {
             if !group.pack, let beside = lead.plan.beside {
                 Button(beside.label) { run(beside) }
                     .buttonStyle(.bordered)
-                    .disabled(busy || lead.reading)
+                    .disabled(busy || (beside == .importAgain && lead.reading))
             }
             Menu {
                 ForEach(moreSteps, id: \.self) { step in
@@ -878,6 +879,8 @@ private struct DecisionCardView: View {
         case .importAgain: store.importAgain(slotId: lead.slotId)
         case .importFile: ask(.importFile(lead))
         case .setEdition: editing = true
+        case .replaceThere: ask(.replaceThere(lead))
+        case .keepThere: store.decide(slotId: lead.slotId, action: .keepThere, pack: false)
         case .openVersions, .openReleases: onOpenTitle(lead.titleId, true)
         }
     }
@@ -893,6 +896,8 @@ private struct DecisionCardView: View {
             return decision.hasCopy
                 ? L10n.format("downloads.decide.import.replace", decision.importFile, decision.name)
                 : L10n.format("downloads.decide.import.confirm", decision.importFile, decision.name)
+        case let .replaceThere(decision):
+            return L10n.format("downloads.decide.replace.there.confirm", decision.name)
         case let .turnDown(decision, pack):
             if pack { return L10n.tr("downloads.decide.turn.down.pack") }
             return L10n.format(
@@ -910,6 +915,10 @@ private struct DecisionCardView: View {
         case let .importFile(decision):
             Button(L10n.tr("downloads.decide.import.button")) {
                 store.decide(slotId: decision.slotId, action: .importFile, pack: false)
+            }
+        case let .replaceThere(decision):
+            Button(L10n.tr("downloads.decide.replace.there")) {
+                store.decide(slotId: decision.slotId, action: .replaceThere, pack: false)
             }
         case let .turnDown(decision, pack):
             Button(L10n.tr("downloads.decide.turn.down")) {

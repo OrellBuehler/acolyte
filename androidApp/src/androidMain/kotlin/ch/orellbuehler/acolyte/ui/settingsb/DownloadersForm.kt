@@ -402,7 +402,7 @@ private fun CategoryFields(
             error = issueText(form, SettingsDownloaderIssue.AFTER_REPLACE, SettingsDownloaderIssue.AFTER_REPLACE_SAME),
         )
     }
-    if (!form.clearsFinished) {
+    if (form.asksOwnOnly) {
         SwitchRow(
             stringResource(R.string.acq_dl_own_only),
             form.ownOnly,

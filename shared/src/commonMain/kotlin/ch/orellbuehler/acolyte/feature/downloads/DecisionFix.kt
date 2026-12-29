@@ -7,6 +7,7 @@ import kotlin.time.Instant
 
 enum class DecisionFix {
     FOLDER,
+    REPLACE,
     EDITION,
     VERSION,
     IMPORT,
@@ -70,6 +71,8 @@ enum class DecisionStep {
     SET_EDITION,
     OPEN_VERSIONS,
     OPEN_RELEASES,
+    REPLACE_THERE,
+    KEEP_THERE,
 }
 
 data class DecisionPlan(
@@ -90,6 +93,14 @@ object DecisionRules {
     private val noAccess =
         Regex("^\\s*HolyArrs may not (read the downloaded file|write to the folder this file goes to)", RegexOption.IGNORE_CASE)
     private val gaveUp = Regex("^\\s*the file could not be placed: something went wrong; see the log\\.?\\s*$", RegexOption.IGNORE_CASE)
+    private val rulesName = Regex("( it is not allowed by the Pick rules )\".*\"([.;]\\s*)?$")
+    private val unreadFolder =
+        Regex("^\\s*HolyArrs doesn't read the folder this download is saved in: ", RegexOption.IGNORE_CASE)
+    private val notPlain =
+        Regex(
+            "could not be placed: the source is not a plain file \\(a symlink or something else\\)\\.?\\s*$",
+            RegexOption.IGNORE_CASE,
+        )
     private val slowRead = Regex("^\\s*reading the download folder took too long; try again\\.?\\s*$", RegexOption.IGNORE_CASE)
     private val noMatchAgain =
         Regex(
@@ -107,16 +118,27 @@ object DecisionRules {
 
     private fun isPlacingFailed(r: String) = placingFailed.containsMatchIn(r)
 
-    fun noSaveFolder(r: String): Boolean = !isPlacingFailed(r) && saveFolder.containsMatchIn(r)
+    private fun withoutRulesName(r: String): String = rulesName.replace(r) { it.groupValues[1] + "\"\"" }
 
-    fun isCopyInPlace(r: String): Boolean = !isPlacingFailed(r) && copyInPlace.containsMatchIn(r)
+    fun noSaveFolder(r: String): Boolean = !isPlacingFailed(r) && saveFolder.containsMatchIn(withoutRulesName(r))
+
+    fun isUnreadFolder(r: String): Boolean = unreadFolder.containsMatchIn(r)
+
+    fun isCopyInPlace(r: String): Boolean = !isPlacingFailed(r) && copyInPlace.containsMatchIn(withoutRulesName(r))
 
     fun isEditionRefusal(r: String): Boolean = editionRefusal.containsMatchIn(r)
 
     fun canImportAgain(d: Decision): Boolean {
         val r = d.reason
         return d.downloadId > 0 &&
-            (noSaveFolder(r) || noAccess.containsMatchIn(r) || gaveUp.containsMatchIn(r) || slowRead.containsMatchIn(r))
+            (
+                noSaveFolder(r) ||
+                    isUnreadFolder(r) ||
+                    notPlain.containsMatchIn(r) ||
+                    noAccess.containsMatchIn(r) ||
+                    gaveUp.containsMatchIn(r) ||
+                    slowRead.containsMatchIn(r)
+            )
     }
 
     fun mayImportAgain(d: Decision): Boolean = canImportAgain(d) || (d.downloadId > 0 && noMatchAgain.containsMatchIn(d.reason))
@@ -140,7 +162,8 @@ object DecisionRules {
 
     fun fix(d: Decision): DecisionFix {
         val r = d.reason
-        if (noSaveFolder(r)) return DecisionFix.FOLDER
+        if (noSaveFolder(r) || isUnreadFolder(r)) return DecisionFix.FOLDER
+        if (d.inTheWay && d.downloadId > 0) return DecisionFix.REPLACE
         if (d.kind == "movie" && d.downloadId > 0 && isEditionRefusal(r)) return DecisionFix.EDITION
         if (d.kind == "movie" && isCopyInPlace(r)) return DecisionFix.VERSION
         if (d.kind == "movie" && d.importFile.isNotEmpty()) return DecisionFix.IMPORT
@@ -196,7 +219,7 @@ object DecisionRules {
     }
 
     fun plainReason(reason: String): String {
-        val r = reason.trim()
+        val r = reason.trim().replace(Regex("^(never seen in .+?); not replaced \\(setting\\)", RegexOption.IGNORE_CASE), "$1")
         val cut = Regex("^(the file (for .+? )?could not be placed)\\s*:", RegexOption.IGNORE_CASE).find(r)
         val lead = cut?.groupValues?.get(1) ?: return r
         return lead.replaceFirstChar { it.uppercase() } + "."
@@ -230,6 +253,7 @@ object DecisionRules {
         val again = mayImportAgain(d)
         val lead =
             when (fix) {
+                DecisionFix.REPLACE -> DecisionStep.REPLACE_THERE
                 DecisionFix.EDITION -> DecisionStep.SET_EDITION
                 DecisionFix.VERSION -> DecisionStep.OPEN_VERSIONS
                 DecisionFix.IMPORT -> DecisionStep.IMPORT_FILE
@@ -246,8 +270,14 @@ object DecisionRules {
                     it
                 }
             }
-        val beside = if (lead != DecisionStep.IMPORT_AGAIN && again) DecisionStep.IMPORT_AGAIN else null
+        val beside =
+            when {
+                lead == DecisionStep.REPLACE_THERE -> DecisionStep.KEEP_THERE
+                lead != DecisionStep.IMPORT_AGAIN && again -> DecisionStep.IMPORT_AGAIN
+                else -> null
+            }
         val more = mutableListOf<DecisionStep>()
+        if (lead == DecisionStep.REPLACE_THERE && again) more += DecisionStep.IMPORT_AGAIN
         if (d.importFile.isNotEmpty() && d.kind == "movie" && lead != DecisionStep.IMPORT_FILE) more += DecisionStep.IMPORT_FILE
         if (lead != DecisionStep.SEARCH) more += DecisionStep.SEARCH
         if (lead != DecisionStep.OPEN_RELEASES && d.kind != "artist") more += DecisionStep.OPEN_RELEASES

@@ -315,7 +315,7 @@ struct DownloaderFormView: View {
                 error: issue(form, .afterReplace, .afterReplaceSame)
             ) { store.setCategoryAfterReplace($0) }
         }
-        if !form.clearsFinished {
+        if form.asksOwnOnly {
             Toggle(isOn: Binding(get: { form.ownOnly }, set: { store.setOwnOnly($0) })) {
                 labeled(L10n.tr("acq.dl.own.only"), L10n.tr("acq.dl.own.only.hint"))
             }

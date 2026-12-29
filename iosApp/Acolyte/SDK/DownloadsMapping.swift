@@ -159,6 +159,8 @@ extension Mapping {
         case .turnDown: DecideAction.turnDown
         case .stop: DecideAction.stop
         case .importFile: DecideAction.importFile
+        case .replaceThere: DecideAction.replaceThere
+        case .keepThere: DecideAction.keepThere
         }
     }
 
@@ -360,6 +362,7 @@ extension Mapping {
             kind: kind,
             count: Int(n.count),
             skipped: Int(n.skipped),
+            hidden: Int(n.hidden),
             text: n.text,
             tone: tone(n.tone),
             outcome: n.outcome.map { addOutcome($0) }
@@ -505,7 +508,10 @@ extension Mapping {
             keepsPath: p.keepsPath,
             hides: Int(p.hides),
             hideOnly: p.hideOnly,
-            hideClient: p.hideClient
+            hideClient: p.hideClient,
+            mayLeave: p.mayLeave,
+            leave: p.leave,
+            dropsImport: p.dropsImport
         )
     }
 
@@ -661,7 +667,8 @@ extension Mapping {
         let line = HistoryLineInfo(
             kind: DlLineKind(rawValue: key(i.line.kind)) ?? .summary,
             text: i.line.text,
-            number: Int(i.line.number)
+            number: Int(i.line.number),
+            other: i.line.other
         )
         let who = HistoryWhoInfo(
             kind: WhoKindInfo(rawValue: key(i.who.kind)) ?? .holyArrs,

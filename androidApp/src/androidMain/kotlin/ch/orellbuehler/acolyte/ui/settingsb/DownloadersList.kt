@@ -225,7 +225,12 @@ fun DownloaderCard(
     abandoning?.let { attempt ->
         ConfirmDialog(
             title = stringResource(R.string.acq_dl_abandon_title),
-            text = stringResource(R.string.acq_dl_abandon_text, attempt.releaseId, attempt.slotId, row.info.name, row.appName),
+            text =
+                if (attempt.releaseName.isEmpty()) {
+                    stringResource(R.string.acq_dl_abandon_text, attempt.releaseId, attempt.slotId, row.info.name, row.appName)
+                } else {
+                    stringResource(R.string.acq_dl_abandon_text_named, attempt.releaseName, row.info.name, row.appName)
+                },
             confirm = stringResource(R.string.acq_dl_stop),
             dismiss = stringResource(R.string.acq_dl_cancel),
             danger = true,
@@ -286,7 +291,11 @@ private fun AttemptsPanel(
                 val ago = relativeTime(attempt.createdAt).orEmpty()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
                     Text(
-                        stringResource(R.string.acq_dl_attempt_line, attempt.releaseId, attempt.slotId, ago),
+                        if (attempt.releaseName.isEmpty()) {
+                            stringResource(R.string.acq_dl_attempt_line, attempt.releaseId, attempt.slotId, ago)
+                        } else {
+                            stringResource(R.string.acq_dl_attempt_line_named, attempt.releaseName, ago)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.weight(1f),

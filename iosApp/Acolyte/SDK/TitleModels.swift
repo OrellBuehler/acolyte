@@ -478,6 +478,7 @@ struct PointsInfo: Hashable, Sendable {
     let goodEnoughPoints: Int?
     let goodEnough: Bool
     let meetsVersion: Bool
+    let meetsLanguage: Bool
     let traits: [String]
 }
 
