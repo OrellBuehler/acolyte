@@ -59,6 +59,9 @@ internal fun noticeMessage(notice: SettingsSignInNotice): String {
         SettingsSignInNoticeKind.LOCAL_ON -> stringResource(R.string.settings_signin_skips)
         SettingsSignInNoticeKind.LOCAL_OFF -> stringResource(R.string.settings_signin_needed_everywhere)
         SettingsSignInNoticeKind.LOCAL_SAVED -> stringResource(R.string.settings_signin_local_saved)
+        SettingsSignInNoticeKind.LOCAL_LINES ->
+            stringResource(R.string.settings_signin_couldnt_save) + "\n" +
+                pluralStringResource(R.plurals.settings_signin_lines_fix, notice.count, notice.count)
         SettingsSignInNoticeKind.HOSTS_SAVED -> stringResource(R.string.settings_signin_hosts_saved)
         SettingsSignInNoticeKind.UNLINK_FAILED ->
             stringResource(R.string.settings_signin_unlink_failed) + (error?.let { "\n" + failureText(it) }.orEmpty())

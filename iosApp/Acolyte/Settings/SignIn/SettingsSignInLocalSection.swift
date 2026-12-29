@@ -37,16 +37,9 @@ struct SettingsSignInLocalSection: View {
         if local.skip, local.skipOff == .kid {
             SettingsSignInNote(text: L10n.tr("settings.signin.off.kid"))
         }
-        if local.seen == .owngateway {
+        if local.seen == .bridge || local.seen == .bridgelisted {
             SettingsSignInNote(
-                text: L10n.tr("settings.signin.bridge.ok.body"),
-                title: L10n.format("settings.signin.bridge.ok.title", local.seenAddress),
-                warn: false
-            )
-        }
-        if local.seen == .bridge {
-            SettingsSignInNote(
-                text: L10n.tr("settings.signin.bridge.body"),
+                text: L10n.tr(local.seen == .bridgelisted ? "settings.signin.fix.bridge" : "settings.signin.bridge.body"),
                 title: L10n.format("settings.signin.bridge.title", local.seenAddress)
             )
             DisclosureGroup(L10n.tr("settings.signin.how.to.fix"), isExpanded: $howToFix) {
@@ -126,7 +119,7 @@ struct SettingsSignInLocalSection: View {
         if let seen = SettingsSignInWords.seen(local) {
             HStack(spacing: Theme.Spacing.small) {
                 Circle()
-                    .fill(local.seen == .owngateway || local.seen == .covered ? Theme.ok : Theme.wait)
+                    .fill(local.seen == .covered ? Theme.ok : Theme.wait)
                     .frame(width: 8, height: 8)
                 Text(seen)
                     .font(.footnote)

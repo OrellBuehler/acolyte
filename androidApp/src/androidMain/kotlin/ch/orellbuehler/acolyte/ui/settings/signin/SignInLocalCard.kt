@@ -101,16 +101,12 @@ internal fun LocalCard(
 private fun BridgeNotice(local: SettingsSignInLocal) {
     var how by rememberSaveable { mutableStateOf(false) }
     when (local.seen) {
-        SettingsSignInSeen.OWN_GATEWAY ->
-            InlineNotice(
-                stringResource(R.string.settings_signin_bridge_ok_body),
-                title = stringResource(R.string.settings_signin_bridge_ok_title, local.seenAddress),
-                warn = false,
-            )
-        SettingsSignInSeen.BRIDGE ->
+        SettingsSignInSeen.BRIDGE, SettingsSignInSeen.BRIDGE_LISTED ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
                 InlineNotice(
-                    stringResource(R.string.settings_signin_bridge_body),
+                    stringResource(
+                        if (local.bridgeListed) R.string.settings_signin_fix_bridge else R.string.settings_signin_bridge_body,
+                    ),
                     title = stringResource(R.string.settings_signin_bridge_title, local.seenAddress),
                 )
                 TextButton(onClick = { how = !how }) { Text(stringResource(R.string.settings_signin_how_to_fix)) }
@@ -216,12 +212,12 @@ private fun SeenLine(local: SettingsSignInLocal) {
     val text =
         when (local.seen) {
             SettingsSignInSeen.NONE -> return
-            SettingsSignInSeen.OWN_GATEWAY -> stringResource(R.string.settings_signin_you_bridge_ok, local.seenAddress)
-            SettingsSignInSeen.BRIDGE -> stringResource(R.string.settings_signin_you_bridge, local.seenAddress)
+            SettingsSignInSeen.BRIDGE, SettingsSignInSeen.BRIDGE_LISTED ->
+                stringResource(R.string.settings_signin_you_bridge, local.seenAddress)
             SettingsSignInSeen.COVERED -> stringResource(R.string.settings_signin_you_covered, local.seenAddress)
             SettingsSignInSeen.NOT_COVERED -> stringResource(R.string.settings_signin_you_not, local.seenAddress)
         }
-    val good = local.seen == SettingsSignInSeen.OWN_GATEWAY || local.seen == SettingsSignInSeen.COVERED
+    val good = local.seen == SettingsSignInSeen.COVERED
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
         Surface(
             shape = CircleShape,

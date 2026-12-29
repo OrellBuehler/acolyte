@@ -4426,8 +4426,6 @@
 "settings.signin.bridge.body" = "Das ist Dockers Bridge, daher kann HolyArrs Zuhause nicht von draussen unterscheiden. Bis Docker echte Adressen weitergibt, melden sich alle mit Passwort an.";
 "settings.signin.how.to.fix" = "So behebst du es";
 "settings.signin.how.to.fix.body" = "Starte den Container mit network_mode: host oder öffne HolyArrs über einen Reverse-Proxy und trage den Proxy unter Vertrauenswürdige Proxys ein.";
-"settings.signin.bridge.ok.title" = "Besuche von zu Hause kommen über Dockers Bridge (%1$@)";
-"settings.signin.bridge.ok.body" = "HolyArrs zählt diese Adresse als Zuhause, solange das Überspringen an ist. Wer HolyArrs über die IP des Servers öffnet, muss sich nicht anmelden. Alles, was den Server direkt erreicht, zählt auch als Zuhause, also leite diesen Port nicht ins Internet weiter.";
 "settings.signin.proxy.untrusted" = "Einem Proxy vor HolyArrs wird nicht vertraut, deshalb wird die Anmeldung über ihn nie übersprungen. Füge die Adresse des Proxys in den Einstellungen des Containers zu HOLYARRS_TRUSTED_PROXIES hinzu.";
 "settings.signin.who" = "Wer HolyArrs zu Hause öffnet";
 "settings.signin.who.hint" = "Wähle ein Kind-Konto, wenn Kinder dieses Netz nutzen. Wird die Person entfernt, melden sich wieder alle an.";
@@ -4449,7 +4447,6 @@
 "settings.signin.you.covered" = "Du bist bei %1$@ · abgedeckt";
 "settings.signin.you.not" = "Du bist bei %1$@ · nicht abgedeckt";
 "settings.signin.you.bridge" = "Du bist bei %1$@ · Dockers Bridge";
-"settings.signin.you.bridge.ok" = "Du bist bei %1$@ · Dockers Bridge, zählt als Zuhause";
 "settings.signin.add.home" = "Übliche Heimnetze hinzufügen";
 "settings.signin.cgnat" = "Meinen Tailscale-Bereich hinzufügen";
 "settings.signin.cgnat.hint" = "%1$@ · nur wenn du allein in deinem Tailscale-Netz bist";

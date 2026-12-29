@@ -4426,8 +4426,6 @@
 "settings.signin.bridge.body" = "That's Docker's bridge, so HolyArrs can't tell home from outside. Until Docker passes real addresses, everyone signs in with a password.";
 "settings.signin.how.to.fix" = "How to fix";
 "settings.signin.how.to.fix.body" = "Run the container with network_mode: host, or open HolyArrs through a reverse proxy and add the proxy under Trusted proxies.";
-"settings.signin.bridge.ok.title" = "Home visits arrive through Docker's bridge (%1$@)";
-"settings.signin.bridge.ok.body" = "HolyArrs counts this address as home while the skip is on, so opening it by the server's IP skips sign-in. Anything that reaches the server directly counts as home too, so don't forward this port to the internet.";
 "settings.signin.proxy.untrusted" = "A proxy in front of HolyArrs is not trusted, so sign-in is never skipped through it. Add the proxy's address to HOLYARRS_TRUSTED_PROXIES in the container settings.";
 "settings.signin.who" = "Who opens HolyArrs at home";
 "settings.signin.who.hint" = "Pick a Kid account if children use this network. If that person is removed, everyone signs in again.";
@@ -4449,7 +4447,6 @@
 "settings.signin.you.covered" = "You're at %1$@ · covered";
 "settings.signin.you.not" = "You're at %1$@ · not covered";
 "settings.signin.you.bridge" = "You're at %1$@ · Docker's bridge";
-"settings.signin.you.bridge.ok" = "You're at %1$@ · Docker's bridge, counted as home";
 "settings.signin.add.home" = "Add usual home ranges";
 "settings.signin.cgnat" = "Add my Tailscale range";
 "settings.signin.cgnat.hint" = "%1$@ · only if you're the only one on your Tailscale network";

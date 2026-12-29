@@ -31,19 +31,16 @@ internal object SettingsSignInLines {
     private val digits = Regex("^\\d+$")
     private val prefixDigits = Regex("^\\d{1,2}$")
     private val ipv4Part = Regex("^\\d{1,3}$")
-    private val gateway = Regex("^172\\.(1[6-9]|2\\d|3[01])\\.\\d{1,3}\\.1$")
     private val separators = Regex("[\\s,]+")
     private val lookalikeOne = Regex("[lI|]")
     private val lookalikeZero = Regex("[oO]")
     private val lookalike = Regex("[lI|oO]")
-    private const val DOCKER_BRIDGE = "172.17.0.0"
-    private const val PODMAN_GATEWAY = "10.88.0.1"
+    private const val DOCKER_BRIDGE = "172.17.0.1"
     private const val OCTET_LIMIT = 255
     private const val MIN_V4_BITS = 8
     private const val MIN_V6_BITS = 7
     private const val MAX_V6_BITS = 128
     private const val MAX_V4_BITS = 32
-    private const val BRIDGE_BITS = 16
     private const val PARTS = 4
 
     fun lines(text: String): List<String> = text.split(separators).filter { it.isNotEmpty() }
@@ -69,15 +66,11 @@ internal object SettingsSignInLines {
     }
 
     private fun bridge(
-        base: Long,
+        addr: String,
         bits: Int,
         text: String,
         gateways: List<String>,
-    ): Boolean {
-        if (text in gateways) return true
-        val docker = ip4(DOCKER_BRIDGE) ?: return false
-        return bits >= BRIDGE_BITS && inNet(base, docker, BRIDGE_BITS)
-    }
+    ): Boolean = text in gateways || (bits == MAX_V4_BITS && addr == DOCKER_BRIDGE)
 
     fun check(
         raw: String,
@@ -89,7 +82,10 @@ internal object SettingsSignInLines {
         val addr = pieces[0]
         val bitsText = pieces.getOrNull(1)
         if (pieces.size > 2) return SettingsSignInFix(SettingsSignInFixKind.NOT_ADDRESS)
-        if (addr.contains(':')) return checkV6(addr, bitsText)
+        if (addr.contains(':')) {
+            return checkV6(addr, bitsText)
+                ?: SettingsSignInFix(SettingsSignInFixKind.BRIDGE).takeIf { !proxy && text in gateways }
+        }
         val tail = if (bitsText == null) "" else "/$bitsText"
         val swapped = addr.replace(lookalikeOne, "1").replace(lookalikeZero, "0")
         if (swapped != addr && digitsAndDots.matches(swapped)) {
@@ -111,8 +107,7 @@ internal object SettingsSignInLines {
         }
         val bits = bitsText?.toInt() ?: MAX_V4_BITS
         if (bits < MIN_V4_BITS) return SettingsSignInFix(SettingsSignInFixKind.WIDE)
-        val base = ip4(addr)
-        if (!proxy && base != null && bridge(base, bits, text, gateways)) return SettingsSignInFix(SettingsSignInFixKind.BRIDGE)
+        if (!proxy && bridge(addr, bits, text, gateways)) return SettingsSignInFix(SettingsSignInFixKind.BRIDGE)
         return null
     }
 
@@ -150,6 +145,4 @@ internal object SettingsSignInLines {
             base != null && bits != null && bits in 0..MAX_V4_BITS && inNet(n, base, bits)
         }
     }
-
-    fun gatewayLike(ip: String): Boolean = gateway.matches(ip) || ip == PODMAN_GATEWAY
 }
