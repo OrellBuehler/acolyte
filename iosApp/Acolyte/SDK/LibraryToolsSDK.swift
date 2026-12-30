@@ -412,6 +412,7 @@ struct LibraryRenameSubtitleInfo: Hashable, Sendable, Identifiable {
     let from: String
     let to: String
     let skip: String
+    let sound: Bool
 }
 
 struct LibraryRenameRowInfo: Hashable, Sendable, Identifiable {
@@ -729,7 +730,7 @@ extension Mapping {
             to: row.to,
             skip: row.skip,
             subtitles: row.subtitles.enumerated().map { entry in
-                LibraryRenameSubtitleInfo(id: entry.offset, from: entry.element.from, to: entry.element.to, skip: entry.element.skip)
+                LibraryRenameSubtitleInfo(id: entry.offset, from: entry.element.from, to: entry.element.to, skip: entry.element.skip, sound: entry.element.sound)
             }
         )
     }

@@ -124,4 +124,6 @@
     <string name="library_folders_disk_check">Check against disk</string>
     <string name="title_add_later">Add for later</string>
     <string name="title_add_later_hint">Only puts it in the Library. Nothing is searched and nothing is kept up to date.</string>
+    <string name="library_rename_sound_moves">Sound file %1$s: → %2$s</string>
+    <string name="library_rename_sound_stays">Sound file %1$s: stays, %2$s</string>
 </resources>

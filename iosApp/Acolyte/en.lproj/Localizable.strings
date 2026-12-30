@@ -7727,3 +7727,5 @@
 "cleanup.skip.file.kept" = "Its file is one HolyArrs never deletes";
 "cleanup.skip.shared.file" = "Its file also holds an episode that stays";
 "cleanup.skip.other.folder" = "It also has a copy in another Library folder";
+"library.rename.sound.moves" = "Sound file %1$@: → %2$@";
+"library.rename.sound.stays" = "Sound file %1$@: stays, %2$@";

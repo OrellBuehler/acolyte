@@ -7727,3 +7727,5 @@
 "cleanup.skip.file.kept" = "Seine Datei löscht HolyArrs nie";
 "cleanup.skip.shared.file" = "Seine Datei enthält auch eine Folge, die bleibt";
 "cleanup.skip.other.folder" = "Es gibt auch eine Kopie in einem anderen Bibliotheksordner";
+"library.rename.sound.moves" = "Tondatei %1$@: → %2$@";
+"library.rename.sound.stays" = "Tondatei %1$@: bleibt, %2$@";

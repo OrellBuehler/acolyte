@@ -293,7 +293,8 @@ class LibraryToolsTest {
             server.json(
                 "GET",
                 "/api/v1/rename",
-                """{"plan_hash":"h","steps":[{"file_id":1,"title_id":5,"title_name":"Heat","from":"Heat/a.mkv","to":"Heat/Heat (1995).mkv"},
+                """{"plan_hash":"h","steps":[{"file_id":1,"title_id":5,"title_name":"Heat","from":"Heat/a.mkv","to":"Heat/Heat (1995).mkv",
+                   "subtitles":[{"from":"Heat/a.mka","to":"Heat/Heat (1995).mka","sound":true},{"from":"Heat/a.srt","to":"Heat/Heat (1995).srt"}]},
                    {"file_id":2,"title_id":5,"from":"Heat/b.mkv","skip":"found file"},{"file_id":3,"from":"x.mkv","to":"x.mkv"}]}""",
             )
             server.json("POST", "/api/v1/rename", """{"job_id":7}""", 202)
@@ -303,6 +304,13 @@ class LibraryToolsTest {
             val state = presenter.state.value
             assertEquals("a.mkv", state.changes.single().from)
             assertEquals("Heat (1995).mkv", state.changes.single().to)
+            assertEquals(
+                listOf(true, false),
+                state.changes
+                    .single()
+                    .subtitles
+                    .map { it.sound },
+            )
             assertEquals(1, state.skipped.size)
             assertEquals(1, state.same)
             presenter.rename()
