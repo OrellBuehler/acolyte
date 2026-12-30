@@ -19,7 +19,14 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onInterceptKeyBeforeSoftKeyboard
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,7 +50,18 @@ fun TvTextField(
     onAction: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
+    var keyboardOpen by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val closeKeyboard = {
+        keyboardOpen = false
+        keyboard?.hide()
+        if (imeAction == ImeAction.Search) focusManager.moveFocus(FocusDirection.Down)
+    }
+    val submit = {
+        onAction?.invoke()
+        closeKeyboard()
+    }
     val shape = RoundedCornerShape(TvMetrics.cornerRadius)
     BasicTextField(
         value = value,
@@ -51,8 +69,17 @@ fun TvTextField(
         modifier =
             modifier
                 .fillMaxWidth()
-                .onFocusChanged { focused = it.isFocused }
-                .background(TvColors.surfaceRaised, shape)
+                .onFocusChanged {
+                    focused = it.isFocused
+                    keyboardOpen = it.isFocused
+                }.onPreviewKeyEvent {
+                    if (it.key == Key.DirectionCenter) keyboardOpen = true
+                    false
+                }.onInterceptKeyBeforeSoftKeyboard {
+                    val closes = keyboardOpen && it.key == Key.Back
+                    if (closes && it.type == KeyEventType.KeyUp) closeKeyboard()
+                    closes
+                }.background(TvColors.surfaceRaised, shape)
                 .border(if (focused) 3.dp else 1.dp, if (focused) Color.White else TvColors.line, shape)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         singleLine = true,
@@ -69,8 +96,9 @@ fun TvTextField(
         keyboardActions =
             KeyboardActions(
                 onNext = { focusManager.moveFocus(FocusDirection.Down) },
-                onGo = { onAction?.invoke() },
-                onDone = { onAction?.invoke() },
+                onGo = { submit() },
+                onDone = { submit() },
+                onSearch = { submit() },
             ),
         decorationBox = { inner ->
             Box {
