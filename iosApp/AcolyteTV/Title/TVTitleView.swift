@@ -1,10 +1,5 @@
 import SwiftUI
 
-struct TVTrailerItem: Identifiable {
-    let source: TrailerSourceInfo
-    var id: String { source.hls + source.mp4 + source.relay + source.youTubeURL }
-}
-
 struct TVTitleView: View {
     @State private var store: TitleStore
     @Environment(TVRouter.self) private var router
@@ -32,19 +27,12 @@ struct TVTitleView: View {
             guard !Task.isCancelled else { return }
             resetFocus(in: focusSpace)
         }
-        .fullScreenCover(item: trailerItem) { item in
-            TVTrailerPlayerView(source: item.source, store: store)
-        }
         .onChange(of: router.ask) { old, new in
             if old != nil, new == nil { Task { await store.refresh() } }
         }
         .task { await store.watch() }
         .task { await store.load() }
         .task { await store.followLive() }
-    }
-
-    private var trailerItem: Binding<TVTrailerItem?> {
-        Binding(get: { store.trailer.map(TVTrailerItem.init) }, set: { store.trailer = $0?.source })
     }
 
     @ViewBuilder
@@ -170,7 +158,6 @@ private struct TVTitleActions: View {
 
     private var firstAction: String? {
         if info.askOffer != nil { return "ask" }
-        if !info.trailerKey.isEmpty { return "trailer" }
         if info.fourKOffer != nil { return "4k" }
         if info.access.followOn && info.hasTmdb { return "follow" }
         return nil
@@ -184,13 +171,6 @@ private struct TVTitleActions: View {
                 }
                 .focused($focus, equals: "ask")
                 .disabled(offer == .asked)
-            }
-            if !info.trailerKey.isEmpty {
-                TVActionButton(title: L10n.tr("title.trailer"), systemImage: "play.rectangle") {
-                    store.playTrailer()
-                }
-                .focused($focus, equals: "trailer")
-                .disabled(store.trailerLoading)
             }
             if let offer = info.fourKOffer {
                 TVActionButton(title: offer == .asked ? L10n.tr("title.requested.4k") : L10n.tr("title.request.4k")) {

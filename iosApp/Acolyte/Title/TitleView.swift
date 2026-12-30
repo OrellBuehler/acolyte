@@ -23,9 +23,6 @@ struct TitleView: View {
                 }
                 .presentationDragIndicator(.visible)
             }
-            .fullScreenCover(item: Binding(get: { store.trailer.map(TrailerItem.init) }, set: { store.trailer = $0?.source })) { item in
-                TrailerPlayerView(source: item.source, store: store)
-            }
             .titleConfirmations(store: store)
             .overlay { FeedbackToast(feedback: info.feedback) }
             .task { await store.watch() }
@@ -74,11 +71,6 @@ struct TitleView: View {
             }
         }
     }
-}
-
-struct TrailerItem: Identifiable {
-    let source: TrailerSourceInfo
-    var id: String { source.hls + source.mp4 + source.relay + source.youTubeURL }
 }
 
 private struct TitleTabsBar: View {

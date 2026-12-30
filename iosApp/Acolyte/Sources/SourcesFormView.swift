@@ -68,7 +68,6 @@ struct SourceFormSheet: View {
                 }
             }
             .interactiveDismissDisabled(info.saving)
-            .onChange(of: info.sites) { _, _ in form = store.settled(form) }
         }
     }
 
@@ -123,57 +122,17 @@ struct SourceFormSheet: View {
                 Text(L10n.tr("acq.src.fmt.torznab")).tag("torznab")
                 Text(L10n.tr("acq.src.fmt.newznab")).tag("newznab")
                 Text(L10n.tr("acq.src.fmt.rss")).tag("rss")
-                if form.showSiteFormat { Text(L10n.tr("acq.src.fmt.site")).tag("site") }
             }
-            .disabled(form.formatLocked)
-            if form.isSite {
-                Picker(L10n.tr("acq.src.site"), selection: Binding(get: { form.site }, set: { form = store.withSite(form, $0) })) {
-                    if form.site.isEmpty { Text(L10n.tr("acq.src.site.choose")).tag("") }
-                    if !form.site.isEmpty && !form.siteKnown { Text(form.site).tag(form.site) }
-                    ForEach(info.sites) { site in Text(siteName(site)).tag(site.id) }
-                }
-                .disabled(form.siteLocked)
-                if form.experimental {
-                    Text(L10n.tr("acq.src.experimental.tip")).font(.footnote).foregroundStyle(Theme.textMuted)
-                }
-                if let problem = error(.site, shown: false) {
-                    Text(problem).font(.footnote).foregroundStyle(Theme.failText)
-                }
-                if form.isNew { sitesMissing }
-            } else {
-                Picker(L10n.tr("acq.src.downloads"), selection: Binding(get: { form.protocolName }, set: { value in edit { $0.protocolName = value } })) {
-                    Text(L10n.tr("acq.src.downloads.torrent")).tag("torrent")
-                    Text(L10n.tr("acq.src.downloads.usenet")).tag("usenet")
-                }
+            Picker(L10n.tr("acq.src.downloads"), selection: Binding(get: { form.protocolName }, set: { value in edit { $0.protocolName = value } })) {
+                Text(L10n.tr("acq.src.downloads.torrent")).tag("torrent")
+                Text(L10n.tr("acq.src.downloads.usenet")).tag("usenet")
             }
-        }
-    }
-
-    private func siteName(_ site: SourceSiteInfo) -> String {
-        site.experimental ? "\(site.name) (\(L10n.tr("acq.src.experimental")))" : site.name
-    }
-
-    @ViewBuilder
-    private var sitesMissing: some View {
-        if info.sitesMissing {
-            Text(L10n.tr("acq.src.sites.missing")).font(.footnote).foregroundStyle(Theme.textMuted)
-        }
-        if let error = info.sitesError {
-            Text(error.sourceText).font(.footnote).foregroundStyle(Theme.failText)
-        }
-        if info.sitesMissing || info.sitesError != nil {
-            Button(L10n.tr(info.sitesLoaded ? "acq.src.sites.refresh" : "acq.src.retry")) {
-                store.readSites(refresh: info.sitesLoaded)
-            }
-            .disabled(info.sitesBusy)
         }
     }
 
     private var addressHint: String {
         switch form.addressHint {
         case .rss: L10n.tr("acq.src.address.rss")
-        case .site: L10n.tr("acq.src.address.site")
-        case .tracker: L10n.tr("acq.src.address.tracker")
         case .feed: L10n.tr("acq.src.address.feed")
         }
     }
@@ -183,62 +142,14 @@ struct SourceFormSheet: View {
             let urlProblem = error(.url, shown: !form.url.isEmpty) ?? error(.urlQuery, shown: !form.url.isEmpty)
             field(L10n.tr("acq.src.address"), text(\.url), hint: addressHint, problem: urlProblem)
                 .keyboardType(.URL)
-            if form.showLoginChoice {
-                Picker(L10n.tr("acq.src.login"), selection: Binding(get: { form.siteLogin }, set: { form = store.withLogin(form, $0) })) {
-                    Text(L10n.tr(form.loginIsPassword ? "acq.src.login.password" : "acq.src.login.passkey")).tag("passkey")
-                    Text(L10n.tr("acq.src.login.cookie")).tag("cookie")
-                }
-            }
-            if form.showName {
-                field(
-                    form.nameLabel.isEmpty ? L10n.tr("acq.src.site.name") : form.nameLabel,
-                    text(\.siteUser),
-                    hint: form.nameHint.isEmpty ? nil : form.nameHint,
-                    problem: error(.siteName)
-                )
-            }
-            keyField
-            if form.showSecret {
+            if form.keyKind == .apiKey {
                 secret(
-                    form.secretLabel,
-                    text(\.siteSecret),
-                    hint: form.secretHint.isEmpty ? L10n.tr("acq.src.site.second.hint") : form.secretHint
+                    form.keyLabel.isEmpty ? L10n.tr("acq.src.api.key") : form.keyLabel,
+                    text(\.apiKey),
+                    hint: form.keyHint.isEmpty ? L10n.tr("acq.src.api.key.hint") : form.keyHint
                 )
             }
-            if form.showAgent {
-                field(L10n.tr("acq.src.agent"), text(\.siteAgent), hint: L10n.tr("acq.src.agent.hint"), problem: error(.siteAgent))
-            }
-            if form.showUser {
-                field(form.userLabel.isEmpty ? L10n.tr("acq.src.user") : form.userLabel, text(\.siteUser), hint: L10n.tr("acq.src.user.hint"), problem: error(.siteUser))
-                    .keyboardType(.numberPad)
-            }
         }
-    }
-
-    @ViewBuilder
-    private var keyField: some View {
-        switch form.keyKind {
-        case .cookie:
-            secret(L10n.tr("acq.src.cookie"), text(\.apiKey), hint: L10n.tr("acq.src.cookie.hint"))
-        case .password:
-            secret(L10n.tr("acq.src.site.password"), text(\.apiKey), hint: L10n.tr("acq.src.site.password.hint"))
-        case .token:
-            namedKey("acq.src.token", hint: "acq.src.token.hint")
-        case .passkey:
-            namedKey("acq.src.passkey", hint: "acq.src.passkey.hint")
-        case .apiKey:
-            namedKey("acq.src.api.key", hint: form.isSite ? "acq.src.passkey.hint" : "acq.src.api.key.hint")
-        case .none:
-            EmptyView()
-        }
-    }
-
-    private func namedKey(_ label: String, hint: String) -> some View {
-        secret(
-            form.keyLabel.isEmpty ? L10n.tr(label) : form.keyLabel,
-            text(\.apiKey),
-            hint: form.keyHint.isEmpty ? L10n.tr(hint) : form.keyHint
-        )
     }
 
     private var usage: some View {

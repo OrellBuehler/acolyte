@@ -49,25 +49,11 @@ final class SourcesDriver: @unchecked Sendable {
 
     func withFormat(_ form: SourceFormInfo, _ format: String) -> SourceFormInfo { shown(known(form).withFormat(value: format)) }
 
-    func withSite(_ form: SourceFormInfo, _ site: String) -> SourceFormInfo { shown(known(form).withSite(id: site)) }
-
-    func withLogin(_ form: SourceFormInfo, _ login: String) -> SourceFormInfo { shown(known(form).withLogin(value: login)) }
-
     func withKind(_ form: SourceFormInfo, _ kind: String, _ on: Bool) -> SourceFormInfo {
         shown(known(form).withKind(kind: kind, on: on))
     }
 
     func withTagText(_ form: SourceFormInfo, _ text: String) -> SourceFormInfo { shown(known(form).withTagText(text: text)) }
-
-    func readSites(refresh: Bool) async {
-        do { try await presenter.readSites(refresh: refresh) } catch {}
-    }
-
-    func answerSignIn(_ answer: String, _ code: String) async {
-        do { try await presenter.answerSignIn(answer: answer, code: code) } catch {}
-    }
-
-    func closeSignIn() { presenter.closeSignIn() }
 
     func save(_ form: SourceFormInfo) async {
         do { _ = try await presenter.save(edited: Mapping.kotlinSourceForm(form)) } catch {}

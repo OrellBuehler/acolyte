@@ -114,17 +114,6 @@ extension Mapping {
         return HeldBetterInfo(id: copy.candidate.id, name: copy.candidate.name, target: target, needsForce: copy.candidate.needsForce, rows: rows)
     }
 
-    static func trailerRow(_ row: TrailerRow?) -> TrailerRowInfo? {
-        guard let row else { return nil }
-        return TrailerRowInfo(
-            word: TrailerWordKind(rawValue: key(row.word)) ?? .missing,
-            height: Int(row.height),
-            canDownload: row.canDownload,
-            again: row.again,
-            saving: row.saving
-        )
-    }
-
     static func folder(_ f: LibraryFolder) -> FolderInfo {
         FolderInfo(id: f.id, path: f.path, shown: f.shown)
     }
@@ -363,8 +352,6 @@ extension Mapping {
             providerName: s.providerName,
             seasonFolders: s.seasonFoldersChoice,
             heldBetter: s.heldBetter.map(heldBetter),
-            trailerRow: trailerRow(s.trailerRow),
-            trailerAsking: s.trailerAsking,
             mayMarkWatched: s.mayMarkWatched,
             watched: s.watched,
             heldAsk: s.heldAsk.map { HeldAskInfo(versionId: $0.versionId, label: $0.label, files: Int($0.files)) },
@@ -869,11 +856,6 @@ extension Mapping {
             hasMore: s.hasMore,
             loadingMore: s.loadingMore
         )
-    }
-
-    static func trailer(_ t: TrailerSource?) -> TrailerSourceInfo? {
-        guard let t else { return nil }
-        return TrailerSourceInfo(hls: t.hls, mp4: t.mp4, relay: t.relay, youTubeURL: t.youTubeUrl, playable: t.playable)
     }
 
     static func kotlinSeasonPick(_ p: SeasonPickKind) -> SeasonPick {

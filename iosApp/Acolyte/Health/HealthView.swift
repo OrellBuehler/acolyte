@@ -4,7 +4,6 @@ enum StatusPageTab: String, CaseIterable, Identifiable {
     case status
     case jobs
     case updates
-    case support
     case about
 
     var id: String { rawValue }
@@ -14,7 +13,6 @@ enum StatusPageTab: String, CaseIterable, Identifiable {
         case .status: L10n.tr("settings.status.tab.status")
         case .jobs: L10n.tr("settings.status.tab.jobs")
         case .updates: L10n.tr("settings.status.tab.updates")
-        case .support: L10n.tr("settings.status.tab.support")
         case .about: L10n.tr("settings.status.tab.about")
         }
     }
@@ -126,7 +124,6 @@ struct HealthView: View {
                 case .status: StatusPlates(info: info, store: store)
                 case .jobs: StatusJobsView(info: info, store: store)
                 case .updates: StatusUpdatesView(info: info, store: store)
-                case .support: StatusSupportView()
                 case .about: StatusAboutView(info: info, store: store) { tab = .updates }
                 }
             }

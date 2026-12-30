@@ -10,7 +10,7 @@ struct TitleOverviewView: View {
             story
             if !info.trailers.isEmpty {
                 ShelfView(title: L10n.tr("title.trailers")) {
-                    ForEach(info.trailers) { video in TrailerCard(video: video, info: info, store: store) }
+                    ForEach(info.trailers) { video in TrailerCard(video: video, info: info) }
                 }
             }
             if info.tmdbSeasons { SeasonBrowserView(store: store.seasonBrowser, backdrop: info.backdrop) }
@@ -217,16 +217,11 @@ struct InfoLine: View {
 private struct TrailerCard: View {
     let video: TitleVideoInfo
     let info: TitleInfo
-    let store: TitleStore
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         Button {
-            if video.key == info.trailerKey {
-                store.playTrailer()
-            } else if let url = URL(string: "https://www.youtube.com/watch?v=\(video.key)") {
-                openURL(url)
-            }
+            if let url = TitleText.youTube(video.key) { openURL(url) }
         } label: {
             VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
                 AuthImage(source: "https://i.ytimg.com/vi/\(video.key)/mqdefault.jpg", size: .backdrop) {

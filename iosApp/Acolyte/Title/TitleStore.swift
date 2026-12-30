@@ -75,8 +75,6 @@ final class TitleStore {
     private(set) var info: TitleInfo
     var sheet: TitleSheet?
     var confirm: TitleConfirm?
-    var trailer: TrailerSourceInfo?
-    private(set) var trailerLoading = false
 
     let driver: TitleDriver
     @ObservationIgnored private var seasonsStore: ShowSeasonsStore?
@@ -170,19 +168,6 @@ final class TitleStore {
     func openChangeMatch() {
         sheet = .changeMatch(ChangeMatchStore(driver: driver.makeChangeMatch()))
     }
-
-    func playTrailer() {
-        guard !trailerLoading else { return }
-        trailerLoading = true
-        let driver = self.driver
-        Task {
-            let source = await driver.trailer()
-            trailerLoading = false
-            trailer = source
-        }
-    }
-
-    func mediaRequest(_ path: String) -> ImageRequestInfo? { driver.mediaRequest(path) }
 }
 
 @MainActor

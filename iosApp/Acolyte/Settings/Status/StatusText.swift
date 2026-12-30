@@ -238,10 +238,3 @@ extension StatusFixID {
         }
     }
 }
-
-enum StatusLinks {
-    static let sponsor = "https://github.com/sponsors/CoderLuii"
-    static let coffee = "https://buymeacoffee.com/coderluii"
-    static let star = "https://github.com/HolyArrs/HolyArrs"
-    static let note = "mailto:support@holyarrs.com?subject=A%20note%20about%20HolyArrs"
-}

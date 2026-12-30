@@ -173,7 +173,6 @@ enum FeedbackKindValue: String, Hashable, Sendable {
     case matchchanged
     case added
     case allowedagain
-    case trailerstarted
     case leftoverdeleted
     case leftoverversion
     case versionstopped
@@ -428,24 +427,6 @@ struct HeldBetterInfo: Identifiable, Hashable, Sendable {
     let rows: [HeldFactInfo]
 }
 
-enum TrailerWordKind: String, Hashable, Sendable {
-    case saving
-    case saved
-    case savedat
-    case present
-    case none
-    case failed
-    case missing
-}
-
-struct TrailerRowInfo: Hashable, Sendable {
-    let word: TrailerWordKind
-    let height: Int
-    let canDownload: Bool
-    let again: Bool
-    let saving: Bool
-}
-
 struct HeldAskInfo: Hashable, Sendable {
     let versionId: Int64
     let label: String
@@ -492,14 +473,6 @@ struct HideInfo: Identifiable, Hashable, Sendable {
     let genre: String
     let name: String
     let userId: Int64
-}
-
-struct TrailerSourceInfo: Hashable, Sendable {
-    let hls: String
-    let mp4: String
-    let relay: String
-    let youTubeURL: String
-    let playable: Bool
 }
 
 struct TitleInfo: Hashable, Sendable {
@@ -631,8 +604,6 @@ struct TitleInfo: Hashable, Sendable {
     var providerName = ""
     var seasonFolders = ""
     var heldBetter: [HeldBetterInfo] = []
-    var trailerRow: TrailerRowInfo?
-    var trailerAsking = false
     var mayMarkWatched = false
     var watched = false
     var heldAsk: HeldAskInfo?
