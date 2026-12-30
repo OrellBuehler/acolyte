@@ -1869,7 +1869,10 @@
               "ran_out",
               "conflict",
               "not_replaced",
-              "not_sent"
+              "not_sent",
+              "link_refused",
+              "taken",
+              "other"
             ],
             "type": "string"
           },
@@ -5190,7 +5193,7 @@
             "type": "string"
           },
           "subtitles": {
-            "description": "The subtitle files beside the video; they take its new name and keep their language and tags. Part of the plan hash.",
+            "description": "The subtitle and sound files beside the video; they take its new name and keep their language and tags. Part of the plan hash.",
             "items": {
               "$ref": "#/components/schemas/SubtitleMove"
             },
@@ -6706,7 +6709,7 @@
         "type": "object"
       },
       "SubtitleMove": {
-        "description": "A subtitle file beside a video (name.lang[.hi|.forced].ext) that follows it in a rename or to the holding folder. Paths are relative to the Library folder; a move with skip set is shown but never carried out (the video still moves).",
+        "description": "A subtitle file beside a video (name.lang[.hi|.forced].ext), or a sound file beside it, that follows it in a rename or to the holding folder. Paths are relative to the Library folder; a move with skip set is shown but never carried out (the video still moves).",
         "properties": {
           "from": {
             "type": "string"
@@ -6717,6 +6720,10 @@
           },
           "skip": {
             "type": "string"
+          },
+          "sound": {
+            "description": "A sound file, not a subtitle.",
+            "type": "boolean"
           },
           "to": {
             "type": "string"
@@ -8153,7 +8160,7 @@
     },
     "/api/v1/albums/{id}/tracks": {
       "get": {
-        "description": "Tracks of the chosen Pressing in disc and track order, each with its length, recording id and each Version's Slot state and reason. For a plugin, a Slot whose file sits inside a folder the owner gave it also has plugin_file (folder name and path inside it, as under HOLYARRS_PLUGIN_FOLDER_<NAME>) and file without its Library path.",
+        "description": "Tracks of the chosen Pressing in disc and track order, each with its length, recording id and each Version's Slot state and reason. For a plugin, a Slot whose file sits inside a folder the owner gave it also has plugin_file (folder name and path inside it, as under HOLYARRS_PLUGIN_FOLDER_<NAME>) and file without its Library path. plugin_file_unknown is true when the file could not be found on its disk (in time), for example because a network share is away: ask again later.",
         "operationId": "listTracks",
         "parameters": [
           {
@@ -28084,7 +28091,7 @@
     },
     "/api/v1/needs-decision": {
       "get": {
-        "description": "Movies where HolyArrs ran out of Releases or hit a conflict, newest first, with the reason in plain words. count feeds the badge in the menu.",
+        "description": "Movies, episodes and tracks that wait for a person, newest first, with the reason in plain words. count feeds the badge in the menu.",
         "operationId": "needsDecision",
         "responses": {
           "200": {
@@ -40119,7 +40126,7 @@
     },
     "/api/v1/titles/{id}/episodes": {
       "get": {
-        "description": "Episodes in aired order with air time, air day, absolute number and each Version's Slot state and reason; ?season= for one season. For a plugin, a Slot whose file sits inside a folder the owner gave it also has plugin_file (folder name and path inside it, as under HOLYARRS_PLUGIN_FOLDER_<NAME>) and file without its Library path.",
+        "description": "Episodes in aired order with air time, air day, absolute number and each Version's Slot state and reason; ?season= for one season. For a plugin, a Slot whose file sits inside a folder the owner gave it also has plugin_file (folder name and path inside it, as under HOLYARRS_PLUGIN_FOLDER_<NAME>) and file without its Library path. plugin_file_unknown is true when the file could not be found on its disk (in time), for example because a network share is away: ask again later.",
         "operationId": "listEpisodes",
         "parameters": [
           {
