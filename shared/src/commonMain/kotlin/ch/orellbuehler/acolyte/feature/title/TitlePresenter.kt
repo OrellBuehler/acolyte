@@ -40,6 +40,7 @@ import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.library.ChangeMatchPresenter
+import ch.orellbuehler.acolyte.feature.library.trustedTmdb
 import ch.orellbuehler.acolyte.live.LiveEvent
 import ch.orellbuehler.acolyte.session.Account
 import kotlinx.coroutines.async
@@ -112,19 +113,12 @@ class TitlePresenter internal constructor(
     }
 
     private fun adoptOwned(owned: OwnedTitle) {
-        val tmdb =
-            owned.tmdbId.takeIf { id ->
-                id.all { it.isDigit() } &&
-                    id.isNotEmpty() &&
-                    id != owned.ids["tvdb"] &&
-                    id != owned.ids["tvmaze"]
-            }
         mutableState.update {
             it.copy(
                 owned = owned,
                 ownedError = null,
                 kind = if (owned.kind == "show") "show" else "movie",
-                tmdb = tmdb.orEmpty(),
+                tmdb = trustedTmdb(owned.kind, owned.ids),
                 access = TitleAccess.of(account, owned.kind),
             )
         }

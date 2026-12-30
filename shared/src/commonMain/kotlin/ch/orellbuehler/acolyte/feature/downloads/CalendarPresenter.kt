@@ -179,12 +179,15 @@ class CalendarPresenter internal constructor(
 
     fun link(group: CalendarGroup): DownloadTitleLink? {
         val e = group.lead
-        if (e.tmdb.isEmpty() || e.tmdb == "0") return null
-        return when (e.kind) {
-            "episode" -> DownloadTitleLink("show", e.tmdb)
-            "album" -> null
-            else -> DownloadTitleLink("movie", e.tmdb)
-        }
+        val tmdb = e.tmdb.takeIf { it != "0" }.orEmpty()
+        val kind =
+            when (e.kind) {
+                "episode" -> "show"
+                "album" -> return null
+                else -> "movie"
+            }
+        if (tmdb.isEmpty()) return if (e.titleId > 0) DownloadTitleLink(kind, "", e.titleId) else null
+        return DownloadTitleLink(kind, tmdb)
     }
 
     private fun <T> ApiResult<T>.map(transform: (T) -> Boolean): ApiResult<Boolean> =

@@ -604,7 +604,7 @@ final class CalendarDriver: @unchecked Sendable {
 
     func link(groupKey: String) -> DlTitleLink? {
         guard let found = group(groupKey), let link = presenter.link(group: found) else { return nil }
-        return DlTitleLink(kind: link.kind, tmdb: link.tmdb)
+        return DlTitleLink(kind: link.kind, tmdb: link.tmdb, libraryId: link.libraryId)
     }
 }
 

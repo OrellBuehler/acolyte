@@ -562,7 +562,7 @@ private fun ComingUpLine(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = up.tmdb.isNotEmpty()) { nav.openTitle(up.kind, up.tmdb) }
+            .clickable(enabled = up.opensTitle) { nav.openTitle(up.kind, up.tmdb, up.openId) }
             .padding(horizontal = Spacing.Screen, vertical = Spacing.Small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Medium),

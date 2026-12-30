@@ -179,6 +179,15 @@ internal data class Progress(
     val share: Float get() = if (total <= 0) 0f else (have.toFloat() / total).coerceIn(0f, 1f)
 }
 
+internal fun trustedTmdb(
+    kind: String,
+    ids: Map<String, String>,
+): String {
+    val tmdb = ids["tmdb"].orEmpty()
+    if (tmdb == "0" || !tmdb.all { it.isDigit() }) return ""
+    return if (kind == "show" && (tmdb == ids["tvdb"] || tmdb == ids["tvmaze"])) "" else tmdb
+}
+
 internal object LibraryLogic {
     private val busyStates =
         setOf("searching", "held", "chosen", "downloading", "stalled", "failed", "importing", "needs_a_decision", "rejected")
@@ -700,10 +709,7 @@ internal object LibraryLogic {
 
     fun tmdbOf(t: GridTitle): String {
         if (t.kind != "movie" && t.kind != "show") return ""
-        val tmdb = t.ids["tmdb"].orEmpty()
-        if (tmdb.isEmpty() || !tmdb.all { it.isDigit() }) return ""
-        if (tmdb == t.ids["tvdb"] || tmdb == t.ids["tvmaze"]) return ""
-        return tmdb
+        return trustedTmdb(t.kind, t.ids)
     }
 
     fun watched(

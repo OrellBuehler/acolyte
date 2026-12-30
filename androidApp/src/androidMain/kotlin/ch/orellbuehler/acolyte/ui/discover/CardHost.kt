@@ -50,7 +50,7 @@ import ch.orellbuehler.acolyte.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 class DiscoverNav(
-    val openTitle: (kind: String, tmdb: String) -> Unit,
+    val openTitle: (kind: String, tmdb: String, libraryId: Long) -> Unit,
     val ask: (kind: String, tmdb: String) -> Unit,
     val openPerson: (String) -> Unit,
     val openGenre: (ExploreType, Int) -> Unit,
@@ -63,7 +63,7 @@ class DiscoverNav(
 ) {
     fun open(card: DiscoverCard) {
         if (card.opensTitle) {
-            openTitle(card.kind.wire, card.tmdb)
+            openTitle(card.kind.wire, card.tmdb, card.openId)
         } else if (card.addsByRef) {
             act(card)
         }
@@ -79,7 +79,7 @@ class DiscoverNav(
                         card.name,
                     )
                 } else {
-                    openTitle(card.kind.wire, card.tmdb)
+                    openTitle(card.kind.wire, card.tmdb, card.openId)
                 }
             CardAction.ASK -> if (card.addsByRef) askRef(card.lookupRef, card.lookupSource) else ask(card.kind.wire, card.tmdb)
             null -> Unit
@@ -150,7 +150,7 @@ fun CardHost(
         ModalBottomSheet(onDismissRequest = { sheet = null }) {
             CardSheetContent(
                 card = card,
-                canHide = canHide && card.opensTitle,
+                canHide = canHide && card.opensTitle && card.tmdb.isNotEmpty(),
                 onAct = {
                     sheet = null
                     events.act(card)

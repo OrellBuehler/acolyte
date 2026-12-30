@@ -94,7 +94,10 @@ struct DiscoverCardInfo: Identifiable, Hashable, Sendable {
     var lookupSource: String = ""
     var wholePoster: Bool = false
 
-    var opensTitle: Bool { !tmdb.isEmpty && kind != .artist }
+    var opensTitle: Bool { (!tmdb.isEmpty || titleId > 0) && kind != .artist }
+    var titleRoute: Route {
+        tmdb.isEmpty ? .libraryTitle(id: titleId, kind: kind.wire, tmdb: "") : .title(kind: kind.wire, tmdb: tmdb)
+    }
     var addsByRef: Bool { tmdb.isEmpty && !lookupRef.isEmpty && titleId <= 0 && kind == .show }
     var wideImage: String? { backdrop ?? poster }
     var posterImage: String? { poster ?? backdrop }
