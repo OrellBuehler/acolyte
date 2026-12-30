@@ -588,8 +588,11 @@ func artistPage(c *Ctx) any {
 		guest := artists[(at+3)%len(artists)].Albums[0]
 		return M{"essential": A{a.Albums[0].MBID, a.Albums[1].MBID}, "appears_on": A{c.pageAlbum(guest)}}
 	case "videos":
-		return M{"videos": A{M{"id": "demo-" + slug(a.Name) + "-1", "title": a.Name + " - " + a.Albums[0].Tracks[1].name, "duration": 214},
-			M{"id": "demo-" + slug(a.Name) + "-2", "title": a.Name + " - " + a.Albums[1].Tracks[0].name + " (live)", "duration": 251}}}
+		videos := A{}
+		for _, v := range sampleVideos {
+			videos = append(videos, M{"id": v.key, "title": c.L("Sample: ", "Beispiel: ") + v.name, "duration": v.seconds})
+		}
+		return M{"videos": videos}
 	}
 	albums, have, total, missing, size := A{}, 0, 0, A{}, 0
 	for _, al := range a.Albums {

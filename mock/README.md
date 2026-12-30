@@ -2,7 +2,9 @@
 
 A stand-in for a HolyArrs server, written in Go without dependencies, so that Acolyte can be shown and tested with everything switched on and nothing real behind it. It speaks the `/api/v1` API of the release in `api/VERSION` and answers every call the app can make.
 
-Nothing it shows is real. The movies, shows, albums, people and pictures are the invented ones of `scripts/screenshots`, the indexers, download clients, media servers, subtitle sites and alert channels are simulated, and the server never opens a connection to anything. A "download" is a number that counts up, and no media file exists: a saved file or a trailer is a short generated clip.
+Nothing it shows is real. The movies, shows, albums, people and pictures are the invented ones of `scripts/screenshots`, the indexers, download clients, media servers, subtitle sites and alert channels are simulated, and the server never opens a connection to anything. A "download" is a number that counts up, and no media file exists: a saved file is a short generated clip.
+
+The one exception are trailers and music videos: the Apple apps show them in YouTube's own player or app, where an invented video would not play. They point at open movies of the Blender Foundation on YouTube (Big Buck Bunny, Spring, Caminandes 3), and the app opens those, never the server.
 
 ## Run it
 

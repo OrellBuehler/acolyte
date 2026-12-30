@@ -162,7 +162,16 @@ func (w *World) freshOf(c *Ctx, cat *CatalogTitle) M {
 	return nil
 }
 
-func trailerKey(cat *CatalogTitle) string { return fmt.Sprintf("demo%07d", hash(cat.Slug)%10_000_000) }
+type Video struct {
+	key, name string
+	seconds   int
+}
+
+var sampleVideos = []Video{{"aqz-KE-bpKQ", "Big Buck Bunny", 635}, {"WhWc3b3KhnY", "Spring", 465}, {"SkVqJ1SGeL0", "Caminandes 3: Llamigos", 151}}
+
+func sampleVideo(slug string) Video { return sampleVideos[hash(slug)%len(sampleVideos)] }
+
+func trailerKey(cat *CatalogTitle) string { return sampleVideo(cat.Slug).key }
 
 func (c *Ctx) items(cats []*CatalogTitle) A {
 	out := A{}
@@ -440,7 +449,7 @@ func (c *Ctx) details(cat *CatalogTitle) M {
 		"episode_runtime": episodeRuntime, "spoken_languages": A{"en"}, "dates": view, "seasons": seasons, "origin_country": A{"CH"}, "original_language": "en",
 		"similar": similar, "backdrops": A{cat.backdrop()}, "in_library": false, "title_id": 0, "owned_on": A{}, "never_add": w.isNever(cat.Tmdb), "quality": "",
 		"hidden": c.hidden(cat), "hides": A{},
-		"videos": A{M{"key": trailerKey(cat), "name": "Trailer (simulated)", "type": "Trailer", "official": true, "language": "en"}}})
+		"videos": A{M{"key": trailerKey(cat), "name": c.L("Sample: ", "Beispiel: ") + sampleVideo(cat.Slug).name, "type": "Trailer", "official": true, "language": "en"}}})
 	for _, s := range seriesList {
 		if contains(s.slugs, cat.Slug) {
 			parts := A{}
