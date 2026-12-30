@@ -17,7 +17,10 @@ import ch.orellbuehler.acolyte.feature.settings.SettingsCatalog
 import ch.orellbuehler.acolyte.feature.settings.SettingsPage
 import ch.orellbuehler.acolyte.feature.settings.SettingsPageText
 import ch.orellbuehler.acolyte.session.Role
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -319,6 +322,60 @@ class CleanupTest {
             assertTrue(s.tooWide)
             p.closePreview()
             assertNull(p.state.value.preview)
+        }
+
+    @Test
+    fun aSlowPreviewDoesNotShowUnderAnotherRuleButStillReadsTheList() =
+        runTest {
+            val server = server()
+            val gate = CompletableDeferred<Unit>()
+            server.on("GET", "/api/v1/library/cleanup-rules/4/preview") {
+                gate.await()
+                respondJson(preview)
+            }
+            val p = presenter(server)
+            p.load()
+            val slow = async { p.previewRule(4) }
+            while (p.state.value.preview == null) yield()
+            p.closePreview()
+            gate.complete(Unit)
+            slow.await()
+            assertNull(p.state.value.preview)
+            assertEquals(2, server.requests.count { it.path == "/api/v1/library/cleanup-rules" })
+        }
+
+    @Test
+    fun aLateSaveLeavesTheEditorOpenedSince() =
+        runTest {
+            val server = server()
+            val gate = CompletableDeferred<Unit>()
+            server.on("PUT", "/api/v1/library/cleanup-rules/4") {
+                gate.await()
+                respondJson("""{"id":4,"name":"Renamed"}""")
+            }
+            val p = presenter(server)
+            p.load()
+            p.openEdit(4)
+            val save = async { p.save() }
+            while (p.state.value.editor
+                    ?.saving != true
+            ) {
+                yield()
+            }
+            p.closeEditor()
+            p.openNew()
+            gate.complete(Unit)
+            save.await()
+            assertEquals(
+                true,
+                p.state.value.editor
+                    ?.isNew,
+            )
+            assertEquals(
+                false,
+                p.state.value.editor
+                    ?.saving,
+            )
         }
 
     @Test
