@@ -1380,6 +1380,10 @@
 "title.torrent" = "Torrent";
 "title.trailer" = "Trailer";
 "title.trailer.of" = "%1$@ trailer";
+"title.trailer.youtube.note" = "The trailer plays in YouTube's own player. YouTube's terms and Google's privacy policy apply.";
+"title.trailer.youtube.terms" = "YouTube Terms of Service";
+"title.trailer.youtube.privacy" = "Google Privacy Policy";
+"title.watch.on.youtube" = "Watch on YouTube";
 "title.trailers" = "Trailers";
 "title.try.again" = "Try again";
 "title.turn.show.on" = "Turn the show on to start looking.";
@@ -6874,6 +6878,8 @@
 "tv.phone.what.collection" = "Collections";
 "tv.phone.what.reports" = "Reports";
 "tv.phone.what.other" = "This screen";
+"tv.trailer.youtube.missing" = "The YouTube app did not open";
+"tv.trailer.youtube.missing.text" = "Trailers play in the YouTube app. Get it from the App Store on this Apple TV, then try again.";
 
 /* owned on a media server, season pick */
 "discover.mark.on.server" = "On %1$@";

@@ -23,6 +23,7 @@ struct TitleView: View {
                 }
                 .presentationDragIndicator(.visible)
             }
+            .fullScreenCover(item: $store.trailer) { TrailerPlayerView(trailer: $0) }
             .titleConfirmations(store: store)
             .overlay { FeedbackToast(feedback: info.feedback) }
             .task { await store.watch() }

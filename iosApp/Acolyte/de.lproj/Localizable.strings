@@ -1380,6 +1380,10 @@
 "title.torrent" = "Torrent";
 "title.trailer" = "Trailer";
 "title.trailer.of" = "Trailer zu %1$@";
+"title.trailer.youtube.note" = "Der Trailer läuft im eigenen Player von YouTube. Es gelten die Nutzungsbedingungen von YouTube und die Datenschutzerklärung von Google.";
+"title.trailer.youtube.terms" = "Nutzungsbedingungen von YouTube";
+"title.trailer.youtube.privacy" = "Datenschutzerklärung von Google";
+"title.watch.on.youtube" = "Auf YouTube ansehen";
 "title.trailers" = "Trailer";
 "title.try.again" = "Nochmals versuchen";
 "title.turn.show.on" = "Schalte die Serie ein, damit gesucht wird.";
@@ -6874,6 +6878,8 @@
 "tv.phone.what.collection" = "Sammlungen";
 "tv.phone.what.reports" = "Meldungen";
 "tv.phone.what.other" = "Dieser Bildschirm";
+"tv.trailer.youtube.missing" = "Die YouTube-App wurde nicht geöffnet";
+"tv.trailer.youtube.missing.text" = "Trailer laufen in der YouTube-App. Lade sie auf diesem Apple TV aus dem App Store und versuche es dann noch einmal.";
 
 /* owned on a media server, season pick */
 "discover.mark.on.server" = "Auf %1$@";

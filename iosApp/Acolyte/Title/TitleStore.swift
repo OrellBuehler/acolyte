@@ -69,12 +69,18 @@ enum TitleConfirm: Identifiable {
     }
 }
 
+struct TrailerVideo: Identifiable, Sendable {
+    let key: String
+    var id: String { key }
+}
+
 @MainActor
 @Observable
 final class TitleStore {
     private(set) var info: TitleInfo
     var sheet: TitleSheet?
     var confirm: TitleConfirm?
+    var trailer: TrailerVideo?
 
     let driver: TitleDriver
     @ObservationIgnored private var seasonsStore: ShowSeasonsStore?
@@ -167,6 +173,10 @@ final class TitleStore {
 
     func openChangeMatch() {
         sheet = .changeMatch(ChangeMatchStore(driver: driver.makeChangeMatch()))
+    }
+
+    func playTrailer(_ key: String) {
+        trailer = TrailerVideo(key: key)
     }
 }
 

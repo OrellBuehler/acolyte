@@ -164,8 +164,8 @@ private struct HeroActionsView: View {
                     .buttonStyle(.bordered)
                     .disabled(offer == .asked)
                 }
-                if !info.trailerKey.isEmpty, let url = TitleText.youTube(info.trailerKey) {
-                    Button { openURL(url) } label: { Label(L10n.tr("title.trailer"), systemImage: "play.fill") }
+                if !info.trailerKey.isEmpty {
+                    Button { store.playTrailer(info.trailerKey) } label: { Label(L10n.tr("title.trailer"), systemImage: "play.fill") }
                         .buttonStyle(.bordered)
                 }
                 if info.access.manage, let status = info.libraryStatus, status.kind != .missing {

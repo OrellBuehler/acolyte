@@ -38,9 +38,9 @@ Dark mode, English; the invented demo titles come from the `Store Screenshots` w
 - **Sign-in**: HolyArrs password with two-factor, a Jellyfin, Emby, Silo or Plex account, or an API key. Secrets are kept in the Android Keystore or the Apple Keychain. Single sign-on (OIDC) is not supported yet.
 - English and German, light and dark mode.
 
-What the TV apps leave out on purpose: the manager tools and settings pages that need a keyboard or long forms (they stay on the phone), Plex sign-in (it needs a browser), and anything that opens a web page. They show Home, Explore, Search, Calendar, Downloads, Requests and Settings, with title pages, and are driven by the remote or the D-pad. Android TV mirrors the Apple TV app screen for screen and also plays trailers.
+What the TV apps leave out on purpose: the manager tools and settings pages that need a keyboard or long forms (they stay on the phone), Plex sign-in (it needs a browser), and anything that opens a web page. They show Home, Explore, Search, Calendar, Downloads, Requests and Settings, with title pages and trailers, and are driven by the remote or the D-pad. Android TV mirrors the Apple TV app screen for screen.
 
-What the iPhone and Apple TV apps leave out on purpose: the sites built into HolyArrs (add and change them on the server's web page; Torznab, Newznab and RSS feeds can be managed in the app), playing or saving trailers (the iPhone opens them on YouTube) and the HolyArrs sponsor page.
+What the iPhone and Apple TV apps leave out on purpose: the sites built into HolyArrs (add and change them on the server's web page; Torznab, Newznab and RSS feeds can be managed in the app), saving trailers to the server, and the HolyArrs sponsor page. Trailers play in YouTube's own player on the iPhone and in the YouTube app on Apple TV.
 
 ## Install
 

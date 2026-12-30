@@ -155,10 +155,15 @@ private struct TVTitleActions: View {
     let store: TitleStore
     @FocusState private var focus: String?
     @Environment(TVNavigator.self) private var navigator
+    @Environment(\.openURL) private var openURL
+    @State private var youTubeMissing = false
+
+    private var hasTrailer: Bool { !info.trailerKey.isEmpty && !info.access.isKid }
 
     private var firstAction: String? {
         if info.askOffer != nil { return "ask" }
         if info.fourKOffer != nil { return "4k" }
+        if hasTrailer { return "trailer" }
         if info.access.followOn && info.hasTmdb { return "follow" }
         return nil
     }
@@ -179,6 +184,12 @@ private struct TVTitleActions: View {
                 .focused($focus, equals: "4k")
                 .disabled(offer == .asked)
             }
+            if hasTrailer {
+                TVActionButton(title: L10n.tr("title.trailer"), systemImage: "play.rectangle") {
+                    openTrailer()
+                }
+                .focused($focus, equals: "trailer")
+            }
             if info.access.followOn && info.hasTmdb {
                 TVActionButton(
                     title: info.following ? L10n.tr("title.following") : L10n.tr("title.follow"),
@@ -192,6 +203,18 @@ private struct TVTitleActions: View {
         }
         .focusSection()
         .screenshotFocus($focus, id: firstAction, screen: "title")
+        .alert(L10n.tr("tv.trailer.youtube.missing"), isPresented: $youTubeMissing) {
+            Button(L10n.tr("title.close")) { youTubeMissing = false }
+        } message: {
+            Text(L10n.tr("tv.trailer.youtube.missing.text"))
+        }
+    }
+
+    private func openTrailer() {
+        guard let url = TitleText.youTubeApp(info.trailerKey) else { return }
+        openURL(url) { accepted in
+            if !accepted { youTubeMissing = true }
+        }
     }
 
     private func askText(_ offer: AskOfferKind) -> String {
