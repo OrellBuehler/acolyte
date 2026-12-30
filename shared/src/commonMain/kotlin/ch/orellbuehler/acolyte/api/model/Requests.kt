@@ -100,7 +100,7 @@ data class AskCounts(
     val processing: Int = 0,
     val done: Int = 0,
     val failed: Int = 0,
-    @SerialName("turned_down") val turnedDown: Int = 0,
+    @SerialName("turned_down") val turnedDown: Int? = null,
 )
 
 @Serializable
