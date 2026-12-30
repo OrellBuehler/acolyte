@@ -50,12 +50,27 @@ enum class WhyKind {
     NOT_SENT,
     LINK_REFUSED,
     TAKEN,
+    OTHER,
 }
 
 data class ReasonLine(
     val kind: ReasonLineKind,
     val text: String = "",
     val why: WhyKind = WhyKind.RAN_OUT,
+)
+
+data class ReviewLine(
+    val line: ReasonLine,
+    val waiting: Int = 0,
+    val total: Int = 0,
+    val tracks: Boolean = false,
+) {
+    val counted: Boolean get() = total > 0
+}
+
+data class DecisionWhy(
+    val lines: List<ReasonLine>,
+    val reason: String,
 )
 
 enum class DecisionHint {
@@ -82,6 +97,7 @@ data class DecisionPlan(
     val more: List<DecisionStep>,
     val turnDown: Boolean,
     val hint: DecisionHint,
+    val importAnyway: Boolean = false,
 )
 
 object DecisionRules {
@@ -102,6 +118,9 @@ object DecisionRules {
             RegexOption.IGNORE_CASE,
         )
     private val slowRead = Regex("^\\s*reading the download folder took too long; try again\\.?\\s*$", RegexOption.IGNORE_CASE)
+    private val pluginHeld = Regex("^\\s*held for review by a plugin", RegexOption.IGNORE_CASE)
+    private val notSent = Regex("^\\s*not sent:\\s*", RegexOption.IGNORE_CASE)
+    private val neverSeen = Regex("^never seen in ", RegexOption.IGNORE_CASE)
     private val noMatchAgain =
         Regex(
             "^\\s*no file in the download matched (this movie|an episode|a track); match the files by hand\\.?\\s*$",
@@ -128,6 +147,8 @@ object DecisionRules {
 
     fun isEditionRefusal(r: String): Boolean = editionRefusal.containsMatchIn(r)
 
+    fun isPluginHeld(r: String): Boolean = pluginHeld.containsMatchIn(r)
+
     fun canImportAgain(d: Decision): Boolean {
         val r = d.reason
         return d.downloadId > 0 &&
@@ -137,7 +158,8 @@ object DecisionRules {
                     notPlain.containsMatchIn(r) ||
                     noAccess.containsMatchIn(r) ||
                     gaveUp.containsMatchIn(r) ||
-                    slowRead.containsMatchIn(r)
+                    slowRead.containsMatchIn(r) ||
+                    isPluginHeld(r)
             )
     }
 
@@ -162,6 +184,9 @@ object DecisionRules {
 
     fun fix(d: Decision): DecisionFix {
         val r = d.reason
+        if (d.downloadId > 0 && isPluginHeld(r)) {
+            return if (d.kind == "movie" && d.importFile.isNotEmpty()) DecisionFix.IMPORT else DecisionFix.AGAIN
+        }
         if (noSaveFolder(r) || isUnreadFolder(r)) return DecisionFix.FOLDER
         if (d.inTheWay && d.downloadId > 0) return DecisionFix.REPLACE
         if (d.kind == "movie" && d.downloadId > 0 && isEditionRefusal(r)) return DecisionFix.EDITION
@@ -190,6 +215,7 @@ object DecisionRules {
             "not_sent" -> WhyKind.NOT_SENT
             "link_refused" -> WhyKind.LINK_REFUSED
             "taken" -> WhyKind.TAKEN
+            "other" -> WhyKind.OTHER
             else -> WhyKind.RAN_OUT
         }
 
@@ -200,10 +226,8 @@ object DecisionRules {
         if (kind == ReasonKind.EDITION) return ReasonLine(ReasonLineKind.EDITION_UNKNOWN, why = why)
         if (kind == ReasonKind.COPY) return ReasonLine(ReasonLineKind.COPY_IN_PLACE, why = why)
         if (kind == ReasonKind.TAKEN && d.reason.isEmpty()) return ReasonLine(ReasonLineKind.WHY, why = why)
-        if (d.why == "link_refused" &&
-            d.reason.isNotEmpty()
-        ) {
-            return ReasonLine(ReasonLineKind.SERVER, d.reason.removePrefix("not sent: "), why)
+        if (d.why == "link_refused" && d.reason.isNotBlank()) {
+            return ReasonLine(ReasonLineKind.SERVER, notSent.replace(d.reason, "").replaceFirstChar { it.uppercase() }, why)
         }
         if (kind == ReasonKind.NO_MATCH) {
             val line =
@@ -216,6 +240,42 @@ object DecisionRules {
         }
         if (d.reason.isNotBlank()) return ReasonLine(ReasonLineKind.SERVER, plainReason(d.reason), why)
         return ReasonLine(ReasonLineKind.WHY, why = why)
+    }
+
+    private fun whyLine(d: Decision): ReasonLine {
+        val why = whyOf(d)
+        val reason = d.reason.trim()
+        val general = ReasonLine(ReasonLineKind.WHY, why = why)
+        return when {
+            reason.isEmpty() -> general
+            why == WhyKind.OTHER -> reasonLine(d)
+            why == WhyKind.NOT_SENT && !notSent.containsMatchIn(reason) -> reasonLine(d)
+            why == WhyKind.NOT_REPLACED && neverSeen.containsMatchIn(reason) ->
+                ReasonLine(ReasonLineKind.SERVER, plainReason(reason), why)
+            else -> general
+        }
+    }
+
+    private fun distinctWords(lines: List<ReasonLine>): List<ReasonLine> =
+        lines.distinctBy { if (it.kind == ReasonLineKind.WHY) it else it.copy(why = WhyKind.OTHER) }
+
+    fun why(items: List<Decision>): DecisionWhy {
+        val lines = distinctWords(items.map { whyLine(it) })
+        val reason =
+            items
+                .firstOrNull()
+                ?.reason
+                .orEmpty()
+                .trim()
+        return DecisionWhy(lines, if (lines.any { it.text == reason }) "" else reason)
+    }
+
+    fun review(items: List<Decision>): ReviewLine? {
+        val lead = items.firstOrNull() ?: return null
+        val lines = distinctWords(items.map { reasonLine(it) })
+        val pack = lines.size > 1 && lead.pack.isNotEmpty() && (lead.kind == "show" || lead.kind == "artist")
+        if (!pack) return ReviewLine(lines.first())
+        return ReviewLine(lines.first(), items.size, lead.pack.size, lead.kind == "artist")
     }
 
     fun plainReason(reason: String): String {
@@ -288,7 +348,7 @@ object DecisionRules {
                 DecisionFix.MATCH -> DecisionHint.MATCH_BY_HAND
                 else -> DecisionHint.NONE
             }
-        return DecisionPlan(fix, lead, beside, more, d.releaseId > 0, hint)
+        return DecisionPlan(fix, lead, beside, more, d.releaseId > 0, hint, isPluginHeld(d.reason))
     }
 }
 

@@ -617,7 +617,7 @@ private fun DownloadRowCard(
                         "· $second",
                         style = MaterialTheme.typography.labelMedium,
                         color = problem?.let { toneColor(it.tone) } ?: muted,
-                        maxLines = 1,
+                        maxLines = if (item.review == null) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

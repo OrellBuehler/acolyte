@@ -41,6 +41,7 @@ data class DownloadItem(
     val selectable: Boolean,
     val trackerLine: String = "",
     val copies: List<DownloadCopy> = emptyList(),
+    val review: ReviewLine? = null,
 ) {
     val barTone: Tone get() = bar.tone
 }
@@ -294,6 +295,7 @@ internal object DownloadsDerive {
             protocol = DownloadRules.protocolOf(r),
             actions = if (manager) DownloadRules.actions(r, canSettings) else emptyList(),
             decisions = decisions,
+            review = if (stage == QueueStage.DECIDE) DecisionRules.review(decisions) else null,
             selectable = manager && r.id >= 0 && (r.canAct || DownloadRules.clientOk(r)),
         )
     }

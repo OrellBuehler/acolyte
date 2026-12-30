@@ -433,6 +433,7 @@ extension ClientNoteInfo {
 
 extension DownloadItemInfo {
     var secondLine: String {
+        if let review { return review.message }
         if let problem { return problem.kind.label }
         if let note { return note.message }
         return ""
@@ -607,7 +608,7 @@ extension DetailNoticeKind {
 extension WhyKindInfo {
     var message: String {
         switch self {
-        case .ranOut: L10n.tr("downloads.why.ran.out")
+        case .ranOut, .other: L10n.tr("downloads.why.ran.out")
         case .conflict: L10n.tr("downloads.why.conflict")
         case .notReplaced: L10n.tr("downloads.why.not.replaced")
         case .notSent: L10n.tr("downloads.why.not.sent")
@@ -632,11 +633,20 @@ extension ReasonLineInfo {
     }
 }
 
+extension ReviewLineInfo {
+    var message: String {
+        if total == 0 { return line.message }
+        return tracks
+            ? L10n.format("downloads.decide.pack.tracks", waiting, total)
+            : L10n.format("downloads.decide.pack.episodes", waiting, total)
+    }
+}
+
 extension DecisionStepKind {
-    var label: String {
+    func label(anyway: Bool) -> String {
         switch self {
         case .search: L10n.tr("downloads.decide.search")
-        case .importAgain: L10n.tr("downloads.decide.import.again")
+        case .importAgain: anyway ? L10n.tr("acq.mv.import.anyway") : L10n.tr("downloads.decide.import.again")
         case .importFile: L10n.tr("downloads.decide.import.file")
         case .setEdition: L10n.tr("downloads.decide.set.edition")
         case .openVersions: L10n.tr("downloads.decide.versions")

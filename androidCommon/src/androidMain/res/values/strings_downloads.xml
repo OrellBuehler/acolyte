@@ -244,4 +244,18 @@
     <string name="downloads_problem_waiting_for_files">Waiting for files</string>
     <string name="downloads_action_open_downloaders">Open Downloaders</string>
     <string name="downloads_cannot_change">HolyArrs cannot change this one</string>
+    <string name="downloads_reason_reading">Reading the download folder…</string>
+    <string name="downloads_reason_edition">Edition unknown, so the file couldn\'t be placed.</string>
+    <string name="downloads_reason_copy">This file can\'t replace the copy already here. It belongs in another Version.</string>
+    <string name="downloads_reason_no_match_movie">No file in the download matched this movie.</string>
+    <string name="downloads_reason_no_match_episode">No file in the download matched an episode.</string>
+    <string name="downloads_reason_no_match_track">No file in the download matched a track.</string>
+    <string name="downloads_why_ran_out">HolyArrs ran out of Releases that pass the Pick rules.</string>
+    <string name="downloads_why_conflict">The import could not finish on its own.</string>
+    <string name="downloads_why_not_replaced">Its download was removed outside HolyArrs and is not replaced by itself (setting).</string>
+    <string name="downloads_why_not_sent">No Downloader could take it: check the tags on the title and your Downloaders.</string>
+    <string name="downloads_why_link_refused">The Downloader never got it: the Release link led to an address HolyArrs may not reach.</string>
+    <string name="downloads_why_taken">Another app took the files before HolyArrs could import them.</string>
+    <string name="downloads_decide_pack_episodes">%1$d of the %2$d episodes in this download need a decision.</string>
+    <string name="downloads_decide_pack_tracks">%1$d of the %2$d tracks in this download need a decision.</string>
 </resources>

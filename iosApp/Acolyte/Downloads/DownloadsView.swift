@@ -604,7 +604,7 @@ private struct DownloadRowView: View {
                 Text("· " + item.secondLine)
                     .font(.caption)
                     .foregroundStyle(item.problem?.tone.labelColor ?? Theme.textMuted)
-                    .lineLimit(1)
+                    .lineLimit(item.review == nil ? 1 : 2)
             }
         }
     }

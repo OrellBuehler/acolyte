@@ -307,6 +307,7 @@ enum WhyKindInfo: String, Hashable, Sendable {
     case notSent = "notsent"
     case linkRefused = "linkrefused"
     case taken
+    case other
 }
 
 enum DecideKind: Hashable, Sendable {
@@ -324,12 +325,20 @@ struct ReasonLineInfo: Hashable, Sendable {
     let why: WhyKindInfo
 }
 
+struct ReviewLineInfo: Hashable, Sendable {
+    let line: ReasonLineInfo
+    let waiting: Int
+    let total: Int
+    let tracks: Bool
+}
+
 struct DecisionPlanInfo: Hashable, Sendable {
     let lead: DecisionStepKind
     let beside: DecisionStepKind?
     let more: [DecisionStepKind]
     let turnDown: Bool
     let hint: DecisionHintKind
+    let importAnyway: Bool
 }
 
 struct DecisionInfo: Identifiable, Hashable, Sendable {
@@ -349,9 +358,7 @@ struct DecisionInfo: Identifiable, Hashable, Sendable {
     let packTotal: Int
     let episodeLabel: String
     let episodeName: String
-    let reason: String
     let reasonLine: ReasonLineInfo
-    let why: WhyKindInfo
     let plan: DecisionPlanInfo
 
     var id: Int64 { slotId }
@@ -363,6 +370,8 @@ struct DecisionGroupInfo: Identifiable, Hashable, Sendable {
     let items: [DecisionInfo]
     let pack: Bool
     let packImportAgain: Bool
+    let whyLines: [ReasonLineInfo]
+    let whyReason: String
 
     var id: String { key }
 }
@@ -375,6 +384,7 @@ struct DownloadItemInfo: Identifiable, Hashable, Sendable {
     let word: StatusWordKind
     let note: RowNoteInfo?
     let problem: RowProblemInfo?
+    let review: ReviewLineInfo?
     let detail: RowDetailInfo?
     let barTone: ToneKind
     let tone: ToneKind

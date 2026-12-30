@@ -115,7 +115,7 @@ struct DownloadDetailSheet: View {
                 Text(item.healthLine)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(item.tone.labelColor)
-                if let problem = item.problem {
+                if item.review == nil, let problem = item.problem {
                     Text(problem.kind.label)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(problem.tone.labelColor)
@@ -812,13 +812,13 @@ private struct DecisionCardView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(busy || (leadStep == .importAgain && lead.reading))
             if !group.pack, let beside = lead.plan.beside {
-                Button(beside.label) { run(beside) }
+                Button(beside.label(anyway: lead.plan.importAnyway)) { run(beside) }
                     .buttonStyle(.bordered)
                     .disabled(busy || (beside == .importAgain && lead.reading))
             }
             Menu {
                 ForEach(moreSteps, id: \.self) { step in
-                    Button(step.label) { run(step) }
+                    Button(step.label(anyway: lead.plan.importAnyway)) { run(step) }
                 }
                 if lead.plan.turnDown {
                     Button(group.pack ? L10n.tr("downloads.decide.pack.turn.down") : L10n.tr("downloads.decide.turn.down")) {
@@ -849,15 +849,17 @@ private struct DecisionCardView: View {
 
     private var leadLabel: String {
         if group.pack && leadStep == .search { return L10n.tr("downloads.decide.pack.search") }
-        return leadStep.label
+        return leadStep.label(anyway: lead.plan.importAnyway)
     }
 
     private var whyBlock: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(lead.why.message)
-                .font(.footnote)
-            if !lead.reason.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text(lead.reason)
+            ForEach(group.whyLines, id: \.self) { line in
+                Text(line.message)
+                    .font(.footnote)
+            }
+            if !group.whyReason.isEmpty {
+                Text(group.whyReason)
                     .font(.footnote)
                     .foregroundStyle(Theme.textMuted)
             }

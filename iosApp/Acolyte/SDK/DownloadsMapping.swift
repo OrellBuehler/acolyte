@@ -391,6 +391,7 @@ extension Mapping {
             word: StatusWordKind(rawValue: key(i.word)) ?? .done,
             note: i.note.flatMap { rowNote($0) },
             problem: i.problem.flatMap { rowProblem($0) },
+            review: i.review.map { reviewLine($0) },
             detail: i.detail.flatMap { rowDetail($0) },
             barTone: tone(i.barTone),
             tone: tone(i.tone),
@@ -435,32 +436,47 @@ extension Mapping {
         if items.isEmpty { return [] }
         let groups = DecisionRules.shared.groups(items: items)
         return groups.map { group in
-            DecisionGroupInfo(
+            let why = DecisionRules.shared.why(items: group.items)
+            return DecisionGroupInfo(
                 key: group.key,
                 lead: decision(group.lead),
                 items: group.items.map { decision($0) },
                 pack: group.pack,
-                packImportAgain: group.packImportAgain
+                packImportAgain: group.packImportAgain,
+                whyLines: why.lines.map { reasonLine($0) },
+                whyReason: why.reason
             )
         }
+    }
+
+    static func reasonLine(_ line: ReasonLine) -> ReasonLineInfo {
+        ReasonLineInfo(
+            kind: ReasonLineKindInfo(rawValue: key(line.kind)) ?? .why,
+            text: line.text,
+            why: WhyKindInfo(rawValue: key(line.why)) ?? .ranOut
+        )
+    }
+
+    static func reviewLine(_ review: ReviewLine) -> ReviewLineInfo {
+        ReviewLineInfo(
+            line: reasonLine(review.line),
+            waiting: Int(review.waiting),
+            total: Int(review.total),
+            tracks: review.tracks
+        )
     }
 
     static func decision(_ d: Decision) -> DecisionInfo {
         let rules = DecisionRules.shared
         let plan = rules.plan(d: d)
-        let line = rules.reasonLine(d: d)
         let steps = plan.more.compactMap { DecisionStepKind(rawValue: key($0)) }
         let planInfo = DecisionPlanInfo(
             lead: DecisionStepKind(rawValue: key(plan.lead)) ?? .search,
             beside: plan.beside.flatMap { DecisionStepKind(rawValue: key($0)) },
             more: steps,
             turnDown: plan.turnDown,
-            hint: DecisionHintKind(rawValue: key(plan.hint)) ?? DecisionHintKind.none
-        )
-        let reason = ReasonLineInfo(
-            kind: ReasonLineKindInfo(rawValue: key(line.kind)) ?? .why,
-            text: line.text,
-            why: WhyKindInfo(rawValue: key(line.why)) ?? .ranOut
+            hint: DecisionHintKind(rawValue: key(plan.hint)) ?? DecisionHintKind.none,
+            importAnyway: plan.importAnyway
         )
         return DecisionInfo(
             slotId: d.slotId,
@@ -479,9 +495,7 @@ extension Mapping {
             packTotal: d.pack.count,
             episodeLabel: d.episode?.label ?? "",
             episodeName: d.episode?.name ?? "",
-            reason: d.reason,
-            reasonLine: reason,
-            why: WhyKindInfo(rawValue: key(rules.whyOf(d: d))) ?? .ranOut,
+            reasonLine: reasonLine(rules.reasonLine(d: d)),
             plan: planInfo
         )
     }

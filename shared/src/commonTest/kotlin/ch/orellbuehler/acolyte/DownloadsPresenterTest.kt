@@ -38,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal fun FakeServer.recorded(): List<Recorded> {
@@ -145,6 +146,14 @@ class DownloadsPresenterTest {
             val heat = state.items[0]
             assertEquals(StatusWord.DOWNLOADING, heat.word)
             assertEquals(StatusWord.REVIEW, state.items[4].word)
+            assertNull(heat.review)
+            assertEquals(
+                "No other Release passed.",
+                state.items[4]
+                    .review
+                    ?.line
+                    ?.text,
+            )
             assertEquals("/api/v1/artwork/heat.jpg", heat.poster)
             assertEquals(1, heat.decisions.size)
             assertEquals("Heat (1995)", heat.name)
@@ -463,6 +472,8 @@ class DownloadsPresenterTest {
             assertEquals("949", s.presenter.titleLink(40)?.tmdb)
             assertEquals("movie", s.presenter.titleLink(40)?.kind)
             assertEquals(1, s.server.requests.count { it.path == "/api/v1/titles/40" })
+            s.server.json("GET", "/api/v1/titles/41", """{"id":41,"kind":"show","name":"Lost","ids":{"tmdb":"501","tvdb":"501"}}""")
+            assertEquals("" to 41L, s.presenter.titleLink(41)?.let { it.tmdb to it.libraryId })
         }
 
     private val readOnly =
