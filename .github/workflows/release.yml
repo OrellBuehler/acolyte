@@ -42,6 +42,16 @@ on:
           - androidtv
           - ios
           - tvos
+      # GitHub sometimes has no free Xcode 27 Mac for hours and drops the job. The
+      # app builds with Xcode 26 too, and the macos-26 image is another pool.
+      mac:
+        description: 'GitHub Mac image for the iOS and tvOS builds'
+        required: false
+        default: xcode-27
+        type: choice
+        options:
+          - xcode-27
+          - macos-26
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -497,7 +507,7 @@ jobs:
     # GitHub's arm64 Xcode 27 image, matching the iOS PR build (ios.yml). It
     # carries the Xcode 27.0 GM alongside 27.1/27.2 previews; the ios-setup
     # action pins and verifies the GM.
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac || 'xcode-27' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -594,6 +604,9 @@ jobs:
 
       - name: Set up the Xcode runner
         uses: ./.github/actions/ios-setup
+        with:
+          xcode-version: ${{ inputs.mac == 'macos-26' && '26.6' || '27.0' }}
+          xcode-build: ${{ inputs.mac == 'macos-26' && '17F113' || '27A266a' }}
 
       # The app links the KMP shared framework, so build and stage it for the
       # Release/device archive (mirrors the debug/simulator steps in ios.yml).
@@ -836,7 +849,7 @@ jobs:
     # GitHub's arm64 Xcode 27 image, matching the tvOS PR build (ios.yml). It
     # carries the Xcode 27.0 GM alongside 27.1/27.2 previews; the ios-setup
     # action pins and verifies the GM.
-    runs-on: xcode-27
+    runs-on: ${{ inputs.mac || 'xcode-27' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -938,6 +951,9 @@ jobs:
 
       - name: Set up the Xcode runner
         uses: ./.github/actions/ios-setup
+        with:
+          xcode-version: ${{ inputs.mac == 'macos-26' && '26.6' || '27.0' }}
+          xcode-build: ${{ inputs.mac == 'macos-26' && '17F113' || '27A266a' }}
 
       # The app links the KMP shared framework, so build and stage it for the
       # Release/device archive (mirrors the debug/simulator steps in ios.yml).
