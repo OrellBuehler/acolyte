@@ -1,79 +1,98 @@
-import AVKit
 import SwiftUI
+import WebKit
 
 struct TrailerPlayerView: View {
-    let source: TrailerSourceInfo
-    let store: TitleStore
-    @State private var player = AVPlayer()
+    let trailer: TrailerVideo
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Theme.background.ignoresSafeArea()
-            VideoPlayer(player: player).ignoresSafeArea()
-            Button {
-                player.pause()
-                dismiss()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title)
-                    .foregroundStyle(Theme.onArt)
-                    .accessibilityLabel(L10n.tr("title.close"))
-            }
-            .padding(Theme.Spacing.large)
-            if !source.youTubeURL.isEmpty {
-                Button { openYouTube() } label: {
-                    Label(L10n.tr("title.watch.on.youtube"), systemImage: "arrow.up.right.square")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.onArt)
-                        .padding(.horizontal, Theme.Spacing.medium)
-                        .padding(.vertical, Theme.Spacing.small)
-                        .background(Theme.artScrim, in: Capsule())
+        NavigationStack {
+            VStack(spacing: Theme.Spacing.large) {
+                Spacer()
+                YouTubePlayer(key: trailer.key) { openURL($0) }
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                if let url = TitleText.youTube(trailer.key) {
+                    Button { openURL(url) } label: {
+                        Label(L10n.tr("title.watch.on.youtube"), systemImage: "arrow.up.right.square")
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .padding(Theme.Spacing.large)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                Spacer()
+                VStack(spacing: Theme.Spacing.small) {
+                    Text(L10n.tr("title.trailer.youtube.note")).foregroundStyle(Theme.textMuted)
+                    link("title.trailer.youtube.terms", "https://www.youtube.com/t/terms")
+                    link("title.trailer.youtube.privacy", "https://policies.google.com/privacy")
+                }
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Theme.Spacing.screen)
+            }
+            .padding(.bottom, Theme.Spacing.large)
+            .frame(maxWidth: .infinity)
+            .background(Theme.background)
+            .navigationTitle(L10n.tr("title.trailer"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.tr("title.close")) { dismiss() }
+                }
             }
         }
-        .preferredColorScheme(.dark)
-        .task { await play() }
-        .onDisappear { player.pause() }
     }
 
-    private var streams: [ImageRequestInfo] {
-        var out: [ImageRequestInfo] = []
-        if let url = URL(string: source.hls), !source.hls.isEmpty { out.append(ImageRequestInfo(url: url, headers: [:])) }
-        if let url = URL(string: source.mp4), !source.mp4.isEmpty { out.append(ImageRequestInfo(url: url, headers: [:])) }
-        if !source.relay.isEmpty, let relay = store.mediaRequest(source.relay) { out.append(relay) }
-        return out
+    @ViewBuilder
+    private func link(_ label: String, _ address: String) -> some View {
+        if let url = URL(string: address) { Link(L10n.tr(label), destination: url) }
+    }
+}
+
+private struct YouTubePlayer: UIViewRepresentable {
+    let key: String
+    let open: @MainActor (URL) -> Void
+
+    func makeCoordinator() -> YouTubePlayerDelegate { YouTubePlayerDelegate(open: open) }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.preferences.isElementFullscreenEnabled = true
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.navigationDelegate = context.coordinator
+        view.uiDelegate = context.coordinator
+        view.scrollView.isScrollEnabled = false
+        view.isOpaque = false
+        view.backgroundColor = .clear
+        if let request = TitleText.youTubePlayer(key) { view.load(request) }
+        return view
     }
 
-    private func play() async {
-        for stream in streams {
-            let options: [String: Any]? = stream.headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": stream.headers]
-            let item = AVPlayerItem(asset: AVURLAsset(url: stream.url, options: options))
-            player.replaceCurrentItem(with: item)
-            player.play()
-            if await ready(item) { return }
-        }
-        openYouTube()
+    func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+@MainActor
+private final class YouTubePlayerDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
+    private let open: @MainActor (URL) -> Void
+
+    init(open: @escaping @MainActor (URL) -> Void) {
+        self.open = open
     }
 
-    private func ready(_ item: AVPlayerItem) async -> Bool {
-        for _ in 0 ..< 60 {
-            switch item.status {
-            case .readyToPlay: return true
-            case .failed: return false
-            default: try? await Task.sleep(for: .milliseconds(200))
-            }
-            if Task.isCancelled { return true }
-        }
-        return false
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard action.targetFrame?.isMainFrame == true, let url = action.request.url, !url.path.hasPrefix("/embed/") else { return .allow }
+        open(url)
+        return .cancel
     }
 
-    private func openYouTube() {
-        player.pause()
-        if let url = URL(string: source.youTubeURL), !source.youTubeURL.isEmpty { openURL(url) }
-        dismiss()
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for action: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if let url = action.request.url { open(url) }
+        return nil
     }
 }

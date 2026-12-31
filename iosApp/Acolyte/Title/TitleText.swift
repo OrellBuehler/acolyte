@@ -2,6 +2,19 @@ import Foundation
 import SwiftUI
 
 enum TitleText {
+    static func youTube(_ key: String) -> URL? { URL(string: "https://www.youtube.com/watch?v=\(key)") }
+
+    static func youTubeApp(_ key: String) -> URL? { URL(string: "youtube://watch/\(key)") }
+
+    static func youTubePlayer(_ key: String) -> URLRequest? {
+        guard let app = Bundle.main.bundleIdentifier?.lowercased(),
+              let url = URL(string: "https://www.youtube-nocookie.com/embed/\(key)?playsinline=1&autoplay=1&rel=0")
+        else { return nil }
+        var request = URLRequest(url: url)
+        request.setValue("https://\(app)/", forHTTPHeaderField: "Referer")
+        return request
+    }
+
     static func library(_ status: LibraryStatusInfo) -> String {
         switch status.label {
         case .inlibrary: L10n.tr("title.state.in.library")
@@ -83,7 +96,6 @@ enum TitleText {
         case .relinked: return L10n.tr("cleanup.relinked")
         case .added: return L10n.format("title.note.added", f.text)
         case .allowedagain: return L10n.format("titles.allowed.again", f.text)
-        case .trailerstarted: return L10n.tr("titlepage.note.trailer.started")
         case .leftoverdeleted: return L10n.tr("titlepage.note.leftover.deleted")
         case .leftoverversion: return L10n.format("titlepage.note.leftover.version", f.text)
         case .versionstopped: return L10n.format("titlepage.note.version.stopped", f.text)

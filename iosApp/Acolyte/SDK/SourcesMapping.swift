@@ -119,27 +119,10 @@ extension Mapping {
             originalProtocol: f.originalProtocol,
             originalDownloaderId: f.originalDownloaderId,
             hadSeedGoal: f.hadSeedGoal,
-            isSite: f.isSite,
             isRss: f.isRss,
-            showSiteFormat: f.showSiteFormat,
-            formatLocked: f.formatLocked,
-            siteLocked: f.siteLocked,
-            showLoginChoice: f.showLoginChoice,
-            loginIsPassword: f.loginIsPassword,
-            userLabel: f.userLabel,
-            showName: f.showName,
-            nameLabel: f.nameLabel,
-            nameHint: f.nameHint,
-            showSecret: f.showSecret,
-            secretLabel: f.secretLabel,
-            secretHint: f.secretHint,
             keyLabel: f.keyLabel,
             keyHint: f.keyHint,
-            experimental: f.experimental,
-            siteKnown: f.builtIn != nil,
             showFreeleech: f.showFreeleech,
-            showUser: f.showUser,
-            showAgent: f.showAgent,
             showProtocol: f.showProtocol,
             showSearchUse: f.showSearchUse,
             showSeeders: f.showSeeders,
@@ -214,27 +197,7 @@ extension Mapping {
             saveError: error(s.saveError),
             notice: sourceNotice(s.notice),
             hasRows: s.hasRows,
-            canAdd: s.canAdd,
-            sites: s.sites.map { SourceSiteInfo(id: $0.id, name: $0.name, experimental: $0.experimental) },
-            sitesLoaded: s.sitesLoaded,
-            sitesMissing: s.sitesMissing,
-            sitesBusy: s.sitesBusy,
-            sitesError: error(s.sitesError),
-            signIn: s.signIn.map { sourceSignIn($0) }
-        )
-    }
-
-    private static func sourceSignIn(_ p: SettingsSourceSignInPrompt) -> SourceSignInInfo {
-        SourceSignInInfo(
-            id: p.id,
-            name: p.name,
-            step: p.step,
-            picture: p.asksPicture ? Data(base64Encoded: p.pictureBase64, options: .ignoreUnknownCharacters) ?? Data() : nil,
-            asksCode: p.asksCode,
-            failed: p.failed,
-            error: error(p.error),
-            busy: p.busy,
-            isOver: p.isOver
+            canAdd: s.canAdd
         )
     }
 

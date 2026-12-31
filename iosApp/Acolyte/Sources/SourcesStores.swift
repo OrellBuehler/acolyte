@@ -24,20 +24,7 @@ final class SourcesStore {
 
     func startAdd() {
         driver.startAdd()
-        readSites(refresh: false)
     }
-
-    func readSites(refresh: Bool) {
-        let driver = self.driver
-        Task { await driver.readSites(refresh: refresh) }
-    }
-
-    func answerSignIn(_ answer: String, _ code: String) {
-        let driver = self.driver
-        Task { await driver.answerSignIn(answer, code) }
-    }
-
-    func closeSignIn() { driver.closeSignIn() }
 
     func startChange(_ id: Int64) { driver.startChange(id) }
 
@@ -46,10 +33,6 @@ final class SourcesStore {
     func settled(_ form: SourceFormInfo) -> SourceFormInfo { driver.settled(form) }
 
     func withFormat(_ form: SourceFormInfo, _ format: String) -> SourceFormInfo { driver.withFormat(form, format) }
-
-    func withSite(_ form: SourceFormInfo, _ site: String) -> SourceFormInfo { driver.withSite(form, site) }
-
-    func withLogin(_ form: SourceFormInfo, _ login: String) -> SourceFormInfo { driver.withLogin(form, login) }
 
     func withKind(_ form: SourceFormInfo, _ kind: String, _ on: Bool) -> SourceFormInfo { driver.withKind(form, kind, on) }
 

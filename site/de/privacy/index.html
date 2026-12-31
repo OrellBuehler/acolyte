@@ -45,7 +45,7 @@
   <div class="wrap">
     <header class="doc-head">
       <h1>Datenschutzerklärung</h1>
-      <p class="meta">Acolyte für Android, iPhone, Apple TV und Android TV &middot; Gültig ab 6. Dezember 2026</p>
+      <p class="meta">Acolyte für Android, iPhone, Apple TV und Android TV &middot; Gültig ab 30. Dezember 2026</p>
       <p class="lead">Kurz gesagt: Acolyte hat keine eigenen Server, und die Entwicklung erhält keine Daten aus der App. Diese Seite sagt, was die App auf deinem Gerät macht und welche wenigen Stellen sie ausser deinem eigenen Server erreichen kann.</p>
     </header>
 
@@ -169,12 +169,17 @@
               <td>Deine IP-Adresse, zu welchem Video das Bild gehört, und die üblichen Angaben einer Webanfrage.</td>
             </tr>
             <tr>
-              <td><strong>YouTube-Videoserver (Google)</strong></td>
-              <td>Wenn du einen Trailer abspielst. Dein Server findet den Trailer und gibt der App eine Stream-Adresse auf YouTubes Servern, die die App direkt abspielt. Klappt das nicht, versucht die App das Relay deines Servers, und wenn auch das nicht klappt, öffnet sie die YouTube-Seite im Browser oder in der YouTube-App. Konten, die dein Server als Kinder-Konten führt, und Titel ohne TMDB-Eintrag erhalten nur den YouTube-Link.</td>
+              <td><strong>YouTube-Player (Google)</strong>, <code>www.youtube-nocookie.com</code>, nur iPhone</td>
+              <td>Wenn du auf dem iPhone einen Trailer abspielst. Der eigene Player von YouTube öffnet sich in der App, im erweiterten Datenschutzmodus von YouTube, und die App löscht die Cookies des Players, wenn du ihn schliesst. Die Apple-TV-App öffnet stattdessen die YouTube-App.</td>
+              <td>Deine IP-Adresse, das Video, dass die Anfrage von Acolyte kommt, und was der Player selbst erfasst. Es gelten die <a href="https://www.youtube.com/t/terms">Nutzungsbedingungen von YouTube</a> und die <a href="https://policies.google.com/privacy">Datenschutzerklärung von Google</a>.</td>
+            </tr>
+            <tr>
+              <td><strong>YouTube-Videoserver (Google)</strong>, nur Android</td>
+              <td>Wenn du auf Android einen Trailer abspielst. Dein Server findet den Trailer und gibt der App eine Stream-Adresse auf YouTubes Servern, die die App direkt abspielt. Klappt das nicht, versucht die App das Relay deines Servers, und wenn auch das nicht klappt, öffnet sie die YouTube-Seite im Browser oder in der YouTube-App. Konten, die dein Server als Kinder-Konten führt, und Titel ohne TMDB-Eintrag erhalten nur den YouTube-Link.</td>
               <td>Deine IP-Adresse und die Videoanfrage. Wenn die YouTube-Seite sich öffnet, gilt deren eigene Datenschutzerklärung.</td>
             </tr>
             <tr>
-              <td><strong>Websites, die du öffnest</strong>: IMDb, TMDB, Trakt, Letterboxd; HolyArrs-Dokumentation und GitHub-Seiten; Seiten für Schlüssel von TMDB, TheTVDB, MDBList und fanart.tv; HolyArrs-Unterstützungsseiten; Plex-Anmeldung</td>
+              <td><strong>Websites, die du öffnest</strong>: IMDb, TMDB, Trakt, Letterboxd; YouTube für Trailer; HolyArrs-Dokumentation und GitHub-Seiten; Seiten für Schlüssel von TMDB, TheTVDB, MDBList und fanart.tv; HolyArrs-Unterstützungsseiten (nur Android); Plex-Anmeldung</td>
               <td>Nur wenn du einen solchen Link antippst. Sie öffnen sich im Browser oder in einer anderen App, ausserhalb von Acolyte. Die meisten stehen auf Titelseiten oder in den Servereinstellungen für Verwaltende.</td>
               <td>Die geöffnete Adresse (bei einem Titel-Link enthält sie die Titel-ID) und was dein Browser sendet. Es gelten deren eigene Datenschutzerklärungen.</td>
             </tr>
@@ -225,7 +230,7 @@
 
       <h2 id="contact">11. Kontakt</h2>
       <p>Für Fragen zum Datenschutz eröffne ein Issue unter <a href="https://github.com/OrellBuehler/acolyte/issues">github.com/OrellBuehler/acolyte/issues</a>. Issues sind dort öffentlich, schreibe also keine Passwörter, API-Schlüssel oder private Serveradressen hinein. Muss etwas privat bleiben, sag es im Issue, dann suche ich einen anderen Weg.</p>
-      <p class="meta">Gültig ab 6. Dezember 2026.</p>
+      <p class="meta">Gültig ab 30. Dezember 2026.</p>
     </div>
   </div>
 </main>

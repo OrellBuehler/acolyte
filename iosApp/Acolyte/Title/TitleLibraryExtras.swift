@@ -121,45 +121,6 @@ struct HeldBetterSheet: View {
     }
 }
 
-struct SavedTrailerRowView: View {
-    let info: TitleInfo
-    let store: TitleStore
-
-    var body: some View {
-        if let row = info.trailerRow {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.tr("titlepage.trailer")).font(.subheadline.weight(.semibold))
-                    Text(words(row)).font(.footnote).foregroundStyle(Theme.textMuted)
-                }
-                Spacer()
-                if row.canDownload {
-                    Button(row.again ? L10n.tr("titlepage.trailer.again") : L10n.tr("titlepage.trailer.download")) {
-                        store.run { await $0.saveTrailer() }
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(info.trailerAsking || row.saving)
-                }
-            }
-            .task(id: row.saving) {
-                if row.saving { await store.driver.pollTrailer() }
-            }
-        }
-    }
-
-    private func words(_ row: TrailerRowInfo) -> String {
-        switch row.word {
-        case .saving: L10n.tr("titlepage.trailer.saving")
-        case .saved: L10n.tr("titlepage.trailer.saved")
-        case .savedat: L10n.format("titlepage.trailer.saved.at", "\(row.height)p")
-        case .present: L10n.tr("titlepage.trailer.present")
-        case .none: L10n.tr("titlepage.trailer.none")
-        case .failed: L10n.tr("titlepage.trailer.failed")
-        case .missing: L10n.tr("titlepage.trailer.missing")
-        }
-    }
-}
-
 struct VersionStopButtons: View {
     let version: TitleVersionInfo
     let store: TitleStore
