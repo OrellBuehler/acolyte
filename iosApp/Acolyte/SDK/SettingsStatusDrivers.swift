@@ -2,10 +2,12 @@
 import Foundation
 
 final class HealthDriver: @unchecked Sendable {
+    let reauth: ReauthDriver
     private let presenter: HealthPresenter
 
     init(presenter: HealthPresenter) {
         self.presenter = presenter
+        reauth = ReauthDriver(gate: presenter.reauth)
     }
 
     func watch(deliver: @MainActor @Sendable (HealthInfo) -> Void) async {
@@ -51,8 +53,16 @@ final class HealthDriver: @unchecked Sendable {
         do { try await presenter.setMode(mode: Mapping.kotlinStatusMode(mode)) } catch {}
     }
 
-    func installNow() async {
-        do { try await presenter.installNow() } catch {}
+    func askInstall() {
+        presenter.askInstall()
+    }
+
+    func closePrompt() {
+        presenter.closePrompt()
+    }
+
+    func acceptPrompt() async {
+        do { try await presenter.acceptPrompt() } catch {}
     }
 
     func goBack() async {

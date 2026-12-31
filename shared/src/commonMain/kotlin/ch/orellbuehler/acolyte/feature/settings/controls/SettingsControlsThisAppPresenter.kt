@@ -62,7 +62,19 @@ data class SettingsControlsProxyForm(
     val password: String = "",
     val bypass: String = "",
     val bypassLocal: Boolean = true,
-)
+) {
+    internal val address: Triple<String, String, Int?>
+        get() =
+            Triple(
+                type,
+                host
+                    .trim()
+                    .removePrefix("[")
+                    .removeSuffix("]")
+                    .lowercase(),
+                port.toIntOrNull(),
+            )
+}
 
 enum class SettingsControlsSavedKind {
     HISTORY,
@@ -136,7 +148,10 @@ data class SettingsControlsThisAppState(
 
     val canSaveProxy: Boolean get() = proxyLoaded && proxyChanged && proxyValid && !proxySaving
 
-    val proxyPasswordHint: Boolean get() = proxyPasswordSaved
+    val proxyPasswordHint: Boolean get() = proxyPasswordSaved && !proxyPasswordAgain
+
+    val proxyPasswordAgain: Boolean
+        get() = proxyPasswordSaved && proxyOn && proxy.username.isNotEmpty() && proxy.address != proxySaved.address
 
     private companion object {
         const val MAX_PORT = 65535
@@ -325,15 +340,22 @@ class SettingsControlsThisAppPresenter internal constructor(
             }
         val body =
             SettingsProxy(form.type, form.host.trim(), form.port.toIntOrNull() ?: 0, form.username, password, form.bypass, form.bypassLocal)
-        mutableState.update { it.copy(proxySaving = true, proxyError = null) }
-        when (val result = api.result(SettingsControlsEndpoints.changeProxy, body)) {
-            is ApiResult.Ok -> {
-                mutableState.update { it.copy(proxySaving = false) }
-                takeProxy(result.value)
-                val kind = if (result.value.type.isNotEmpty()) SettingsControlsSavedKind.PROXY_ON else SettingsControlsSavedKind.PROXY_OFF
-                mutableState.update { it.copy(saved = SettingsControlsSaved(++notices, kind)) }
+        reauth.guardError(onFailure = { error -> mutableState.update { it.copy(proxyError = error) } }) {
+            mutableState.update { it.copy(proxySaving = true, proxyError = null) }
+            when (val result = api.result(SettingsControlsEndpoints.changeProxy, body)) {
+                is ApiResult.Ok -> {
+                    mutableState.update { it.copy(proxySaving = false) }
+                    takeProxy(result.value)
+                    val kind =
+                        if (result.value.type.isNotEmpty()) SettingsControlsSavedKind.PROXY_ON else SettingsControlsSavedKind.PROXY_OFF
+                    mutableState.update { it.copy(saved = SettingsControlsSaved(++notices, kind)) }
+                    null
+                }
+                is ApiResult.Failed -> {
+                    mutableState.update { it.copy(proxySaving = false) }
+                    result.error
+                }
             }
-            is ApiResult.Failed -> mutableState.update { it.copy(proxySaving = false, proxyError = result.error) }
         }
     }
 

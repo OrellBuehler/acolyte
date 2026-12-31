@@ -271,6 +271,7 @@ private fun kindLabel(kind: SettingsHealthChecksKind): String =
             SettingsHealthChecksKind.CLEAR_WAITING -> R.string.settings_status_title_clear_waiting
             SettingsHealthChecksKind.SAVE_FOLDER -> R.string.settings_status_hc_kind_save_folder
             SettingsHealthChecksKind.SAME_DOWNLOADER -> R.string.settings_status_hc_kind_same_downloader
+            SettingsHealthChecksKind.UNCONFIRMED_SEND -> R.string.settings_status_hc_kind_unconfirmed_send
             SettingsHealthChecksKind.TORRENT_DOWNLOADER -> R.string.settings_status_title_torrent_downloader
             SettingsHealthChecksKind.USENET_DOWNLOADER -> R.string.settings_status_title_usenet_downloader
             SettingsHealthChecksKind.TRAILERS -> R.string.settings_status_hc_kind_trailers

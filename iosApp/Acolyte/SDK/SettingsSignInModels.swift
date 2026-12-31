@@ -89,8 +89,8 @@ enum SettingsSignInSkipOffKind: String, Hashable, Sendable {
 
 enum SettingsSignInSeenKind: String, Hashable, Sendable {
     case idle = "none"
-    case owngateway
     case bridge
+    case bridgelisted
     case covered
     case notcovered
 }
@@ -122,6 +122,7 @@ enum SettingsSignInNoticeKindInfo: String, Hashable, Sendable {
     case localon
     case localoff
     case localsaved
+    case locallines
     case hostssaved
     case unlinkfailed
     case failed

@@ -49,6 +49,7 @@
     <string name="tv_title_state_downloading_percent">Downloading %1$d%%</string>
     <string name="tv_title_state_episodes_of">%1$d of %2$d episodes</string>
     <string name="tv_title_state_in_library">In library</string>
+    <string name="tv_title_state_missing_file">Missing file</string>
     <string name="tv_title_state_not_downloaded">Not downloaded yet</string>
     <string name="tv_title_trailer">Trailer</string>
     <plurals name="tv_title_seasons_count">

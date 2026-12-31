@@ -179,6 +179,15 @@ internal data class Progress(
     val share: Float get() = if (total <= 0) 0f else (have.toFloat() / total).coerceIn(0f, 1f)
 }
 
+internal fun trustedTmdb(
+    kind: String,
+    ids: Map<String, String>,
+): String {
+    val tmdb = ids["tmdb"].orEmpty()
+    if (tmdb == "0" || !tmdb.all { it.isDigit() }) return ""
+    return if (kind == "show" && (tmdb == ids["tvdb"] || tmdb == ids["tvmaze"])) "" else tmdb
+}
+
 internal object LibraryLogic {
     private val busyStates =
         setOf("searching", "held", "chosen", "downloading", "stalled", "failed", "importing", "needs_a_decision", "rejected")
@@ -332,6 +341,7 @@ internal object LibraryLogic {
         val downloading: Int,
         val failed: Int,
         val next: String,
+        val fileMissing: Int,
     )
 
     private fun countsOf(t: GridTitle): Counts? =
@@ -346,10 +356,22 @@ internal object LibraryLogic {
                         it.downloading,
                         it.failed,
                         it.nextAirDate,
+                        it.fileMissing,
                     )
                 }
             "artist" ->
-                t.artist?.let { Counts(it.inLibrary, it.missing, it.notOutYet, it.betterWanted, it.downloading, it.failed, it.nextRelease) }
+                t.artist?.let {
+                    Counts(
+                        it.inLibrary,
+                        it.missing,
+                        it.notOutYet,
+                        it.betterWanted,
+                        it.downloading,
+                        it.failed,
+                        it.nextRelease,
+                        it.fileMissing,
+                    )
+                }
             else -> null
         }
 
@@ -362,6 +384,7 @@ internal object LibraryLogic {
         issueState(issues.map { it.state to it.reason })?.let { return it }
         if (s.failed > 0) return LibState(LibStateKey.FAILED, count = s.failed)
         if (s.downloading > 0) return LibState(LibStateKey.DOWNLOADING, count = s.downloading)
+        if (s.fileMissing > 0) return LibState(LibStateKey.MISSING_FILE)
         val ask = askOf(t)
         if (s.inLibrary == 0 && s.missing == 0 && s.notOutYet == 0 && s.betterWanted == 0 && ask == null) {
             return if (t.keepUpToDate) null else LibState(LibStateKey.NOT_KEPT)
@@ -460,14 +483,14 @@ internal object LibraryLogic {
                 StatusFilter.BETTER -> s.betterWanted > 0
                 StatusFilter.NOT_OUT_YET -> s.notOutYet > 0
                 StatusFilter.MISSING -> s.missing > 0
-                StatusFilter.FILE_MISSING -> false
+                StatusFilter.FILE_MISSING -> s.fileMissing > 0
                 StatusFilter.ALL -> true
             }
         }
         val slots = if (versions == null) t.slots else t.slots.filter { it.versionId in versions }
         val states = slots.map { it.state }
         return when (filter) {
-            StatusFilter.HAVE -> states.any { it in haveStates }
+            StatusFilter.HAVE -> slots.any { it.state in haveStates && it.file?.state != "missing" }
             StatusFilter.BETTER -> "better_wanted" in states
             StatusFilter.NOT_OUT_YET -> "not_out_yet" in states
             StatusFilter.MISSING -> states.any { it == "wanted" || it in busyStates }
@@ -502,6 +525,16 @@ internal object LibraryLogic {
         val first = sortName(name).firstOrNull()?.let { fold(it) } ?: return "#"
         return if (first in 'a'..'z') first.uppercaseChar().toString() else "#"
     }
+
+    fun titleKey(text: String): String =
+        text
+            .lowercase()
+            .replace("&", " and ")
+            .map { fold(it) }
+            .filter { it.isLetterOrDigit() || it.isWhitespace() }
+            .joinToString("")
+            .replace(Regex("\\s+"), " ")
+            .trim()
 
     private fun fold(c: Char): Char =
         when (c) {
@@ -676,10 +709,7 @@ internal object LibraryLogic {
 
     fun tmdbOf(t: GridTitle): String {
         if (t.kind != "movie" && t.kind != "show") return ""
-        val tmdb = t.ids["tmdb"].orEmpty()
-        if (tmdb.isEmpty() || !tmdb.all { it.isDigit() }) return ""
-        if (tmdb == t.ids["tvdb"] || tmdb == t.ids["tvmaze"]) return ""
-        return tmdb
+        return trustedTmdb(t.kind, t.ids)
     }
 
     fun watched(

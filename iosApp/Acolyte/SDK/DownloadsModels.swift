@@ -279,6 +279,8 @@ enum DecisionStepKind: String, Hashable, Sendable {
     case setEdition = "setedition"
     case openVersions = "openversions"
     case openReleases = "openreleases"
+    case replaceThere = "replacethere"
+    case keepThere = "keepthere"
 }
 
 enum DecisionHintKind: String, Hashable, Sendable {
@@ -305,6 +307,7 @@ enum WhyKindInfo: String, Hashable, Sendable {
     case notSent = "notsent"
     case linkRefused = "linkrefused"
     case taken
+    case other
 }
 
 enum DecideKind: Hashable, Sendable {
@@ -312,6 +315,8 @@ enum DecideKind: Hashable, Sendable {
     case turnDown
     case stop
     case importFile
+    case replaceThere
+    case keepThere
 }
 
 struct ReasonLineInfo: Hashable, Sendable {
@@ -320,12 +325,20 @@ struct ReasonLineInfo: Hashable, Sendable {
     let why: WhyKindInfo
 }
 
+struct ReviewLineInfo: Hashable, Sendable {
+    let line: ReasonLineInfo
+    let waiting: Int
+    let total: Int
+    let tracks: Bool
+}
+
 struct DecisionPlanInfo: Hashable, Sendable {
     let lead: DecisionStepKind
     let beside: DecisionStepKind?
     let more: [DecisionStepKind]
     let turnDown: Bool
     let hint: DecisionHintKind
+    let importAnyway: Bool
 }
 
 struct DecisionInfo: Identifiable, Hashable, Sendable {
@@ -345,9 +358,7 @@ struct DecisionInfo: Identifiable, Hashable, Sendable {
     let packTotal: Int
     let episodeLabel: String
     let episodeName: String
-    let reason: String
     let reasonLine: ReasonLineInfo
-    let why: WhyKindInfo
     let plan: DecisionPlanInfo
 
     var id: Int64 { slotId }
@@ -359,6 +370,8 @@ struct DecisionGroupInfo: Identifiable, Hashable, Sendable {
     let items: [DecisionInfo]
     let pack: Bool
     let packImportAgain: Bool
+    let whyLines: [ReasonLineInfo]
+    let whyReason: String
 
     var id: String { key }
 }
@@ -371,6 +384,7 @@ struct DownloadItemInfo: Identifiable, Hashable, Sendable {
     let word: StatusWordKind
     let note: RowNoteInfo?
     let problem: RowProblemInfo?
+    let review: ReviewLineInfo?
     let detail: RowDetailInfo?
     let barTone: ToneKind
     let tone: ToneKind
@@ -544,6 +558,9 @@ enum NoticeKindInfo: String, Hashable, Sendable {
     case removedKept = "removedkept"
     case markedFailed = "markedfailed"
     case hidden
+    case leftThere = "leftthere"
+    case replacedThere = "replacedthere"
+    case keptThere = "keptthere"
     case allStarted = "allstarted"
     case allPaused = "allpaused"
     case allFailed = "allfailed"
@@ -578,6 +595,7 @@ struct DownloadsNoticeInfo: Hashable, Sendable {
     let kind: NoticeKindInfo
     let count: Int
     let skipped: Int
+    let hidden: Int
     let text: String
     let tone: ToneKind
     let outcome: AddOutcomeInfo?
@@ -656,6 +674,9 @@ struct RemovePlanInfo: Identifiable, Hashable, Sendable {
     let hides: Int
     let hideOnly: Bool
     let hideClient: String
+    let mayLeave: Bool
+    let leave: Bool
+    let dropsImport: Bool
 
     var id: String { keys.joined(separator: ",") }
 
@@ -681,7 +702,10 @@ struct RemovePlanInfo: Identifiable, Hashable, Sendable {
             keepsPath: keepsPath,
             hides: hides,
             hideOnly: hideOnly,
-            hideClient: hideClient
+            hideClient: hideClient,
+            mayLeave: mayLeave,
+            leave: leave,
+            dropsImport: dropsImport
         )
     }
 }
@@ -1079,6 +1103,8 @@ enum DlLineKind: String, Hashable, Sendable {
     case removedOutside = "removedoutside"
     case removedDl = "removeddl"
     case removedDlFiles = "removeddlfiles"
+    case leftThere = "leftthere"
+    case matchChanged = "matchchanged"
     case dlFailed = "dlfailed"
     case notRemoved = "notremoved"
     case notMoved = "notmoved"
@@ -1104,6 +1130,7 @@ struct HistoryLineInfo: Hashable, Sendable {
     let kind: DlLineKind
     let text: String
     let number: Int
+    let other: String
 }
 
 enum WhoKindInfo: String, Hashable, Sendable {

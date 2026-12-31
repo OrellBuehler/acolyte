@@ -15,6 +15,19 @@ extension Mapping {
         return QualityNoticeInfo(seq: Int(n.seq), kind: kind, name: n.name, count: Int(n.count))
     }
 
+    static func qualityCondition(_ c: SettingsTraitCondition) -> QualityConditionInfo {
+        QualityConditionInfo(
+            kind: c.kind,
+            value: c.value,
+            lo: c.lo,
+            hi: c.hi,
+            negate: c.negate,
+            required: c.required,
+            ranged: c.ranged,
+            choices: c.choices
+        )
+    }
+
     static func qualityTraitRow(_ t: SettingsTraitRow) -> QualityTraitRow {
         QualityTraitRow(
             id: t.id,
@@ -23,7 +36,7 @@ extension Mapping {
             terms: t.terms,
             source: t.source,
             app: t.app,
-            specs: t.specs.map { QualityTraitSpecInfo(name: $0.name, kind: $0.kind, negate: $0.negate) },
+            specs: t.specs.map { QualityTraitSpecInfo(name: $0.name, kind: $0.kind, negate: $0.negate, condition: qualityCondition($0.condition)) },
             over: t.over,
             upTo: t.upTo
         )
@@ -75,6 +88,9 @@ extension Mapping {
                 terms: t.terms,
                 over: t.over,
                 upTo: t.upTo,
+                conditions: t.conditions.map { qualityCondition($0) },
+                badCondition: t.tried ? Int(t.badCondition) : -1,
+                canAddCondition: t.canAddCondition,
                 busy: t.busy,
                 problems: t.problems.map { qualityProblem($0) },
                 formError: error(t.formError)
@@ -126,7 +142,7 @@ extension Mapping {
     static func qualityForm(_ f: SettingsPickRuleForm) -> QualityFormInfo {
         var synced: QualitySyncedInfo?
         if let s = f.synced {
-            synced = QualitySyncedInfo(name: s.name, app: s.app, profileId: s.profileId, at: Format.date(iso: s.at))
+            synced = QualitySyncedInfo(fromGuides: s.fromGuides, name: s.name, app: s.app, profileId: s.profileId, at: Format.date(iso: s.at))
         }
         return QualityFormInfo(
             name: f.name,

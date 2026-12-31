@@ -226,10 +226,13 @@ object SettingsSourcesLogic {
             else -> SettingsSourceErrorKind.OTHER
         }
 
-    fun formatLabel(s: SourceRef): String =
+    fun formatLabel(
+        s: SourceRef,
+        sites: List<SettingsSourceBuiltIn> = emptyList(),
+    ): String =
         when (s.format) {
             "rss" -> "RSS"
-            "site" -> SettingsSourceSites.byId(s.site)?.name ?: s.site.ifEmpty { "Site" }
+            "site" -> sites.firstOrNull { it.id == s.site }?.name ?: s.site.ifEmpty { "Site" }
             else -> s.format.replaceFirstChar { it.uppercase() }
         }
 

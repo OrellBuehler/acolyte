@@ -1,7 +1,13 @@
 package ch.orellbuehler.acolyte.feature.settings.status
 
+import ch.orellbuehler.acolyte.api.ApiError
+import ch.orellbuehler.acolyte.api.ApiJson
 import ch.orellbuehler.acolyte.api.model.SettingsStatusInstall
 import ch.orellbuehler.acolyte.api.model.SettingsUpdateInfo
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 enum class SettingsStatusStanding {
     LOADING,
@@ -90,6 +96,29 @@ data class SettingsStatusInstallView(
     val ready: String = "",
     val oneWay: Boolean = false,
     val running: String = "",
+    val offline: Boolean = false,
+    val back: Boolean = false,
+    val progressPercent: Int = -1,
+)
+
+enum class SettingsStatusInstallAsk {
+    UPDATE,
+    ONE_WAY,
+    GO_BACK,
+}
+
+enum class SettingsStatusSkipped {
+    NONE,
+    CHOSEN,
+    FAILED,
+}
+
+data class SettingsStatusInstallPrompt(
+    val ask: SettingsStatusInstallAsk,
+    val version: String,
+    val skipped: SettingsStatusSkipped = SettingsStatusSkipped.NONE,
+    val oneWay: Boolean = false,
+    val dataFrom: String = "",
 )
 
 object SettingsStatusLinks {
@@ -110,6 +139,8 @@ internal object SettingsStatusUpdates {
             SettingsStatusPhase.COPYING,
             SettingsStatusPhase.RESTARTING,
         )
+
+    private val DOWNLOADS_SINCE = listOf(1, 4, 16)
 
     private val RELEASE_TAIL = Regex("^[A-Za-z0-9._~%+\\-/]*$")
 
@@ -190,12 +221,55 @@ internal object SettingsStatusUpdates {
             "ready" -> SettingsStatusPhase.READY
             "waiting" -> SettingsStatusPhase.WAITING
             "copying" -> SettingsStatusPhase.COPYING
-            "restarting" -> SettingsStatusPhase.RESTARTING
+            "starting", "restarting" -> SettingsStatusPhase.RESTARTING
             "failed" -> SettingsStatusPhase.FAILED
             else -> SettingsStatusPhase.IDLE
         }
 
-    fun moving(install: SettingsStatusInstall?): Boolean = phase(install) in MOVING
+    fun moving(install: SettingsStatusInstall?): Boolean = install?.installing == true || phase(install) in MOVING
+
+    fun canInstall(install: SettingsStatusInstall): Boolean =
+        install.available && install.checkOn && !(install.modeLocked && mode(install) == SettingsStatusMode.OFF)
+
+    fun downloadsOnUpdate(running: String): Boolean {
+        val parts = plainVersion(running).split('.').map { part -> part.takeWhile { it.isDigit() }.toIntOrNull() ?: return false }
+        if (parts.size < 3) return false
+        val at = (0..2).firstOrNull { parts[it] != DOWNLOADS_SINCE[it] } ?: return true
+        return parts[at] > DOWNLOADS_SINCE[at]
+    }
+
+    fun offer(
+        install: SettingsStatusInstall?,
+        info: SettingsUpdateInfo?,
+    ): String {
+        if (install == null || moving(install)) return ""
+        if (install.ready.isNotEmpty()) return plainVersion(install.ready)
+        if (info?.newer != true || !canInstall(install) || !downloadsOnUpdate(install.running)) return ""
+        return plainVersion(info.latest).takeIf { it != plainVersion(install.running) }.orEmpty()
+    }
+
+    fun skipped(install: SettingsStatusInstall?): SettingsStatusSkipped =
+        when (install?.skipped) {
+            "chosen" -> SettingsStatusSkipped.CHOSEN
+            "failed" -> SettingsStatusSkipped.FAILED
+            else -> SettingsStatusSkipped.NONE
+        }
+
+    fun oneWay(error: ApiError): Boolean = error.status == 409 && said(error)?.get("one_way")?.jsonPrimitive?.booleanOrNull == true
+
+    fun dataFrom(error: ApiError): String =
+        if (error.status == 409) {
+            said(error)
+                ?.get("data_from")
+                ?.jsonPrimitive
+                ?.contentOrNull
+                .orEmpty()
+        } else {
+            ""
+        }
+
+    private fun said(error: ApiError): JsonObject? =
+        runCatching { ApiJson.lenient.parseToJsonElement(error.body) as? JsonObject }.getOrNull()
 
     fun view(install: SettingsStatusInstall?): SettingsStatusInstallView? =
         install?.let {
@@ -217,6 +291,10 @@ internal object SettingsStatusUpdates {
                 ready = plainVersion(it.ready),
                 oneWay = it.oneWay,
                 running = plainVersion(it.running),
+                offline = it.offline,
+                back = it.progress.back,
+                progressPercent =
+                    if (it.progress.size > 0) (it.progress.got * 100 / it.progress.size).toInt().coerceIn(0, 100) else -1,
             )
         }
 

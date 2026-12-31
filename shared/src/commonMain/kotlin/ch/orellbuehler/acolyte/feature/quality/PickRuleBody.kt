@@ -37,6 +37,7 @@ object SettingsPickRuleChoices {
             "web_dl",
             "upscaled",
             "dubbed_only",
+            "audio_description",
             "hardcoded_subs",
             "3d",
             "cam",
@@ -51,6 +52,8 @@ object SettingsPickRuleChoices {
             "dts_audio",
             "truehd_audio",
             "dv_no_fallback",
+            "sdr_4k",
+            "h264_4k",
         )
 
     val musicTraits: List<String> =

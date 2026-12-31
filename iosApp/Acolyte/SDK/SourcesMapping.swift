@@ -49,6 +49,7 @@ extension Mapping {
             feed: r.feed,
             autoSearch: r.autoSearch,
             handSearch: r.handSearch,
+            onlyIfEmpty: r.onlyIfEmpty,
             testing: r.testing,
             busy: r.busy,
             test: outcome(r.test),
@@ -81,15 +82,20 @@ extension Mapping {
             name: f.name,
             format: f.format,
             site: f.site,
+            namedSite: f.namedSite,
             siteUser: f.siteUser,
             siteLogin: f.siteLogin,
             siteAgent: f.siteAgent,
+            siteSecret: f.siteSecret,
             protocolName: f.protocolName,
             url: f.url,
             apiKey: f.apiKey,
             feed: f.feed,
             autoSearch: f.autoSearch,
             handSearch: f.handSearch,
+            onlyIfEmpty: f.onlyIfEmpty,
+            freeleechOnly: f.freeleechOnly,
+            grabsPerWindow: Int(f.grabsPerWindow),
             kinds: f.kinds,
             minSeeders: f.minSeeders,
             priority: f.priority,
@@ -100,6 +106,7 @@ extension Mapping {
             seedRatio: f.seedRatio,
             seedHours: f.seedHours,
             packHours: f.packHours,
+            packRatio: f.packRatio,
             allowLocalNetwork: f.allowLocalNetwork,
             proxy: f.proxy,
             proxyPassword: f.proxyPassword,
@@ -118,6 +125,19 @@ extension Mapping {
             formatLocked: f.formatLocked,
             siteLocked: f.siteLocked,
             showLoginChoice: f.showLoginChoice,
+            loginIsPassword: f.loginIsPassword,
+            userLabel: f.userLabel,
+            showName: f.showName,
+            nameLabel: f.nameLabel,
+            nameHint: f.nameHint,
+            showSecret: f.showSecret,
+            secretLabel: f.secretLabel,
+            secretHint: f.secretHint,
+            keyLabel: f.keyLabel,
+            keyHint: f.keyHint,
+            experimental: f.experimental,
+            siteKnown: f.builtIn != nil,
+            showFreeleech: f.showFreeleech,
             showUser: f.showUser,
             showAgent: f.showAgent,
             showProtocol: f.showProtocol,
@@ -127,7 +147,6 @@ extension Mapping {
             sendProtocol: f.sendProtocol,
             keyKind: SourceKeyKindInfo(rawValue: key(f.keyKind)) ?? .none,
             addressHint: SourceAddressHintKind(rawValue: key(f.addressHint)) ?? .feed,
-            newestListWorks: f.newestListWorks,
             canSave: f.canSave,
             problems: f.problems().compactMap { SourceProblemKind(rawValue: key($0)) }
         )
@@ -140,15 +159,20 @@ extension Mapping {
             name: f.name,
             format: f.format,
             site: f.site,
+            namedSite: f.namedSite,
             siteUser: f.siteUser,
             siteLogin: f.siteLogin,
             siteAgent: f.siteAgent,
+            siteSecret: f.siteSecret,
             protocolName: f.protocolName,
             url: f.url,
             apiKey: f.apiKey,
             feed: f.feed,
             autoSearch: f.autoSearch,
             handSearch: f.handSearch,
+            onlyIfEmpty: f.onlyIfEmpty,
+            freeleechOnly: f.freeleechOnly,
+            grabsPerWindow: Int32(f.grabsPerWindow),
             kinds: f.kinds,
             minSeeders: f.minSeeders,
             priority: f.priority,
@@ -159,6 +183,7 @@ extension Mapping {
             seedRatio: f.seedRatio,
             seedHours: f.seedHours,
             packHours: f.packHours,
+            packRatio: f.packRatio,
             allowLocalNetwork: f.allowLocalNetwork,
             proxy: f.proxy,
             proxyPassword: f.proxyPassword,
@@ -170,7 +195,8 @@ extension Mapping {
             sendGone: f.sendGone,
             originalProtocol: f.originalProtocol,
             originalDownloaderId: f.originalDownloaderId,
-            hadSeedGoal: f.hadSeedGoal
+            hadSeedGoal: f.hadSeedGoal,
+            sites: []
         )
     }
 
@@ -188,7 +214,27 @@ extension Mapping {
             saveError: error(s.saveError),
             notice: sourceNotice(s.notice),
             hasRows: s.hasRows,
-            canAdd: s.canAdd
+            canAdd: s.canAdd,
+            sites: s.sites.map { SourceSiteInfo(id: $0.id, name: $0.name, experimental: $0.experimental) },
+            sitesLoaded: s.sitesLoaded,
+            sitesMissing: s.sitesMissing,
+            sitesBusy: s.sitesBusy,
+            sitesError: error(s.sitesError),
+            signIn: s.signIn.map { sourceSignIn($0) }
+        )
+    }
+
+    private static func sourceSignIn(_ p: SettingsSourceSignInPrompt) -> SourceSignInInfo {
+        SourceSignInInfo(
+            id: p.id,
+            name: p.name,
+            step: p.step,
+            picture: p.asksPicture ? Data(base64Encoded: p.pictureBase64, options: .ignoreUnknownCharacters) ?? Data() : nil,
+            asksCode: p.asksCode,
+            failed: p.failed,
+            error: error(p.error),
+            busy: p.busy,
+            isOver: p.isOver
         )
     }
 
@@ -328,9 +374,5 @@ extension Mapping {
             hasTimes: s.hasTimes,
             choices: s.choices.map { Int($0.intValue) }
         )
-    }
-
-    static func builtInSites() -> [SourceSiteInfo] {
-        SettingsSourceSites.shared.all.map { SourceSiteInfo(id: $0.id, name: $0.name) }
     }
 }

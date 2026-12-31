@@ -40,6 +40,7 @@ enum StatusText {
         case .torrentDownloader: label = L10n.tr("settings.status.title.torrent.downloader")
         case .usenetDownloader: label = L10n.tr("settings.status.title.usenet.downloader")
         case .sameDownloader: label = L10n.tr("settings.status.title.same.downloader")
+        case .unconfirmedSend: label = L10n.tr("settings.status.title.unconfirmed.send")
         case .peopleCheck: label = L10n.tr("settings.status.title.people.check")
         case .metadata: label = L10n.tr("settings.status.title.metadata")
         }
@@ -171,6 +172,8 @@ enum StatusText {
         case .updateSaveFailed: head = L10n.tr("settings.status.notice.save.failed")
         case .updateInstallFailed: head = L10n.tr("settings.status.notice.install.failed")
         case .updateGoBackFailed: head = L10n.tr("settings.status.notice.go.back.failed")
+        case .updateDone: head = L10n.format("settings.status.notice.updated", notice.version)
+        case .updateWentBack: head = L10n.format("settings.status.notice.went.back", notice.version)
         case .bundleFailed: head = L10n.tr("settings.status.notice.bundle.failed")
         }
         let detail: String

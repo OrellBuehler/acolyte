@@ -33,7 +33,23 @@ class SourcesViewModel(
 
     suspend fun watch() = presenter.watch()
 
-    fun startAdd() = presenter.startAdd()
+    fun startAdd() {
+        presenter.startAdd()
+        readSites()
+    }
+
+    fun readSites(refresh: Boolean = false) {
+        viewModelScope.launch { presenter.readSites(refresh) }
+    }
+
+    fun answerSignIn(
+        answer: String,
+        code: String,
+    ) {
+        viewModelScope.launch { presenter.answerSignIn(answer, code) }
+    }
+
+    fun closeSignIn() = presenter.closeSignIn()
 
     fun startChange(id: Long) = presenter.startChange(id)
 

@@ -3,6 +3,7 @@ import SwiftUI
 struct CleanupEditorSheet: View {
     let store: CleanupRulesStore
     @State private var name = ""
+    @State private var collection = ""
 
     private var info: CleanupRulesInfo { store.info }
 
@@ -43,7 +44,11 @@ struct CleanupEditorSheet: View {
         .sheet(isPresented: Binding(get: { info.preview != nil }, set: { if !$0 { store.closePreview() } })) {
             CleanupPreviewSheet(store: store)
         }
-        .onAppear { name = info.editor?.name ?? "" }
+        .onAppear {
+            name = info.editor?.name ?? ""
+            collection = info.editor?.collection ?? ""
+        }
+        .onChange(of: collection) { _, value in store.setCollection(value) }
         .onChange(of: name) { _, value in store.setName(value) }
         .onChange(of: info.editor?.name) { _, value in
             if let value, value != name { name = value }
@@ -81,7 +86,7 @@ struct CleanupEditorSheet: View {
             .disabled(!info.watchHistory)
             if editor.finished {
                 CleanupDaysField(
-                    text: String(editor.finishedDays),
+                    text: editor.finishedDays.map { String($0) } ?? "",
                     suffix: L10n.tr("cleanup.days.ago"),
                     onChange: { store.setFinishedDays($0) }
                 )
@@ -101,6 +106,15 @@ struct CleanupEditorSheet: View {
             )
             if !info.users.isEmpty {
                 askerRows(editor)
+            }
+            VStack(alignment: .leading, spacing: Theme.Spacing.xSmall) {
+                Text(L10n.tr("cleanup.in.collection"))
+                TextField(L10n.tr("cleanup.collection.example"), text: $collection)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                Text(L10n.tr("cleanup.collection.hint"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textMuted)
             }
         } header: {
             Text(L10n.tr("cleanup.when"))
@@ -144,7 +158,7 @@ struct CleanupEditorSheet: View {
         Section {
             CleanupDaysField(
                 title: L10n.tr("cleanup.grace"),
-                text: String(editor.grace),
+                text: editor.grace.map { String($0) } ?? "",
                 suffix: L10n.tr("cleanup.days"),
                 onChange: { store.setGrace($0) }
             )

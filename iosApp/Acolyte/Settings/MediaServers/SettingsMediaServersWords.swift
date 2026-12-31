@@ -13,6 +13,7 @@ enum SettingsMediaServersWords {
         let head: String
         switch note.kind {
         case .saved: head = L10n.format("settings.mediaservers.saved", note.name)
+        case .pathsDropped: head = L10n.format("settings.mediaservers.paths.dropped", note.name, "1.4.14")
         case .removeFailed: head = L10n.tr("settings.mediaservers.remove.failed")
         case .watchOn: head = L10n.tr("settings.mediaservers.watch.on.done")
         case .watchOff: head = L10n.tr("settings.mediaservers.watch.off.done")
@@ -42,8 +43,8 @@ enum SettingsMediaServersWords {
             if row.onDelete { parts.append(L10n.tr("settings.mediaservers.told.deletes")) }
             text = L10n.format("settings.mediaservers.told.about", parts.joined(separator: ", "))
         }
-        if row.hasPathMap {
-            text += " · " + L10n.format("settings.mediaservers.path.map", row.pathFrom, row.pathTo)
+        for path in row.paths {
+            text += " · " + L10n.format("settings.mediaservers.path.map", path.from, path.to)
         }
         return text
     }

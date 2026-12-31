@@ -42,6 +42,7 @@ enum class SettingsHealthChecksKind {
     CLEAR_WAITING,
     SAVE_FOLDER,
     SAME_DOWNLOADER,
+    UNCONFIRMED_SEND,
     TORRENT_DOWNLOADER,
     USENET_DOWNLOADER,
     TRAILERS,
@@ -156,6 +157,7 @@ internal object SettingsHealthChecksRules {
             "clear_waiting" to (SettingsHealthChecksKind.CLEAR_WAITING to "Imported downloads still in a Downloader"),
             "save_folder" to (SettingsHealthChecksKind.SAVE_FOLDER to "Downloader save folder"),
             "same_downloader" to (SettingsHealthChecksKind.SAME_DOWNLOADER to "Downloader added twice"),
+            "unconfirmed_send" to (SettingsHealthChecksKind.UNCONFIRMED_SEND to "Unconfirmed send"),
             "trailers" to (SettingsHealthChecksKind.TRAILERS to "Trailer reader"),
             "people_check" to (SettingsHealthChecksKind.PEOPLE_CHECK to "People check"),
         )

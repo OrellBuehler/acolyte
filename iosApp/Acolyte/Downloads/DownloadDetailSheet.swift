@@ -115,7 +115,7 @@ struct DownloadDetailSheet: View {
                 Text(item.healthLine)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(item.tone.labelColor)
-                if let problem = item.problem {
+                if item.review == nil, let problem = item.problem {
                     Text(problem.kind.label)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(problem.tone.labelColor)
@@ -643,6 +643,7 @@ private struct LogTab: View {
 
 private enum DecisionConfirm {
     case importFile(DecisionInfo)
+    case replaceThere(DecisionInfo)
     case turnDown(DecisionInfo, pack: Bool)
     case stop(DecisionInfo, pack: Bool)
 }
@@ -811,13 +812,13 @@ private struct DecisionCardView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(busy || (leadStep == .importAgain && lead.reading))
             if !group.pack, let beside = lead.plan.beside {
-                Button(beside.label) { run(beside) }
+                Button(beside.label(anyway: lead.plan.importAnyway)) { run(beside) }
                     .buttonStyle(.bordered)
-                    .disabled(busy || lead.reading)
+                    .disabled(busy || (beside == .importAgain && lead.reading))
             }
             Menu {
                 ForEach(moreSteps, id: \.self) { step in
-                    Button(step.label) { run(step) }
+                    Button(step.label(anyway: lead.plan.importAnyway)) { run(step) }
                 }
                 if lead.plan.turnDown {
                     Button(group.pack ? L10n.tr("downloads.decide.pack.turn.down") : L10n.tr("downloads.decide.turn.down")) {
@@ -848,15 +849,17 @@ private struct DecisionCardView: View {
 
     private var leadLabel: String {
         if group.pack && leadStep == .search { return L10n.tr("downloads.decide.pack.search") }
-        return leadStep.label
+        return leadStep.label(anyway: lead.plan.importAnyway)
     }
 
     private var whyBlock: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(lead.why.message)
-                .font(.footnote)
-            if !lead.reason.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text(lead.reason)
+            ForEach(group.whyLines, id: \.self) { line in
+                Text(line.message)
+                    .font(.footnote)
+            }
+            if !group.whyReason.isEmpty {
+                Text(group.whyReason)
                     .font(.footnote)
                     .foregroundStyle(Theme.textMuted)
             }
@@ -878,6 +881,8 @@ private struct DecisionCardView: View {
         case .importAgain: store.importAgain(slotId: lead.slotId)
         case .importFile: ask(.importFile(lead))
         case .setEdition: editing = true
+        case .replaceThere: ask(.replaceThere(lead))
+        case .keepThere: store.decide(slotId: lead.slotId, action: .keepThere, pack: false)
         case .openVersions, .openReleases: onOpenTitle(lead.titleId, true)
         }
     }
@@ -893,6 +898,8 @@ private struct DecisionCardView: View {
             return decision.hasCopy
                 ? L10n.format("downloads.decide.import.replace", decision.importFile, decision.name)
                 : L10n.format("downloads.decide.import.confirm", decision.importFile, decision.name)
+        case let .replaceThere(decision):
+            return L10n.format("downloads.decide.replace.there.confirm", decision.name)
         case let .turnDown(decision, pack):
             if pack { return L10n.tr("downloads.decide.turn.down.pack") }
             return L10n.format(
@@ -910,6 +917,10 @@ private struct DecisionCardView: View {
         case let .importFile(decision):
             Button(L10n.tr("downloads.decide.import.button")) {
                 store.decide(slotId: decision.slotId, action: .importFile, pack: false)
+            }
+        case let .replaceThere(decision):
+            Button(L10n.tr("downloads.decide.replace.there")) {
+                store.decide(slotId: decision.slotId, action: .replaceThere, pack: false)
             }
         case let .turnDown(decision, pack):
             Button(L10n.tr("downloads.decide.turn.down")) {

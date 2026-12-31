@@ -299,7 +299,7 @@ fun SearchScreen(
                                     SuggestKind.PERSON -> nav.openPerson(suggestion.personId)
                                     SuggestKind.MOVIE, SuggestKind.SHOW ->
                                         if (suggestion.tmdb.isNotEmpty()) {
-                                            nav.openTitle(if (suggestion.kind == SuggestKind.SHOW) "show" else "movie", suggestion.tmdb)
+                                            nav.openTitle(if (suggestion.kind == SuggestKind.SHOW) "show" else "movie", suggestion.tmdb, 0)
                                         } else {
                                             viewModel.submit(suggestion.name)
                                         }

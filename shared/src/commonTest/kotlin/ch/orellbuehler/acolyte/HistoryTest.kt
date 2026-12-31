@@ -256,4 +256,24 @@ class HistoryTest {
         assertEquals(0L, decoded.events[0].slotId)
         assertEquals(1L, decoded.events[2].actor.id)
     }
+
+    @Test
+    fun saysWhatHappenedToAMatchAndALeftDownload() {
+        val matched = event(1, "match_changed", data = """{"from":"Heat (1986)","to":"Heat (1995)"}""")
+        assertEquals(HistoryVerb.CHANGED, HistoryRules.verbOfEvent(matched))
+        val line = HistoryRules.lineOf(matched)
+        assertEquals(HistoryLineKind.MATCH_CHANGED, line.kind)
+        assertEquals("Heat (1995)", line.text)
+        assertEquals("Heat (1986)", line.other)
+        assertTrue(HistoryRules.facts(listOf(matched)).isEmpty())
+        assertTrue("match_changed" in HistoryRules.kinds(setOf(HistoryStep.ADDED)))
+        val left = event(1, "download_removed", data = """{"left":true,"delete_files":false}""")
+        assertEquals(HistoryVerb.CHANGED, HistoryRules.verbOfEvent(left))
+        assertEquals(HistoryLineKind.LEFT_THERE, HistoryRules.lineOf(left).kind)
+        val unseen = event(1, "download_vanished", data = """{"reason":"never seen in qBit after it was sent"}""")
+        assertEquals(HistoryLineKind.REASON, HistoryRules.lineOf(unseen).kind)
+        assertEquals(HistoryLineKind.REMOVED_OUTSIDE, HistoryRules.lineOf(event(1, "download_vanished")).kind)
+        val source = event(1, "health_broken", data = """{"subject":"Nyaa","message":"Source Nyaa: does not answer"}""")
+        assertEquals("Does not answer", HistoryRules.lineOf(source).text)
+    }
 }

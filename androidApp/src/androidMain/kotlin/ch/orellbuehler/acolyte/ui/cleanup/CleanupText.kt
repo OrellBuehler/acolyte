@@ -30,6 +30,8 @@ fun cleanupWhyRes(key: String): Int? =
         "last_watched" -> R.string.cleanup_why_last_watched
         "added_unwatched" -> R.string.cleanup_why_added_unwatched
         "asked_by" -> R.string.cleanup_why_asked_by
+        "in_collection" -> R.string.cleanup_why_in_collection
+        "keep_newest" -> R.string.cleanup_why_keep_newest
         else -> null
     }
 
@@ -41,6 +43,10 @@ fun cleanupSkipRes(key: String): Int? =
         "downloading" -> R.string.cleanup_skip_downloading
         "asked_not_available" -> R.string.cleanup_skip_asked_not_available
         "added_today" -> R.string.cleanup_skip_added_today
+        "hands_off" -> R.string.cleanup_skip_hands_off
+        "file_kept" -> R.string.cleanup_skip_file_kept
+        "shared_file" -> R.string.cleanup_skip_shared_file
+        "other_folder" -> R.string.cleanup_skip_other_folder
         else -> null
     }
 
@@ -51,6 +57,8 @@ fun cleanupLineRes(kind: CleanupLineKind): Int =
         CleanupLineKind.LAST_WATCHED -> R.string.cleanup_line_last_watched
         CleanupLineKind.ADDED_UNWATCHED -> R.string.cleanup_line_added_unwatched
         CleanupLineKind.ASKED_BY -> R.string.cleanup_line_asked_by
+        CleanupLineKind.IN_COLLECTION -> R.string.cleanup_line_in_collection
+        CleanupLineKind.KEEP_NEWEST -> R.string.cleanup_line_keep_newest
         CleanupLineKind.GRACE -> R.string.cleanup_line_grace
     }
 
@@ -77,7 +85,7 @@ fun cleanupSkipText(key: String): String = cleanupSkipRes(key)?.let { stringReso
 
 @Composable
 fun cleanupLineText(parts: List<CleanupLinePart>): String =
-    parts.map { stringResource(cleanupLineRes(it.kind), it.count) }.joinToString(" · ")
+    parts.map { stringResource(cleanupLineRes(it.kind), it.name.ifEmpty { it.count }) }.joinToString(" · ")
 
 @Composable
 fun cleanupErrorText(error: ApiError): String {

@@ -285,7 +285,7 @@ struct SettingsThisAppView: View {
             secure: true
         ) { store.setProxyPassword($0) }
         if info.proxyPasswordSaved {
-            Text(L10n.tr("settings.controls.proxy.password.kept"))
+            Text(L10n.tr(info.proxyPasswordAgain ? "settings.controls.proxy.password.again" : "settings.controls.proxy.password.kept"))
                 .font(.footnote)
                 .foregroundStyle(Theme.textMuted)
         }

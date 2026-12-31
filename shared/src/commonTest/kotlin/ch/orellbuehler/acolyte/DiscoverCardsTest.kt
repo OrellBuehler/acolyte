@@ -16,6 +16,8 @@ import ch.orellbuehler.acolyte.feature.discover.OwnedIndex
 import ch.orellbuehler.acolyte.feature.discover.card
 import ch.orellbuehler.acolyte.feature.discover.dedupeTop
 import ch.orellbuehler.acolyte.feature.discover.enoughCards
+import ch.orellbuehler.acolyte.feature.discover.identity
+import ch.orellbuehler.acolyte.feature.discover.libraryCardId
 import ch.orellbuehler.acolyte.feature.discover.qualityBadge
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,6 +53,26 @@ class DiscoverCardsTest {
         assertEquals(MarkLabel.REQUESTED, cards[3].mark?.label)
         assertEquals(MarkLabel.WAITING_FOR_COPY, cards[4].mark?.label)
         assertTrue(cards.all { it.action == null })
+    }
+
+    @Test
+    fun aLibraryTitleWithoutATmdbNumberOpensByItsLibraryId() {
+        val index = owned(OwnedItem(kind = "show", tmdb = "", id = 12, state = "partial"))
+        val card = DiscoverItem(tmdbId = "library-12", kind = "show", inLibrary = true, name = "x").card("new", staff, index)
+        assertEquals("", card.tmdb)
+        assertEquals(12, card.titleId)
+        assertEquals(12, card.openId)
+        assertTrue(card.opensTitle)
+        assertNull(card.action)
+        assertEquals(MarkState.PARTIAL, card.mark?.state)
+        val other = DiscoverItem(tmdbId = "library-13", kind = "show", inLibrary = true, titleId = 13).card("new", staff, index)
+        assertEquals(13, other.openId)
+        assertTrue(identity(card) != identity(other))
+        val listed = DiscoverItem(tmdbId = "7", kind = "show").card("new", staff, index)
+        assertEquals(0, listed.openId)
+        assertTrue(listed.opensTitle)
+        assertFalse(card.copy(titleId = 0).opensTitle)
+        assertEquals(0, libraryCardId("949"))
     }
 
     @Test

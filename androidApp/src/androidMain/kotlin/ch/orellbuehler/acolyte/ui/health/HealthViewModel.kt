@@ -51,8 +51,14 @@ class HealthViewModel(
         viewModelScope.launch { presenter.setMode(mode) }
     }
 
-    fun installNow() {
-        viewModelScope.launch { presenter.installNow() }
+    val reauth get() = presenter.reauth
+
+    fun askInstall() = presenter.askInstall()
+
+    fun closePrompt() = presenter.closePrompt()
+
+    fun acceptPrompt() {
+        viewModelScope.launch { presenter.acceptPrompt() }
     }
 
     fun goBack() {

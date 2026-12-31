@@ -23,6 +23,9 @@ import ch.orellbuehler.acolyte.feature.downloads.DownloadsTab
 import ch.orellbuehler.acolyte.feature.downloads.NetworkFilter
 import ch.orellbuehler.acolyte.feature.downloads.NoticeKind
 import ch.orellbuehler.acolyte.feature.downloads.ProblemKind
+import ch.orellbuehler.acolyte.feature.downloads.ReasonLine
+import ch.orellbuehler.acolyte.feature.downloads.ReasonLineKind
+import ch.orellbuehler.acolyte.feature.downloads.ReviewLine
 import ch.orellbuehler.acolyte.feature.downloads.RowDetail
 import ch.orellbuehler.acolyte.feature.downloads.RowNote
 import ch.orellbuehler.acolyte.feature.downloads.SortKey
@@ -31,6 +34,7 @@ import ch.orellbuehler.acolyte.feature.downloads.StatusWord
 import ch.orellbuehler.acolyte.feature.downloads.SubLine
 import ch.orellbuehler.acolyte.feature.downloads.SubLineKind
 import ch.orellbuehler.acolyte.feature.downloads.UsenetPriority
+import ch.orellbuehler.acolyte.feature.downloads.WhyKind
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -245,6 +249,17 @@ fun clockText(iso: String): String? =
     }
 
 @Composable
+private fun withRest(
+    said: String,
+    notice: DownloadsNotice,
+): String =
+    listOfNotNull(
+        said,
+        notice.hidden.takeIf { it > 0 }?.let { stringResource(R.string.downloads_notice_hidden, it) },
+        notice.skipped.takeIf { it > 0 }?.let { stringResource(R.string.downloads_notice_running, it) },
+    ).joinToString(" · ")
+
+@Composable
 fun noticeText(notice: DownloadsNotice): String {
     val o = notice.outcome
     return when (notice.kind) {
@@ -260,9 +275,12 @@ fun noticeText(notice: DownloadsNotice): String {
         NoticeKind.ANNOUNCED -> stringResource(R.string.downloads_notice_announced)
         NoticeKind.FORCE_STARTED -> stringResource(R.string.downloads_notice_force)
         NoticeKind.IMPORT_QUEUED -> stringResource(R.string.downloads_notice_import_queued)
-        NoticeKind.REMOVED -> stringResource(R.string.downloads_notice_removed, notice.count)
+        NoticeKind.REMOVED -> withRest(stringResource(R.string.downloads_notice_removed, notice.count), notice)
         NoticeKind.REMOVED_KEPT -> stringResource(R.string.downloads_notice_removed_kept, notice.text)
-        NoticeKind.HIDDEN -> stringResource(R.string.downloads_notice_hidden, notice.count)
+        NoticeKind.HIDDEN -> withRest(stringResource(R.string.downloads_notice_hidden, notice.count), notice)
+        NoticeKind.LEFT_THERE -> withRest(stringResource(R.string.downloads_notice_left_there, notice.count), notice)
+        NoticeKind.REPLACED_THERE -> stringResource(R.string.downloads_notice_replaced_there, notice.text)
+        NoticeKind.KEPT_THERE -> stringResource(R.string.downloads_notice_kept_there, notice.text)
         NoticeKind.MARKED_FAILED -> stringResource(R.string.downloads_notice_marked_failed)
         NoticeKind.ALL_STARTED -> stringResource(R.string.downloads_notice_all_started)
         NoticeKind.ALL_PAUSED -> stringResource(R.string.downloads_notice_all_paused)
@@ -399,10 +417,50 @@ fun downloadsEmptyWords(
 }
 
 @Composable
+fun reasonText(line: ReasonLine): String =
+    when (line.kind) {
+        ReasonLineKind.READING -> stringResource(R.string.downloads_reason_reading)
+        ReasonLineKind.EDITION_UNKNOWN -> stringResource(R.string.downloads_reason_edition)
+        ReasonLineKind.COPY_IN_PLACE -> stringResource(R.string.downloads_reason_copy)
+        ReasonLineKind.NO_MATCH_MOVIE -> stringResource(R.string.downloads_reason_no_match_movie)
+        ReasonLineKind.NO_MATCH_EPISODE -> stringResource(R.string.downloads_reason_no_match_episode)
+        ReasonLineKind.NO_MATCH_TRACK -> stringResource(R.string.downloads_reason_no_match_track)
+        ReasonLineKind.SERVER -> line.text
+        ReasonLineKind.WHY -> whyText(line.why)
+    }
+
+@Composable
+fun whyText(why: WhyKind): String =
+    stringResource(
+        when (why) {
+            WhyKind.RAN_OUT, WhyKind.OTHER -> R.string.downloads_why_ran_out
+            WhyKind.CONFLICT -> R.string.downloads_why_conflict
+            WhyKind.NOT_REPLACED -> R.string.downloads_why_not_replaced
+            WhyKind.NOT_SENT -> R.string.downloads_why_not_sent
+            WhyKind.LINK_REFUSED -> R.string.downloads_why_link_refused
+            WhyKind.TAKEN -> R.string.downloads_why_taken
+        },
+    )
+
+@Composable
+fun reviewText(line: ReviewLine): String =
+    if (line.counted) {
+        stringResource(
+            if (line.tracks) R.string.downloads_decide_pack_tracks else R.string.downloads_decide_pack_episodes,
+            line.waiting,
+            line.total,
+        )
+    } else {
+        reasonText(line.line)
+    }
+
+@Composable
 fun downloadSecondLine(item: DownloadItem): String {
     val problem = item.problem
     val note = item.note
+    val review = item.review
     return when {
+        review != null -> reviewText(review)
         problem != null -> stringResource(problem.kind.label())
         note != null -> noteText(note)
         else -> ""

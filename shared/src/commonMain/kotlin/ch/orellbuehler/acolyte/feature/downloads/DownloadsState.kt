@@ -41,6 +41,7 @@ data class DownloadItem(
     val selectable: Boolean,
     val trackerLine: String = "",
     val copies: List<DownloadCopy> = emptyList(),
+    val review: ReviewLine? = null,
 ) {
     val barTone: Tone get() = bar.tone
 }
@@ -102,6 +103,9 @@ enum class NoticeKind {
     REMOVED_KEPT,
     MARKED_FAILED,
     HIDDEN,
+    LEFT_THERE,
+    REPLACED_THERE,
+    KEPT_THERE,
     ALL_STARTED,
     ALL_PAUSED,
     ALL_FAILED,
@@ -127,6 +131,7 @@ data class DownloadsNotice(
     val kind: NoticeKind,
     val count: Int = 0,
     val skipped: Int = 0,
+    val hidden: Int = 0,
     val text: String = "",
     val action: DownloadAction? = null,
     val outcome: AddOutcome? = null,
@@ -290,6 +295,7 @@ internal object DownloadsDerive {
             protocol = DownloadRules.protocolOf(r),
             actions = if (manager) DownloadRules.actions(r, canSettings) else emptyList(),
             decisions = decisions,
+            review = if (stage == QueueStage.DECIDE) DecisionRules.review(decisions) else null,
             selectable = manager && r.id >= 0 && (r.canAct || DownloadRules.clientOk(r)),
         )
     }

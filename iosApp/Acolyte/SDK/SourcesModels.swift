@@ -54,25 +54,31 @@ enum SourceProblemKind: String, Hashable, Sendable {
     case gap
     case timeout
     case proxy
+    case site
     case siteUser = "siteuser"
+    case siteName = "sitename"
     case siteAgent = "siteagent"
     case languages
     case seedRatio = "seedratio"
     case seedHours = "seedhours"
     case packHours = "packhours"
+    case packRatio = "packratio"
 }
 
 enum SourceKeyKindInfo: String, Hashable, Sendable {
     case none
     case apiKey = "apikey"
     case passkey
+    case token
     case cookie
+    case password
 }
 
 enum SourceAddressHintKind: String, Hashable, Sendable {
     case feed
     case rss
     case site
+    case tracker
 }
 
 enum SourceCheckWordKind: String, Hashable, Sendable {
@@ -144,6 +150,7 @@ struct SourceRowInfo: Hashable, Sendable, Identifiable {
     let feed: Bool
     let autoSearch: Bool
     let handSearch: Bool
+    let onlyIfEmpty: Bool
     let testing: Bool
     let busy: Bool
     let test: SourceOutcomeInfo?
@@ -162,6 +169,19 @@ struct SourceDownloaderInfo: Hashable, Sendable, Identifiable {
 struct SourceSiteInfo: Hashable, Sendable, Identifiable {
     let id: String
     let name: String
+    let experimental: Bool
+}
+
+struct SourceSignInInfo: Hashable, Sendable, Identifiable {
+    let id: Int64
+    let name: String
+    let step: String
+    let picture: Data?
+    let asksCode: Bool
+    let failed: String
+    let error: ErrorInfo?
+    let busy: Bool
+    let isOver: Bool
 }
 
 struct SourceFormInfo: Hashable, Sendable {
@@ -170,15 +190,20 @@ struct SourceFormInfo: Hashable, Sendable {
     var name: String
     var format: String
     var site: String
+    var namedSite: String
     var siteUser: String
     var siteLogin: String
     var siteAgent: String
+    var siteSecret: String
     var protocolName: String
     var url: String
     var apiKey: String
     var feed: Bool
     var autoSearch: Bool
     var handSearch: Bool
+    var onlyIfEmpty: Bool
+    var freeleechOnly: Bool
+    var grabsPerWindow: Int
     var kinds: [String]
     var minSeeders: String
     var priority: String
@@ -189,6 +214,7 @@ struct SourceFormInfo: Hashable, Sendable {
     var seedRatio: String
     var seedHours: String
     var packHours: String
+    var packRatio: String
     var allowLocalNetwork: Bool
     var proxy: String
     var proxyPassword: String
@@ -207,6 +233,19 @@ struct SourceFormInfo: Hashable, Sendable {
     var formatLocked: Bool
     var siteLocked: Bool
     var showLoginChoice: Bool
+    var loginIsPassword: Bool
+    var userLabel: String
+    var showName: Bool
+    var nameLabel: String
+    var nameHint: String
+    var showSecret: Bool
+    var secretLabel: String
+    var secretHint: String
+    var keyLabel: String
+    var keyHint: String
+    var experimental: Bool
+    var siteKnown: Bool
+    var showFreeleech: Bool
     var showUser: Bool
     var showAgent: Bool
     var showProtocol: Bool
@@ -216,7 +255,6 @@ struct SourceFormInfo: Hashable, Sendable {
     var sendProtocol: String
     var keyKind: SourceKeyKindInfo
     var addressHint: SourceAddressHintKind
-    var newestListWorks: Bool
     var canSave: Bool
     var problems: [SourceProblemKind]
 
@@ -239,6 +277,12 @@ struct SourcesInfo: Hashable, Sendable {
     let notice: SourceNoticeInfo?
     let hasRows: Bool
     let canAdd: Bool
+    let sites: [SourceSiteInfo]
+    let sitesLoaded: Bool
+    let sitesMissing: Bool
+    let sitesBusy: Bool
+    let sitesError: ErrorInfo?
+    let signIn: SourceSignInInfo?
 
     static let initial = SourcesInfo(
         load: .loading,
@@ -253,7 +297,13 @@ struct SourcesInfo: Hashable, Sendable {
         saveError: nil,
         notice: nil,
         hasRows: false,
-        canAdd: false
+        canAdd: false,
+        sites: [],
+        sitesLoaded: false,
+        sitesMissing: false,
+        sitesBusy: false,
+        sitesError: nil,
+        signIn: nil
     )
 }
 

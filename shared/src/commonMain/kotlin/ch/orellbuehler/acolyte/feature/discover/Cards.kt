@@ -103,7 +103,9 @@ data class DiscoverCard(
     val lookupRef: String = "",
     val lookupSource: String = "",
 ) {
-    val opensTitle: Boolean get() = tmdb.isNotEmpty() && kind != CardKind.ARTIST
+    val opensTitle: Boolean get() = (tmdb.isNotEmpty() || titleId > 0) && kind != CardKind.ARTIST
+
+    val openId: Long get() = if (tmdb.isEmpty()) titleId else 0
 
     val addsByRef: Boolean get() = tmdb.isEmpty() && lookupRef.isNotEmpty() && titleId <= 0 && kind == CardKind.SHOW
 
@@ -289,6 +291,11 @@ internal fun freshFor(
     return CardFresh(freshKind, fresh.text)
 }
 
+private const val LIBRARY_CARD = "library-"
+
+internal fun libraryCardId(tmdb: String): Long =
+    if (tmdb.startsWith(LIBRARY_CARD)) tmdb.removePrefix(LIBRARY_CARD).toLongOrNull() ?: 0 else 0
+
 internal fun DiscoverItem.card(
     rowType: String,
     rules: CardRules,
@@ -296,9 +303,11 @@ internal fun DiscoverItem.card(
     rowTitle: String = "",
 ): DiscoverCard {
     val cardKind = CardKind.of(kind)
-    val ownedItem = owned.find(kind, tmdbId)
+    val ownId = libraryCardId(tmdbId)
+    val tmdb = if (ownId > 0) "" else tmdbId
+    val ownedItem = if (ownId > 0) owned.byTitleId(ownId) else owned.find(kind, tmdbId)
     val visibleAsk = ask?.takeUnless { it.state == "turned_down" && !rules.staff }
-    val id = if (inLibrary && titleId > 0) titleId else ownedItem?.id ?: 0
+    val id = if (inLibrary && titleId > 0) titleId else ownedItem?.id ?: ownId
     val mark =
         if (ownedItem !=
             null
@@ -312,7 +321,7 @@ internal fun DiscoverItem.card(
     return DiscoverCard(
         key = "$rowType-$kind-$tmdbId",
         kind = cardKind,
-        tmdb = tmdbId,
+        tmdb = tmdb,
         titleId = id,
         name = name,
         year = year,
@@ -324,7 +333,7 @@ internal fun DiscoverItem.card(
         genres = genres,
         mark = mark,
         fresh = freshFor(fresh, rowType, cardKind),
-        action = cardAction(cardKind, tmdbId, id, mark, mine, false, rules),
+        action = cardAction(cardKind, tmdb, id, mark, mine, false, rules),
         streaming = streaming?.name.orEmpty(),
         rank = if (rank > 0) rank else streaming?.rank ?: 0,
         mine = mine,
@@ -359,7 +368,8 @@ internal fun showRef(
     return ""
 }
 
-internal fun identity(card: DiscoverCard): String = "${card.kind.wire}:${card.tmdb}"
+internal fun identity(card: DiscoverCard): String =
+    "${card.kind.wire}:${card.tmdb.ifEmpty { if (card.titleId > 0) "$LIBRARY_CARD${card.titleId}" else card.key }}"
 
 internal fun dedupeTop(
     rows: List<CardRow>,

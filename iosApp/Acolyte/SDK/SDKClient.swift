@@ -425,6 +425,10 @@ final class SDKClient: @unchecked Sendable {
         SettingsMediaServersDriver(presenter: sdk.settingsMediaServers())
     }
 
+    func makeMyKeys() -> MyKeysDriver {
+        MyKeysDriver(presenter: sdk.apiKeys())
+    }
+
     func makeSettingsApi() -> SettingsApiDriver {
         SettingsApiDriver(presenter: sdk.settingsApi())
     }

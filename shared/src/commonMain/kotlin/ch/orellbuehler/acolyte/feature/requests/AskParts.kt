@@ -204,6 +204,7 @@ fun seasonPick(
     val kept = (ticked ?: asked).filter { all.isEmpty() || it in all }.toSet().sorted()
     val tick =
         when {
+            all.isEmpty() && row.asked != null -> if (kept.isEmpty()) Tick.NONE else Tick.SOME
             all.isEmpty() -> if (ticked != null && ticked.isEmpty()) Tick.NONE else Tick.ALL
             kept.isEmpty() -> Tick.NONE
             kept.size < all.size -> Tick.SOME

@@ -130,7 +130,9 @@ class SettingsSignInTest {
 
     @Test
     fun bridgeIsRefusedForNetworksButNotProxies() {
-        assertEquals(SettingsSignInFixKind.BRIDGE, SettingsSignInLines.check("172.17.0.0/16", false)?.kind)
+        assertNull(SettingsSignInLines.check("172.17.0.0/16", false))
+        assertEquals(SettingsSignInFixKind.BRIDGE, SettingsSignInLines.check("172.17.0.1/32", false)?.kind)
+        assertEquals(SettingsSignInFixKind.BRIDGE, SettingsSignInLines.check("fd00::1", false, listOf("fd00::1"))?.kind)
         assertEquals(SettingsSignInFixKind.BRIDGE, SettingsSignInLines.check("172.17.0.1", false)?.kind)
         assertEquals(SettingsSignInFixKind.BRIDGE, SettingsSignInLines.check("172.20.0.1", false, listOf("172.20.0.1"))?.kind)
         assertNull(SettingsSignInLines.check("172.17.0.2", true))
@@ -162,16 +164,11 @@ class SettingsSignInTest {
     }
 
     @Test
-    fun coverageAndGatewayGuesses() {
+    fun coverage() {
         assertEquals(true, SettingsSignInLines.covers("192.168.1.40", listOf("192.168.1.0/24")))
         assertEquals(false, SettingsSignInLines.covers("10.1.1.1", listOf("192.168.1.0/24")))
         assertEquals(true, SettingsSignInLines.covers("10.1.1.1", listOf("10.1.1.1")))
         assertNull(SettingsSignInLines.covers("fd00::1", listOf("fd00::/8")))
-        assertTrue(SettingsSignInLines.gatewayLike("172.17.0.1"))
-        assertTrue(SettingsSignInLines.gatewayLike("172.31.5.1"))
-        assertTrue(SettingsSignInLines.gatewayLike("10.88.0.1"))
-        assertFalse(SettingsSignInLines.gatewayLike("192.168.1.1"))
-        assertFalse(SettingsSignInLines.gatewayLike("172.32.0.1"))
     }
 
     @Test
@@ -1248,20 +1245,23 @@ class SettingsSignInTest {
     @Test
     fun theSeenAddressIsClassified() =
         runTest {
-            val bridge = server(settings("\"seen_address\":\"192.168.1.40\"" to "\"seen_address\":\"172.17.0.1\""))
-            val onBridge = presenter(bridge)
+            val gateway =
+                settings(
+                    "\"seen_address\":\"192.168.1.40\"" to "\"seen_address\":\"172.17.0.1\"",
+                    "\"seen_gateway\":false" to "\"seen_gateway\":true",
+                )
+            val onBridge = presenter(server(gateway))
             onBridge.load()
             assertEquals(SettingsSignInSeen.BRIDGE, onBridge.state.value.local.seen)
-            val own =
-                server(
-                    settings(
-                        "\"seen_address\":\"192.168.1.40\"" to "\"seen_address\":\"172.17.0.1\"",
-                        "\"seen_gateway\":false" to "\"seen_gateway\":true",
-                    ),
-                )
-            val ownGateway = presenter(own)
-            ownGateway.load()
-            assertEquals(SettingsSignInSeen.OWN_GATEWAY, ownGateway.state.value.local.seen)
+            val listed = presenter(server(gateway.replace("\"local_networks\":[", "\"local_networks\":[\"172.17.0.1/32\",")))
+            listed.load()
+            assertEquals(SettingsSignInSeen.BRIDGE_LISTED, listed.state.value.local.seen)
+            assertEquals(
+                SettingsSignInFixKind.BRIDGE,
+                listed.state.value.local.netProblems
+                    .first()
+                    .kind,
+            )
             val away = server(settings("\"seen_address\":\"192.168.1.40\"" to "\"seen_address\":\"10.9.9.9\""))
             val outside = presenter(away)
             outside.load()

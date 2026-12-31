@@ -47,6 +47,7 @@ import ch.orellbuehler.acolyte.feature.music.MusicAlbumStateKey
 import ch.orellbuehler.acolyte.feature.music.MusicLibAlbum
 import ch.orellbuehler.acolyte.feature.music.MusicLibFilter
 import ch.orellbuehler.acolyte.feature.music.MusicLibGroup
+import ch.orellbuehler.acolyte.feature.music.MusicLibTrack
 import ch.orellbuehler.acolyte.feature.music.MusicLibraryArtistPresenter
 import ch.orellbuehler.acolyte.feature.music.MusicLibraryArtistState
 import ch.orellbuehler.acolyte.ui.components.ErrorBanner
@@ -280,6 +281,7 @@ private fun albumStateText(key: MusicAlbumStateKey): String =
             MusicAlbumStateKey.NOT_KEPT -> R.string.music_lib_state_not_kept
             MusicAlbumStateKey.PARTIAL -> R.string.music_lib_state_partial
             MusicAlbumStateKey.MISSING -> R.string.music_lib_state_missing
+            MusicAlbumStateKey.MISSING_FILE -> R.string.library_state_missing_file
             MusicAlbumStateKey.DOWNLOADING -> R.string.music_lib_state_downloading
             MusicAlbumStateKey.FAILED -> R.string.music_lib_state_failed
         },
@@ -413,7 +415,7 @@ private fun LibraryTracks(
                         modifier = Modifier.padding(horizontal = Spacing.Small),
                     )
                 }
-                if (track.stateLabel.isNotEmpty()) StatusChip(track.stateLabel, track.tone)
+                if (track.stateLabel.isNotEmpty()) StatusChip(trackStateText(track), track.tone)
                 if (track.slotId > 0) {
                     IconButton(onClick = { actions.act { searchTrack(album.id, track.slotId, track.name) } }) {
                         Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.music_lib_search_track))
@@ -473,3 +475,7 @@ fun LazyListScope.musicLibraryAsks(state: MusicLibraryArtistState) {
         }
     }
 }
+
+@Composable
+internal fun trackStateText(track: MusicLibTrack): String =
+    if (track.fileMissing) stringResource(R.string.library_state_missing_file) else track.stateLabel

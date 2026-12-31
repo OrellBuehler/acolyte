@@ -57,6 +57,7 @@ import ch.orellbuehler.acolyte.ui.components.StatusChip
 import ch.orellbuehler.acolyte.ui.components.fingerprintLines
 import ch.orellbuehler.acolyte.ui.nav.AccountAlertsRoute
 import ch.orellbuehler.acolyte.ui.nav.AccountDevicesRoute
+import ch.orellbuehler.acolyte.ui.nav.AccountKeysRoute
 import ch.orellbuehler.acolyte.ui.nav.AccountProfileRoute
 import ch.orellbuehler.acolyte.ui.nav.AccountSecurityRoute
 import ch.orellbuehler.acolyte.ui.nav.AiApprovalsRoute
@@ -115,6 +116,8 @@ fun AccountScreen(
                     NavRow(stringResource(R.string.myaccount_alerts)) { onOpen(AccountAlertsRoute) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     NavRow(stringResource(R.string.myaccount_devices)) { onOpen(AccountDevicesRoute) }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavRow(stringResource(R.string.myaccount_keys)) { onOpen(AccountKeysRoute) }
                 }
                 if (account.aiAppsAvailable && account.can(Need.SETTINGS)) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

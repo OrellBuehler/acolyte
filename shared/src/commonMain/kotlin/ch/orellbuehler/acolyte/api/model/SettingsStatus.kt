@@ -61,6 +61,9 @@ data class SettingsStatusProgress(
     val phase: String = "idle",
     val version: String = "",
     val message: String = "",
+    val back: Boolean = false,
+    val got: Long = 0,
+    val size: Long = 0,
     val at: String = "",
 )
 
@@ -70,13 +73,26 @@ data class SettingsStatusInstall(
     val mode: String = "off",
     @SerialName("mode_locked") val modeLocked: Boolean = false,
     @SerialName("check_on") val checkOn: Boolean = false,
+    val offline: Boolean = false,
     val source: String = "image",
     val previous: String = "",
     val launch: SettingsStatusLaunch = SettingsStatusLaunch(),
     val progress: SettingsStatusProgress = SettingsStatusProgress(),
     val ready: String = "",
     @SerialName("one_way") val oneWay: Boolean = false,
+    val skipped: String = "",
+    val installing: Boolean = false,
     val running: String = "",
+)
+
+@Serializable
+internal data class SettingsStatusInstallNow(
+    @SerialName("one_way") val oneWay: Boolean? = null,
+)
+
+@Serializable
+internal data class SettingsStatusGoBack(
+    val data: Boolean? = null,
 )
 
 @Serializable

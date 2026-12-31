@@ -226,6 +226,7 @@ extension Mapping {
             proxyLoaded: s.proxyLoaded,
             proxy: controlProxyForm(s.proxy),
             proxyPasswordSaved: s.proxyPasswordSaved,
+            proxyPasswordAgain: s.proxyPasswordAgain,
             proxySaving: s.proxySaving,
             proxyError: error(s.proxyError),
             proxyOn: s.proxyOn,

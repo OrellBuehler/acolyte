@@ -58,6 +58,8 @@ enum class DecideAction(
     TURN_DOWN("turn_down"),
     STOP("stop"),
     IMPORT_FILE("import"),
+    REPLACE_THERE("replace_in_the_way"),
+    KEEP_THERE("keep_in_the_way"),
 }
 
 enum class RemoveDoneLine {
@@ -95,6 +97,9 @@ data class DownloadRemovePlan(
     val hides: Int = 0,
     val hideOnly: Boolean = false,
     val hideClient: String = "",
+    val mayLeave: Boolean = false,
+    val leave: Boolean = false,
+    val dropsImport: Boolean = false,
 )
 
 data class SpeedTarget(
@@ -468,9 +473,10 @@ class DownloadsPresenter internal constructor(
         action: DownloadAction? = null,
         tone: Tone = Tone.OK,
         outcome: ch.orellbuehler.acolyte.api.model.AddOutcome? = null,
+        hidden: Int = 0,
     ) {
         noticeId++
-        mutableState.update { it.copy(notice = DownloadsNotice(noticeId, kind, count, skipped, text, action, outcome, tone)) }
+        mutableState.update { it.copy(notice = DownloadsNotice(noticeId, kind, count, skipped, hidden, text, action, outcome, tone)) }
     }
 
     private fun leadOf(key: String): DownloadRow? =
@@ -792,6 +798,9 @@ class DownloadsPresenter internal constructor(
                 .filter { it.isNotEmpty() }
                 .distinct()
                 .joinToString(", ")
+        val leaveStart = removeDefaults?.removeInClient.orEmpty()
+        val mayLeave =
+            leaveStart.isNotEmpty() && rows.any { !it.clientItem && it.id > 0 && !it.downloaderGone && !DownloadRules.hidesOnly(it) }
         val filesLine =
             when {
                 deleting.size == 1 && deleting[0].path.isNotEmpty() -> RemoveFilesLine.PATH
@@ -825,6 +834,9 @@ class DownloadsPresenter internal constructor(
                     .distinct()
                     .singleOrNull()
                     .orEmpty(),
+            mayLeave = mayLeave,
+            leave = mayLeave && leaveStart == LEAVE,
+            dropsImport = hiding.any { finishedOwn(it) && it.phase != "done" },
         )
     }
 
@@ -833,6 +845,7 @@ class DownloadsPresenter internal constructor(
         deleteFiles: Boolean,
         turnDown: Boolean,
         searchAgain: Boolean,
+        leave: Boolean = false,
     ): List<String> {
         val rows = rowsOf(plan.keys)
         if (rows.isEmpty()) return emptyList()
@@ -841,18 +854,22 @@ class DownloadsPresenter internal constructor(
         var error: ApiError? = null
         var note = ""
         var removed = 0
+        var hidden = 0
+        var running = 0
+        val leaving = leave && plan.mayLeave
         val single = rows.size == 1
         for (r in rows.filter { !it.clientItem && it.id > 0 }) {
-            val files = deleteFiles && !r.downloaderGone && !DownloadRules.hidesOnly(r)
+            val files = deleteFiles && !leaving && !r.downloaderGone && !DownloadRules.hidesOnly(r)
+            val inClient = if (leaving) LEAVE else null
             val body =
                 if (single && plan.showTurnDown) {
-                    RemoveBody(files, turnDown, turnDown && searchAgain)
+                    RemoveBody(files, turnDown, turnDown && searchAgain, inClient)
                 } else {
-                    RemoveBody(files, false, false)
+                    RemoveBody(files, false, false, inClient)
                 }
             when (val result = api.result(DownloadsEndpoints.remove, body, "id" to r.id)) {
                 is ApiResult.Ok -> {
-                    removed++
+                    if (result.value.left || DownloadRules.hidesOnly(r)) hidden++ else removed++
                     if (result.value.clientNote.isNotEmpty()) note = result.value.clientNote
                 }
                 is ApiResult.Failed -> {
@@ -861,11 +878,14 @@ class DownloadsPresenter internal constructor(
                 }
             }
         }
-        val (hiding, clientItems) = rows.filter { it.clientItem || it.id <= 0 }.partition { DownloadRules.hidesOnly(it) }
+        val (hiding, clientItems) = rows.filter { it.clientItem || it.id <= 0 }.partition { leaving || DownloadRules.hidesOnly(it) }
         for ((id, group) in hiding.groupBy { it.downloaderId }) {
             for (part in group.chunked(HIDE_AT_ONCE)) {
                 when (val result = api.result(DownloadsEndpoints.bulk, BulkBody("hide", part.map { it.hash }), "id" to id)) {
-                    is ApiResult.Ok -> removed += part.size
+                    is ApiResult.Ok -> {
+                        hidden += part.size - result.value.running
+                        running += result.value.running
+                    }
                     is ApiResult.Failed -> {
                         failed += part.map { DownloadRules.keyOf(it) }
                         if (error == null) error = result.error
@@ -901,9 +921,9 @@ class DownloadsPresenter internal constructor(
             }
         }
         mutableState.update { it.copy(batchBusy = false, actionError = error, selection = it.selection - plan.keys.toSet()) }
-        if (removed > 0) {
-            if (rows.all { DownloadRules.hidesOnly(it) }) {
-                notice(NoticeKind.HIDDEN, count = removed)
+        if (removed + hidden + running > 0) {
+            if (removed == 0) {
+                notice(if (leaving) NoticeKind.LEFT_THERE else NoticeKind.HIDDEN, count = hidden, skipped = running)
             } else if (note.isNotEmpty()) {
                 notice(
                     NoticeKind.REMOVED_KEPT,
@@ -911,7 +931,7 @@ class DownloadsPresenter internal constructor(
                     tone = Tone.WAIT,
                 )
             } else {
-                notice(NoticeKind.REMOVED, count = removed)
+                notice(NoticeKind.REMOVED, count = removed, skipped = running, hidden = hidden)
             }
         }
         reload(quiet = true)
@@ -1069,6 +1089,8 @@ class DownloadsPresenter internal constructor(
                 DecideAction.TURN_DOWN -> notice(NoticeKind.TURNED_DOWN, text = DownloadRules.decisionName(decision))
                 DecideAction.STOP -> notice(NoticeKind.STOPPED, text = DownloadRules.decisionName(decision))
                 DecideAction.IMPORT_FILE -> notice(NoticeKind.IMPORTED, text = DownloadRules.decisionName(decision))
+                DecideAction.REPLACE_THERE -> notice(NoticeKind.REPLACED_THERE, text = DownloadRules.decisionName(decision))
+                DecideAction.KEEP_THERE -> notice(NoticeKind.KEPT_THERE, text = DownloadRules.decisionName(decision))
             }
             loadDecisions()
             reload(quiet = true)
@@ -1138,6 +1160,7 @@ class DownloadsPresenter internal constructor(
         const val REFRESH = "refresh"
         const val MAX_FILES = 500
         const val HIDE_AT_ONCE = 1000
+        const val LEAVE = "leave"
         val SINGLE =
             setOf(
                 DownloadAction.PAUSE,

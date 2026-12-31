@@ -132,6 +132,7 @@ data class GridShow(
     @SerialName("next_air_date") val nextAirDate: String = "",
     @SerialName("season_count") val seasonCount: Int = 0,
     @SerialName("last_air_date") val lastAirDate: String = "",
+    @SerialName("file_missing") val fileMissing: Int = 0,
 )
 
 @Serializable
@@ -170,6 +171,7 @@ data class GridArtist(
     val failed: Int = 0,
     @SerialName("next_release") val nextRelease: String = "",
     @SerialName("last_release") val lastRelease: String = "",
+    @SerialName("file_missing") val fileMissing: Int = 0,
     val bio: String = "",
 )
 
@@ -317,6 +319,11 @@ data class StartedJob(
 data class TitleChanged(
     val title: OwnedTitle = OwnedTitle(),
     @SerialName("rename_suggested") val renameSuggested: Boolean = false,
+)
+
+@Serializable
+internal data class ChangeMatchBody(
+    val id: String,
 )
 
 @Serializable

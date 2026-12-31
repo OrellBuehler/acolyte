@@ -10,6 +10,12 @@ struct SettingsMediaServersTagInfo: Hashable, Sendable {
     let helpUrl: String
 }
 
+struct SettingsMediaServersPathInfo: Hashable, Sendable {
+    let from: String
+    let to: String
+    let isHalf: Bool
+}
+
 struct SettingsMediaServersRowInfo: Hashable, Sendable, Identifiable {
     let id: Int64
     let name: String
@@ -20,9 +26,7 @@ struct SettingsMediaServersRowInfo: Hashable, Sendable, Identifiable {
     let onRename: Bool
     let onDelete: Bool
     let toldNothing: Bool
-    let pathFrom: String
-    let pathTo: String
-    let hasPathMap: Bool
+    let paths: [SettingsMediaServersPathInfo]
     let showsFailure: Bool
     let showsLastError: Bool
     let showsLastChecked: Bool
@@ -55,8 +59,7 @@ struct SettingsMediaServersFormInfo: Hashable, Sendable {
     let onImport: Bool
     let onRename: Bool
     let onDelete: Bool
-    let pathFrom: String
-    let pathTo: String
+    let paths: [SettingsMediaServersPathInfo]
     let allowLocalNetwork: Bool
     let enabled: Bool
     let usePlexSignIn: Bool
@@ -115,6 +118,7 @@ struct SettingsMediaServersTrackRowInfo: Hashable, Sendable, Identifiable {
 
 enum SettingsMediaServersNoticeKindInfo: String, Hashable, Sendable {
     case saved
+    case pathsDropped = "pathsdropped"
     case removeFailed = "removefailed"
     case watchOn = "watchon"
     case watchOff = "watchoff"

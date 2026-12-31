@@ -32,6 +32,7 @@ enum SettingsSignInWords {
         case .localon: return L10n.tr("settings.signin.skips")
         case .localoff: return L10n.tr("settings.signin.needed.everywhere")
         case .localsaved: return L10n.tr("settings.signin.local.saved")
+        case .locallines: return L10n.tr("settings.signin.couldnt.save") + "\n" + L10n.plural("settings.signin.lines.fix", notice.count)
         case .hostssaved: return L10n.tr("settings.signin.hosts.saved")
         case .unlinkfailed: return L10n.tr("settings.signin.unlink.failed") + failed
         case .failed: return L10n.tr("settings.signin.couldnt.save") + failed
@@ -72,8 +73,7 @@ enum SettingsSignInWords {
     static func seen(_ local: SettingsSignInLocalInfo) -> String? {
         switch local.seen {
         case .idle: nil
-        case .owngateway: L10n.format("settings.signin.you.bridge.ok", local.seenAddress)
-        case .bridge: L10n.format("settings.signin.you.bridge", local.seenAddress)
+        case .bridge, .bridgelisted: L10n.format("settings.signin.you.bridge", local.seenAddress)
         case .covered: L10n.format("settings.signin.you.covered", local.seenAddress)
         case .notcovered: L10n.format("settings.signin.you.not", local.seenAddress)
         }

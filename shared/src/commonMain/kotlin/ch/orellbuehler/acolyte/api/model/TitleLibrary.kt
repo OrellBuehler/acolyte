@@ -67,6 +67,7 @@ data class OwnedVersion(
     @SerialName("downloader_id") val downloaderId: Long = 0,
     val category: String = "",
     @SerialName("look_only") val lookOnly: Boolean = false,
+    @SerialName("hands_main_to") val handsMainTo: Long = 0,
 )
 
 @Serializable
@@ -191,6 +192,7 @@ data class OwnedShow(
     @SerialName("pack_window") val packWindow: Int = 0,
     val status: String = "",
     val network: String = "",
+    @SerialName("last_air_date") val lastAirDate: String = "",
     val seasons: List<OwnedSeason> = emptyList(),
     val episodes: Int = 0,
     val missing: Int = 0,
@@ -198,6 +200,7 @@ data class OwnedShow(
     @SerialName("in_library") val inLibrary: Int = 0,
     val downloading: Int = 0,
     val failed: Int = 0,
+    @SerialName("file_missing") val fileMissing: Int = 0,
     @SerialName("next_air_date") val nextAirDate: String = "",
     @SerialName("episode_group") val episodeGroup: OwnedEpisodeGroup? = null,
 )
@@ -221,11 +224,15 @@ data class OwnedSeason(
     @SerialName("not_out_yet") val notOutYet: Int = 0,
     @SerialName("better_wanted") val betterWanted: Int = 0,
     val kept: Int = 0,
+    val off: Int = 0,
     val dropped: Boolean = false,
     val downloading: Int = 0,
     val failed: Int = 0,
     @SerialName("next_air_date") val nextAirDate: String = "",
     @SerialName("next_air_day") val nextAirDay: String = "",
+    @SerialName("file_missing") val fileMissing: Int = 0,
+    @SerialName("file_missing_kept") val fileMissingKept: Int = 0,
+    @SerialName("other_names") val otherNames: List<SeasonSearchName> = emptyList(),
     @SerialName("by_version") val byVersion: Map<String, OwnedVersionCounts> = emptyMap(),
 )
 
@@ -236,6 +243,14 @@ data class OwnedVersionCounts(
     @SerialName("better_wanted") val betterWanted: Int = 0,
     val downloading: Int = 0,
     val failed: Int = 0,
+    @SerialName("file_missing") val fileMissing: Int = 0,
+    @SerialName("file_missing_kept") val fileMissingKept: Int = 0,
+)
+
+@Serializable
+data class SeasonSearchName(
+    val name: String = "",
+    val first: Int? = null,
 )
 
 @Serializable
@@ -282,7 +297,17 @@ data class OwnedEpisodeSlot(
     val points: Int? = null,
     @SerialName("good_enough_points") val goodEnoughPoints: Int? = null,
     val file: OwnedFile? = null,
-)
+    @SerialName("file_missing") val fileMissing: Boolean = false,
+) {
+    val lost: Boolean get() = fileMissing || file?.state == "missing"
+
+    val gone: Boolean get() = lost && state !in replacingStates
+
+    val shownFile: OwnedFile? get() = file.takeUnless { lost }
+}
+
+internal val replacingStates =
+    setOf("chosen", "searching", "downloading", "stalled", "importing", "failed", "needs_a_decision")
 
 @Serializable
 data class OwnedEpisodeGroups(
@@ -297,6 +322,12 @@ data class OwnedEpisodeGroupChoice(
     val type: Int = 0,
     val seasons: Int = 0,
     val episodes: Int = 0,
+)
+
+@Serializable
+internal data class SeasonBody(
+    @SerialName("keep_up_to_date") val keepUpToDate: Boolean? = null,
+    @SerialName("other_names") val otherNames: List<SeasonSearchName>? = null,
 )
 
 @Serializable
@@ -330,6 +361,7 @@ data class FilePoints(
     @SerialName("good_enough_points") val goodEnoughPoints: Int? = null,
     @SerialName("good_enough") val goodEnough: Boolean = false,
     @SerialName("meets_version") val meetsVersion: Boolean = true,
+    @SerialName("meets_language") val meetsLanguage: Boolean = true,
     val traits: List<FileTrait> = emptyList(),
     val names: Map<String, String> = emptyMap(),
 )

@@ -12,6 +12,7 @@ import ch.orellbuehler.acolyte.api.model.ApproveBody
 import ch.orellbuehler.acolyte.api.model.Ask
 import ch.orellbuehler.acolyte.api.model.AskCounts
 import ch.orellbuehler.acolyte.api.model.AskDecision
+import ch.orellbuehler.acolyte.api.model.AskList
 import ch.orellbuehler.acolyte.api.model.AskTurnDownBody
 import ch.orellbuehler.acolyte.api.model.RemoveAsks
 import ch.orellbuehler.acolyte.api.onFailure
@@ -22,6 +23,7 @@ import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.live.LiveEvent
 import ch.orellbuehler.acolyte.session.Account
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -133,20 +135,8 @@ data class RequestsState(
         get() {
             val viewed = ApproverTab.entries.associateWith { tab -> byKind.count { it.approverTab == tab } }
             if (kind != KindFilter.ALL) return viewed
-            val listed =
-                mapOf(
-                    ApproverTab.WAITING to listed.pending,
-                    ApproverTab.PROCESSING to listed.processing,
-                    ApproverTab.DONE to listed.done,
-                )
-            val server =
-                mapOf(
-                    ApproverTab.WAITING to counts.pending,
-                    ApproverTab.PROCESSING to counts.processing,
-                    ApproverTab.DONE to counts.done,
-                )
             return ApproverTab.entries.associateWith { tab ->
-                maxOf(0, (server[tab] ?: 0) + (viewed[tab] ?: 0) - (listed[tab] ?: 0))
+                maxOf(0, counts.of(tab) + (viewed[tab] ?: 0) - listed.of(tab))
             }
         }
 
@@ -174,7 +164,13 @@ data class RequestsState(
 
     val filtersOn: Int get() = (if (stage != null) 1 else 0) + (if (kind != KindFilter.ALL) 1 else 0)
 
-    val isCut: Boolean get() = asks.size < total
+    val loaded: Int get() = if (approver) listed.of(approverTab) else asks.size
+
+    val counted: Int get() = if (approver) counts.of(approverTab) else total
+
+    val isCut: Boolean get() = loaded < counted
+
+    val isComplete: Boolean get() = asks.size >= total
 
     val waitingToApprove: Int
         get() {
@@ -213,12 +209,13 @@ class RequestsPresenter internal constructor(
     private val api: Api,
     private val account: () -> Account?,
     private val inbox: RequestsInbox,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) {
     private val mutableState = MutableStateFlow(RequestsState())
     private val lock = Mutex()
     private val undo = UndoQueue<Long>(scope)
     private var noteId = 0L
+    private var changes = 0
 
     val state: StateFlow<RequestsState> = mutableState.asStateFlow()
 
@@ -228,77 +225,146 @@ class RequestsPresenter internal constructor(
 
     suspend fun refresh() = read(quiet = false)
 
-    private suspend fun read(quiet: Boolean) {
-        lock.withLock {
-            val me = account()
-            val approver = me?.can(Need.APPROVE) == true
-            val canAsk = me?.can(Need.ASK) == true
-            val manager = me?.can(Need.MANAGE_LIBRARY) == true
-            val first = mutableState.value.status.phase != Phase.READY
-            if (!quiet) mutableState.update { it.copy(status = it.status.started()) }
-            coroutineScope {
-                val have = mutableState.value.asks.size
-                val limitAnswer = async { if (canAsk && !approver) api.result(RequestsEndpoints.limit).valueOrNull() else null }
-                val reports = async { api.result(ReportsEndpoints.list, "limit" to 1).valueOrNull() }
-                val newIds = if (first) inbox.markRead() else emptySet()
-                val count = maxOf(PAGE, minOf(have, MAX_RELOAD))
-                when (val result = api.result(RequestsEndpoints.asks, "limit" to count)) {
-                    is ApiResult.Ok ->
-                        mutableState.update {
-                            it.copy(
-                                status = LoadStatus.ready,
-                                approver = approver,
-                                canAsk = canAsk,
-                                manager = manager,
-                                myId = me?.userId ?: 0,
-                                pages = me?.requestPages().orEmpty(),
-                                asks = result.value.asks,
-                                counts = result.value.counts,
-                                listed = countsOf(result.value.asks),
-                                total = result.value.total,
-                                newIds = it.newIds + newIds,
-                            )
-                        }
-                    is ApiResult.Failed ->
-                        if (!quiet || first) mutableState.update { it.copy(status = it.status.failed(result.error)) }
-                }
-                val limit = limitAnswer.await()
-                val reportList = reports.await()
-                mutableState.update {
-                    it.copy(
-                        limits = limitLines(limit, enabledKinds(me)),
-                        reportsOpen = if (manager) reportList?.open ?: 0 else -1,
-                        hasOwnReports = reportList?.reports?.isNotEmpty() == true,
-                    )
+    private suspend fun read(quiet: Boolean) = lock.withLock { readLocked(quiet) }
+
+    private suspend fun readLocked(quiet: Boolean) {
+        val me = account()
+        val approver = me?.can(Need.APPROVE) == true
+        val canAsk = me?.can(Need.ASK) == true
+        val manager = me?.can(Need.MANAGE_LIBRARY) == true
+        val first = mutableState.value.status.phase != Phase.READY
+        if (!quiet) mutableState.update { it.copy(status = it.status.started()) }
+        coroutineScope {
+            val limitAnswer = async { if (canAsk && !approver) api.result(RequestsEndpoints.limit).valueOrNull() else null }
+            val reports = async { api.result(ReportsEndpoints.list, "limit" to 1).valueOrNull() }
+            val newIds = if (first) inbox.markRead() else emptySet()
+            when (val result = readList(approver)) {
+                is ApiResult.Ok ->
+                    mutableState.update {
+                        it.copy(
+                            status = LoadStatus.ready,
+                            approver = approver,
+                            canAsk = canAsk,
+                            manager = manager,
+                            myId = me?.userId ?: 0,
+                            pages = me?.requestPages().orEmpty(),
+                            asks = result.value.asks,
+                            counts = result.value.counts,
+                            listed = countsOf(result.value.asks),
+                            total = result.value.total,
+                            newIds = it.newIds + newIds,
+                        )
+                    }
+                is ApiResult.Failed ->
+                    if (!quiet || first) mutableState.update { it.copy(status = it.status.failed(result.error)) }
+            }
+            val limit = limitAnswer.await()
+            val reportList = reports.await()
+            mutableState.update {
+                it.copy(
+                    limits = limitLines(limit, enabledKinds(me)),
+                    reportsOpen = if (manager) reportList?.open ?: 0 else -1,
+                    hasOwnReports = reportList?.reports?.isNotEmpty() == true,
+                )
+            }
+        }
+    }
+
+    private suspend fun readList(approver: Boolean): ApiResult<AskList> {
+        repeat(READ_TRIES) {
+            val before = changes
+            val result = if (approver) readTabs() else readOwn()
+            if (before == changes || result is ApiResult.Failed) return result
+        }
+        return if (approver) readTabs() else readOwn()
+    }
+
+    private suspend fun readOwn(): ApiResult<AskList> =
+        api.result(
+            RequestsEndpoints.asks,
+            "limit" to
+                mutableState.value.asks.size
+                    .coerceIn(PAGE, MAX_RELOAD),
+        )
+
+    private suspend fun readTabs(): ApiResult<AskList> {
+        val had = mutableState.value
+        val first =
+            when (val result = api.result(RequestsEndpoints.asks, "limit" to PAGE)) {
+                is ApiResult.Ok -> result.value
+                is ApiResult.Failed -> return result
+            }
+        val rest =
+            readStates(ApproverTab.entries.flatMap { it.states }, first.asks, first.counts) { state ->
+                val loaded = had.asks.count { it.state == state }
+                if (state in had.approverTab.states) maxOf(loaded, PAGE) else minOf(loaded, PAGE)
+            }
+        return when (rest) {
+            is ApiResult.Ok -> ApiResult.Ok(first.copy(asks = first.asks + unknown(first.asks, rest.value)))
+            is ApiResult.Failed -> rest
+        }
+    }
+
+    private suspend fun readStates(
+        states: List<String>,
+        held: List<Ask>,
+        counts: AskCounts,
+        want: (String) -> Int,
+    ): ApiResult<List<Ask>> {
+        val out = mutableListOf<Ask>()
+        for (state in states) {
+            var offset = held.count { it.state == state }
+            val end = minOf(want(state), counts.of(state))
+            while (offset < end) {
+                val limit = minOf(BULK, end - offset)
+                when (val page = api.result(RequestsEndpoints.asks, "state" to state, "limit" to limit, "offset" to offset)) {
+                    is ApiResult.Failed -> return page
+                    is ApiResult.Ok -> {
+                        out += page.value.asks
+                        offset += page.value.asks.size
+                        if (page.value.asks.isEmpty()) break
+                    }
                 }
             }
         }
+        return ApiResult.Ok(out)
     }
 
     suspend fun loadMore() {
         val current = mutableState.value
         if (!current.isCut || current.loadingMore) return
         mutableState.update { it.copy(loadingMore = true) }
+        lock.withLock { if (mutableState.value.approver) readTab(more = true) else readOwnMore() }
+        mutableState.update { it.copy(loadingMore = false) }
+    }
+
+    private suspend fun readOwnMore() {
         api
-            .result(RequestsEndpoints.asks, "limit" to PAGE, "offset" to current.asks.size)
-            .onSuccess { page ->
-                mutableState.update { s ->
-                    val known = s.asks.map { it.id }.toSet()
-                    val fresh = page.asks.filter { it.id !in known }
-                    s.copy(
-                        asks = s.asks + fresh,
-                        listed = s.listed + countsOf(fresh),
-                        counts = page.counts,
-                        total = page.total,
-                        loadingMore = false,
-                    )
-                }
-            }.onFailure { mutableState.update { it.copy(loadingMore = false) } }
+            .result(RequestsEndpoints.asks, "limit" to PAGE, "offset" to mutableState.value.asks.size)
+            .onSuccess { page -> mutableState.update { it.joined(page.asks).copy(counts = page.counts, total = page.total) } }
+    }
+
+    private suspend fun readTab(more: Boolean) {
+        val current = mutableState.value
+        if (!current.approver || !current.isCut) return
+        val result =
+            readStates(current.approverTab.states, current.asks, current.counts) { state ->
+                if (more) current.asks.count { it.state == state } + PAGE else PAGE
+            }
+        val page = result.valueOrNull() ?: return
+        if (unknown(mutableState.value.asks, page).isEmpty()) {
+            readLocked(quiet = true)
+        } else {
+            mutableState.update { it.joined(page) }
+        }
     }
 
     fun setMemberTab(tab: MemberTab) = mutableState.update { it.copy(chosenMemberTab = tab) }
 
-    fun setApproverTab(tab: ApproverTab) = mutableState.update { it.copy(approverTab = tab, stage = null) }
+    fun setApproverTab(tab: ApproverTab) {
+        mutableState.update { it.copy(approverTab = tab, stage = null) }
+        if (mutableState.value.isCut) scope.launch { lock.withLock { readTab(more = false) } }
+    }
 
     fun setKind(kind: KindFilter) = mutableState.update { it.copy(kind = kind, stage = null, chosenMemberTab = null) }
 
@@ -349,11 +415,7 @@ class RequestsPresenter internal constructor(
                 if (page.asks.size < BULK) break
             }
             if (all.isNotEmpty()) {
-                mutableState.update { s ->
-                    val known = s.asks.map { it.id }.toSet()
-                    val fresh = all.filter { it.id !in known }
-                    s.copy(asks = s.asks + fresh, listed = s.listed + countsOf(fresh))
-                }
+                mutableState.update { it.joined(all) }
                 targets = all.filter { it.id !in current.pending }
             }
         }
@@ -386,8 +448,10 @@ class RequestsPresenter internal constructor(
             }
         when (result) {
             is ApiResult.Ok -> {
-                mutableState.update { s -> s.copy(asks = s.asks.filter { it.id != id }, busy = false) }
+                change { asks -> asks.filter { it.id != id } }
+                mutableState.update { it.copy(busy = false) }
                 note(RequestsNoteKind.REMOVED, count = 1)
+                inbox.refresh()
                 read(quiet = true)
             }
             is ApiResult.Failed -> {
@@ -427,6 +491,7 @@ class RequestsPresenter internal constructor(
             .onSuccess { answer ->
                 mutableState.update { it.copy(busy = false) }
                 note(if (answer.removed > 0) RequestsNoteKind.REMOVED else RequestsNoteKind.NOTHING_TO_REMOVE, count = answer.removed)
+                inbox.refresh()
                 read(quiet = true)
             }.onFailure { error ->
                 mutableState.update { it.copy(busy = false) }
@@ -439,8 +504,10 @@ class RequestsPresenter internal constructor(
         mutableState.update { it.copy(busy = true) }
         return when (val result = api.result(RequestsEndpoints.takeBack, "id" to id)) {
             is ApiResult.Ok -> {
-                mutableState.update { s -> s.copy(asks = s.asks.filter { it.id != id }, busy = false) }
+                change { asks -> asks.filter { it.id != id } }
+                mutableState.update { it.copy(busy = false) }
                 note(RequestsNoteKind.TAKEN_BACK, name = ask.name)
+                inbox.refresh()
                 read(quiet = true)
                 null
             }
@@ -457,8 +524,19 @@ class RequestsPresenter internal constructor(
                 while (true) {
                     delay(POLL_MILLIS)
                     val s = mutableState.value
-                    if (s.status.phase == Phase.READY && s.asks.any { it.inFlight }) read(quiet = true)
+                    val short = s.approver && s.loaded < minOf(PAGE, s.counted)
+                    if (s.status.phase == Phase.READY && (short || s.asks.any { it.inFlight })) read(quiet = true)
                 }
+            }
+            var again: Job? = null
+
+            fun readSoon() {
+                if (again?.isActive == true) return
+                again =
+                    launch {
+                        delay(READ_SOON_MILLIS)
+                        read(quiet = true)
+                    }
             }
             var lastRead = 0L
             api.live.collect { event ->
@@ -471,10 +549,12 @@ class RequestsPresenter internal constructor(
                             read(quiet = true)
                         }
                     }
-                    ASK_TOPIC -> patch(event)
+                    ASK_TOPIC -> if (!patch(event)) readSoon()
                     ASK_REMOVED_TOPIC -> {
                         val id = (event.data as? JsonObject)?.get("id")?.jsonPrimitive?.longOrNull ?: return@collect
-                        mutableState.update { s -> s.copy(asks = s.asks.filter { it.id != id }) }
+                        val s = mutableState.value
+                        if (s.asks.none { it.id == id } && !s.isComplete) readSoon()
+                        change { asks -> asks.filter { it.id != id } }
                     }
                     LiveEvent.RESYNC -> read(quiet = true)
                 }
@@ -482,24 +562,27 @@ class RequestsPresenter internal constructor(
         }
     }
 
-    private fun patch(event: LiveEvent) {
+    private fun patch(event: LiveEvent): Boolean {
         val ask =
             try {
                 ApiJson.lenient.decodeFromJsonElement(Ask.serializer(), event.data)
             } catch (e: IllegalArgumentException) {
-                return
+                return true
             }
-        if (ask.id == 0L) return
-        mutableState.update { s ->
-            if (!s.approver && !ask.mine) return@update s
-            val index = s.asks.indexOfFirst { it.id == ask.id }
-            if (index >= 0) {
-                val shown = if (ask.download == null && ask.state == APPROVED) ask.copy(download = s.asks[index].download) else ask
-                s.copy(asks = s.asks.toMutableList().also { it[index] = shown })
-            } else {
-                s.copy(asks = listOf(ask) + s.asks, total = s.total + 1)
-            }
+        val s = mutableState.value
+        if (ask.id == 0L || (!s.approver && !ask.mine)) return true
+        val held = s.asks.firstOrNull { it.id == ask.id }
+        if (held == null) {
+            change { listOf(ask) + it }
+            return s.isComplete
         }
+        replace(if (ask.download == null && ask.state == APPROVED) ask.copy(download = held.download) else ask)
+        return true
+    }
+
+    private fun change(edit: (List<Ask>) -> List<Ask>) {
+        changes++
+        mutableState.update { it.changed(edit(it.asks)) }
     }
 
     private fun hold(
@@ -573,7 +656,7 @@ class RequestsPresenter internal constructor(
 
     private fun replace(ask: Ask) {
         if (ask.id == 0L) return
-        mutableState.update { s -> s.copy(asks = s.asks.map { if (it.id == ask.id) ask else it }) }
+        change { asks -> asks.map { if (it.id == ask.id) ask else it } }
     }
 
     private fun note(
@@ -604,7 +687,9 @@ class RequestsPresenter internal constructor(
         const val PAGE = 200
         const val BULK = 500
         const val MAX_RELOAD = 700
+        const val READ_TRIES = 2
         const val POLL_MILLIS = 15_000L
+        const val READ_SOON_MILLIS = 1_000L
         const val ASK_TOPIC = "ask"
         const val ASK_REMOVED_TOPIC = "ask_removed"
         const val PROGRESS_GAP_MILLIS = 10_000L
@@ -627,5 +712,55 @@ internal operator fun AskCounts.plus(other: AskCounts): AskCounts =
         processing + other.processing,
         done + other.done,
         failed + other.failed,
-        turnedDown + other.turnedDown,
+        turnedDown?.plus(other.turnedDown ?: 0),
     )
+
+internal operator fun AskCounts.minus(other: AskCounts): AskCounts =
+    AskCounts(
+        pending - other.pending,
+        processing - other.processing,
+        done - other.done,
+        failed - other.failed,
+        turnedDown?.minus(other.turnedDown ?: 0),
+    )
+
+internal fun AskCounts.of(tab: ApproverTab): Int =
+    when (tab) {
+        ApproverTab.WAITING -> pending
+        ApproverTab.PROCESSING -> processing
+        ApproverTab.DONE -> done
+    }
+
+internal fun AskCounts.of(state: String): Int =
+    when (state) {
+        ASKED -> pending
+        APPROVED -> processing
+        TURNED_DOWN -> turnedDown ?: done
+        else -> done - (turnedDown ?: 0)
+    }
+
+internal val ApproverTab.states: List<String>
+    get() =
+        when (this) {
+            ApproverTab.WAITING -> listOf(ASKED)
+            ApproverTab.PROCESSING -> listOf(APPROVED)
+            ApproverTab.DONE -> listOf(AVAILABLE, TURNED_DOWN)
+        }
+
+private fun unknown(
+    held: List<Ask>,
+    read: List<Ask>,
+): List<Ask> {
+    val known = held.map { it.id }.toSet()
+    return read.filter { it.id !in known }.distinctBy { it.id }
+}
+
+private fun RequestsState.joined(read: List<Ask>): RequestsState {
+    val all = asks + unknown(asks, read)
+    return copy(asks = all, listed = countsOf(all))
+}
+
+private fun RequestsState.changed(after: List<Ask>): RequestsState {
+    val now = countsOf(after)
+    return copy(asks = after, listed = now, counts = counts + now - listed, total = total + after.size - asks.size)
+}

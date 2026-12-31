@@ -249,6 +249,7 @@ struct HealthChecksRowView: View {
         case .clearWaiting: return L10n.tr("settings.status.title.clear.waiting")
         case .saveFolder: return L10n.tr("settings.status.hc.kind.save.folder")
         case .sameDownloader: return L10n.tr("settings.status.hc.kind.same.downloader")
+        case .unconfirmedSend: return L10n.tr("settings.status.hc.kind.unconfirmed.send")
         case .torrentDownloader: return L10n.tr("settings.status.title.torrent.downloader")
         case .usenetDownloader: return L10n.tr("settings.status.title.usenet.downloader")
         case .trailers: return L10n.tr("settings.status.hc.kind.trailers")

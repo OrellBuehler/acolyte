@@ -405,7 +405,7 @@ private fun healthWord(
         when (kind) {
             "library_folder", "disk_space" -> R.string.home_check_library_folder
             "source" -> R.string.home_check_source
-            "downloader", "save_folder", "no_downloader", "same_downloader" -> R.string.home_check_downloader
+            "downloader", "save_folder", "no_downloader", "same_downloader", "unconfirmed_send" -> R.string.home_check_downloader
             "backups" -> R.string.home_check_backups
             "update" -> R.string.home_check_update
             "config_disk", "config_folder" -> R.string.home_check_config
@@ -439,6 +439,7 @@ private fun healthReason(
             "save_folder" -> if (many) R.string.home_reason_no_save_folder_many else R.string.home_reason_no_save_folder
             "no_downloader" -> R.string.home_reason_no_downloader
             "same_downloader" -> if (many) R.string.home_reason_added_twice_many else R.string.home_reason_added_twice
+            "unconfirmed_send" -> if (many) R.string.home_reason_send_to_check_many else R.string.home_reason_send_to_check
             "key_kit" -> R.string.home_reason_no_key_kit
             "trailers" -> if (error) R.string.home_reason_not_loading else R.string.home_reason_lookups_failing
             "people_check" -> R.string.home_reason_users

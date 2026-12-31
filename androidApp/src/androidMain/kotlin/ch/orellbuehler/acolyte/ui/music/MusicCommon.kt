@@ -459,6 +459,7 @@ fun musicNoteText(note: MusicNote): String =
         MusicNoteKind.SEARCHING_BETTER -> pluralStringResource(R.plurals.library_notice_copies, note.count, note.count)
         MusicNoteKind.EDITION_KEPT -> stringResource(R.string.music_note_edition_kept, note.text)
         MusicNoteKind.EDITION_FAILED -> stringResource(R.string.music_note_edition_failed)
+        MusicNoteKind.MATCH_CHANGED -> stringResource(R.string.match_done, note.text)
     }
 
 @Composable

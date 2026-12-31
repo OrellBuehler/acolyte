@@ -74,6 +74,7 @@ enum MoveGroupKind: String, Hashable, Sendable {
     case titles
     case neverAdd = "neveradd"
     case outsideLists = "outsidelists"
+    case collections
     case downloaders
     case turnedDown = "turneddown"
     case naming
@@ -299,12 +300,22 @@ struct MoveEarlierInfo: Hashable, Sendable, Identifiable {
     let canRemove: Bool
 }
 
-struct MoveBroughtInfo: Hashable, Sendable, Identifiable {
+enum MoveDownloaderPhaseKind: String, Hashable, Sendable {
+    case checking
+    case paused
+    case resuming
+    case working
+    case failed
+}
+
+struct MoveDownloaderInfo: Hashable, Sendable, Identifiable {
     let id: Int64
-    let app: String
     let name: String
+    let app: String
     let kind: String
     let needs: String
+    let phase: MoveDownloaderPhaseKind
+    let problem: MoveProblemInfo?
 }
 
 struct MoveFoundInfo: Hashable, Sendable {
@@ -511,6 +522,7 @@ struct MoveRunInfo: Hashable, Sendable {
     let renameNext: Bool
     let openChoices: Int
     let seasons: [MoveSeasonInfo]
+    let downloaders: [MoveDownloaderInfo]
     let madeAlerts: Bool
     let outcome: MoveOutcomeInfo?
     let groups: [MoveResultGroupInfo]
@@ -532,7 +544,7 @@ struct MoveInfo: Hashable, Sendable {
     var savedKeys: [MoveSavedKeyInfo] = []
     var moves: [MoveEarlierInfo] = []
     var movesFailed = false
-    var brought: [MoveBroughtInfo] = []
+    var brought: [MoveDownloaderInfo] = []
     var sheet = MoveSheetInfo()
     var choose = MoveChooseInfo()
     var run: MoveRunInfo?

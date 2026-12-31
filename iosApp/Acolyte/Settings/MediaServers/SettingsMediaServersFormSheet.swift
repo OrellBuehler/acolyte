@@ -129,25 +129,7 @@ struct SettingsMediaServersFormSheet: View {
             )
         }
         if form.takesPathMap {
-            Section {
-                SettingsMediaServersField(
-                    title: L10n.tr("settings.mediaservers.path.from"),
-                    value: form.pathFrom,
-                    revision: info.formRevision,
-                    onChange: { store.setPathFrom($0) },
-                    placeholder: "/data/movies",
-                    mono: true
-                )
-                SettingsMediaServersField(
-                    title: L10n.tr("settings.mediaservers.path.to"),
-                    value: form.pathTo,
-                    revision: info.formRevision,
-                    onChange: { store.setPathTo($0) },
-                    hint: L10n.tr("settings.mediaservers.path.hint"),
-                    placeholder: "/movies",
-                    mono: true
-                )
-            }
+            pathSections(form)
         }
         Section {
             SettingsMediaServersToggle(
@@ -168,6 +150,45 @@ struct SettingsMediaServersFormSheet: View {
                         .foregroundStyle(Theme.failText)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func pathSections(_ form: SettingsMediaServersFormInfo) -> some View {
+        ForEach(Array(form.paths.enumerated()), id: \.offset) { index, path in
+            Section {
+                SettingsMediaServersField(
+                    title: L10n.tr("settings.mediaservers.path.from"),
+                    value: path.from,
+                    revision: info.formRevision,
+                    onChange: { store.setPathFrom(index, $0) },
+                    placeholder: "/data/movies",
+                    mono: true
+                )
+                SettingsMediaServersField(
+                    title: L10n.tr("settings.mediaservers.path.to"),
+                    value: path.to,
+                    revision: info.formRevision,
+                    onChange: { store.setPathTo(index, $0) },
+                    placeholder: "/movies",
+                    mono: true
+                )
+                if path.isHalf {
+                    Text(L10n.tr("settings.mediaservers.path.half"))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.failText)
+                }
+                if form.paths.count > 1 {
+                    Button(L10n.format("settings.mediaservers.path.remove", index + 1), role: .destructive) {
+                        store.removePath(index)
+                    }
+                }
+            }
+        }
+        Section {
+            Button(L10n.tr("settings.mediaservers.path.add")) { store.addPath() }
+        } footer: {
+            Text(L10n.tr("settings.mediaservers.path.hint"))
         }
     }
 

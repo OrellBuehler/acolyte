@@ -77,9 +77,6 @@ import ch.orellbuehler.acolyte.feature.downloads.DownloadTitleLink
 import ch.orellbuehler.acolyte.feature.downloads.DownloadsState
 import ch.orellbuehler.acolyte.feature.downloads.InfoFact
 import ch.orellbuehler.acolyte.feature.downloads.InfoGroupKind
-import ch.orellbuehler.acolyte.feature.downloads.ReasonLine
-import ch.orellbuehler.acolyte.feature.downloads.ReasonLineKind
-import ch.orellbuehler.acolyte.feature.downloads.WhyKind
 import ch.orellbuehler.acolyte.feature.downloads.groupDecisions
 import ch.orellbuehler.acolyte.nav.LibraryTool
 import ch.orellbuehler.acolyte.ui.LocalSdk
@@ -149,7 +146,7 @@ internal fun DownloadDetailSheet(
                         health += stringResource(CommonR.string.downloads_time_left, durationText(item.row.eta))
                     }
                     Text(health.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = toneColor(item.tone))
-                    item.problem?.let {
+                    item.problem?.takeIf { item.review == null }?.let {
                         Text(
                             stringResource(it.kind.label()),
                             style = MaterialTheme.typography.labelMedium,
@@ -729,43 +726,23 @@ private fun LogTab(state: DownloadDetailState) {
     }
 }
 
-@Composable
-internal fun reasonText(line: ReasonLine): String =
-    when (line.kind) {
-        ReasonLineKind.READING -> stringResource(R.string.downloads_reason_reading)
-        ReasonLineKind.EDITION_UNKNOWN -> stringResource(R.string.downloads_reason_edition)
-        ReasonLineKind.COPY_IN_PLACE -> stringResource(R.string.downloads_reason_copy)
-        ReasonLineKind.NO_MATCH_MOVIE -> stringResource(R.string.downloads_reason_no_match_movie)
-        ReasonLineKind.NO_MATCH_EPISODE -> stringResource(R.string.downloads_reason_no_match_episode)
-        ReasonLineKind.NO_MATCH_TRACK -> stringResource(R.string.downloads_reason_no_match_track)
-        ReasonLineKind.SERVER -> line.text
-        ReasonLineKind.WHY -> whyText(line.why)
-    }
-
-@Composable
-internal fun whyText(why: WhyKind): String =
-    stringResource(
-        when (why) {
-            WhyKind.RAN_OUT -> R.string.downloads_why_ran_out
-            WhyKind.CONFLICT -> R.string.downloads_why_conflict
-            WhyKind.NOT_REPLACED -> R.string.downloads_why_not_replaced
-            WhyKind.NOT_SENT -> R.string.downloads_why_not_sent
-            WhyKind.LINK_REFUSED -> R.string.downloads_why_link_refused
-            WhyKind.TAKEN -> R.string.downloads_why_taken
-        },
-    )
-
-private fun DecisionStep.label(): Int =
+private fun DecisionStep.label(anyway: Boolean): Int =
     when (this) {
         DecisionStep.SEARCH -> R.string.downloads_decide_search
-        DecisionStep.IMPORT_AGAIN -> R.string.downloads_decide_import_again
+        DecisionStep.IMPORT_AGAIN -> if (anyway) R.string.acq_mv_import_anyway else R.string.downloads_decide_import_again
         DecisionStep.IMPORT_FILE -> R.string.downloads_decide_import_file
         DecisionStep.SET_EDITION -> R.string.downloads_decide_set_edition
         DecisionStep.OPEN_VERSIONS -> R.string.downloads_decide_versions
         DecisionStep.OPEN_RELEASES -> R.string.downloads_decide_releases
+        DecisionStep.REPLACE_THERE -> R.string.downloads_decide_replace_there
+        DecisionStep.KEEP_THERE -> R.string.downloads_decide_keep_there
     }
 
 private sealed interface DecisionConfirm {
+    data class ReplaceThere(
+        val d: Decision,
+    ) : DecisionConfirm
+
     data class ImportFile(
         val d: Decision,
     ) : DecisionConfirm
@@ -812,6 +789,12 @@ private fun DecisionPanel(
                 onDismiss = { confirm = null },
             ) { viewModel.decide(c.d, DecideAction.IMPORT_FILE, false) }
         }
+        is DecisionConfirm.ReplaceThere ->
+            ConfirmDialog(
+                text = stringResource(R.string.downloads_decide_replace_there_confirm, DownloadRules.decisionName(c.d)),
+                button = stringResource(R.string.downloads_decide_replace_there),
+                onDismiss = { confirm = null },
+            ) { viewModel.decide(c.d, DecideAction.REPLACE_THERE, false) }
         is DecisionConfirm.TurnDown ->
             ConfirmDialog(
                 text =
@@ -885,6 +868,8 @@ private fun DecisionCard(
             DecisionStep.IMPORT_AGAIN -> viewModel.importAgain(d)
             DecisionStep.IMPORT_FILE -> onConfirm(DecisionConfirm.ImportFile(d))
             DecisionStep.SET_EDITION -> editing = true
+            DecisionStep.REPLACE_THERE -> onConfirm(DecisionConfirm.ReplaceThere(d))
+            DecisionStep.KEEP_THERE -> viewModel.decide(d, DecideAction.KEEP_THERE, false)
             DecisionStep.OPEN_VERSIONS, DecisionStep.OPEN_RELEASES ->
                 viewModel.openTitle(d.titleId) { onOpenTitle(it.copy(openLibrary = true)) }
         }
@@ -895,7 +880,13 @@ private fun DecisionCard(
                 val total = d.pack.size.coerceAtLeast(group.items.size)
                 Text(
                     stringResource(
-                        if (d.kind == "artist") R.string.downloads_decide_pack_tracks else R.string.downloads_decide_pack_episodes,
+                        if (d.kind ==
+                            "artist"
+                        ) {
+                            CommonR.string.downloads_decide_pack_tracks
+                        } else {
+                            CommonR.string.downloads_decide_pack_episodes
+                        },
                         group.items.size,
                         total,
                     ),
@@ -997,13 +988,15 @@ private fun DecisionCard(
                         ) {
                             stringResource(R.string.downloads_decide_pack_search)
                         } else {
-                            stringResource(lead.label())
+                            stringResource(lead.label(plan.importAnyway))
                         },
                     )
                 }
                 if (!group.pack) {
                     plan.beside?.let { step ->
-                        OutlinedButton(onClick = { run(step) }, enabled = !busy && !d.reading) { Text(stringResource(step.label())) }
+                        OutlinedButton(onClick = { run(step) }, enabled = !busy && !(step == DecisionStep.IMPORT_AGAIN && d.reading)) {
+                            Text(stringResource(step.label(plan.importAnyway)))
+                        }
                     }
                 }
                 var open by remember { mutableStateOf(false) }
@@ -1027,7 +1020,7 @@ private fun DecisionCard(
                                 plan.more
                             }
                         steps.forEach { step ->
-                            DropdownMenuItem(text = { Text(stringResource(step.label())) }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(step.label(plan.importAnyway))) }, onClick = {
                                 open = false
                                 run(step)
                             })
@@ -1066,8 +1059,9 @@ private fun DecisionCard(
                 TextButton(onClick = { why = !why }) { Text(stringResource(R.string.downloads_decide_why)) }
             }
             if (why) {
-                Text(whyText(DecisionRules.whyOf(d)), style = MaterialTheme.typography.bodySmall)
-                if (d.reason.isNotBlank()) Text(d.reason, style = MaterialTheme.typography.bodySmall, color = muted)
+                val said = remember(group.items) { DecisionRules.why(group.items) }
+                said.lines.forEach { Text(reasonText(it), style = MaterialTheme.typography.bodySmall) }
+                if (said.reason.isNotEmpty()) Text(said.reason, style = MaterialTheme.typography.bodySmall, color = muted)
                 if (d.hasCopy) Text(stringResource(R.string.downloads_decide_has_copy), style = MaterialTheme.typography.bodySmall)
                 if (list.canSettings && d.releaseName.isNotEmpty()) {
                     Text(

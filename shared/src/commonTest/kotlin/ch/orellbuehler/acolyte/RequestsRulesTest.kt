@@ -8,6 +8,10 @@ import ch.orellbuehler.acolyte.api.model.AskLimit
 import ch.orellbuehler.acolyte.api.model.AskStep
 import ch.orellbuehler.acolyte.api.model.AskWho
 import ch.orellbuehler.acolyte.api.model.KindLimit
+import ch.orellbuehler.acolyte.api.model.OwnedSeason
+import ch.orellbuehler.acolyte.api.model.OwnedShow
+import ch.orellbuehler.acolyte.api.model.OwnedTitle
+import ch.orellbuehler.acolyte.api.model.OwnedVersion
 import ch.orellbuehler.acolyte.api.model.PickRule
 import ch.orellbuehler.acolyte.api.model.QualityChoice
 import ch.orellbuehler.acolyte.feature.Tone
@@ -24,8 +28,10 @@ import ch.orellbuehler.acolyte.feature.requests.approverTab
 import ch.orellbuehler.acolyte.feature.requests.askFailure
 import ch.orellbuehler.acolyte.feature.requests.askedLine
 import ch.orellbuehler.acolyte.feature.requests.askerNames
+import ch.orellbuehler.acolyte.feature.requests.completeSeasons
 import ch.orellbuehler.acolyte.feature.requests.firstMemberTab
 import ch.orellbuehler.acolyte.feature.requests.isFailed
+import ch.orellbuehler.acolyte.feature.requests.keptSeasons
 import ch.orellbuehler.acolyte.feature.requests.life
 import ch.orellbuehler.acolyte.feature.requests.limitLines
 import ch.orellbuehler.acolyte.feature.requests.memberRow
@@ -209,5 +215,37 @@ class RequestsRulesTest {
         val a = Ask(askedBy = AskWho(1, "ana"), people = listOf(AskAsker(1, "ana"), AskAsker(2, "bo\u20632")))
         assertEquals(listOf("ana", "bo"), a.askerNames)
         assertEquals(listOf("cy"), Ask(askedBy = AskWho(3, "cy")).askerNames)
+    }
+
+    @Test
+    fun tooManyTriesIsNotTheWeeklyLimit() {
+        val error = ApiError(ApiErrorCode.RATE_LIMITED, 429, "too many tries; wait a minute and try again")
+        assertEquals(AskFailure.OTHER, askFailure(error))
+    }
+
+    @Test
+    fun aSeasonIsCompleteWhenNothingIsLeftToAskFor() {
+        val now = 1_798_500_000_000L
+        val seasons =
+            listOf(
+                OwnedSeason(number = 1, episodes = 10, aired = 10, inLibrary = 10),
+                OwnedSeason(number = 2, episodes = 10, aired = 4, inLibrary = 4),
+                OwnedSeason(number = 3, episodes = 2, aired = 2, inLibrary = 2),
+            )
+        val show = OwnedShow(status = "ended", lastAirDate = "2026-12-20T00:00:00Z", seasons = seasons)
+        assertEquals(setOf(1, 3), completeSeasons(OwnedTitle(show = show), now))
+        assertEquals(setOf(1), completeSeasons(OwnedTitle(show = show.copy(status = "continuing")), now))
+        val old = show.copy(status = "continuing", lastAirDate = "2026-01-20T00:00:00Z")
+        assertEquals(setOf(1, 3), completeSeasons(OwnedTitle(show = old), now))
+        val lookOnly = OwnedTitle(show = show, versions = listOf(OwnedVersion(main = true, lookOnly = true)))
+        assertEquals(setOf(1, 2, 3), completeSeasons(lookOnly, now))
+    }
+
+    @Test
+    fun aSeasonWithEpisodesSwitchedOffIsNotKept() {
+        val seasons = listOf(OwnedSeason(number = 1, keepUpToDate = true), OwnedSeason(number = 2, keepUpToDate = true, off = 1))
+        val title = OwnedTitle(keepUpToDate = true, show = OwnedShow(seasons = seasons))
+        assertEquals(setOf(1), keptSeasons(title))
+        assertEquals(emptySet(), keptSeasons(title.copy(keepUpToDate = false)))
     }
 }

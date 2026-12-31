@@ -144,6 +144,7 @@ private struct TitleToolbar: View {
         case .keep: L10n.tr("title.keep.up.to.date")
         case .stopkeeping: L10n.tr("title.stop.keeping")
         case .refresh: L10n.tr("title.refresh.details")
+        case .changematch: L10n.tr("match.title")
         case .history: L10n.tr("title.all.history")
         case .delete: show ? L10n.tr("title.delete.show") : L10n.tr("title.delete.movie")
         case .report: L10n.tr("title.report")
@@ -165,6 +166,7 @@ private struct TitleToolbar: View {
         case .settings: store.selectTab(.library)
         case .keep, .stopkeeping: store.run { await $0.toggleKeep() }
         case .refresh: store.run { await $0.refreshDetails() }
+        case .changematch: store.openChangeMatch()
         case .history: store.open(.history)
         case .delete: store.openRemove()
         case .report: openRoute(.reportProblem(titleId: store.info.ownedId, name: store.info.name))

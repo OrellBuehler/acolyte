@@ -141,7 +141,7 @@ struct RequestsView: View {
             Button(L10n.format("requests.approve.n", info.waitingToApprove)) { store.approveAll() }
             Button(L10n.tr("common.cancel"), role: .cancel) {}
         } message: {
-            if info.isCut { Text(L10n.tr("requests.approve.all.cut")) }
+            if info.isCut, info.filtersOn == 0 { Text(L10n.tr("requests.approve.all.cut")) }
         }
         .alert(clearTitle, isPresented: $confirmClear) {
             Button(L10n.tr("requests.remove.all"), role: .destructive) {
@@ -263,7 +263,7 @@ struct RequestsView: View {
                 .disabled(info.busy)
                 .listRowSeparator(.hidden)
             }
-            if info.shown.isEmpty {
+            if info.shown.isEmpty, !info.isCut {
                 calm
                     .listRowSeparator(.hidden)
             }
@@ -274,7 +274,7 @@ struct RequestsView: View {
                 Text(L10n.format("requests.showing", info.loaded, info.total))
                     .font(.footnote)
                     .foregroundStyle(Theme.textMuted)
-                    .onAppear { store.loadMore() }
+                    .task(id: info.loaded) { store.loadMore() }
                     .listRowSeparator(.hidden)
             }
         }

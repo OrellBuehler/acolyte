@@ -886,6 +886,11 @@ class SettingsSignInPresenter internal constructor(
     suspend fun setSkip(on: Boolean) {
         val s = mutableState.value
         if (!s.isOwner || s.local.skipSaving) return
+        val problems = s.local.netProblems.size
+        if (on && problems > 0) {
+            notice(SettingsSignInNoticeKind.LOCAL_LINES, count = problems)
+            return
+        }
         editLocal { it.copy(skip = on, skipSaving = true) }
         val body =
             if (on) {
@@ -898,7 +903,16 @@ class SettingsSignInPresenter internal constructor(
                 SettingsSignInChange(skipLoginLocalNetwork = false)
             }
         guarded({ failed(it) }) {
-            write(body) { notice(if (on) SettingsSignInNoticeKind.LOCAL_ON else SettingsSignInNoticeKind.LOCAL_OFF) }
+            write(body) {
+                val local = mutableState.value.local
+                notice(
+                    when {
+                        !on -> SettingsSignInNoticeKind.LOCAL_OFF
+                        local.onBridge && !local.bridgeListed -> SettingsSignInNoticeKind.LOCAL_SAVED
+                        else -> SettingsSignInNoticeKind.LOCAL_ON
+                    },
+                )
+            }
         }
     }
 

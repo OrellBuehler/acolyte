@@ -161,7 +161,7 @@ fun TvRequestsContent(
     if (confirmAll) {
         TvConfirmDialog(
             title = stringResource(CommonR.string.requests_approve_all_title, state.waitingToApprove),
-            message = if (state.isCut) stringResource(CommonR.string.requests_approve_all_cut) else "",
+            message = if (state.isCut && state.filtersOn == 0) stringResource(CommonR.string.requests_approve_all_cut) else "",
             confirm = stringResource(CommonR.string.requests_approve_n, state.waitingToApprove),
             cancel = stringResource(R.string.tv_common_cancel),
             onConfirm = {
@@ -303,13 +303,13 @@ private fun RequestsList(
                 )
             }
         }
-        if (state.shown.isEmpty()) item(key = "calm") { Calm(state, actions) }
+        if (state.shown.isEmpty() && !state.isCut) item(key = "calm") { Calm(state, actions) }
         tvThumbRows(state.shown, key = { it.id }) { ask, modifier -> RequestCard(ask, state, onFocusPoster, onTap, modifier) }
         if (state.isCut) {
             item(key = "cut") {
                 Column(Modifier.tvPageInset(), verticalArrangement = Arrangement.spacedBy(TvMetrics.textGap)) {
                     Text(
-                        stringResource(CommonR.string.requests_showing, state.asks.size, state.total),
+                        stringResource(CommonR.string.requests_showing, state.loaded, state.counted),
                         style = TvType.footnote,
                         color = TvColors.textMuted,
                     )

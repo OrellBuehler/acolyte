@@ -425,6 +425,8 @@ private fun lineText(line: HistoryLine): String {
             HistoryLineKind.REMOVED_OUTSIDE -> R.string.downloads_line_removed_outside
             HistoryLineKind.REMOVED_DL -> R.string.downloads_line_removed_dl
             HistoryLineKind.REMOVED_DL_FILES -> R.string.downloads_line_removed_dl_files
+            HistoryLineKind.LEFT_THERE -> R.string.downloads_line_left_there
+            HistoryLineKind.MATCH_CHANGED -> return stringResource(R.string.downloads_line_match_changed, line.text, line.other)
             HistoryLineKind.DL_FAILED -> R.string.downloads_line_dl_failed
             HistoryLineKind.NOT_REMOVED -> R.string.downloads_line_not_removed
             HistoryLineKind.NOT_MOVED -> R.string.downloads_line_not_moved

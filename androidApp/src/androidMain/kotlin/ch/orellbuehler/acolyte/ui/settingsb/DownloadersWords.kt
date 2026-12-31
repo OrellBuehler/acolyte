@@ -73,6 +73,7 @@ fun downloaderRulesIssueText(issue: SettingsDownloaderRulesIssue): String =
             SettingsDownloaderRulesIssue.DEAD_MINUTES_RANGE -> R.string.acq_dl_rules_issue_dead
             SettingsDownloaderRulesIssue.KBPS_RANGE -> R.string.acq_dl_rules_issue_kbps
             SettingsDownloaderRulesIssue.HOURS_RANGE -> R.string.acq_dl_rules_issue_hours
+            SettingsDownloaderRulesIssue.WAIT_RANGE -> R.string.acq_dl_rules_issue_wait
         },
     )
 

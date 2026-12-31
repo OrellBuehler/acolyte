@@ -60,6 +60,9 @@ struct CleanupPreviewSheet: View {
             Section {
                 Text(CleanupText.previewLine(preview))
                     .font(.callout.weight(.semibold))
+                if preview.unread {
+                    NoticeBanner(text: L10n.tr("cleanup.unread"))
+                }
                 if preview.tooWide {
                     NoticeBanner(text: L10n.tr("cleanup.too.wide"))
                 }

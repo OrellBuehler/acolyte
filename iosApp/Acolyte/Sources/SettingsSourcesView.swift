@@ -59,6 +59,9 @@ struct SettingsSourcesView: View {
         .sheet(item: editTarget) { target in
             SourceFormSheet(target: target, info: info, store: store)
         }
+        .sheet(item: signInTarget) { prompt in
+            SourceSignInSheet(prompt: prompt, store: store)
+        }
         .sheet(item: bridgeTarget) { target in
             BridgeFormSheet(target: target, store: bridges)
         }
@@ -98,6 +101,10 @@ struct SettingsSourcesView: View {
             get: { info.editing.map { SourceEditTarget(token: info.editToken, form: $0) } },
             set: { if $0 == nil { store.cancelEdit() } }
         )
+    }
+
+    private var signInTarget: Binding<SourceSignInInfo?> {
+        Binding(get: { info.signIn }, set: { if $0 == nil { store.closeSignIn() } })
     }
 
     private var bridgeTarget: Binding<BridgeFormTarget?> {

@@ -58,6 +58,10 @@ final class SettingsMoveDriver: @unchecked Sendable, ReauthHosting {
         do { try await presenter.removeMove(id: id) } catch {}
     }
 
+    func resumeDownloader(_ id: Int64) async {
+        do { try await presenter.resumeDownloader(id: id) } catch {}
+    }
+
     func openMove(_ id: Int64) async {
         do { try await presenter.openMove(id: id) } catch {}
     }

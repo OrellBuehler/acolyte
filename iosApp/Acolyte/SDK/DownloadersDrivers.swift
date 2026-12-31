@@ -164,6 +164,10 @@ final class DownloaderRulesDriver: @unchecked Sendable {
 
     func setFailedNothing(_ wait: Bool) { presenter.setFailedNothing(wait: wait) }
 
+    func setAfterRemove(_ release: DownloaderReleaseKind) { presenter.setAfterRemove(release: Mapping.kotlinRelease(release)) }
+
+    func setPrefer(_ prefer: DownloaderPreferKind) { presenter.setPrefer(prefer: Mapping.kotlinPrefer(prefer)) }
+
     func discard() { presenter.discard() }
 
     func save() async {

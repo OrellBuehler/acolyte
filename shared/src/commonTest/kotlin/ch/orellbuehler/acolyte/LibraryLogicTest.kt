@@ -200,7 +200,11 @@ class LibraryLogicTest {
     @Test
     fun tmdbIdMustBeUsable() {
         assertEquals("949", LibraryLogic.tmdbOf(movie().copy(ids = mapOf("tmdb" to "949"))))
-        assertEquals("", LibraryLogic.tmdbOf(movie().copy(ids = mapOf("tmdb" to "81189", "tvdb" to "81189"))))
+        assertEquals("505", LibraryLogic.tmdbOf(movie().copy(ids = mapOf("tmdb" to "505", "tvdb" to "505"))))
+        assertEquals("", LibraryLogic.tmdbOf(show(GridShow()).copy(ids = mapOf("tmdb" to "81189", "tvdb" to "81189"))))
+        assertEquals("", LibraryLogic.tmdbOf(show(GridShow()).copy(ids = mapOf("tmdb" to "169", "tvdb" to "81189", "tvmaze" to "169"))))
+        assertEquals("1396", LibraryLogic.tmdbOf(show(GridShow()).copy(ids = mapOf("tmdb" to "1396", "tvdb" to "81189"))))
+        assertEquals("", LibraryLogic.tmdbOf(movie().copy(ids = mapOf("tmdb" to "0"))))
         assertEquals("", LibraryLogic.tmdbOf(movie().copy(ids = mapOf("tmdb" to "abc"))))
         assertEquals("", LibraryLogic.tmdbOf(GridTitle(kind = "artist", ids = mapOf("tmdb" to "1"))))
     }

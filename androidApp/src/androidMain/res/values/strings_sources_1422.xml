@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acq_src_experimental">Experimental</string>
+    <string name="acq_src_experimental_tip">Testing needed. Check the site\'s rules first.</string>
+    <string name="acq_src_site_choose">Choose a site</string>
+    <string name="acq_src_sites_missing">HolyArrs has not got the list of sites yet. Check that it can reach the internet, then refresh.</string>
+    <string name="acq_src_sites_refresh">Refresh list</string>
+    <string name="acq_src_address_tracker">The address of your tracker, like https://tracker.example.org.</string>
+    <string name="acq_src_token">API token</string>
+    <string name="acq_src_token_hint">Shown in your settings on the tracker. Kept encrypted.</string>
+    <string name="acq_src_login_password">User name and password</string>
+    <string name="acq_src_site_name">User name</string>
+    <string name="acq_src_site_password">Password</string>
+    <string name="acq_src_site_password_hint">HolyArrs signs in to the site for you, and again when the site signs you out. Kept encrypted.</string>
+    <string name="acq_src_site_second_hint">The site asks this beside your password. Kept encrypted.</string>
+    <string name="acq_src_only_if_empty">Only when the others find nothing</string>
+    <string name="acq_src_only_if_empty_hint">Searches ask this one only when the others find nothing to take. Good for a small daily limit.</string>
+    <string name="acq_src_use_only_if_empty">only when the others find nothing</string>
+    <string name="acq_src_freeleech">Freeleech only</string>
+    <string name="acq_src_freeleech_hint">Takes only releases the site marks as freeleech. You can still pick others by hand.</string>
+    <string name="acq_src_pack_ratio">Season pack or discography ratio</string>
+    <string name="acq_src_problem_site">Choose a site.</string>
+    <string name="acq_src_problem_site_name">The user name has at most 200 characters.</string>
+    <string name="acq_src_sign_in_title">Sign in to %1$s</string>
+    <string name="acq_src_sign_in_picture">The picture the site wants you to read</string>
+    <string name="acq_src_sign_in_answer">Type what you see in the picture</string>
+    <string name="acq_src_sign_in_code">Two-step code</string>
+    <string name="acq_src_sign_in_code_hint">Leave it empty if your account on the site has none.</string>
+    <string name="acq_src_sign_in_go">Sign in</string>
+</resources>

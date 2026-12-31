@@ -96,7 +96,7 @@ class TvNavigator(
 
     fun openCard(card: DiscoverCard) {
         if (card.opensTitle) {
-            openTitle(card.kind.wire, card.tmdb)
+            openTitle(card.kind.wire, card.tmdb, card.openId)
         } else if (card.kind == CardKind.ARTIST) {
             openOnPhone(Section.MUSIC)
         } else if (card.addsByRef) {

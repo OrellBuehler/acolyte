@@ -310,6 +310,7 @@ struct SettingsControlsThisAppInfo: Hashable, Sendable {
     let proxyLoaded: Bool
     let proxy: SettingsControlsProxyFormInfo
     let proxyPasswordSaved: Bool
+    let proxyPasswordAgain: Bool
     let proxySaving: Bool
     let proxyError: ErrorInfo?
     let proxyOn: Bool
@@ -349,6 +350,7 @@ struct SettingsControlsThisAppInfo: Hashable, Sendable {
         proxyLoaded: false,
         proxy: .empty,
         proxyPasswordSaved: false,
+        proxyPasswordAgain: false,
         proxySaving: false,
         proxyError: nil,
         proxyOn: false,

@@ -129,7 +129,7 @@ class RequestsProgressTest {
                 AskList.serializer(),
                 """{"asks":[],"counts":{"pending":1,"processing":0,"done":0,"failed":0}}""",
             )
-        assertEquals(0, old.counts.turnedDown)
+        assertNull(old.counts.turnedDown)
         assertNull(ApiJson.lenient.decodeFromString(Ask.serializer(), askJson(2)).download)
     }
 

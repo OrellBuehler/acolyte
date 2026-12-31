@@ -31,6 +31,7 @@ data class DiskTitleRow(
 enum class DiskNoticeKind {
     MARKED_MISSING,
     MARKED_FOUND,
+    LOOKING_AGAIN,
     REMOVED,
     FAILED,
 }
@@ -55,6 +56,10 @@ data class DiskCheckState(
     val unread: Int = 0,
     val gone: List<DiskRow> = emptyList(),
     val back: List<DiskRow> = emptyList(),
+    val stillMissing: List<DiskRow> = emptyList(),
+    val stillMissingTotal: Int = 0,
+    val stillLeft: Int = 0,
+    val stillMostlyGone: Boolean = false,
     val titles: List<DiskTitleRow> = emptyList(),
     val goneTotal: Int = 0,
     val backTotal: Int = 0,
@@ -71,7 +76,15 @@ data class DiskCheckState(
 
     val blocked: Boolean get() = atRisk && !mountedConfirmed
 
-    val isClean: Boolean get() = loaded && !unreadable && goneTotal == 0 && backTotal == 0 && titlesTotal == 0
+    val asksMounted: Boolean get() = atRisk || (stillMostlyGone && (stillMissing.isNotEmpty() || titles.isNotEmpty()))
+
+    val stillBlocked: Boolean get() = (atRisk || stillMostlyGone) && !mountedConfirmed
+
+    val isClean: Boolean
+        get() =
+            loaded && !unreadable && goneTotal == 0 && backTotal == 0 && titlesTotal == 0 && stillMissingTotal == 0 && stillLeft == 0
+
+    val stillMissingMore: Int get() = maxOf(0, stillMissingTotal - stillMissing.size)
 
     val goneMore: Int get() = maxOf(0, goneTotal - gone.size)
 
@@ -120,6 +133,10 @@ class LibraryDiskCheckPresenter internal constructor(
             unread = report.unread,
             gone = report.gone.map { DiskRow(it.fileId, it.title, it.path) },
             back = report.back.map { DiskRow(it.fileId, it.title, it.path) },
+            stillMissing = report.stillMissing.map { DiskRow(it.fileId, it.title, it.path) },
+            stillMissingTotal = report.stillMissingTotal,
+            stillLeft = report.stillLeft,
+            stillMostlyGone = report.stillMostlyGone,
             titles = report.titles.map { DiskTitleRow(it.id, it.name, it.files) },
             goneTotal = report.goneTotal,
             backTotal = report.backTotal,
@@ -159,10 +176,19 @@ class LibraryDiskCheckPresenter internal constructor(
         fix(DiskFix(present = now.back.map { it.fileId })) { DiskNoticeKind.MARKED_FOUND to it.present }
     }
 
+    suspend fun lookAgain() {
+        val now = mutableState.value
+        if (now.stillMissing.isEmpty() || now.stillBlocked) return
+        fix(DiskFix(lookAgain = now.stillMissing.map { it.fileId }, mounted = now.asksMounted && now.mountedConfirmed)) {
+            DiskNoticeKind.LOOKING_AGAIN to it.lookAgain
+        }
+    }
+
     suspend fun removePicked() {
         val now = mutableState.value
-        if (now.picked.isEmpty() || now.blocked) return
-        fix(DiskFix(remove = now.titles.map { it.id }.filter { it in now.picked }, mounted = now.atRisk && now.mountedConfirmed)) {
+        if (now.picked.isEmpty() || now.stillBlocked) return
+        val mounted = now.asksMounted && now.mountedConfirmed
+        fix(DiskFix(remove = now.titles.map { it.id }.filter { it in now.picked }, mounted = mounted)) {
             DiskNoticeKind.REMOVED to it.removed
         }
     }

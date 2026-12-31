@@ -63,11 +63,13 @@ fun sourceUsesText(
     feed: Boolean,
     auto: Boolean,
     hand: Boolean,
+    onlyIfEmpty: Boolean = false,
 ): String {
     val parts = mutableListOf<String>()
     if (feed) parts += stringResource(R.string.acq_src_use_feed)
     if (auto) parts += stringResource(R.string.acq_src_use_auto)
     if (hand) parts += stringResource(R.string.acq_src_use_hand)
+    if (onlyIfEmpty) parts += stringResource(R.string.acq_src_use_only_if_empty)
     return if (parts.isEmpty()) stringResource(R.string.acq_src_use_none) else parts.joinToString(" · ")
 }
 
@@ -85,10 +87,12 @@ fun sourceProblemText(problem: SettingsSourceProblem): String =
             SettingsSourceProblem.GAP -> R.string.acq_src_problem_gap
             SettingsSourceProblem.TIMEOUT -> R.string.acq_src_problem_timeout
             SettingsSourceProblem.PROXY -> R.string.acq_src_problem_proxy
+            SettingsSourceProblem.SITE -> R.string.acq_src_problem_site
+            SettingsSourceProblem.SITE_NAME -> R.string.acq_src_problem_site_name
             SettingsSourceProblem.SITE_USER -> R.string.acq_src_problem_site_user
             SettingsSourceProblem.SITE_AGENT -> R.string.acq_src_problem_site_agent
             SettingsSourceProblem.LANGUAGES -> R.string.acq_src_problem_languages
-            SettingsSourceProblem.SEED_RATIO -> R.string.acq_src_problem_seed_ratio
+            SettingsSourceProblem.SEED_RATIO, SettingsSourceProblem.PACK_RATIO -> R.string.acq_src_problem_seed_ratio
             SettingsSourceProblem.SEED_HOURS, SettingsSourceProblem.PACK_HOURS -> R.string.acq_src_problem_seed_hours
         },
     )

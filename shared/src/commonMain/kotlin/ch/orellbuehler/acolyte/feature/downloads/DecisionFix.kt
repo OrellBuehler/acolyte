@@ -7,6 +7,7 @@ import kotlin.time.Instant
 
 enum class DecisionFix {
     FOLDER,
+    REPLACE,
     EDITION,
     VERSION,
     IMPORT,
@@ -49,12 +50,27 @@ enum class WhyKind {
     NOT_SENT,
     LINK_REFUSED,
     TAKEN,
+    OTHER,
 }
 
 data class ReasonLine(
     val kind: ReasonLineKind,
     val text: String = "",
     val why: WhyKind = WhyKind.RAN_OUT,
+)
+
+data class ReviewLine(
+    val line: ReasonLine,
+    val waiting: Int = 0,
+    val total: Int = 0,
+    val tracks: Boolean = false,
+) {
+    val counted: Boolean get() = total > 0
+}
+
+data class DecisionWhy(
+    val lines: List<ReasonLine>,
+    val reason: String,
 )
 
 enum class DecisionHint {
@@ -70,6 +86,8 @@ enum class DecisionStep {
     SET_EDITION,
     OPEN_VERSIONS,
     OPEN_RELEASES,
+    REPLACE_THERE,
+    KEEP_THERE,
 }
 
 data class DecisionPlan(
@@ -79,6 +97,7 @@ data class DecisionPlan(
     val more: List<DecisionStep>,
     val turnDown: Boolean,
     val hint: DecisionHint,
+    val importAnyway: Boolean = false,
 )
 
 object DecisionRules {
@@ -90,7 +109,18 @@ object DecisionRules {
     private val noAccess =
         Regex("^\\s*HolyArrs may not (read the downloaded file|write to the folder this file goes to)", RegexOption.IGNORE_CASE)
     private val gaveUp = Regex("^\\s*the file could not be placed: something went wrong; see the log\\.?\\s*$", RegexOption.IGNORE_CASE)
+    private val rulesName = Regex("( it is not allowed by the Pick rules )\".*\"([.;]\\s*)?$")
+    private val unreadFolder =
+        Regex("^\\s*HolyArrs doesn't read the folder this download is saved in: ", RegexOption.IGNORE_CASE)
+    private val notPlain =
+        Regex(
+            "could not be placed: the source is not a plain file \\(a symlink or something else\\)\\.?\\s*$",
+            RegexOption.IGNORE_CASE,
+        )
     private val slowRead = Regex("^\\s*reading the download folder took too long; try again\\.?\\s*$", RegexOption.IGNORE_CASE)
+    private val pluginHeld = Regex("^\\s*held for review by a plugin", RegexOption.IGNORE_CASE)
+    private val notSent = Regex("^\\s*not sent:\\s*", RegexOption.IGNORE_CASE)
+    private val neverSeen = Regex("^never seen in ", RegexOption.IGNORE_CASE)
     private val noMatchAgain =
         Regex(
             "^\\s*no file in the download matched (this movie|an episode|a track); match the files by hand\\.?\\s*$",
@@ -107,16 +137,30 @@ object DecisionRules {
 
     private fun isPlacingFailed(r: String) = placingFailed.containsMatchIn(r)
 
-    fun noSaveFolder(r: String): Boolean = !isPlacingFailed(r) && saveFolder.containsMatchIn(r)
+    private fun withoutRulesName(r: String): String = rulesName.replace(r) { it.groupValues[1] + "\"\"" }
 
-    fun isCopyInPlace(r: String): Boolean = !isPlacingFailed(r) && copyInPlace.containsMatchIn(r)
+    fun noSaveFolder(r: String): Boolean = !isPlacingFailed(r) && saveFolder.containsMatchIn(withoutRulesName(r))
+
+    fun isUnreadFolder(r: String): Boolean = unreadFolder.containsMatchIn(r)
+
+    fun isCopyInPlace(r: String): Boolean = !isPlacingFailed(r) && copyInPlace.containsMatchIn(withoutRulesName(r))
 
     fun isEditionRefusal(r: String): Boolean = editionRefusal.containsMatchIn(r)
+
+    fun isPluginHeld(r: String): Boolean = pluginHeld.containsMatchIn(r)
 
     fun canImportAgain(d: Decision): Boolean {
         val r = d.reason
         return d.downloadId > 0 &&
-            (noSaveFolder(r) || noAccess.containsMatchIn(r) || gaveUp.containsMatchIn(r) || slowRead.containsMatchIn(r))
+            (
+                noSaveFolder(r) ||
+                    isUnreadFolder(r) ||
+                    notPlain.containsMatchIn(r) ||
+                    noAccess.containsMatchIn(r) ||
+                    gaveUp.containsMatchIn(r) ||
+                    slowRead.containsMatchIn(r) ||
+                    isPluginHeld(r)
+            )
     }
 
     fun mayImportAgain(d: Decision): Boolean = canImportAgain(d) || (d.downloadId > 0 && noMatchAgain.containsMatchIn(d.reason))
@@ -140,7 +184,11 @@ object DecisionRules {
 
     fun fix(d: Decision): DecisionFix {
         val r = d.reason
-        if (noSaveFolder(r)) return DecisionFix.FOLDER
+        if (d.downloadId > 0 && isPluginHeld(r)) {
+            return if (d.kind == "movie" && d.importFile.isNotEmpty()) DecisionFix.IMPORT else DecisionFix.AGAIN
+        }
+        if (noSaveFolder(r) || isUnreadFolder(r)) return DecisionFix.FOLDER
+        if (d.inTheWay && d.downloadId > 0) return DecisionFix.REPLACE
         if (d.kind == "movie" && d.downloadId > 0 && isEditionRefusal(r)) return DecisionFix.EDITION
         if (d.kind == "movie" && isCopyInPlace(r)) return DecisionFix.VERSION
         if (d.kind == "movie" && d.importFile.isNotEmpty()) return DecisionFix.IMPORT
@@ -167,6 +215,7 @@ object DecisionRules {
             "not_sent" -> WhyKind.NOT_SENT
             "link_refused" -> WhyKind.LINK_REFUSED
             "taken" -> WhyKind.TAKEN
+            "other" -> WhyKind.OTHER
             else -> WhyKind.RAN_OUT
         }
 
@@ -177,10 +226,8 @@ object DecisionRules {
         if (kind == ReasonKind.EDITION) return ReasonLine(ReasonLineKind.EDITION_UNKNOWN, why = why)
         if (kind == ReasonKind.COPY) return ReasonLine(ReasonLineKind.COPY_IN_PLACE, why = why)
         if (kind == ReasonKind.TAKEN && d.reason.isEmpty()) return ReasonLine(ReasonLineKind.WHY, why = why)
-        if (d.why == "link_refused" &&
-            d.reason.isNotEmpty()
-        ) {
-            return ReasonLine(ReasonLineKind.SERVER, d.reason.removePrefix("not sent: "), why)
+        if (d.why == "link_refused" && d.reason.isNotBlank()) {
+            return ReasonLine(ReasonLineKind.SERVER, notSent.replace(d.reason, "").replaceFirstChar { it.uppercase() }, why)
         }
         if (kind == ReasonKind.NO_MATCH) {
             val line =
@@ -195,8 +242,44 @@ object DecisionRules {
         return ReasonLine(ReasonLineKind.WHY, why = why)
     }
 
+    private fun whyLine(d: Decision): ReasonLine {
+        val why = whyOf(d)
+        val reason = d.reason.trim()
+        val general = ReasonLine(ReasonLineKind.WHY, why = why)
+        return when {
+            reason.isEmpty() -> general
+            why == WhyKind.OTHER -> reasonLine(d)
+            why == WhyKind.NOT_SENT && !notSent.containsMatchIn(reason) -> reasonLine(d)
+            why == WhyKind.NOT_REPLACED && neverSeen.containsMatchIn(reason) ->
+                ReasonLine(ReasonLineKind.SERVER, plainReason(reason), why)
+            else -> general
+        }
+    }
+
+    private fun distinctWords(lines: List<ReasonLine>): List<ReasonLine> =
+        lines.distinctBy { if (it.kind == ReasonLineKind.WHY) it else it.copy(why = WhyKind.OTHER) }
+
+    fun why(items: List<Decision>): DecisionWhy {
+        val lines = distinctWords(items.map { whyLine(it) })
+        val reason =
+            items
+                .firstOrNull()
+                ?.reason
+                .orEmpty()
+                .trim()
+        return DecisionWhy(lines, if (lines.any { it.text == reason }) "" else reason)
+    }
+
+    fun review(items: List<Decision>): ReviewLine? {
+        val lead = items.firstOrNull() ?: return null
+        val lines = distinctWords(items.map { reasonLine(it) })
+        val pack = lines.size > 1 && lead.pack.isNotEmpty() && (lead.kind == "show" || lead.kind == "artist")
+        if (!pack) return ReviewLine(lines.first())
+        return ReviewLine(lines.first(), items.size, lead.pack.size, lead.kind == "artist")
+    }
+
     fun plainReason(reason: String): String {
-        val r = reason.trim()
+        val r = reason.trim().replace(Regex("^(never seen in .+?); not replaced \\(setting\\)", RegexOption.IGNORE_CASE), "$1")
         val cut = Regex("^(the file (for .+? )?could not be placed)\\s*:", RegexOption.IGNORE_CASE).find(r)
         val lead = cut?.groupValues?.get(1) ?: return r
         return lead.replaceFirstChar { it.uppercase() } + "."
@@ -230,6 +313,7 @@ object DecisionRules {
         val again = mayImportAgain(d)
         val lead =
             when (fix) {
+                DecisionFix.REPLACE -> DecisionStep.REPLACE_THERE
                 DecisionFix.EDITION -> DecisionStep.SET_EDITION
                 DecisionFix.VERSION -> DecisionStep.OPEN_VERSIONS
                 DecisionFix.IMPORT -> DecisionStep.IMPORT_FILE
@@ -246,8 +330,14 @@ object DecisionRules {
                     it
                 }
             }
-        val beside = if (lead != DecisionStep.IMPORT_AGAIN && again) DecisionStep.IMPORT_AGAIN else null
+        val beside =
+            when {
+                lead == DecisionStep.REPLACE_THERE -> DecisionStep.KEEP_THERE
+                lead != DecisionStep.IMPORT_AGAIN && again -> DecisionStep.IMPORT_AGAIN
+                else -> null
+            }
         val more = mutableListOf<DecisionStep>()
+        if (lead == DecisionStep.REPLACE_THERE && again) more += DecisionStep.IMPORT_AGAIN
         if (d.importFile.isNotEmpty() && d.kind == "movie" && lead != DecisionStep.IMPORT_FILE) more += DecisionStep.IMPORT_FILE
         if (lead != DecisionStep.SEARCH) more += DecisionStep.SEARCH
         if (lead != DecisionStep.OPEN_RELEASES && d.kind != "artist") more += DecisionStep.OPEN_RELEASES
@@ -258,7 +348,7 @@ object DecisionRules {
                 DecisionFix.MATCH -> DecisionHint.MATCH_BY_HAND
                 else -> DecisionHint.NONE
             }
-        return DecisionPlan(fix, lead, beside, more, d.releaseId > 0, hint)
+        return DecisionPlan(fix, lead, beside, more, d.releaseId > 0, hint, isPluginHeld(d.reason))
     }
 }
 

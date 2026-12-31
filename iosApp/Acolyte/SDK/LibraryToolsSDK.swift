@@ -335,6 +335,9 @@ struct LibrarySubtitlesTitleInfo: Hashable, Sendable, Identifiable {
     let id: Int64
     let name: String
     let count: Int
+    let year: Int
+
+    var label: String { year > 0 ? "\(name) (\(year))" : name }
 }
 
 struct LibrarySubtitlesLanguageInfo: Hashable, Sendable, Identifiable {
@@ -349,7 +352,12 @@ struct LibrarySubtitlesInfo: Hashable, Sendable {
     let isEmpty: Bool
     let rows: [LibrarySubtitlesRowInfo]
     let total: Int
-    let titles: [LibrarySubtitlesTitleInfo]
+    let titleQuery: String
+    let titleMatches: [LibrarySubtitlesTitleInfo]
+    let moreTitles: Bool
+    let titlesLoaded: Bool
+    let titlesFailed: Bool
+    let chosenName: String
     let languages: [LibrarySubtitlesLanguageInfo]
     let language: String
     let kind: String
@@ -370,7 +378,12 @@ struct LibrarySubtitlesInfo: Hashable, Sendable {
         isEmpty: false,
         rows: [],
         total: 0,
-        titles: [],
+        titleQuery: "",
+        titleMatches: [],
+        moreTitles: false,
+        titlesLoaded: false,
+        titlesFailed: false,
+        chosenName: "",
         languages: [],
         language: "",
         kind: "",
@@ -399,6 +412,7 @@ struct LibraryRenameSubtitleInfo: Hashable, Sendable, Identifiable {
     let from: String
     let to: String
     let skip: String
+    let sound: Bool
 }
 
 struct LibraryRenameRowInfo: Hashable, Sendable, Identifiable {
@@ -645,7 +659,14 @@ extension Mapping {
             isEmpty: s.isEmpty,
             rows: s.rows.map { librarySubtitlesRow($0) },
             total: Int(s.total),
-            titles: s.titles.map { LibrarySubtitlesTitleInfo(id: $0.id, name: $0.name, count: Int($0.count)) },
+            titleQuery: s.titleQuery,
+            titleMatches: s.titleMatches.map {
+                LibrarySubtitlesTitleInfo(id: $0.id, name: $0.name, count: Int($0.count), year: Int($0.year))
+            },
+            moreTitles: s.moreTitles,
+            titlesLoaded: s.titlesLoaded,
+            titlesFailed: s.titlesFailed,
+            chosenName: s.chosenName,
             languages: s.languages.map { LibrarySubtitlesLanguageInfo(code: $0.code, name: $0.name) },
             language: s.language,
             kind: s.kind,
@@ -709,7 +730,7 @@ extension Mapping {
             to: row.to,
             skip: row.skip,
             subtitles: row.subtitles.enumerated().map { entry in
-                LibraryRenameSubtitleInfo(id: entry.offset, from: entry.element.from, to: entry.element.to, skip: entry.element.skip)
+                LibraryRenameSubtitleInfo(id: entry.offset, from: entry.element.from, to: entry.element.to, skip: entry.element.skip, sound: entry.element.sound)
             }
         )
     }
@@ -1045,6 +1066,16 @@ final class LibrarySubtitlesDriver: @unchecked Sendable {
         do {
             try await presenter.setTitle(id: id)
         } catch {}
+    }
+
+    func loadTitles() async {
+        do {
+            try await presenter.loadTitles()
+        } catch {}
+    }
+
+    func setTitleQuery(_ text: String) {
+        presenter.setTitleQuery(text: text)
     }
 
     func nextPage() async {

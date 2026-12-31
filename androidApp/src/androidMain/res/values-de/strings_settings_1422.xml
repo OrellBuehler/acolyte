@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_mediaservers_path_add">Pfadpaar hinzufügen</string>
+    <string name="settings_mediaservers_path_remove">Pfadpaar %1$d entfernen</string>
+    <string name="settings_mediaservers_path_half">Gib beide Seiten des Pfadpaars an oder keine.</string>
+    <string name="settings_mediaservers_paths_dropped">%1$s gespeichert, aber nur mit dem ersten Pfadpaar. Mehrere Paare brauchen HolyArrs %2$s oder neuer auf deinem Server.</string>
+    <string name="settings_controls_proxy_password_again">Gib das Passwort nochmals ein, weil Typ, Host oder Port geändert wurden</string>
+</resources>

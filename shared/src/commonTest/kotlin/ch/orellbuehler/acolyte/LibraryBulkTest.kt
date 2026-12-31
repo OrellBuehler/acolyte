@@ -417,7 +417,7 @@ class LibraryBulkTest {
             presenter.confirmMounted(true)
             presenter.markMissing()
             assertEquals(
-                """{"missing":[7],"present":[],"remove":[],"mounted":true}""",
+                """{"missing":[7],"present":[],"look_again":[],"remove":[],"mounted":true}""",
                 server.request("POST", "/api/v1/library-folders/3/disk-check").body,
             )
             assertEquals(
@@ -433,7 +433,7 @@ class LibraryBulkTest {
             presenter.toggleTitle(6)
             presenter.removePicked()
             assertEquals(
-                """{"missing":[],"present":[],"remove":[6],"mounted":true}""",
+                """{"missing":[],"present":[],"look_again":[],"remove":[6],"mounted":true}""",
                 server.request("POST", "/api/v1/library-folders/3/disk-check").body,
             )
             state = presenter.state.value
@@ -442,9 +442,40 @@ class LibraryBulkTest {
             assertTrue(state.picked.isEmpty())
             presenter.markFound()
             assertEquals(
-                """{"missing":[],"present":[8],"remove":[],"mounted":false}""",
+                """{"missing":[],"present":[8],"look_again":[],"remove":[],"mounted":false}""",
                 server.request("POST", "/api/v1/library-folders/3/disk-check").body,
             )
+        }
+
+    @Test
+    fun filesMarkedMissingEarlierAreLookedForAgain() =
+        runTest {
+            val server = FakeServer()
+            server.json(
+                "GET",
+                "/api/v1/library-folders/3/disk-check",
+                """{"folder_id":3,"checked":4,"still_missing":[{"file_id":9,"title":"Heat","path":"Heat/heat.mkv"}],
+                    "still_missing_total":3,"still_left":2,"still_mostly_gone":true}""",
+            )
+            server.json("POST", "/api/v1/library-folders/3/disk-check", """{"look_again":1,"not_removed":[]}""")
+            val presenter = LibraryDiskCheckPresenter(server.api(), 3, "Movies")
+            presenter.load()
+            val state = presenter.state.value
+            assertFalse(state.isClean)
+            assertFalse(state.blocked)
+            assertTrue(state.asksMounted)
+            assertEquals(2, state.stillMissingMore)
+            presenter.lookAgain()
+            assertTrue(server.requests.none { it.method == "POST" })
+            presenter.confirmMounted(true)
+            presenter.lookAgain()
+            assertEquals(
+                """{"missing":[],"present":[],"look_again":[9],"remove":[],"mounted":true}""",
+                server.request("POST", "/api/v1/library-folders/3/disk-check").body,
+            )
+            val notice = presenter.state.value.notice!!
+            assertEquals(DiskNoticeKind.LOOKING_AGAIN, notice.kind)
+            assertEquals(1, notice.count)
         }
 
     @Test

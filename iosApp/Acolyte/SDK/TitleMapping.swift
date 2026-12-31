@@ -66,6 +66,7 @@ extension Mapping {
             goodEnoughPoints: p.goodEnoughPoints?.intValue,
             goodEnough: p.goodEnough,
             meetsVersion: p.meetsVersion,
+            meetsLanguage: p.meetsLanguage,
             traits: traits
         )
     }
@@ -183,7 +184,10 @@ extension Mapping {
                 copies: (owned?.versions ?? []).compactMap { copy -> SeasonCopyInfo? in
                     guard let counts = season.byVersion[String(copy.id)] else { return nil }
                     return SeasonCopyInfo(label: copy.label, inLibrary: Int(counts.inLibrary))
-                }
+                },
+                fileMissing: Int(season.fileMissing),
+                searchable: TitleLogic.shared.searchableMissing(season: season, showKept: owned?.keepUpToDate == true),
+                searchNames: season.otherNames.map { SeasonNameInfo(name: $0.name, first: $0.first?.intValue) }
             )
         }
         let facts = s.facts.enumerated().map { index, fact in
@@ -387,7 +391,8 @@ extension Mapping {
             slotState: slot?.state ?? "",
             points: slot?.points?.intValue,
             goodEnoughPoints: slot?.goodEnoughPoints?.intValue,
-            file: file(slot?.file)
+            file: file(slot?.shownFile),
+            fileMissing: slot?.gone == true
         )
     }
 
@@ -419,7 +424,10 @@ extension Mapping {
             filesCount: count,
             filesSize: size,
             feedback: feedback(s.feedback),
-            version: s.version
+            version: s.version,
+            namesBusy: s.namesBusy,
+            namesProblem: s.namesProblem.flatMap { SeasonNamesProblemKind(rawValue: key($0)) },
+            namesError: error(s.namesError)
         )
     }
 
@@ -436,7 +444,8 @@ extension Mapping {
             code: s.code,
             downloading: s.downloading,
             chosenWhy: s.chosenWhy,
-            feedback: feedback(s.feedback)
+            feedback: feedback(s.feedback),
+            mayLook: s.mayLook
         )
     }
 

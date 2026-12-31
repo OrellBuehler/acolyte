@@ -184,6 +184,9 @@ struct MusicLibrarySettings: View {
                 store.refreshDetails()
             }
             .disabled(info.working)
+            actionRow(title: L10n.tr("match.title"), hint: L10n.tr("match.artist.hint"), symbol: "person.crop.circle.badge.questionmark") {
+                sheet = .changeMatch(store.makeChangeMatch())
+            }
         }
     }
 

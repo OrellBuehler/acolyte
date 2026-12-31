@@ -38,7 +38,7 @@ internal fun siblingsOf(
 
     fun same(other: Ask): Boolean =
         if (ask.tmdbId.isNotEmpty()) other.tmdbId == ask.tmdbId else ask.ref.isNotEmpty() && other.ref == ask.ref
-    return asks.filter { it.id != ask.id && it.state == ASKED && it.kind == ask.kind && same(it) }
+    return asks.filter { it.id != ask.id && it.state == ASKED && it.kind == ask.kind && same(it) && sameParts(ask, it) }
 }
 
 internal fun copyKeys(
@@ -85,9 +85,8 @@ internal fun planApprove(
         key: String,
         folder: Long,
     ): ReviewDecision {
-        val parts = if (target.id == ask.id || sameParts(ask, target)) base else ApproveBody()
         val body =
-            parts.copy(
+            base.copy(
                 quality = line(key).takeIf { it != target.askedLine },
                 pickRulesId = rules(key),
                 libraryFolderId = folder,

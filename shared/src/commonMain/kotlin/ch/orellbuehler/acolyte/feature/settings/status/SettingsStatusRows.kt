@@ -59,6 +59,7 @@ enum class SettingsStatusTitle {
     TORRENT_DOWNLOADER,
     USENET_DOWNLOADER,
     SAME_DOWNLOADER,
+    UNCONFIRMED_SEND,
     PEOPLE_CHECK,
     METADATA,
 }
@@ -331,6 +332,7 @@ internal object SettingsStatusRules {
             "save_folder" to SettingsStatusFix.DOWNLOADERS,
             "no_downloader" to SettingsStatusFix.DOWNLOADERS,
             "same_downloader" to SettingsStatusFix.DOWNLOADERS,
+            "unconfirmed_send" to SettingsStatusFix.DOWNLOADERS,
             "people_check" to SettingsStatusFix.MEDIA_SERVERS,
         )
 
@@ -346,10 +348,11 @@ internal object SettingsStatusRules {
             "clear_waiting" to (SettingsStatusTitle.CLEAR_WAITING to "Imported downloads still in a Downloader"),
             "save_folder" to (SettingsStatusTitle.SAVE_FOLDER to "Save folder for"),
             "same_downloader" to (SettingsStatusTitle.SAME_DOWNLOADER to "Added twice:"),
+            "unconfirmed_send" to (SettingsStatusTitle.UNCONFIRMED_SEND to "Not confirmed:"),
             "people_check" to (SettingsStatusTitle.PEOPLE_CHECK to "People check"),
         )
 
-    private val downloaderChecks = setOf("save_folder", "no_downloader", "same_downloader")
+    private val downloaderChecks = setOf("save_folder", "no_downloader", "same_downloader", "unconfirmed_send")
 
     fun realTime(text: String): String = if (text.isBlank() || text.startsWith("0001-")) "" else text
 

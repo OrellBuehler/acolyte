@@ -28,6 +28,8 @@ enum class SettingsStatusNoticeKind {
     UPDATE_SAVE_FAILED,
     UPDATE_INSTALL_FAILED,
     UPDATE_GO_BACK_FAILED,
+    UPDATE_DONE,
+    UPDATE_WENT_BACK,
     BUNDLE_FAILED,
 }
 
@@ -37,6 +39,7 @@ data class SettingsStatusNotice(
     val row: SettingsStatusRow? = null,
     val detail: String = "",
     val error: ApiError? = null,
+    val version: String = "",
 )
 
 data class SettingsStatusJobLine(

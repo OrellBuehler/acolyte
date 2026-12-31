@@ -19,6 +19,8 @@ fun mediaServersNoticeText(notice: SettingsMediaServersNotice): String {
     val head =
         when (notice.kind) {
             SettingsMediaServersNoticeKind.SAVED -> stringResource(R.string.settings_mediaservers_saved, notice.name)
+            SettingsMediaServersNoticeKind.PATHS_DROPPED ->
+                stringResource(R.string.settings_mediaservers_paths_dropped, notice.name, "1.4.14")
             SettingsMediaServersNoticeKind.REMOVE_FAILED -> stringResource(R.string.settings_mediaservers_remove_failed)
             SettingsMediaServersNoticeKind.WATCH_ON -> stringResource(R.string.settings_mediaservers_watch_on_done)
             SettingsMediaServersNoticeKind.WATCH_OFF -> stringResource(R.string.settings_mediaservers_watch_off_done)
@@ -60,7 +62,8 @@ fun mediaServerToldText(row: SettingsMediaServersRow): String {
                     .joinToString(", ") { it.first }
             stringResource(R.string.settings_mediaservers_told_about, list)
         }
-    return if (row.hasPathMap) "$told · ${stringResource(R.string.settings_mediaservers_path_map, row.pathFrom, row.pathTo)}" else told
+    val paths = row.paths.map { stringResource(R.string.settings_mediaservers_path_map, it.from, it.to) }
+    return (listOf(told) + paths).joinToString(" · ")
 }
 
 @Composable

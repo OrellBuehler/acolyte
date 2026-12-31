@@ -23,7 +23,17 @@ class CleanupWordsTest {
 
     @Test
     fun everySkipKeyResolves() {
-        for (key in listOf("keep", "protected", "downloading", "asked_not_available", "added_today")) {
+        for (key in listOf(
+            "keep",
+            "protected",
+            "downloading",
+            "asked_not_available",
+            "added_today",
+            "hands_off",
+            "file_kept",
+            "shared_file",
+            "other_folder",
+        )) {
             val res = cleanupSkipRes(key)
             assertNotNull(res, key)
             assertEquals(string("cleanup_skip_$key"), res, key)

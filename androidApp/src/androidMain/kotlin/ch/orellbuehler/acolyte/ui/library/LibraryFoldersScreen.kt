@@ -185,6 +185,7 @@ private fun healthLabel(health: FolderHealth): String =
         when (health) {
             FolderHealth.OK -> R.string.library_folders_health_ok
             FolderHealth.MISSING -> R.string.library_folders_health_missing
+            FolderHealth.OTHER_DRIVE -> R.string.library_folders_health_other_drive
             FolderHealth.READ_ONLY -> R.string.library_folders_health_read_only
             FolderHealth.NO_HARDLINK -> R.string.library_folders_health_no_hardlink
             FolderHealth.COPIES_EXPECTED -> R.string.library_folders_health_copies_expected
@@ -219,7 +220,10 @@ private fun FolderCard(
             }
             StatusChip(healthLabel(row.health), row.tone)
             if (row.health == FolderHealth.OK) MutedText(stringResource(R.string.library_folders_health_ok_hint))
-            if (folder.healthReason.isNotEmpty()) MutedText(folder.healthReason)
+            when {
+                row.health == FolderHealth.OTHER_DRIVE -> MutedText(stringResource(R.string.library_folders_other_drive))
+                folder.healthReason.isNotEmpty() -> MutedText(folder.healthReason)
+            }
             if (folder.freeSpace > 0) MutedText(stringResource(R.string.library_folders_free, LibraryFormat.bytes(folder.freeSpace)))
             if (folder.storageGroup.isNotEmpty()) {
                 MutedText(stringResource(R.string.settings_storage_groups_folder_group, folder.storageGroup))
@@ -454,6 +458,16 @@ private fun FolderSheet(
                             val label =
                                 if (folder.copiesExpected) R.string.library_folders_warn_again else R.string.library_folders_copies_expected
                             Text(stringResource(label))
+                        }
+                    }
+                }
+            }
+            if (row.health == FolderHealth.OTHER_DRIVE) {
+                item {
+                    MutedText(stringResource(R.string.library_folders_other_drive))
+                    if (state.canEdit) {
+                        OutlinedButton(onClick = { model.run { useThisDrive(folder.id) } }, enabled = edit) {
+                            Text(stringResource(R.string.library_folders_use_drive))
                         }
                     }
                 }

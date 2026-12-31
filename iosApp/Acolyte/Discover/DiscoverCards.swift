@@ -143,7 +143,7 @@ struct CardActionsModifier: ViewModifier {
                 if card.opensTitle {
                     Button(L10n.tr("discover.more.info"), systemImage: "info.circle") { open(card) }
                 }
-                if host?.canHide == true, card.opensTitle {
+                if host?.canHide == true, card.opensTitle, !card.tmdb.isEmpty {
                     Button(L10n.tr("discover.hide.menu"), systemImage: "eye.slash") {
                         host?.hiding = HideTarget(kind: card.kind, tmdb: card.tmdb, name: card.name, genres: card.genres)
                     }
@@ -155,7 +155,7 @@ struct CardActionsModifier: ViewModifier {
 
     private func open(_ card: DiscoverCardInfo) {
         host?.onOpen(card.rowType)
-        navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
+        navigator.open(card.titleRoute)
     }
 
     private func act(_ card: DiscoverCardInfo, _ action: CardActionID) {
@@ -271,7 +271,7 @@ struct TitleWideCard: View {
     private func open() {
         if card.opensTitle {
             host?.onOpen(card.rowType)
-            navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
+            navigator.open(card.titleRoute)
         } else if card.addsByRef {
             guard let route = card.actionRoute else { return }
             host?.onAct(card.rowType)
@@ -295,7 +295,7 @@ struct TitlePosterCard: View {
                 return
             }
             host?.onOpen(card.rowType)
-            navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
+            navigator.open(card.titleRoute)
         } label: {
             PosterCard(
                 title: card.name,
@@ -595,7 +595,7 @@ struct HeroView: View {
                 HStack(spacing: Theme.Spacing.small) {
                     Button {
                         host?.onOpen("hero")
-                        navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb))
+                        navigator.open(card.titleRoute)
                     } label: {
                         Label(L10n.tr("discover.more.info"), systemImage: "info.circle")
                     }

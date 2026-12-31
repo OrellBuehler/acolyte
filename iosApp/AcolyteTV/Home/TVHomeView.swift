@@ -64,7 +64,7 @@ struct TVHomeView: View {
                                         subtitle: [up.sub, HomeText.when(up)].filter { !$0.isEmpty }.joined(separator: " · "),
                                         image: up.image
                                     ) {
-                                        if !up.tmdb.isEmpty { navigator.open(.title(kind: up.kind, tmdb: up.tmdb)) }
+                                        if let route = up.titleRoute { navigator.open(route) }
                                     }
                                 }
                             }

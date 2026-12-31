@@ -238,6 +238,7 @@ data class Decision(
     @SerialName("import_file") val importFile: String = "",
     @SerialName("import_folder") val importFolder: String = "",
     val reading: Boolean = false,
+    @SerialName("in_the_way") val inTheWay: Boolean = false,
 )
 
 @Serializable
@@ -304,6 +305,7 @@ data class RemoveBody(
     @SerialName("delete_files") val deleteFiles: Boolean = false,
     @SerialName("turn_down") val turnDown: Boolean = false,
     @SerialName("search_again") val searchAgain: Boolean = false,
+    @SerialName("in_client") val inClient: String? = null,
 )
 
 @Serializable
@@ -316,6 +318,7 @@ data class RemoveAnswer(
     val id: Long = 0,
     val state: String = "",
     @SerialName("client_note") val clientNote: String = "",
+    val left: Boolean = false,
 )
 
 @Serializable
@@ -327,6 +330,7 @@ data class RemovalCancelled(
 data class DlOk(
     val ok: Boolean = false,
     val count: Int = 0,
+    val running: Int = 0,
     val id: String = "",
     val folder: String = "",
 )
@@ -644,6 +648,11 @@ data class DownloaderSettings(
     @SerialName("dead_metadata_minutes") val deadMetadataMinutes: Double = 0.0,
     @SerialName("crawl_kbps") val crawlKbps: Double = 0.0,
     @SerialName("crawl_hours") val crawlHours: Double = 0.0,
+    @SerialName("remove_in_client") val removeInClient: String? = null,
+    @SerialName("remove_release") val removeRelease: String? = null,
+    @SerialName("prefer_kind") val preferKind: String? = null,
+    @SerialName("wait_other_minutes") val waitOtherMinutes: Int? = null,
+    @SerialName("pack_episodes") val packEpisodes: Boolean? = null,
 )
 
 @Serializable

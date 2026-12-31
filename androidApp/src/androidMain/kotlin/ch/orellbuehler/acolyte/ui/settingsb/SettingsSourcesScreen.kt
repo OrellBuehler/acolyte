@@ -123,6 +123,7 @@ fun SettingsSourcesScreen(
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
     }
+    state.signIn?.let { SourceSignInDialog(it, model::answerSignIn, model::closeSignIn) }
 }
 
 @Composable

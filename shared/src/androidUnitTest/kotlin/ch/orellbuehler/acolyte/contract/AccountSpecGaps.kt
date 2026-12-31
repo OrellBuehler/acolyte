@@ -20,8 +20,6 @@ internal object AccountSpecGaps {
                 "accounts/setup_link.go decodes {url, name, password}",
             "POST /api/v1/users/invites body.max_uses: sent by the model but not in the spec" to
                 "accounts/invites.go takes max_uses (1 to 1000, 0 for no limit); the spec lags",
-            "POST /api/v1/auth/keys body.mcp_groups: sent by the model but not in the spec" to
-                "accounts/keys.go takes mcp_groups for AI keys; the spec lags",
             "POST /api/v1/auth/import/{kind} body.people[].confirm_not_kid: sent by the model but not in the spec" to
                 "accounts/import.go takes confirm_not_kid for restricted server accounts",
             "POST /api/v1/auth/setup body.display_name: sent by the model but not in the spec" to

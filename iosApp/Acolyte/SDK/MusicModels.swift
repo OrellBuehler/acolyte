@@ -92,6 +92,7 @@ enum MusicNoteKindID: String, Hashable, Sendable {
     case searchingBetter = "searchingbetter"
     case editionKept = "editionkept"
     case editionFailed = "editionfailed"
+    case matchChanged = "matchchanged"
 }
 
 enum MusicProblemKind: String, Hashable, Sendable {
@@ -155,6 +156,7 @@ enum MusicAlbumStateID: String, Hashable, Sendable {
     case missing
     case downloading
     case failed
+    case missingFile = "missingfile"
 }
 
 enum MusicLibGroupID: String, Hashable, Sendable, CaseIterable {
@@ -726,6 +728,7 @@ struct MusicLibTrackInfo: Hashable, Sendable, Identifiable {
     let tone: ToneKind
     let multiDisc: Bool
     let slots: [MusicSlotChipInfo]
+    var fileMissing = false
 }
 
 struct MusicAskLineInfo: Hashable, Sendable, Identifiable {

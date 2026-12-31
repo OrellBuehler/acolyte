@@ -69,7 +69,9 @@ struct LibraryImportLookupResultInfo: Hashable, Sendable, Identifiable {
     let name: String
     let year: Int
     let poster: String
-    let inLibrary: Bool
+    let titleId: Int64
+
+    var inLibrary: Bool { titleId > 0 }
 
     var id: String { key }
 }
@@ -418,6 +420,7 @@ struct LibraryFilesInfo: Hashable, Sendable {
 enum LibraryFolderHealthID: String, Hashable, Sendable {
     case ok
     case missing
+    case otherDrive = "otherdrive"
     case readOnly = "readonly"
     case noHardlink = "nohardlink"
     case copiesExpected = "copiesexpected"
@@ -624,7 +627,7 @@ extension Mapping {
 
     static func libraryImportLookup(_ l: ImportLookup) -> LibraryImportLookupInfo {
         let results = l.results.map { result in
-            LibraryImportLookupResultInfo(key: result.key, name: result.name, year: Int(result.year), poster: result.poster, inLibrary: result.inLibrary)
+            LibraryImportLookupResultInfo(key: result.key, name: result.name, year: Int(result.year), poster: result.poster, titleId: result.titleId)
         }
         return LibraryImportLookupInfo(folder: l.folder, term: l.term, busy: l.busy, results: results, nothing: l.nothing, error: error(l.error))
     }
@@ -943,7 +946,7 @@ final class LibraryImportDriver: @unchecked Sendable {
     }
 
     func useLookup(_ result: LibraryImportLookupResultInfo) {
-        let found = LookupResult(key: result.key, name: result.name, year: Int32(result.year), poster: result.poster, inLibrary: result.inLibrary)
+        let found = LookupResult(key: result.key, name: result.name, year: Int32(result.year), poster: result.poster, titleId: result.titleId)
         presenter.useLookup(result: found)
     }
 
@@ -1193,6 +1196,12 @@ final class LibraryFoldersDriver: @unchecked Sendable {
     func setCopiesExpected(_ id: Int64, on: Bool) async {
         do {
             try await presenter.setCopiesExpected(id: id, on: on)
+        } catch {}
+    }
+
+    func useThisDrive(_ id: Int64) async {
+        do {
+            try await presenter.useThisDrive(id: id)
         } catch {}
     }
 

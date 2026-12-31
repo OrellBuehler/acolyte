@@ -124,6 +124,7 @@ private struct TVEpisodesSection: View {
 
     private func chip(_ episode: TMDBEpisodeInfo, have: [EpisodeInfo]) -> TVChipInfo? {
         guard let owned = have.first(where: { $0.episode == episode.number }) else { return nil }
+        if owned.fileMissing { return TVChipInfo(text: L10n.tr("library.state.missing.file"), tone: .fail) }
         switch owned.tone {
         case .have: return TVChipInfo(text: L10n.tr("title.state.in.library"), tone: .ok)
         case .downloading: return TVChipInfo(text: L10n.tr("title.state.downloading"), tone: .info)

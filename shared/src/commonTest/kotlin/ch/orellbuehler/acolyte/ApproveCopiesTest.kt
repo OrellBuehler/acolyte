@@ -1,5 +1,6 @@
 package ch.orellbuehler.acolyte
 
+import ch.orellbuehler.acolyte.api.model.Ask
 import ch.orellbuehler.acolyte.api.model.QualityChoice
 import ch.orellbuehler.acolyte.feature.account.permNeeds
 import ch.orellbuehler.acolyte.feature.account.tickPerm
@@ -9,6 +10,7 @@ import ch.orellbuehler.acolyte.feature.requests.PendingKind
 import ch.orellbuehler.acolyte.feature.requests.RequestsInbox
 import ch.orellbuehler.acolyte.feature.requests.RequestsPresenter
 import ch.orellbuehler.acolyte.feature.requests.memberRow
+import ch.orellbuehler.acolyte.feature.requests.siblingsOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -202,5 +204,13 @@ class ApproveCopiesTest {
             listOf("ask", "ask_four_k"),
             tickPerm(listOf("ask", "ask_four_k", "auto_approve_shows", "auto_approve_four_k"), "auto_approve_shows", false),
         )
+    }
+
+    @Test
+    fun aRequestForOtherSeasonsIsDecidedByItself() {
+        val one = Ask(id = 1, kind = "show", tmdbId = "5", state = "asked", seasons = listOf(1))
+        val same = one.copy(id = 2, quality = "4k")
+        val other = one.copy(id = 3, seasons = listOf(2))
+        assertEquals(listOf(2L), siblingsOf(one, listOf(one, same, other)).map { it.id })
     }
 }

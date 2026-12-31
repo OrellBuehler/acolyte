@@ -152,8 +152,6 @@
     <string name="settings_signin_bridge_body">That\'s Docker\'s bridge, so HolyArrs can\'t tell home from outside. Until Docker passes real addresses, everyone signs in with a password.</string>
     <string name="settings_signin_how_to_fix">How to fix</string>
     <string name="settings_signin_how_to_fix_body">Run the container with network_mode: host, or open HolyArrs through a reverse proxy and add the proxy under Trusted proxies.</string>
-    <string name="settings_signin_bridge_ok_title">Home visits arrive through Docker\'s bridge (%1$s)</string>
-    <string name="settings_signin_bridge_ok_body">HolyArrs counts this address as home while the skip is on, so opening it by the server\'s IP skips sign-in. Anything that reaches the server directly counts as home too, so don\'t forward this port to the internet.</string>
     <string name="settings_signin_proxy_untrusted">A proxy in front of HolyArrs is not trusted, so sign-in is never skipped through it. Add the proxy\'s address to HOLYARRS_TRUSTED_PROXIES in the container settings.</string>
     <string name="settings_signin_who">Who opens HolyArrs at home</string>
     <string name="settings_signin_who_hint">Pick a Kid account if children use this network. If that person is removed, everyone signs in again.</string>
@@ -175,7 +173,6 @@
     <string name="settings_signin_you_covered">You\'re at %1$s · covered</string>
     <string name="settings_signin_you_not">You\'re at %1$s · not covered</string>
     <string name="settings_signin_you_bridge">You\'re at %1$s · Docker\'s bridge</string>
-    <string name="settings_signin_you_bridge_ok">You\'re at %1$s · Docker\'s bridge, counted as home</string>
     <string name="settings_signin_add_home">Add usual home ranges</string>
     <string name="settings_signin_cgnat">Add my Tailscale range</string>
     <string name="settings_signin_cgnat_hint">%1$s · only if you\'re the only one on your Tailscale network</string>

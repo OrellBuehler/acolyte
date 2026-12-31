@@ -81,6 +81,20 @@ enum DownloaderSwitchKind: String, CaseIterable, Hashable, Sendable {
     case autoDownloads = "autodownloads"
     case removeStalled = "removestalled"
     case autoImport = "autoimport"
+    case leaveInClient = "leaveinclient"
+    case packEpisodes = "packepisodes"
+}
+
+enum DownloaderReleaseKind: String, CaseIterable, Hashable, Sendable {
+    case search
+    case block
+    case keep
+}
+
+enum DownloaderPreferKind: String, CaseIterable, Hashable, Sendable {
+    case either
+    case usenet
+    case torrent
 }
 
 enum DownloaderNumberKind: String, CaseIterable, Hashable, Sendable {
@@ -90,6 +104,7 @@ enum DownloaderNumberKind: String, CaseIterable, Hashable, Sendable {
     case deadMinutes = "deadminutes"
     case crawlKbps = "crawlkbps"
     case crawlHours = "crawlhours"
+    case waitOther = "waitother"
 }
 
 enum DownloaderRulesIssueKind: String, Hashable, Sendable {
@@ -101,6 +116,7 @@ enum DownloaderRulesIssueKind: String, Hashable, Sendable {
     case deadMinutesRange = "deadminutesrange"
     case kbpsRange = "kbpsrange"
     case hoursRange = "hoursrange"
+    case waitRange = "waitrange"
 }
 
 enum DownloaderTransferKind: String, Hashable, Sendable {
@@ -137,6 +153,7 @@ struct DownloaderAttemptInfo: Hashable, Sendable, Identifiable {
     let id: Int64
     let releaseId: Int64
     let slotId: Int64
+    let releaseName: String
     let createdAt: Date?
 }
 
@@ -214,6 +231,7 @@ struct DownloaderFormInfo: Hashable, Sendable {
     let clearFinished: Bool
     let seeding: DownloaderSeedingKind
     let clearsFinished: Bool
+    let asksOwnOnly: Bool
     let canSave: Bool
     let canFetchKey: Bool
     let keyPageURL: URL?
@@ -305,6 +323,13 @@ struct DownloaderRulesInfo: Hashable, Sendable {
     let showFailedNothing: Bool
     let failedNothingWaits: Bool
     let showRemoveStalled: Bool
+    let showFailDangerous: Bool
+    let asksInClient: Bool
+    let afterRemove: DownloaderReleaseKind
+    let showPrefer: Bool
+    let prefer: DownloaderPreferKind
+    let showWaitOther: Bool
+    let showPackEpisodes: Bool
     let dirty: Bool
     let canSave: Bool
     let saving: Bool
@@ -322,6 +347,13 @@ struct DownloaderRulesInfo: Hashable, Sendable {
         showFailedNothing: false,
         failedNothingWaits: false,
         showRemoveStalled: false,
+        showFailDangerous: false,
+        asksInClient: false,
+        afterRemove: .keep,
+        showPrefer: false,
+        prefer: .either,
+        showWaitOther: false,
+        showPackEpisodes: false,
         dirty: false,
         canSave: false,
         saving: false,

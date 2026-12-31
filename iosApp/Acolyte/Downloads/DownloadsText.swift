@@ -433,6 +433,7 @@ extension ClientNoteInfo {
 
 extension DownloadItemInfo {
     var secondLine: String {
+        if let review { return review.message }
         if let problem { return problem.kind.label }
         if let note { return note.message }
         return ""
@@ -475,9 +476,12 @@ extension DownloadsNoticeInfo {
         case .announced: L10n.tr("downloads.notice.announced")
         case .forceStarted: L10n.tr("downloads.notice.force")
         case .importQueued: L10n.tr("downloads.notice.import.queued")
-        case .removed: L10n.format("downloads.notice.removed", count)
+        case .removed: withRest(L10n.format("downloads.notice.removed", count))
         case .removedKept: L10n.format("downloads.notice.removed.kept", text)
-        case .hidden: L10n.format("downloads.notice.hidden", count)
+        case .hidden: withRest(L10n.format("downloads.notice.hidden", count))
+        case .leftThere: withRest(L10n.format("downloads.notice.left.there", count))
+        case .replacedThere: L10n.format("downloads.notice.replaced.there", text)
+        case .keptThere: L10n.format("downloads.notice.kept.there", text)
         case .markedFailed: L10n.tr("downloads.notice.marked.failed")
         case .allStarted: L10n.tr("downloads.notice.all.started")
         case .allPaused: L10n.tr("downloads.notice.all.paused")
@@ -498,6 +502,13 @@ extension DownloadsNoticeInfo {
         case .notHere: L10n.tr("downloads.notice.not.here")
         case .added: addedMessage
         }
+    }
+
+    private func withRest(_ said: String) -> String {
+        var parts = [said]
+        if hidden > 0 { parts.append(L10n.format("downloads.notice.hidden", hidden)) }
+        if skipped > 0 { parts.append(L10n.format("downloads.notice.running", skipped)) }
+        return parts.joined(separator: " · ")
     }
 
     private var failedMessage: String {
@@ -597,7 +608,7 @@ extension DetailNoticeKind {
 extension WhyKindInfo {
     var message: String {
         switch self {
-        case .ranOut: L10n.tr("downloads.why.ran.out")
+        case .ranOut, .other: L10n.tr("downloads.why.ran.out")
         case .conflict: L10n.tr("downloads.why.conflict")
         case .notReplaced: L10n.tr("downloads.why.not.replaced")
         case .notSent: L10n.tr("downloads.why.not.sent")
@@ -622,15 +633,26 @@ extension ReasonLineInfo {
     }
 }
 
+extension ReviewLineInfo {
+    var message: String {
+        if total == 0 { return line.message }
+        return tracks
+            ? L10n.format("downloads.decide.pack.tracks", waiting, total)
+            : L10n.format("downloads.decide.pack.episodes", waiting, total)
+    }
+}
+
 extension DecisionStepKind {
-    var label: String {
+    func label(anyway: Bool) -> String {
         switch self {
         case .search: L10n.tr("downloads.decide.search")
-        case .importAgain: L10n.tr("downloads.decide.import.again")
+        case .importAgain: anyway ? L10n.tr("acq.mv.import.anyway") : L10n.tr("downloads.decide.import.again")
         case .importFile: L10n.tr("downloads.decide.import.file")
         case .setEdition: L10n.tr("downloads.decide.set.edition")
         case .openVersions: L10n.tr("downloads.decide.versions")
         case .openReleases: L10n.tr("downloads.decide.releases")
+        case .replaceThere: L10n.tr("downloads.decide.replace.there")
+        case .keepThere: L10n.tr("downloads.decide.keep.there")
         }
     }
 }
@@ -798,6 +820,7 @@ extension HistoryLineInfo {
         case .addedAsk: return L10n.format("downloads.line.added.ask", text)
         case .downloadingPct: return L10n.format("downloads.line.downloading.pct", number)
         case .pausedAt: return L10n.format("downloads.line.paused.at", number)
+        case .matchChanged: return L10n.format("downloads.line.match.changed", text, other)
         default:
             if text.isEmpty { return phraseText }
             return phraseText + " · " + text
@@ -832,6 +855,7 @@ extension HistoryLineInfo {
         case .removedOutside: L10n.tr("downloads.line.removed.outside")
         case .removedDl: L10n.tr("downloads.line.removed.dl")
         case .removedDlFiles: L10n.tr("downloads.line.removed.dl.files")
+        case .leftThere: L10n.tr("downloads.line.left.there")
         case .dlFailed: L10n.tr("downloads.line.dl.failed")
         case .notRemoved: L10n.tr("downloads.line.not.removed")
         case .notMoved: L10n.tr("downloads.line.not.moved")

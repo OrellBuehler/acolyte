@@ -43,6 +43,7 @@ final class CleanupRulesDriver: @unchecked Sendable {
 
     func setLastWatched(_ text: String) { presenter.setLastWatched(text: text) }
 
+    func setCollection(_ name: String) { presenter.setCollection(name: name) }
     func setAddedUnwatched(_ text: String) { presenter.setAddedUnwatched(text: text) }
 
     func toggleAsker(_ id: Int64) { presenter.toggleAsker(id: id) }

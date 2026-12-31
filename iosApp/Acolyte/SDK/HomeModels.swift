@@ -240,6 +240,7 @@ enum UpWhenID: String, Hashable, Sendable {
 
 struct ComingUpInfo: Identifiable, Hashable, Sendable {
     let id: String
+    let titleId: Int64
     let tmdb: String
     let kind: String
     let name: String
@@ -248,6 +249,12 @@ struct ComingUpInfo: Identifiable, Hashable, Sendable {
     let when: UpWhenID
     let date: String
     let text: String
+
+    var titleRoute: Route? {
+        if kind == "artist" { return nil }
+        if !tmdb.isEmpty { return .title(kind: kind, tmdb: tmdb) }
+        return titleId > 0 ? .libraryTitle(id: titleId, kind: kind, tmdb: "") : nil
+    }
 }
 
 struct HomeInfo: Hashable, Sendable {

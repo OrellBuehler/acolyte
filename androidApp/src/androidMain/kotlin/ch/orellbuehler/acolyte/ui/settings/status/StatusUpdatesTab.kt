@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -25,14 +27,18 @@ import androidx.compose.ui.res.stringResource
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.Tone
 import ch.orellbuehler.acolyte.feature.health.HealthState
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInstallAsk
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInstallPrompt
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInstallView
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusMode
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusOutside
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusOutsideState
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusPhase
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusSkipped
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusStanding
 import ch.orellbuehler.acolyte.ui.components.StatusChip
 import ch.orellbuehler.acolyte.ui.components.relativeTime
+import ch.orellbuehler.acolyte.ui.downloads.dateTimeText
 import ch.orellbuehler.acolyte.ui.health.HealthViewModel
 import ch.orellbuehler.acolyte.ui.requests.FailText
 import ch.orellbuehler.acolyte.ui.requests.Hint
@@ -156,9 +162,21 @@ private fun InAppCard(
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
-            Switch(checked = install.checkOn, onCheckedChange = viewModel::setCheckOn, enabled = manage && !state.installBusy)
+            Switch(
+                checked = install.checkOn,
+                onCheckedChange = viewModel::setCheckOn,
+                enabled = manage && !state.installBusy && !install.offline,
+            )
         }
+        if (install.offline) Hint(stringResource(R.string.settings_status_standing_offline))
         if (!manage) Hint(stringResource(R.string.settings_status_inapp_users_only))
+        if (state.updateAvailable && !state.installMoving) {
+            if (!install.available) {
+                Hint(stringResource(R.string.settings_status_inapp_pull_image))
+            } else if (!manage) {
+                Hint(stringResource(R.string.settings_status_inapp_ask_admin))
+            }
+        }
         if (install.available) {
             ModeRow(state, install, viewModel)
             if (install.modeLocked) Hint(stringResource(R.string.settings_status_inapp_locked))
@@ -181,13 +199,15 @@ private fun InAppCard(
             )
             InstallNotes(install)
             InstallProgress(install)
-            if (state.installReady && manage) {
+            if (state.installReady) {
                 Text(stringResource(R.string.settings_status_inapp_ready, install.ready), style = MaterialTheme.typography.bodyMedium)
                 if (install.oneWay) Text(stringResource(R.string.settings_status_inapp_one_way), color = MaterialTheme.acolyte.waitText)
+            }
+            if (state.installOffer.isNotEmpty() && manage) {
                 Button(
-                    onClick = viewModel::installNow,
+                    onClick = viewModel::askInstall,
                     enabled = !state.installBusy,
-                ) { Text(stringResource(R.string.settings_status_inapp_update_now)) }
+                ) { Text(stringResource(R.string.settings_status_inapp_update_to, state.installOffer)) }
             }
             if (state.installCanGoBack && manage) {
                 TextButton(onClick = viewModel::goBack, enabled = !state.installBusy) {
@@ -243,15 +263,75 @@ private fun InstallNotes(install: SettingsStatusInstallView) {
 }
 
 @Composable
+fun InstallPromptDialog(
+    prompt: SettingsStatusInstallPrompt,
+    onAccept: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val back = prompt.ask == SettingsStatusInstallAsk.GO_BACK
+    val lines =
+        when (prompt.ask) {
+            SettingsStatusInstallAsk.UPDATE -> {
+                listOfNotNull(
+                    stringResource(R.string.settings_status_inapp_ask_update, prompt.version),
+                    when (prompt.skipped) {
+                        SettingsStatusSkipped.NONE -> null
+                        SettingsStatusSkipped.CHOSEN -> stringResource(R.string.settings_status_inapp_ask_left, prompt.version)
+                        SettingsStatusSkipped.FAILED -> stringResource(R.string.settings_status_inapp_ask_failed, prompt.version)
+                    },
+                    if (prompt.oneWay) stringResource(R.string.settings_status_inapp_one_way) else null,
+                )
+            }
+            SettingsStatusInstallAsk.ONE_WAY -> listOf(stringResource(R.string.settings_status_inapp_one_way))
+            SettingsStatusInstallAsk.GO_BACK ->
+                listOf(
+                    stringResource(
+                        R.string.settings_status_inapp_ask_back,
+                        prompt.version,
+                        dateTimeText(prompt.dataFrom) ?: prompt.dataFrom,
+                    ),
+                )
+        }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = {
+            Text(
+                stringResource(
+                    if (back) R.string.settings_status_inapp_go_back else R.string.settings_status_inapp_update_to,
+                    prompt.version,
+                ),
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) { lines.forEach { Text(it) } }
+        },
+        confirmButton = {
+            TextButton(onClick = onAccept) {
+                Text(
+                    stringResource(if (back) R.string.settings_status_inapp_back_button else R.string.settings_status_inapp_update_now),
+                    color = if (back) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                )
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}
+
+@Composable
 private fun InstallProgress(install: SettingsStatusInstallView) {
     val line =
         when (install.phase) {
             SettingsStatusPhase.DOWNLOADING -> stringResource(R.string.settings_status_inapp_downloading, install.progressVersion)
             SettingsStatusPhase.CHECKING -> stringResource(R.string.settings_status_inapp_checking, install.progressVersion)
             SettingsStatusPhase.WAITING -> stringResource(R.string.settings_status_inapp_waiting, install.progressMessage)
-            SettingsStatusPhase.COPYING -> stringResource(R.string.settings_status_inapp_copying)
-            SettingsStatusPhase.RESTARTING -> stringResource(R.string.settings_status_inapp_restarting)
-            SettingsStatusPhase.FAILED -> stringResource(R.string.settings_status_inapp_failed, install.progressMessage)
+            SettingsStatusPhase.COPYING ->
+                stringResource(if (install.back) R.string.settings_status_inapp_going_back else R.string.settings_status_inapp_copying)
+            SettingsStatusPhase.RESTARTING -> stringResource(R.string.settings_status_inapp_restarting_long)
+            SettingsStatusPhase.FAILED ->
+                stringResource(
+                    if (install.back) R.string.settings_status_inapp_back_failed else R.string.settings_status_inapp_failed,
+                    install.progressMessage,
+                )
             SettingsStatusPhase.IDLE, SettingsStatusPhase.READY -> ""
         }
     if (line.isNotEmpty()) {
@@ -267,5 +347,10 @@ private fun InstallProgress(install: SettingsStatusInstallView) {
                     MaterialTheme.colorScheme.onSurface
                 },
         )
+        when {
+            install.phase == SettingsStatusPhase.DOWNLOADING && install.progressPercent >= 0 ->
+                LinearProgressIndicator(progress = { install.progressPercent / 100f }, modifier = Modifier.fillMaxWidth())
+            install.phase != SettingsStatusPhase.FAILED -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
     }
 }

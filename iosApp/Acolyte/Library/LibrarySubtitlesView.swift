@@ -18,9 +18,9 @@ final class LibrarySubtitlesStore {
         set { setKind(newValue) }
     }
 
-    var titleId: Int64 {
-        get { info.titleId }
-        set { setTitle(newValue) }
+    var titleQuery: String {
+        get { info.titleQuery }
+        set { driver.setTitleQuery(newValue) }
     }
 
     func watch() async {
@@ -54,6 +54,10 @@ final class LibrarySubtitlesStore {
     func setTitle(_ id: Int64) {
         let driver = self.driver
         Task { await driver.setTitle(id) }
+    }
+
+    func loadTitles() async {
+        await driver.loadTitles()
     }
 
     func nextPage() {
@@ -284,10 +288,11 @@ private struct LibrarySubtitlesFilterSheet: View {
                     Text(L10n.tr("library.kind.movie")).tag("movie")
                     Text(L10n.tr("library.subs.kind.episode")).tag("episode")
                 }
-                Picker(L10n.tr("library.subs.movie.or.show"), selection: Bindable(store).titleId) {
-                    Text(L10n.tr("library.subs.all.titles")).tag(Int64(0))
-                    ForEach(store.info.titles) { title in
-                        Text(title.name + " (" + title.count.formatted() + ")").tag(title.id)
+                NavigationLink {
+                    LibrarySubtitlesTitlePicker(store: store)
+                } label: {
+                    LabeledContent(L10n.tr("library.subs.movie.or.show")) {
+                        Text(store.info.chosenName.isEmpty ? L10n.tr("library.subs.all.titles") : store.info.chosenName)
                     }
                 }
             }
@@ -300,5 +305,69 @@ private struct LibrarySubtitlesFilterSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+private struct LibrarySubtitlesTitlePicker: View {
+    let store: LibrarySubtitlesStore
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            option(L10n.tr("library.subs.all.titles"), count: nil, id: 0)
+            if store.info.titlesFailed {
+                HStack {
+                    Text(L10n.tr("library.subs.titles.failed"))
+                        .foregroundStyle(Theme.textMuted)
+                    Spacer()
+                    Button(L10n.tr("common.retry")) {
+                        Task { await store.loadTitles() }
+                    }
+                }
+            } else if !store.info.titlesLoaded {
+                ProgressView()
+            } else if store.info.titleMatches.isEmpty {
+                Text(L10n.tr("library.nothing.matches"))
+                    .foregroundStyle(Theme.textMuted)
+            } else {
+                ForEach(store.info.titleMatches) { title in
+                    option(title.label, count: title.count, id: title.id)
+                }
+                if store.info.moreTitles {
+                    Text(L10n.format("library.subs.type.more", store.info.titleMatches.count))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textMuted)
+                }
+            }
+        }
+        .searchable(text: Bindable(store).titleQuery, placement: .navigationBarDrawer(displayMode: .always))
+        .autocorrectionDisabled()
+        .navigationTitle(L10n.tr("library.subs.movie.or.show"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await store.loadTitles() }
+        .onDisappear { store.titleQuery = "" }
+    }
+
+    private func option(_ name: String, count: Int?, id: Int64) -> some View {
+        Button {
+            if store.info.titleId != id { store.setTitle(id) }
+            dismiss()
+        } label: {
+            HStack {
+                Text(name)
+                    .foregroundStyle(Theme.text)
+                Spacer()
+                if let count {
+                    Text(count.formatted())
+                        .foregroundStyle(Theme.textMuted)
+                }
+                if store.info.titleId == id {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(Theme.accent)
+                }
+            }
+        }
+        .accessibilityAddTraits(store.info.titleId == id ? .isSelected : [])
     }
 }

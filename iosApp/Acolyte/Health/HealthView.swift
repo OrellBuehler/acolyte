@@ -57,6 +57,8 @@ struct HealthView: View {
                 }
             }
         }
+        .modifier(StatusInstallPromptModifier(prompt: info.installPrompt, store: store))
+        .reauthSheet(store.reauth)
         .safeAreaInset(edge: .bottom) {
             if let toast {
                 NoteToast(text: toast, undo: undoAction)

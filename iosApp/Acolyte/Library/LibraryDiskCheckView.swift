@@ -47,6 +47,11 @@ final class LibraryDiskCheckStore {
         Task { await driver.markFound() }
     }
 
+    func lookAgain() {
+        let driver = self.driver
+        Task { await driver.lookAgain() }
+    }
+
     func removePicked() {
         let driver = self.driver
         Task { await driver.removePicked() }
@@ -73,6 +78,7 @@ struct LibraryDiskCheckSheet: View {
     let name: String
     @State private var store: LibraryDiskCheckStore
     @State private var confirmRemove = false
+    @State private var confirmLook = false
     @Environment(\.dismiss) private var dismiss
 
     init(folderId: Int64, name: String) {
@@ -108,6 +114,14 @@ struct LibraryDiskCheckSheet: View {
                 Button(L10n.tr("library.cancel"), role: .cancel) {}
             } message: {
                 Text(L10n.tr("library.disk.remove.text"))
+            }
+            .alert(L10n.tr("library.disk.look.again"), isPresented: $confirmLook) {
+                Button(L10n.tr("library.disk.look.again")) {
+                    store.lookAgain()
+                }
+                Button(L10n.tr("library.cancel"), role: .cancel) {}
+            } message: {
+                Text(L10n.tr("library.disk.look.again.text"))
             }
             .task { await store.watch() }
             .task { await store.load() }
@@ -164,7 +178,7 @@ struct LibraryDiskCheckSheet: View {
             }
         }
         if !info.isClean {
-            if info.atRisk {
+            if info.asksMounted {
                 riskSection
             }
             if !info.gone.isEmpty {
@@ -172,6 +186,9 @@ struct LibraryDiskCheckSheet: View {
             }
             if !info.back.isEmpty {
                 backSection
+            }
+            if !info.stillMissing.isEmpty || info.stillLeft > 0 {
+                stillSection
             }
             if !info.titles.isEmpty {
                 titlesSection
@@ -222,6 +239,28 @@ struct LibraryDiskCheckSheet: View {
         }
     }
 
+    private var stillSection: some View {
+        Section {
+            ForEach(info.stillMissing) { row in
+                fileLine(row)
+            }
+            if info.stillMissingMore > 0 {
+                muted(L10n.format("library.disk.more", info.stillMissingMore))
+            }
+            if info.stillLeft > 0 {
+                muted(L10n.format("library.disk.still.left", info.stillLeft))
+            }
+            if !info.stillMissing.isEmpty {
+                Button(L10n.tr("library.disk.look.again")) {
+                    confirmLook = true
+                }
+                .disabled(info.busy || info.stillBlocked)
+            }
+        } header: {
+            Text(L10n.tr("library.disk.still.head"))
+        }
+    }
+
     private var titlesSection: some View {
         Section {
             ForEach(info.titles) { row in
@@ -233,7 +272,7 @@ struct LibraryDiskCheckSheet: View {
             Button(L10n.tr("library.disk.remove"), role: .destructive) {
                 confirmRemove = true
             }
-            .disabled(info.busy || blocked || info.picked.isEmpty)
+            .disabled(info.busy || info.stillBlocked || info.picked.isEmpty)
         } header: {
             HStack {
                 Text(L10n.tr("library.disk.titles.head"))
@@ -274,6 +313,8 @@ struct LibraryDiskCheckSheet: View {
             Text(L10n.plural("library.disk.marked.missing", notice.count))
         case .markedFound:
             Text(L10n.plural("library.disk.marked.found", notice.count))
+        case .lookingAgain:
+            Text(L10n.format("library.disk.looking.again", notice.count))
         case .removed:
             Text(L10n.plural("library.disk.removed", notice.count))
         case .failed:

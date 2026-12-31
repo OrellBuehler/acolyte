@@ -277,6 +277,7 @@ struct PointsView: View {
                         Text(L10n.format("title.points.short", need - points.points)).font(.footnote)
                     }
                     if !points.meetsVersion { Text(L10n.tr("title.points.version")).font(.footnote) }
+                    if !points.meetsLanguage { Text(L10n.tr("title.points.language")).font(.footnote) }
                 }
                 Text(points.traits.isEmpty ? L10n.tr("title.points.no.traits") : points.traits.joined(separator: " · "))
                     .font(.footnote)

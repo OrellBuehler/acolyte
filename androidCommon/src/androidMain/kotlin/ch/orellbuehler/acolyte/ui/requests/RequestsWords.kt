@@ -314,7 +314,7 @@ fun askErrorText(error: ApiError): String {
         AskFailure.ALREADY_DECIDED -> stringResource(R.string.requests_error_decided)
         AskFailure.ASKED_AGAIN -> stringResource(R.string.requests_error_asked_again)
         AskFailure.NOT_INCLUDED -> stringResource(R.string.requests_error_not_included)
-        AskFailure.OTHER -> if (error.message.isNotBlank() && error.status in 400..499) error.message else errorText(error)
+        AskFailure.OTHER -> if (error.message.isNotBlank() && error.status in 400..428) error.message else errorText(error)
     }
 }
 

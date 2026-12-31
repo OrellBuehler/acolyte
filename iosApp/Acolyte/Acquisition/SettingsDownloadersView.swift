@@ -54,7 +54,7 @@ struct SettingsDownloadersView: View {
             Button(L10n.tr("acq.dl.stop"), role: .destructive) { store.abandon(item.row.id, item.attempt.id) }
             Button(L10n.tr("acq.dl.cancel"), role: .cancel) {}
         } message: { item in
-            Text(L10n.format("acq.dl.abandon.text", Int(item.attempt.releaseId), Int(item.attempt.slotId), item.row.name, item.row.appName))
+            Text(DownloadersWords.giveUp(item.attempt, row: item.row))
         }
         .safeAreaInset(edge: .bottom) {
             if ruleInfo.dirty {

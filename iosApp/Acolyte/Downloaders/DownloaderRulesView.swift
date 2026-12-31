@@ -45,9 +45,37 @@ struct DownloaderRulesSection: View {
     }
 
     @ViewBuilder
+    private var removeStart: some View {
+        Picker(
+            L10n.tr("acq.dl.in.client"),
+            selection: Binding(get: { info.flags[.leaveInClient] ?? false }, set: { rules.setSwitch(.leaveInClient, $0) })
+        ) {
+            Text(L10n.tr("acq.dl.in.client.remove")).tag(false)
+            Text(L10n.tr("acq.dl.in.client.leave")).tag(true)
+        }
+        .disabled(!info.canEdit)
+        Picker(L10n.tr("acq.dl.this.release"), selection: Binding(get: { info.afterRemove }, set: { rules.setAfterRemove($0) })) {
+            ForEach(DownloaderReleaseKind.allCases, id: \.self) { Text(DownloadersWords.release($0)).tag($0) }
+        }
+        .disabled(!info.canEdit)
+    }
+
+    @ViewBuilder
     private var card: some View {
         Section(L10n.tr("acq.dl.auto.title")) {
             toggle(L10n.tr("acq.dl.auto.grab"), .autoDownloads, hint: L10n.tr("acq.dl.auto.grab.hint"))
+            if info.showPrefer {
+                Picker(L10n.tr("acq.dl.prefer"), selection: Binding(get: { info.prefer }, set: { rules.setPrefer($0) })) {
+                    ForEach(DownloaderPreferKind.allCases, id: \.self) { Text(DownloadersWords.prefer($0)).tag($0) }
+                }
+                .disabled(!info.canEdit)
+            }
+            if info.showWaitOther {
+                number(L10n.tr("acq.dl.wait.other"), .waitOther, hint: L10n.tr("acq.dl.wait.other.hint"))
+            }
+            if info.showPackEpisodes {
+                toggle(L10n.tr("acq.dl.pack.episodes"), .packEpisodes, hint: L10n.tr("acq.dl.pack.episodes.hint"))
+            }
         }
         Section(L10n.tr("acq.dl.wrong")) {
             toggle(L10n.tr("acq.dl.remove.failed.dl"), .removeFailed, hint: L10n.tr("acq.dl.remove.failed.hint"))
@@ -70,9 +98,13 @@ struct DownloaderRulesSection: View {
             toggle(L10n.tr("acq.dl.sab.outside"), .sabOutside, hint: L10n.tr("acq.dl.sab.outside.hint"))
         }
         Section(L10n.tr("acq.dl.when.remove")) {
-            toggle(L10n.tr("acq.dl.delete.files"), .deleteFiles)
-            toggle(L10n.tr("acq.dl.turn.down"), .turnDown, hint: L10n.tr("acq.dl.turn.down.hint"))
-            toggle(L10n.tr("acq.dl.search.again"), .searchAgain, hint: L10n.tr("acq.dl.search.again.hint"))
+            if info.asksInClient {
+                removeStart
+            } else {
+                toggle(L10n.tr("acq.dl.delete.files"), .deleteFiles)
+                toggle(L10n.tr("acq.dl.turn.down"), .turnDown, hint: L10n.tr("acq.dl.turn.down.hint"))
+                toggle(L10n.tr("acq.dl.search.again"), .searchAgain, hint: L10n.tr("acq.dl.search.again.hint"))
+            }
         }
         Section {
             DisclosureGroup(L10n.tr("acq.dl.advanced"), isExpanded: $advanced) {
@@ -90,7 +122,9 @@ struct DownloaderRulesSection: View {
                     number(L10n.tr("acq.dl.crawl.kbps"), .crawlKbps)
                     number(L10n.tr("acq.dl.crawl.hours"), .crawlHours, hint: L10n.tr("acq.dl.crawl.hint"))
                 }
-                toggle(L10n.tr("acq.dl.fail.programs"), .failDangerous, hint: L10n.tr("acq.dl.fail.programs.hint"))
+                if info.showFailDangerous {
+                    toggle(L10n.tr("acq.dl.fail.programs"), .failDangerous, hint: L10n.tr("acq.dl.fail.programs.hint"))
+                }
                 toggle(L10n.tr("acq.dl.replace"), .replaceVanished, hint: L10n.tr("acq.dl.replace.hint"))
                 toggle(L10n.tr("acq.dl.try.next.dl"), .tryNext, hint: L10n.tr("acq.dl.try.next.dl.hint"))
                 number(L10n.tr("acq.dl.spacing"), .spacing)

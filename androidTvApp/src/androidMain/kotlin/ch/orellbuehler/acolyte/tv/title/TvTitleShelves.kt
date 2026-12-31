@@ -204,6 +204,12 @@ private fun episodeChip(
         EpisodeTone.DOWNLOADING -> TvChipInfo(stringResource(R.string.tv_title_state_downloading), Tone.INFO)
         EpisodeTone.FAILED -> TvChipInfo(stringResource(R.string.tv_title_state_download_failed), Tone.FAIL)
         EpisodeTone.MISSING ->
-            if (TitleLogic.notAired(owned, today)) null else TvChipInfo(stringResource(R.string.tv_title_state_not_downloaded), Tone.IDLE)
+            if (owned.mainSlot?.gone == true) {
+                TvChipInfo(stringResource(R.string.tv_title_state_missing_file), Tone.FAIL)
+            } else if (TitleLogic.notAired(owned, today)) {
+                null
+            } else {
+                TvChipInfo(stringResource(R.string.tv_title_state_not_downloaded), Tone.IDLE)
+            }
     }
 }

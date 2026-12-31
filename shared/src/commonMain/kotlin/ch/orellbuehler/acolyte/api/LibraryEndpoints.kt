@@ -158,7 +158,7 @@ internal data object LibraryEndpoints : EndpointGroup() {
             MissingSubtitles.serializer(),
             Need.MANAGE_LIBRARY,
             Part.SUBTITLES,
-            query = listOf("language", "kind", "title", "limit", "offset"),
+            query = listOf("language", "kind", "title", "limit", "offset", "titles", "titles_only"),
         )
     val searchMissingSubtitles =
         post(

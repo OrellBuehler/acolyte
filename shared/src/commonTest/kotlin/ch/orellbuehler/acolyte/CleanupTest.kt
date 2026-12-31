@@ -17,7 +17,10 @@ import ch.orellbuehler.acolyte.feature.settings.SettingsCatalog
 import ch.orellbuehler.acolyte.feature.settings.SettingsPage
 import ch.orellbuehler.acolyte.feature.settings.SettingsPageText
 import ch.orellbuehler.acolyte.session.Role
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -211,6 +214,44 @@ class CleanupTest {
         }
 
     @Test
+    fun conditionsTheEditorDoesNotShowSurviveAChange() =
+        runTest {
+            val server = server()
+            server.json(
+                "GET",
+                "/api/v1/library/cleanup-rules",
+                """{"rules":[{"id":4,"name":"Old episodes","kind":"show","applies_to":"episodes","library_folder_id":null,
+                    "conditions":{"keep_newest":3,"in_collection":"Done"},"grace_days":14,"state":"preview","previewed_at":"${at(-2)}"}],
+                    "watch_history":true,"people":[]}""",
+            )
+            server.json("PUT", "/api/v1/library/cleanup-rules/4", """{"id":4,"name":"Old episodes"}""")
+            val p = presenter(server)
+            p.load()
+            assertEquals(
+                listOf(CleanupLineKind.IN_COLLECTION, CleanupLineKind.KEEP_NEWEST, CleanupLineKind.GRACE),
+                p.state.value.rows
+                    .single()
+                    .line
+                    .map { it.kind },
+            )
+            p.turnOn(4)
+            val on = server.request("PUT", "/api/v1/library/cleanup-rules/4").body.orEmpty()
+            assertTrue(on.contains(""""applies_to":"episodes""""))
+            assertTrue(on.contains(""""keep_newest":3"""))
+            assertTrue(on.contains(""""in_collection":"Done""""))
+            p.openEdit(4)
+            p.setCollection(" Watched ")
+            p.save()
+            val saved =
+                server.requests
+                    .last { it.method == "PUT" }
+                    .body
+                    .orEmpty()
+            assertTrue(saved.contains(""""in_collection":"Watched""""))
+            assertTrue(saved.contains(""""keep_newest":3"""))
+        }
+
+    @Test
     fun turningOnSendsTheWholeRuleAndAConflictSaysToPreviewFirst() =
         runTest {
             val server = server()
@@ -284,6 +325,60 @@ class CleanupTest {
         }
 
     @Test
+    fun aSlowPreviewDoesNotShowUnderAnotherRuleButStillReadsTheList() =
+        runTest {
+            val server = server()
+            val gate = CompletableDeferred<Unit>()
+            server.on("GET", "/api/v1/library/cleanup-rules/4/preview") {
+                gate.await()
+                respondJson(preview)
+            }
+            val p = presenter(server)
+            p.load()
+            val slow = async { p.previewRule(4) }
+            while (p.state.value.preview == null) yield()
+            p.closePreview()
+            gate.complete(Unit)
+            slow.await()
+            assertNull(p.state.value.preview)
+            assertEquals(2, server.requests.count { it.path == "/api/v1/library/cleanup-rules" })
+        }
+
+    @Test
+    fun aLateSaveLeavesTheEditorOpenedSince() =
+        runTest {
+            val server = server()
+            val gate = CompletableDeferred<Unit>()
+            server.on("PUT", "/api/v1/library/cleanup-rules/4") {
+                gate.await()
+                respondJson("""{"id":4,"name":"Renamed"}""")
+            }
+            val p = presenter(server)
+            p.load()
+            p.openEdit(4)
+            val save = async { p.save() }
+            while (p.state.value.editor
+                    ?.saving != true
+            ) {
+                yield()
+            }
+            p.closeEditor()
+            p.openNew()
+            gate.complete(Unit)
+            save.await()
+            assertEquals(
+                true,
+                p.state.value.editor
+                    ?.isNew,
+            )
+            assertEquals(
+                false,
+                p.state.value.editor
+                    ?.saving,
+            )
+        }
+
+    @Test
     fun aDraftIsPreviewedWithoutSavingAndKeepTakesATitleOffTheList() =
         runTest {
             val server = server()
@@ -340,7 +435,8 @@ class CleanupTest {
         assertEquals(3650, CleanupLogic.days("99999"))
         assertEquals(12, CleanupLogic.days("1a2"))
         assertEquals(365, CleanupLogic.graceDays("999"))
-        assertEquals(0, CleanupLogic.graceDays(""))
+        assertEquals(0, CleanupLogic.graceDays("0"))
+        assertEquals(null, CleanupLogic.graceDays(""))
         val now = 1_000_000_000_000L
         val rule = CleanupRule(id = 1, previewedAt = Instant.fromEpochMilliseconds(now - 23 * hour).toString())
         assertTrue(CleanupLogic.mayTurnOn(rule, now))
@@ -360,6 +456,10 @@ class CleanupTest {
         assertEquals(0L, draft.folder)
         assertTrue(draft.ready)
         assertFalse(draft.copy(finished = false, askedBy = emptyList()).ready)
+        assertTrue(draft.copy(finished = false, askedBy = emptyList(), collection = "Old").ready)
+        assertFalse(draft.copy(finishedDays = null).ready)
+        assertTrue(draft.copy(finished = false, finishedDays = null).ready)
+        assertFalse(draft.copy(grace = null).ready)
     }
 
     private val leaving =

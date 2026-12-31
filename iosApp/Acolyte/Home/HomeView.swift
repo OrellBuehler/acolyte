@@ -249,7 +249,7 @@ private struct PictureTile: View {
     var body: some View {
         let card = picture.card
         Button {
-            if card.opensTitle { navigator.open(.title(kind: card.kind.wire, tmdb: card.tmdb)) }
+            if card.opensTitle { navigator.open(card.titleRoute) }
         } label: {
             ZStack(alignment: .bottomLeading) {
                 Theme.surfaceRaised
@@ -331,7 +331,7 @@ private struct ComingUpRow: View {
 
     var body: some View {
         Button {
-            if !up.tmdb.isEmpty { navigator.open(.title(kind: up.kind, tmdb: up.tmdb)) }
+            if let route = up.titleRoute { navigator.open(route) }
         } label: {
             HStack(spacing: Theme.Spacing.medium) {
                 AuthImage(source: up.image, size: .backdrop) { ArtPlaceholderView(name: up.name) }

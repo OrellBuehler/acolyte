@@ -297,3 +297,60 @@ final class MyDevicesStore {
         driver.consume()
     }
 }
+
+@MainActor
+@Observable
+final class MyKeysStore {
+    private(set) var info: MyKeysInfo = .initial
+
+    let reauth: ReauthStore
+    let notices = NoticeState()
+
+    private let driver: MyKeysDriver
+
+    init() {
+        let driver = SDKClient.shared.makeMyKeys()
+        self.driver = driver
+        reauth = ReauthStore(driver: driver.reauth)
+    }
+
+    func watch() async {
+        await driver.watch { [weak self] value in
+            self?.apply(value)
+        }
+    }
+
+    func load() async {
+        await driver.load()
+    }
+
+    func refresh() async {
+        await driver.refresh()
+    }
+
+    func unlock() {
+        let driver = self.driver
+        Task { await driver.refresh() }
+    }
+
+    func make(_ label: String, _ scope: MyKeyScopeKind) {
+        let driver = self.driver
+        Task { await driver.make(label, scope) }
+    }
+
+    func revoke(_ id: Int64) {
+        let driver = self.driver
+        Task { await driver.revoke(id) }
+    }
+
+    func dismissMade() {
+        driver.dismissMade()
+    }
+
+    private func apply(_ value: MyKeysInfo) {
+        info = value
+        guard let revoked = value.revoked else { return }
+        notices.show(L10n.format("myaccount.keys.revoked", revoked))
+        driver.consume()
+    }
+}

@@ -32,7 +32,11 @@ data class EpisodeState(
 ) {
     val tone: EpisodeTone get() = TitleLogic.episodeTone(episode)
 
-    val file: ch.orellbuehler.acolyte.api.model.OwnedFile? get() = episode.mainSlot?.file
+    val file: ch.orellbuehler.acolyte.api.model.OwnedFile? get() = episode.mainSlot?.shownFile
+
+    val fileMissing: Boolean get() = episode.mainSlot?.gone == true
+
+    val mayLook: Boolean get() = !(fileMissing && episode.mainSlot?.file?.isProtected == true)
 
     val code: String get() = TitleLogic.episodeCode(episode.season, episode.episode)
 
@@ -40,7 +44,7 @@ data class EpisodeState(
 
     val chosenWhy: String get() =
         episode.mainSlot
-            ?.takeIf { it.state == "chosen" }
+            ?.takeIf { it.state == "chosen" || it.state == "held" }
             ?.reason
             .orEmpty()
 }
@@ -92,7 +96,7 @@ class EpisodePresenter internal constructor(
                     }
                 }
                 val slot = e.mainSlot
-                if (slot != null && slot.file != null) {
+                if (slot != null && slot.shownFile != null) {
                     launch {
                         api.result(TitleEndpoints.points, "id" to titleId, "slot" to slot.id).onSuccess { v ->
                             mutableState.update { it.copy(points = v) }

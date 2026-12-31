@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_mediaservers_path_add">Add a path pair</string>
+    <string name="settings_mediaservers_path_remove">Remove path pair %1$d</string>
+    <string name="settings_mediaservers_path_half">Give both sides of the path pair, or neither.</string>
+    <string name="settings_mediaservers_paths_dropped">%1$s saved, but only with its first path pair. Several pairs need HolyArrs %2$s or newer on your server.</string>
+    <string name="settings_controls_proxy_password_again">Enter the password again, because the type, host or port changed</string>
+</resources>
