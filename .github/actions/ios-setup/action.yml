@@ -1,5 +1,12 @@
 name: iOS runner setup
 description: Select the pinned Xcode GM, set up JDK/Gradle/Homebrew caches and install XcodeGen
+inputs:
+  xcode-version:
+    description: Xcode to select. Anything but 27.0 needs its build number in xcode-build.
+    default: '27.0'
+  xcode-build:
+    description: Exact build number the selected Xcode must have
+    default: '27A266a'
 runs:
   using: composite
   steps:
@@ -12,10 +19,10 @@ runs:
     # beta/GM detection misjudged the not-yet-released 27.1 preview as
     # "stable" and it sorts higher than 27.0. Bump this pin only once the
     # xcode-27 image's default Xcode moves to a newer GM.
-    - name: Select Xcode 27.0 (GM)
+    - name: Select the pinned Xcode
       uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
       with:
-        xcode-version: '27.0'
+        xcode-version: ${{ inputs.xcode-version }}
 
     # Belt and suspenders on top of the exact pin above: setup-xcode's own
     # stable/beta detection is exactly what picked a beta once (see the
@@ -23,6 +30,8 @@ runs:
     # than trusting the action.
     - name: Verify selected Xcode is the GM, not a beta
       shell: bash
+      env:
+        EXPECTED_GM_BUILD: ${{ inputs.xcode-build }}
       run: |
         set -euo pipefail
         XCODE_APP="$(xcode-select -p | sed 's#/Contents/Developer$##')"
@@ -36,7 +45,6 @@ runs:
         # Release Notes"). Add to this list if a newer beta ships before
         # its GM does.
         KNOWN_BETA_BUILDS="27A9269 27B5019j"
-        EXPECTED_GM_BUILD="27A266a"
 
         fail=0
         case "$XCODE_APP" in
@@ -58,7 +66,7 @@ runs:
           fi
         done
         if [ "$BUILD_NUMBER" != "$EXPECTED_GM_BUILD" ]; then
-          echo "::error::Expected Xcode GM build $EXPECTED_GM_BUILD, got $BUILD_NUMBER. If Apple shipped a new Xcode 27.x GM, update EXPECTED_GM_BUILD and the xcode-version pin in the previous step."
+          echo "::error::Expected Xcode GM build $EXPECTED_GM_BUILD, got $BUILD_NUMBER. If the image moved to a newer GM, update xcode-version and xcode-build."
           fail=1
         fi
         if [ "$fail" -ne 0 ]; then
@@ -96,7 +104,7 @@ runs:
         # (bumped from `xcode27` when the Xcode selection moved from
         # `latest-stable` to a pinned 27.0 GM) forces a clean Cellar rather
         # than reusing one cached under the old key.
-        key: brew-xcodegen-xcode27-0-${{ runner.os }}-${{ runner.arch }}
+        key: brew-xcodegen-xcode${{ inputs.xcode-version == '27.0' && '27-0' || inputs.xcode-version }}-${{ runner.os }}-${{ runner.arch }}
 
     - name: Install XcodeGen
       # When the Cellar is restored from cache, `brew install` sees the formula
