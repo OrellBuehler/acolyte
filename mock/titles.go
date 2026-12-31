@@ -46,10 +46,23 @@ func episodePlot(cat *CatalogTitle, season, ep int, c *Ctx) string {
 	return c.L(p[0], p[1])
 }
 
-func (w *World) versionView(v *Version) M {
+func (t *Title) nextMain(v *Version) *Version {
+	for _, x := range t.versions {
+		if v.main && x != v {
+			return x
+		}
+	}
+	return nil
+}
+
+func (w *World) versionView(t *Title, v *Version) M {
+	next := 0
+	if x := t.nextMain(v); x != nil {
+		next = x.id
+	}
 	return M{"id": v.id, "label": v.label, "main": v.main, "pick_rules_id": v.rules, "pick_rules_name": w.ruleName(v.rules), "library_folder_id": v.folder,
 		"folder_path": w.folderPath(v.folder), "keep_up_to_date": v.keep, "edition": v.edition, "audio_languages": anys(v.audio), "new_episodes": v.newEpisodes,
-		"downloader_id": v.downloader, "category": v.category, "look_only": false}
+		"downloader_id": v.downloader, "category": v.category, "look_only": false, "hands_main_to": next}
 }
 
 func (c *Ctx) downloadView(d *Download) M {
@@ -111,12 +124,14 @@ func (c *Ctx) seasonView(t *Title, number int) M {
 					v.add(x)
 				}
 			}
-			by[key] = M{"in_library": v.have, "missing": v.missing, "better_wanted": v.better, "downloading": v.down, "failed": v.failed}
+			by[key] = M{"in_library": v.have, "missing": v.missing, "better_wanted": v.better, "downloading": v.down, "failed": v.failed,
+				"file_missing": v.gone, "file_missing_kept": v.goneKept}
 		}
 	}
 	out := M{"number": number, "name": c.L(fmt.Sprintf("Season %d", number), fmt.Sprintf("Staffel %d", number)), "keep_up_to_date": t.seasons[number],
 		"episodes": len(episodes), "aired": len(aired), "in_library": n.have, "missing": n.missing, "not_out_yet": n.notOut, "better_wanted": n.better,
-		"kept": n.kept, "dropped": false, "downloading": n.down, "failed": n.failed, "next_air_date": iso(next), "next_air_day": "", "by_version": by}
+		"kept": n.kept, "dropped": false, "downloading": n.down, "failed": n.failed, "next_air_date": iso(next), "next_air_day": "", "by_version": by,
+		"file_missing": n.gone, "file_missing_kept": n.goneKept, "other_names": append(A{}, t.seasonNames[number]...)}
 	if !next.IsZero() {
 		out["next_air_day"] = day(next)
 	}
@@ -160,7 +175,7 @@ func (c *Ctx) showView(t *Title) M {
 	return M{"details_source": t.source, "episode_order": t.order, "new_seasons": t.newSeasons, "season_choice": t.seasonChoice, "season_folders": t.seasonFolders,
 		"naming_season_folders": true, "season_folder_name": "Season 1", "pack_window": t.packWindow, "status": status, "network": network(t.cat),
 		"seasons": seasons, "episodes": total, "missing": n.missing, "not_out_yet": n.notOut, "in_library": n.have, "better_wanted": n.better,
-		"downloading": n.down, "failed": n.failed, "next_air_date": iso(next), "last_air_date": iso(last), "season_count": len(seasons), "issues": issues}
+		"downloading": n.down, "failed": n.failed, "file_missing": n.gone, "next_air_date": iso(next), "last_air_date": iso(last), "season_count": len(seasons), "issues": issues}
 }
 
 func network(cat *CatalogTitle) string {
@@ -244,7 +259,7 @@ func (c *Ctx) owned(t *Title) M {
 	}
 	versions, slots, asks, files := A{}, A{}, A{}, A{}
 	for _, v := range t.versions {
-		versions = append(versions, w.versionView(v))
+		versions = append(versions, w.versionView(t, v))
 	}
 	for _, s := range t.slots {
 		if t.kind == "movie" {
@@ -649,7 +664,9 @@ func (w *World) applyRemoval(t *Title, r *removal, actor int) M {
 }
 
 func (w *World) dropVersion(t *Title, v *Version) {
-	if v.main {
+	if next := t.nextMain(v); next != nil {
+		next.main = true
+	} else if v.main {
 		return
 	}
 	slots, versions := []*Slot{}, []*Version{}
@@ -678,6 +695,11 @@ func (w *World) addVersion(t *Title, b M) *Version {
 	}
 	v := w.newVersion(t, str(b["label"]), rules, folder)
 	w.changeVersion(v, b)
+	w.copySlots(t, v)
+	return v
+}
+
+func (w *World) copySlots(t *Title, v *Version) {
 	for _, s := range append([]*Slot{}, t.slots...) {
 		if s.version != t.main() {
 			continue
@@ -689,7 +711,72 @@ func (w *World) addVersion(t *Title, b M) *Version {
 		t.slots = append(t.slots, &Slot{id: w.next(), item: s.item, title: t, version: v, season: s.season, ep: s.ep, album: s.album, track: s.track,
 			keep: s.keep, state: state, air: s.air})
 	}
-	return v
+}
+
+func matchOf(kind, id string) (*CatalogTitle, *Artist) {
+	source, ref, _ := strings.Cut(id, ":")
+	switch source {
+	case "mbid":
+		if kind == "artist" {
+			return nil, artistBy[ref]
+		}
+		return nil, nil
+	case "imdb":
+		ref = strings.TrimPrefix(ref, "tt9")
+	case "tvdb":
+		ref = strings.TrimPrefix(ref, "9")
+	}
+	if cat := byTmdb[ref]; cat != nil && cat.Kind == kind {
+		return cat, nil
+	}
+	return nil, nil
+}
+
+func (w *World) rematch(t *Title, cat *CatalogTitle, artist *Artist) {
+	old := t.slots
+	t.cat, t.artist, t.custom, t.group, t.refreshed, t.lastSearch, t.trailerSaved, t.seasonNames = cat, artist, "", "", w.last, time.Time{}, "", nil
+	for key := range w.scopes {
+		if strings.HasPrefix(key, fmt.Sprintf("%d/", t.id)) {
+			delete(w.scopes, key)
+		}
+	}
+	if t.kind == "movie" {
+		return
+	}
+	t.slots = nil
+	if artist != nil {
+		t.albums = nil
+		w.addAlbums(t, studioAlbum)
+	} else {
+		t.seasons = map[int]bool{}
+		w.addEpisodes(t, t.main())
+	}
+	for _, v := range t.versions {
+		if !v.main {
+			w.copySlots(t, v)
+		}
+	}
+	place := func(s *Slot) string {
+		if s.track != nil {
+			return fmt.Sprintf("%d %s %d", s.version.id, s.album.Name, s.track.number)
+		}
+		return fmt.Sprintf("%d %d", s.version.id, s.item)
+	}
+	spots := map[string]*Slot{}
+	for _, s := range t.slots {
+		spots[place(s)] = s
+	}
+	for _, s := range old {
+		if s.file == nil {
+			continue
+		}
+		if to := spots[place(s)]; to != nil && to.state != "not_out_yet" {
+			to.file, to.state, to.reason, to.keep = s.file, s.state, s.reason, s.keep
+			continue
+		}
+		t.leftovers = append(t.leftovers, M{"file_id": s.file.id, "relative_path": s.file.path, "size": s.file.size, "resolution": s.file.q.res, "reason": "unmatched", "dropped_season": 0,
+			"guess": nil, "dismissed": false})
+	}
 }
 
 func (w *World) changeVersion(v *Version, b M) {
@@ -1002,7 +1089,22 @@ func init() {
 		if !contains(t.seasonNumbers(), c.id("number")) {
 			return notFound()
 		}
-		t.keepSeason(c.id("number"), truth(c.body["keep_up_to_date"]))
+		names, named := c.body["other_names"].([]any)
+		if c.body["keep_up_to_date"] == nil && !named {
+			return bad(400, "send keep_up_to_date or other_names")
+		}
+		if len(names) > 3 {
+			return bad(400, "a season takes up to 3 other names")
+		}
+		if c.body["keep_up_to_date"] != nil {
+			t.keepSeason(c.id("number"), truth(c.body["keep_up_to_date"]))
+		}
+		if named {
+			if t.seasonNames == nil {
+				t.seasonNames = map[int]A{}
+			}
+			t.seasonNames[c.id("number")] = names
+		}
 		c.w.changedTitle(t)
 		return c.seasonView(t, c.id("number"))
 	}))
@@ -1051,6 +1153,34 @@ func init() {
 		}
 		return jobs(ids)
 	})
+	on("POST /titles/{id}/match", withTitle(func(c *Ctx, t *Title) any {
+		cat, artist := matchOf(t.kind, str(c.body["id"]))
+		if cat == nil && artist == nil {
+			return bad(404, "nothing has that id")
+		}
+		if cat == t.cat && artist == t.artist {
+			return bad(409, "the title is matched to it already")
+		}
+		ref := ""
+		if cat != nil {
+			ref = cat.Tmdb
+		} else {
+			ref = artist.MBID
+		}
+		if other := c.w.owned(t.kind, ref); other != nil {
+			return fail{409, M{"error": other.name() + " is in the Library already", "title_id": other.id}}
+		}
+		for _, s := range t.slots {
+			if s.dl != nil && s.dl.active() {
+				return bad(409, "a download is under way")
+			}
+		}
+		before := t.name()
+		c.w.rematch(t, cat, artist)
+		c.w.event(c.auth.user, "title_corrected", before+": matched to "+t.name(), t, nil, nil, nil)
+		c.w.changedTitle(t)
+		return M{"title": c.owned(t), "rename_suggested": true}
+	}))
 	on("POST /titles/{id}/move", withTitle(func(c *Ctx, t *Title) any {
 		folder := integer(c.body["library_folder_id"])
 		if c.w.folder(folder) == nil {
@@ -1187,16 +1317,16 @@ func init() {
 				c.w.search(sc, 0, true)
 			}
 		}
-		return created{c.w.versionView(v)}
+		return created{c.w.versionView(t, v)}
 	}))
 	on("PUT /titles/{id}/versions/{vid}", withVersion(func(c *Ctx, t *Title, v *Version) any {
 		c.w.changeVersion(v, c.body)
 		c.w.changedTitle(t)
-		return c.w.versionView(v)
+		return c.w.versionView(t, v)
 	}))
 	on("DELETE /titles/{id}/versions/{vid}", withVersion(func(c *Ctx, t *Title, v *Version) any {
-		if v.main {
-			return bad(409, "the main version cannot be removed")
+		if v.main && t.nextMain(v) == nil {
+			return bad(409, "the only version cannot be removed")
 		}
 		for _, s := range t.slots {
 			if s.version == v && s.file != nil && c.q("held") != "" {
@@ -1284,7 +1414,7 @@ func init() {
 				c.w.search(sc, 0, true)
 			}
 		}
-		return created{c.w.versionView(v)}
+		return created{c.w.versionView(t, v)}
 	}))
 	on("GET /titles/{id}/files/{fid}/save", withFile(func(c *Ctx, t *Title, s *Slot) any {
 		name := s.file.path[strings.LastIndex(s.file.path, "/")+1:]
@@ -1305,7 +1435,7 @@ func init() {
 		add(s.file.q.source == "web_dl", "web", "WEB-DL", 5)
 		add(len(s.file.q.hdr) > 0, "hdr", "HDR", 20)
 		return M{"step": stepOf(s.file.q), "good_enough_at": c.w.ruleDoc(s.version.rules)["stops_at"], "step_reached": s.state != "better_wanted",
-			"points": c.w.points(s.file.q), "good_enough_points": nil, "good_enough": s.state != "better_wanted", "meets_version": true, "traits": traits, "names": names}
+			"points": c.w.points(s.file.q), "good_enough_points": nil, "good_enough": s.state != "better_wanted", "meets_version": true, "meets_language": true, "traits": traits, "names": names}
 	}))
 
 	on("GET /titles/{id}/releases", withTitle(func(c *Ctx, t *Title) any {
@@ -1365,6 +1495,21 @@ func init() {
 			}
 		}
 		return page
+	})
+	on("GET /releases/check/{id}/files/{rid}", func(c *Ctx) any {
+		if c.w.checks[c.id("id")] == nil {
+			return notFound()
+		}
+		for _, j := range c.w.jobs {
+			if j.id == c.id("id") && j.ended.IsZero() {
+				return bad(410, "the check is still running")
+			}
+		}
+		r := c.w.releases[c.id("rid")]
+		if r == nil {
+			return notFound()
+		}
+		return M{"files": anys(r.files), "total": len(r.files), "reason": ""}
 	})
 	on("POST /releases/check/{id}/pick", func(c *Ctx) any {
 		r, t := c.w.releases[integer(c.body["release_id"])], c.w.title(integer(c.body["title_id"]))

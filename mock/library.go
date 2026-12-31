@@ -32,6 +32,7 @@ type Title struct {
 	trailerSaved                        string
 	artistChoices                       M
 	lastSearch                          time.Time
+	seasonNames                         map[int]A
 }
 
 type Version struct {
@@ -82,7 +83,7 @@ type File struct {
 	edition        string
 	languages      []string
 	subs           []M
-	missing        bool
+	missing, lost  bool
 	origin         string
 }
 
@@ -498,6 +499,7 @@ func (w *World) seedTitles() {
 	missing(23, 0, 0, "missing", "")
 	gone := w.title(27).slots[0]
 	gone.file.missing, gone.state, gone.reason = true, "file_missing", "The file is not where it was."
+	w.title(17).slots[0].file.lost = true
 	w.title(20).slots[0].file.protected = true
 	w.title(20).slots[0].file.edition = "Director's Cut"
 	w.title(26).keep = false

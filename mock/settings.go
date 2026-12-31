@@ -294,11 +294,15 @@ func (c *Ctx) sourceView(m M) M {
 }
 
 func (c *Ctx) saveSource(m M) M {
-	c.apply(m, "name", "format", "site", "site_user", "site_login", "site_agent", "protocol", "url", "use_for", "kinds", "min_seeders", "priority", "limits", "allow_local_network", "proxy", "tags",
+	c.apply(m, "name", "format", "site", "site_user", "site_login", "site_agent", "protocol", "url", "use_for", "only_if_empty", "kinds", "min_seeders", "priority", "limits", "allow_local_network", "proxy", "tags",
 		"multi_languages", "no_language_languages", "downloader_id")
 	if key := str(c.body["api_key"]); key != "" {
 		m["api_key"] = masked(key)
 	}
+	if secret := str(c.body["site_secret"]); secret != "" {
+		m["site_secret"] = masked(secret)
+	}
+	delete(m, "_signed_in")
 	return c.sourceView(m)
 }
 
@@ -307,10 +311,38 @@ func newSource(name, protocol, format, url string) M {
 	if protocol == "usenet" {
 		seeders = nil
 	}
-	return M{"name": name, "protocol": protocol, "format": format, "site": "", "site_user": "", "site_login": "", "site_agent": "", "url": url, "api_key": "…demo",
+	return M{"name": name, "protocol": protocol, "format": format, "site": "", "site_user": "", "site_login": "", "site_agent": "", "site_secret": "", "only_if_empty": false, "url": url, "api_key": "…demo",
 		"use_for": M{"feed": true, "auto_search": true, "hand_search": true}, "kinds": A{"movie", "tv", "music"}, "categories": M{"movie": A{2000}, "tv": A{5000}, "music": A{3000}}, "min_seeders": seeders,
 		"limits": M{"searches_per_window": 100, "grabs_per_window": 25, "window_seconds": 3600, "gap_ms": 500, "timeout_ms": 30000, "seed_goal": nil}, "priority": 25, "state": "enabled",
 		"allow_local_network": false, "proxy": "", "proxy_password": "", "proxy_allow_local_network": false, "tags": A{}, "multi_languages": A{}, "no_language_languages": A{}, "downloader_id": 0}
+}
+
+var builtInSites = A{
+	M{"id": "harborshelf", "name": "Harbor Shelf", "url": "https://harborshelf.demo", "private": false, "sign_in": "", "kinds": A{"movie", "tv"}, "gap_ms": 2000, "per_hour": 100, "timeout_ms": 30000},
+	M{"id": "kestrelclub", "name": "Kestrel Club", "url": "https://kestrelclub.demo", "private": true, "sign_in": "key", "key_name": "API key", "key_where": "Your profile, under Security",
+		"kinds": A{"movie", "tv"}, "gap_ms": 2500, "per_hour": 100, "timeout_ms": 30000},
+	M{"id": "lanternhall", "name": "Lantern Hall", "url": "https://lanternhall.demo", "private": true, "sign_in": "password", "user": "User name", "kinds": A{"movie", "tv", "music"}, "gap_ms": 3000,
+		"per_hour": 60, "timeout_ms": 30000},
+}
+
+func signsIn(site any) bool {
+	for _, s := range builtInSites {
+		if obj(s)["id"] == site {
+			return obj(s)["sign_in"] == "password"
+		}
+	}
+	return false
+}
+
+func (c *Ctx) sourceSignIn(m M) M {
+	if signsIn(m["site"]) && !truth(m["_signed_in"]) {
+		if str(obj(c.body["sign_in"])["code"]) != "000000" {
+			return M{"ok": false, "ms": 210, "text": "The site asks for a two-step code (000000 in this simulation)", "health": sourceHealth(M{"url": m["url"]}), "cause": "", "items": 0,
+				"sign_in": M{"step": token(6), "picture": "", "code": true}}
+		}
+		m["_signed_in"] = true
+	}
+	return c.sourceTest(m)
 }
 
 func (c *Ctx) sourceTest(m M) M {
@@ -322,7 +354,7 @@ func (c *Ctx) sourceTest(m M) M {
 
 func newServerLink(name, kind, url string) M {
 	return M{"name": name, "kind": kind, "url": url, "token": "••••", "enabled": true, "on_import": true, "on_rename": true, "on_delete": true, "path_from": "", "path_to": "",
-		"allow_local_network": true, "web_url": "", "plain_password": false, "last_ok_at": "", "last_error": ""}
+		"extra_path_mappings": A{}, "allow_local_network": true, "web_url": "", "plain_password": false, "last_ok_at": "", "last_error": ""}
 }
 
 func (c *Ctx) serverView(m M) M {
@@ -719,9 +751,9 @@ func init() {
 		return M{"own_traits": rows}
 	})
 	on("POST /own-traits", func(c *Ctx) any {
-		return created{c.traitView(c.w.add("traits", c.apply(M{}, "name", "match", "terms")))}
+		return created{c.traitView(c.w.add("traits", c.apply(M{}, "name", "match", "terms", "specs")))}
 	})
-	on("PUT /own-traits/{id}", inList("traits", func(c *Ctx, t M) any { return c.traitView(c.apply(t, "name", "match", "terms")) }))
+	on("PUT /own-traits/{id}", inList("traits", func(c *Ctx, t M) any { return c.traitView(c.apply(t, "name", "match", "terms", "specs")) }))
 	on("DELETE /own-traits/{id}", inList("traits", func(c *Ctx, t M) any {
 		c.w.remove("traits", "id", t["id"])
 		return M{"pick_rules_changed": 0}
@@ -809,12 +841,19 @@ func init() {
 		}
 		return M{"sources": rows}
 	})
+	on("GET /sources/sites", func(c *Ctx) any {
+		facts := M{}
+		for _, s := range builtInSites {
+			facts[str(obj(s)["id"])] = M{"about": "An invented site of the simulated server.", "languages": A{}}
+		}
+		return M{"sites": builtInSites, "facts": facts}
+	})
 	on("POST /sources", func(c *Ctx) any {
 		return created{c.saveSource(c.w.add("sources", newSource("", "torrent", "torznab", "")))}
 	})
 	on("PUT /sources/{id}", source(func(c *Ctx, m M) any { return c.saveSource(m) }))
 	on("DELETE /sources/{id}", dropping("sources"))
-	on("POST /sources/{id}/test", source(func(c *Ctx, m M) any { return c.sourceTest(m) }))
+	on("POST /sources/{id}/test", source(func(c *Ctx, m M) any { return c.sourceSignIn(m) }))
 	on("POST /sources/{id}/try", source(func(c *Ctx, m M) any { return c.sourceTest(m) }))
 	on("POST /sources/{id}/pause", source(func(c *Ctx, m M) any { m["state"] = "paused"; return c.sourceView(m) }))
 	on("POST /sources/{id}/resume", source(func(c *Ctx, m M) any { m["state"] = "enabled"; return c.sourceView(m) }))
@@ -887,7 +926,8 @@ func init() {
 	}))
 
 	server := func(fn func(c *Ctx, m M) any) Handler { return inList("servers", fn) }
-	serverFields := []string{"name", "kind", "url", "enabled", "on_import", "on_rename", "on_delete", "path_from", "path_to", "allow_local_network", "plain_password", "web_url"}
+	serverFields := []string{"name", "kind", "url", "enabled", "on_import", "on_rename", "on_delete", "path_from", "path_to", "extra_path_mappings", "allow_local_network",
+		"plain_password", "web_url"}
 	on("GET /media-servers", func(c *Ctx) any {
 		rows := A{}
 		for _, m := range c.w.lists["servers"] {
@@ -1238,13 +1278,17 @@ func init() {
 		d := c.install()
 		phase := func(name, text string) func() {
 			return func() {
-				d["progress"] = M{"phase": name, "version": "9.9.9", "message": text, "at": iso(c.w.last)}
+				d["progress"], d["installing"] = M{"phase": name, "version": "9.9.9", "message": text, "at": iso(c.w.last)}, name != "idle"
+				if name == "downloading" {
+					merge(obj(d["progress"]), M{"got": 21_000_000, "size": 58_000_000})
+				}
 				c.w.tell("update", d["progress"])
 			}
 		}
 		phase("downloading", "")()
 		c.w.later(3*time.Second, phase("checking", ""))
-		c.w.later(5*time.Second, phase("restarting", ""))
+		c.w.later(4*time.Second, phase("copying", ""))
+		c.w.later(6*time.Second, phase("restarting", ""))
 		c.w.later(9*time.Second, func() {
 			phase("idle", "")()
 			merge(c.w.doc("/app/update"), M{"newer": false, "latest": version, "notes": ""})

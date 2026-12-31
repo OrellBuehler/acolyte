@@ -34,6 +34,7 @@ func (w *World) seedTools() {
 		"local": true, "keys": M{"sonarr": "demo-sonarr", "radarr": "demo-radarr", "lidarr": "demo-lidarr"}})
 	w.lists["sources"][2]["_bridge"] = bridge["id"]
 	w.add("keys", M{"_user": 1, "label": "Home dashboard", "hint": "…7Qm2", "created_at": w.at(-90 * dayLong), "last_used_at": w.at(-11 * time.Minute), "scopes": A{"read"}, "mcp_groups": A{}})
+	w.add("keys", M{"_user": 2, "label": "Kitchen display", "hint": "…c9Lw", "created_at": w.at(-40 * dayLong), "last_used_at": w.at(-6 * hour), "scopes": A{"read"}, "mcp_groups": A{}})
 	w.add("keys", M{"_user": 1, "label": "Demo assistant", "hint": "…f0Xa", "created_at": w.at(-21 * dayLong), "last_used_at": w.at(-2 * hour), "scopes": A{"mcp"}, "mcp_groups": A{"see", "add"}})
 	for _, s := range []struct {
 		user   int
@@ -89,7 +90,8 @@ func (w *World) seedOddFiles() {
 	})
 	for i, id := range []int{1, 2} {
 		w.lists["attempts"] = append(w.lists["attempts"], M{"id": w.next(), "downloader_id": id, "release_id": w.next(), "slot_id": w.title(6 + i).slots[0].id, "state": "unknown",
-			"created_at": w.at(-time.Duration(3+i) * hour), "updated_at": w.at(-time.Duration(3+i) * hour)})
+			"release_name": releaseName(w.title(6+i), w.title(6 + i).slots[0], qualityOf(1080, i), i),
+			"created_at":   w.at(-time.Duration(3+i) * hour), "updated_at": w.at(-time.Duration(3+i) * hour)})
 	}
 }
 

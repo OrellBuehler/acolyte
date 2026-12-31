@@ -531,7 +531,7 @@ func init() {
 		if rel != nil && truth(c.body["search_again"]) && len(slots) > 0 {
 			c.w.search(c.w.scopeOf(rel.title, slots[0].id, 0, 0, slots[0].version.id, 0), c.auth.user, true)
 		}
-		return M{"id": d.id, "state": "removed", "client_note": ""}
+		return M{"id": d.id, "state": "removed", "client_note": "", "left": c.body["in_client"] == "leave"}
 	}))
 	on("POST /downloads/{id}/cancel-removal", own(func(c *Ctx, d *Download) any { return M{"cancelled": true} }))
 	on("POST /downloads/{id}/mark-failed", own(func(c *Ctx, d *Download) any {

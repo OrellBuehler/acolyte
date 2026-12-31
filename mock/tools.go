@@ -374,6 +374,12 @@ func (c *Ctx) cleanupPreview(rule M) M {
 		if n := integer(conditions["added_unwatched_days"]); n > 0 && !w.watchedBy(1, t) && !w.watchedBy(3, t) && w.last.Sub(t.added) > time.Duration(n)*24*time.Hour {
 			why = append(why, "added_unwatched")
 		}
+		if name := strings.TrimSpace(str(conditions["in_collection"])); name != "" {
+			if !contains(t.tags, strings.ToLower(name)) {
+				continue
+			}
+			why = append(why, "in_collection")
+		}
 		if people := ints(conditions["asked_by"]); len(people) > 0 && len(why) > 0 {
 			asked := false
 			for _, a := range w.asks {
@@ -709,7 +715,7 @@ func init() {
 	on("PUT /library-folders/{id}/path", folder(func(c *Ctx, f M) any { return c.w.folderView(c.apply(f, "path")) }))
 	on("POST /library-folders/{id}/check", folder(func(c *Ctx, f M) any { return c.w.folderView(f) }))
 	on("GET /library-folders/{id}/disk-check", folder(func(c *Ctx, f M) any {
-		gone, back, checked, noFiles := A{}, A{}, 0, 0
+		gone, still, checked, noFiles := A{}, A{}, 0, 0
 		for _, t := range c.w.titles {
 			if t.folder != integer(f["id"]) {
 				continue
@@ -722,22 +728,32 @@ func init() {
 					continue
 				}
 				checked++
+				row := M{"file_id": s.file.id, "title": t.name(), "path": s.file.path}
 				if s.file.missing {
-					gone = append(gone, M{"file_id": s.file.id, "title": t.name(), "path": s.file.path})
+					still = append(still, row)
+				} else if s.file.lost {
+					gone = append(gone, row)
 				}
 			}
 		}
-		return M{"folder_id": f["id"], "reason": "", "empty": false, "mostly_gone": false, "checked": checked, "unread": 0, "gone": gone, "back": back, "titles": A{},
+		return M{"folder_id": f["id"], "reason": "", "empty": false, "mostly_gone": false, "checked": checked, "unread": 0, "gone": gone, "back": A{}, "titles": A{}, "still_missing": still,
+			"still_missing_total": len(still), "still_left": 0, "still_mostly_gone": false,
 			"gone_total": len(gone), "back_total": 0, "titles_total": 0, "no_files": noFiles}
 	}))
 	on("POST /library-folders/{id}/disk-check", folder(func(c *Ctx, f M) any {
-		missing, present := 0, 0
+		missing, present, again := 0, 0, 0
 		for _, id := range ints(c.body["missing"]) {
-			if s := c.w.fileSlot(id); s != nil {
-				t := s.title
-				s.file, s.state, s.reason = nil, "missing", ""
+			if s := c.w.fileSlot(id); s != nil && !s.file.missing {
+				s.file.missing, s.state, s.reason = true, "file_missing", "The file is not where it was."
 				missing++
-				c.w.changedTitle(t)
+				c.w.changedTitle(s.title)
+			}
+		}
+		for _, id := range ints(c.body["look_again"]) {
+			if s := c.w.fileSlot(id); s != nil && s.file.missing {
+				s.file, s.state, s.reason = nil, "missing", ""
+				again++
+				c.w.changedTitle(s.title)
 			}
 		}
 		for _, id := range ints(c.body["present"]) {
@@ -746,7 +762,7 @@ func init() {
 				present++
 			}
 		}
-		return M{"missing": missing, "present": present, "removed": 0, "skipped": 0, "not_removed": A{}}
+		return M{"missing": missing, "present": present, "look_again": again, "removed": 0, "skipped": 0, "not_removed": A{}}
 	}))
 	on("POST /library-folders/{id}/scan", folder(func(c *Ctx, f M) any {
 		id := c.w.job("scan_folder", 4*time.Second, c.auth.user, func() M {
@@ -956,7 +972,7 @@ func init() {
 	on("GET /library/cleanup-rules", func(c *Ctx) any {
 		return M{"rules": c.w.rows("cleanup"), "watch_history": truth(c.w.doc("/settings/watch-history")["enabled"]), "people": c.watchPeople()}
 	})
-	ruleFields := []string{"name", "kind", "conditions", "grace_days", "never_add", "plex_label", "state"}
+	ruleFields := []string{"name", "kind", "applies_to", "conditions", "grace_days", "never_add", "plex_label", "state"}
 	on("POST /library/cleanup-rules", func(c *Ctx) any {
 		r := c.w.add("cleanup", c.apply(M{"library_folder_id": c.body["library_folder_id"], "previewed_at": iso(c.w.last)}, ruleFields...))
 		c.applyRule(r)

@@ -370,12 +370,18 @@ func (a *Album) setKeep(on bool) {
 	}
 }
 
-type counts struct{ total, have, missing, notOut, better, down, failed, kept int }
+type counts struct{ total, have, missing, notOut, better, down, failed, kept, gone, goneKept int }
 
 func (n *counts) add(s *Slot) {
 	n.total++
 	if s.keep {
 		n.kept++
+	}
+	if s.file != nil && s.file.missing {
+		n.gone++
+		if s.keep {
+			n.goneKept++
+		}
 	}
 	switch s.state {
 	case "in_library":
@@ -428,36 +434,41 @@ func (a *Album) summary() M {
 	return M{"id": a.id, "mbid": a.MBID, "name": a.Name, "type": a.Kind, "secondary_types": anys(a.Secondary), "disambiguation": "",
 		"release_date": a.Date, "included": a.included, "keep_up_to_date": a.keep, "dropped": false, "pressings": len(a.pressings()),
 		"pressing": a.pressings()[a.pressing].format, "pressing_id": a.id*10 + a.pressing, "tracks": len(a.Tracks), "in_library": n.have,
-		"missing": n.missing, "better_wanted": n.better, "not_out_yet": n.notOut, "state": a.state(), "edition": false}
+		"missing": n.missing, "better_wanted": n.better, "not_out_yet": n.notOut, "state": a.state(), "edition": false, "file_missing": n.gone, "file_missing_kept": n.goneKept}
 }
 
 func (w *World) addArtistTitle(a *Artist, rules, folder int, included func(*CatalogAlbum) bool, ago time.Duration) *Title {
 	t := &Title{id: w.next(), kind: "artist", artist: a, keep: true, rules: rules, folder: folder, added: w.last.Add(-ago), refreshed: w.last,
 		gate: "released", wishes: A{}, artistChoices: M{"new_albums": "all", "album_types": A{"album", "ep"}, "secondary_types": A{"studio"},
 			"release_statuses": A{"official"}, "album_choice": "all"}}
-	v := w.newVersion(t, "Main", rules, folder)
-	for _, ca := range a.Albums {
+	w.newVersion(t, "Main", rules, folder)
+	w.addAlbums(t, included)
+	w.titles = append(w.titles, t)
+	return t
+}
+
+func (w *World) addAlbums(t *Title, included func(*CatalogAlbum) bool) {
+	for _, ca := range t.artist.Albums {
 		al := &Album{CatalogAlbum: ca, name: ca.Name, date: ca.Date, id: w.next(), title: t, included: included(ca)}
 		al.keep = al.included
 		t.albums = append(t.albums, al)
 		for _, tr := range ca.Tracks {
-			s := &Slot{id: w.next(), item: w.next(), title: t, version: v, album: al, track: tr, keep: al.included, state: "missing"}
+			s := &Slot{id: w.next(), item: w.next(), title: t, version: t.main(), album: al, track: tr, keep: al.included, state: "missing"}
 			if ca.upcoming(w.last) {
 				s.state = "not_out_yet"
 			}
 			t.slots = append(t.slots, s)
 		}
 	}
-	w.titles = append(w.titles, t)
-	return t
 }
+
+func studioAlbum(a *CatalogAlbum) bool { return len(a.Secondary) == 0 && a.Kind != "single" }
 
 func (w *World) seedMusic() {
 	flac := Quality{res: 0, source: "web_dl", format: "flac", bitDeep: 16, bitrate: 960, channels: "2.0", hdr: []string{}}
 	mp3 := Quality{res: 0, source: "web_dl", format: "mp3", bitrate: 320, channels: "2.0", hdr: []string{}}
-	studio := func(a *CatalogAlbum) bool { return len(a.Secondary) == 0 && a.Kind != "single" }
 	for i := 0; i < 4; i++ {
-		t := w.addArtistTitle(artists[i], 3, 3, studio, time.Duration(20+i*31)*24*time.Hour)
+		t := w.addArtistTitle(artists[i], 3, 3, studioAlbum, time.Duration(20+i*31)*24*time.Hour)
 		for _, s := range t.slots {
 			if s.state != "missing" || !s.album.included {
 				continue

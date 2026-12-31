@@ -587,9 +587,14 @@ func init() {
 	on("GET /auth/keys", func(c *Ctx) any {
 		rows := A{}
 		for _, m := range c.w.lists["keys"] {
-			if c.me["role"] == "owner" || integer(m["_user"]) == c.auth.user {
+			own := integer(m["_user"]) == c.auth.user
+			if own || c.me["role"] == "owner" && c.q("mine") == "" {
 				c.freshen(m)
-				rows = append(rows, public(m))
+				row := public(m)
+				if !own {
+					row["owner"] = c.w.who(integer(m["_user"]))["name"]
+				}
+				rows = append(rows, row)
 			}
 		}
 		return M{"keys": rows}
@@ -608,11 +613,19 @@ func init() {
 		a.keyID = integer(row["id"])
 		return created{merge(public(row), M{"key": a.secret, "note": "This key is shown once."})}
 	}).risky()
-	on("PUT /auth/keys/{id}", inList("keys", func(c *Ctx, m M) any {
+	key := func(fn func(c *Ctx, m M) any) Handler {
+		return inList("keys", func(c *Ctx, m M) any {
+			if c.me["role"] != "owner" && integer(m["_user"]) != c.auth.user {
+				return notFound()
+			}
+			return fn(c, m)
+		})
+	}
+	on("PUT /auth/keys/{id}", key(func(c *Ctx, m M) any {
 		c.apply(m, "mcp_groups")
 		return M{"id": m["id"], "label": m["label"], "mcp_groups": m["mcp_groups"]}
 	}))
-	on("DELETE /auth/keys/{id}", inList("keys", func(c *Ctx, m M) any { return c.dropToken("keys", integer(m["_user"]), integer(m["id"])) }))
+	on("DELETE /auth/keys/{id}", key(func(c *Ctx, m M) any { return c.dropToken("keys", integer(m["_user"]), integer(m["id"])) }))
 
 	on("GET /auth/settings", func(c *Ctx) any { return c.signInSettings() })
 	on("PUT /auth/settings", func(c *Ctx) any {

@@ -252,40 +252,54 @@ func withAnyFile(fn func(c *Ctx, t *Title, s *Slot) any) Handler {
 	}
 }
 
+func subtitleKind(t *Title) string {
+	if t.kind == "show" {
+		return "episode"
+	}
+	return t.kind
+}
+
 func init() {
 	on("GET /subtitles/languages", func(c *Ctx) any { return c.w.doc("/subtitles/languages") })
 	on("GET /subtitles/missing", func(c *Ctx) any {
-		rows, titles, perTitle := A{}, A{}, map[int]M{}
+		rows, titles, perTitle, only := A{}, A{}, map[int]M{}, c.q("titles_only") == "1"
 		for _, s := range c.w.subtitleSlots(func(*Slot) bool { return true }) {
 			for _, row := range c.w.wantedSubtitles(s) {
-				if q := c.q("language"); q != "" && row["language"] != q {
+				if q := c.q("language"); q != "" && !only && row["language"] != q {
 					continue
 				}
-				if q := c.q("kind"); q != "" && s.title.kind != q {
+				if q := c.q("kind"); q != "" && !only && subtitleKind(s.title) != q {
 					continue
 				}
 				if m := perTitle[s.title.id]; m != nil {
 					m["count"] = integer(m["count"]) + 1
 				} else {
-					perTitle[s.title.id] = M{"id": s.title.id, "name": s.title.name(), "kind": s.title.kind, "count": 1}
+					perTitle[s.title.id] = M{"id": s.title.id, "name": s.title.name(), "kind": s.title.kind, "year": s.title.year(), "count": 1}
 					titles = append(titles, perTitle[s.title.id])
 				}
 				if q := c.qInt("title", 0); q > 0 && s.title.id != q {
 					continue
 				}
-				rows = append(rows, M{"file_id": s.file.id, "item_id": s.item, "title_id": s.title.id, "title": s.title.name(), "kind": s.title.kind,
+				rows = append(rows, M{"file_id": s.file.id, "item_id": s.item, "title_id": s.title.id, "title": s.title.name(), "kind": subtitleKind(s.title),
 					"season": s.season, "episode": s.ep, "language": row["language"], "forced": row["forced"], "hearing_impaired": row["hearing_impaired"],
 					"state": row["state"], "tries": row["tries"], "next_try_at": row["next_try_at"]})
 			}
 		}
+		if only {
+			return M{"titles": titles}
+		}
 		total := len(rows)
 		rows, _, _ = page(c, rows, 100)
-		return M{"missing": rows, "total": total, "titles": titles}
+		out := M{"missing": rows, "total": total}
+		if c.q("titles") != "0" {
+			out["titles"] = titles
+		}
+		return out
 	})
 	on("POST /subtitles/missing/search", func(c *Ctx) any {
 		kind, language, title := str(c.body["kind"]), str(c.body["language"]), integer(c.body["title_id"])
 		return started(c.w.searchSubtitles(c.w.subtitleSlots(func(s *Slot) bool {
-			if kind != "" && s.title.kind != kind || title > 0 && s.title.id != title {
+			if kind != "" && subtitleKind(s.title) != kind || title > 0 && s.title.id != title {
 				return false
 			}
 			for _, row := range c.w.wantedSubtitles(s) {

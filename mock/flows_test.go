@@ -428,6 +428,34 @@ func slotWithFile(c *client, title int) *Slot {
 
 func fileOf(c *client, title int) int { return slotWithFile(c, title).file.id }
 
+func TestMatchesAndVersions(t *testing.T) {
+	c := owner(t)
+	main := obj(list(c.get("/titles/4")["versions"])[0])
+	c.del("/titles/4/versions/%v", integer(main["id"]))
+	rest := list(c.get("/titles/4")["versions"])
+	check(t, len(rest) == 1 && obj(rest[0])["id"] == main["hands_main_to"] && truth(obj(rest[0])["main"]), "no copy took over as the main version: %v", rest)
+	season := c.put(M{"other_names": A{M{"name": "Low Water"}, M{"name": "The Long Tide", "first": 11}}}, "/titles/13/seasons/2")
+	check(t, len(list(season["other_names"])) == 2, "the season keeps no other names")
+	c.refused(400, "PUT", "/titles/13/seasons/2", M{})
+	c.refused(404, "POST", "/titles/3/match", M{"id": "tmdb:1"})
+	check(t, c.refused(409, "POST", "/titles/3/match", M{"id": "tmdb:910001"})["title_id"] != nil, "a taken match does not name the title")
+	free := map[string]M{}
+	for kind, path := range map[string]string{"movie": "/titles/lookup?term=a", "show": "/shows/lookup?term=a"} {
+		for _, v := range list(c.get(path)[kind+"s"]) {
+			if integer(obj(v)["title_id"]) == 0 {
+				free[kind] = obj(v)
+			}
+		}
+	}
+	size := c.get("/titles/3")["size_bytes"]
+	movie := obj(c.post(M{"id": "imdb:" + str(obj(free["movie"]["ids"])["imdb"])}, "/titles/3/match")["title"])
+	check(t, movie["name"] == free["movie"]["name"] && movie["size_bytes"] == size, "the movie was not matched again: %v", movie["name"])
+	show := obj(c.post(M{"id": "tvdb:" + str(obj(free["show"]["ids"])["tvdb"])}, "/titles/14/match")["title"])
+	check(t, show["name"] == free["show"]["name"] && len(list(obj(show["show"])["seasons"])) > 0, "the show was not matched again: %v", show["name"])
+	c.get("/titles/14/episodes?season=1&files=1")
+	c.get("/titles/14/leftovers")
+}
+
 func TestSearchAndDownload(t *testing.T) {
 	c := owner(t)
 	held := c.first("/held", "releases")
@@ -485,6 +513,8 @@ func TestSearchAndDownload(t *testing.T) {
 	wait(8 * time.Second)
 	id := integer(list(r["job_ids"])[0])
 	found := obj(list(c.get("/releases/check/%d", id)["releases"])[0])
+	check(t, integer(c.get("/releases/check/%d/files/%v", id, integer(found["id"]))["total"]) > 0, "a checked release has no files")
+	c.refused(404, "GET", fmt.Sprintf("/releases/check/%d/files/1", id), nil)
 	c.post(M{"release_id": found["id"], "title_id": 1, "force": true}, "/releases/check/%d/pick", id)
 	for _, path := range []string{"/search/missing", "/search/better"} {
 		c.post(M{"kind": "movie"}, path)
@@ -637,8 +667,12 @@ func TestLibraryTools(t *testing.T) {
 	c.put(M{"label": "Kids' movies"}, "/library-folders/%d", folder)
 	c.put(M{"path": "/media/kids-movies"}, "/library-folders/%d/path", folder)
 	c.post(nil, "/library-folders/%d/check", folder)
-	c.get("/library-folders/1/disk-check")
-	c.post(M{"missing": A{}, "present": A{}, "remove": A{}, "mounted": true}, "/library-folders/1/disk-check")
+	disk := c.get("/library-folders/1/disk-check")
+	lost, old := list(disk["gone"]), list(disk["still_missing"])
+	check(t, len(lost) == 1 && len(old) == 1, "the disk check finds %d new and %d old missing files", len(lost), len(old))
+	c.post(M{"missing": A{obj(lost[0])["file_id"]}, "present": A{}, "look_again": A{obj(old[0])["file_id"]}, "remove": A{}, "mounted": true}, "/library-folders/1/disk-check")
+	disk = c.get("/library-folders/1/disk-check")
+	check(t, len(list(disk["gone"])) == 0 && len(list(disk["still_missing"])) == 1, "the disk check changed nothing")
 	c.post(M{}, "/library-folders/1/scan")
 	wait(10 * time.Second)
 	c.post(M{}, "/library-folders/1/scan")
@@ -728,6 +762,11 @@ func TestSettings(t *testing.T) {
 		c.post(nil, "/sources/%d/%s", source, action)
 	}
 	c.get("/sources/%d/stats?days=30", source)
+	hall := integer(c.post(M{"name": "Lantern Hall", "format": "site", "site": "lanternhall", "site_user": "ana", "site_login": "passkey", "protocol": "torrent", "url": "https://lanternhall.demo", "api_key": "x",
+		"kinds": A{"movie"}, "use_for": M{"feed": true}}, "/sources")["id"])
+	step := obj(c.post(M{}, "/sources/%d/test", hall)["sign_in"])["step"]
+	check(t, truth(c.post(M{"sign_in": M{"step": step, "code": "000000"}}, "/sources/%d/test", hall)["ok"]), "the site does not sign in")
+	c.del("/sources/%d", hall)
 	c.del("/sources/%d", source)
 	c.post(M{"query": "harbor", "kind": "movie"}, "/sources/check")
 	bridge := M{"kind": "prowlarr", "url": "http://prowlarr.demo:9696", "key": "x"}
@@ -883,6 +922,9 @@ func TestSubtitles(t *testing.T) {
 	jobs := c.post(M{}, "/subtitles/missing/search")
 	check(t, integer(jobs["queued"]) > 0, "no subtitle search was queued")
 	wait(20 * time.Second)
+	names := c.get("/subtitles/missing?titles_only=1")
+	check(t, len(list(names["titles"])) > 0 && names["missing"] == nil, "titles_only answers more than the titles")
+	check(t, c.get("/subtitles/missing?kind=episode&titles=0")["titles"] == nil, "titles=0 answers the titles")
 	after := c.get("/subtitles/missing?limit=100&offset=0")
 	check(t, integer(after["total"]) < integer(missing["total"]), "the subtitle search finds nothing")
 	c.post(nil, "/subtitles/clean?found=true")
@@ -946,6 +988,11 @@ func TestAccount(t *testing.T) {
 	script := &client{t: t, s: s, key: str(key["key"])}
 	script.get("/home")
 	c.put(M{"mcp_groups": A{"see"}}, "/auth/keys/%v", integer(key["id"]))
+	check(t, len(list(c.get("/auth/keys")["keys"])) > len(list(c.get("/auth/keys?mine=1")["keys"])), "the owner sees only their own keys")
+	member := signedInAs(t, s, "marek")
+	own := member.post(M{"label": "Widget", "scopes": A{"read"}}, "/auth/keys")
+	check(t, len(list(member.get("/auth/keys")["keys"])) == 1, "a member sees keys of others")
+	member.del("/auth/keys/%v", integer(own["id"]))
 	c.del("/auth/keys/%v", integer(key["id"]))
 	script.refused(401, "GET", "/home", nil)
 	c.get("/auth/ai-connect?client_id=demo&redirect_uri=http%3A%2F%2Flocalhost%2Fdone&state=1")
