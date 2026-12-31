@@ -1,6 +1,7 @@
 package ch.orellbuehler.acolyte.tv.nav
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -151,7 +153,9 @@ fun TvMainTabs(
             modifier =
                 Modifier
                     .padding(start = TvMetrics.marginX, end = TvMetrics.marginX, top = TvMetrics.marginY)
-                    .onFocusChanged { tabsFocused = it.hasFocus },
+                    .onFocusChanged { tabsFocused = it.hasFocus }
+                    .focusProperties { onEnter = { tabFocus.requestFocus() } }
+                    .focusGroup(),
         ) {
             selection.tabs.forEachIndexed { index, section ->
                 Tab(
