@@ -36,6 +36,7 @@ fun libraryLabel(status: LibraryStatus): String =
         LibraryLabel.FAILED_EPISODES -> pluralStringResource(R.plurals.title_state_failed_episodes, status.count, status.count)
         LibraryLabel.EPISODES_OF -> stringResource(R.string.title_state_episodes_of, status.count, status.total)
         LibraryLabel.DOWNLOAD_FAILED -> stringResource(R.string.title_state_download_failed)
+        LibraryLabel.MISSING_FILE -> stringResource(R.string.library_state_missing_file)
         LibraryLabel.NOT_DOWNLOADED -> stringResource(R.string.title_state_not_downloaded)
     }
 
@@ -124,6 +125,7 @@ fun feedbackText(feedback: Feedback): String {
             }
         FeedbackKind.DELETED_FOR_GOOD -> stringResource(R.string.cleanup_note_deleted_for_good, f.text)
         FeedbackKind.RELINKED -> stringResource(R.string.cleanup_relinked)
+        FeedbackKind.MATCH_CHANGED -> stringResource(R.string.match_done, f.text)
         FeedbackKind.ADDED -> stringResource(R.string.title_note_added, f.text)
         FeedbackKind.ALLOWED_AGAIN -> stringResource(R.string.titles_allowed_again, f.text)
         FeedbackKind.TRAILER_STARTED -> stringResource(R.string.titlepage_note_trailer_started)

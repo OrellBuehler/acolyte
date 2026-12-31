@@ -4,6 +4,7 @@ enum MusicLibrarySheet: Identifiable {
     case kinds
     case unmatched
     case rename(RenameStore)
+    case changeMatch(ChangeMatchStore)
     case remove(RemoveStore)
     case removeAlbum(RemoveStore)
 
@@ -12,6 +13,7 @@ enum MusicLibrarySheet: Identifiable {
         case .kinds: "kinds"
         case .unmatched: "unmatched"
         case .rename: "rename"
+        case .changeMatch: "changematch"
         case .remove: "remove"
         case .removeAlbum: "removealbum"
         }
@@ -31,10 +33,28 @@ struct MusicLibrarySheetView: View {
             MusicUnmatchedSheet(titleId: store.titleId)
         case let .rename(rename):
             MusicLibraryRenameSheet(store: rename)
+        case let .changeMatch(match):
+            MusicLibraryMatchSheet(store: match)
         case let .remove(remove):
             MusicLibraryRemoveSheet(store: remove, onDone: onRemoved)
         case let .removeAlbum(remove):
             MusicLibraryRemoveSheet(store: remove, onDone: {})
+        }
+    }
+}
+
+struct MusicLibraryMatchSheet: View {
+    let store: ChangeMatchStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ChangeMatchView(store: store)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(L10n.tr("title.close")) { dismiss() }
+                    }
+                }
         }
     }
 }

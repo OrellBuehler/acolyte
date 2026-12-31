@@ -157,6 +157,10 @@
     <string name="downloads_notice_priority">Priorität gesetzt</string>
     <string name="downloads_notice_removed">Downloads entfernt: %1$d</string>
     <string name="downloads_notice_removed_kept">Hier entfernt; der Downloader hat ihn noch: %1$s</string>
+    <string name="downloads_notice_left_there">In der Download-App gelassen: %1$d</string>
+    <string name="downloads_notice_replaced_there">Datei ersetzt für %1$s</string>
+    <string name="downloads_notice_kept_there">Die vorhandene Datei bleibt für %1$s</string>
+    <string name="downloads_notice_running">%1$d übersprungen, laufen wieder</string>
     <string name="downloads_notice_hidden">Downloads ausgeblendet: %1$d</string>
     <string name="downloads_notice_retried">Zurück in die Warteschlange geschickt</string>
     <string name="downloads_notice_searching">Wird erneut gesucht: %1$s</string>
@@ -240,4 +244,18 @@
     <string name="downloads_problem_waiting_for_files">Warten auf Dateien</string>
     <string name="downloads_action_open_downloaders">Downloader öffnen</string>
     <string name="downloads_cannot_change">HolyArrs kann diesen nicht ändern</string>
+    <string name="downloads_reason_reading">Der Download-Ordner wird gelesen…</string>
+    <string name="downloads_reason_edition">Edition unbekannt, darum konnte die Datei nicht abgelegt werden.</string>
+    <string name="downloads_reason_copy">Diese Datei kann die vorhandene Kopie nicht ersetzen. Sie gehört in eine andere Version.</string>
+    <string name="downloads_reason_no_match_movie">Keine Datei im Download passt zu diesem Film.</string>
+    <string name="downloads_reason_no_match_episode">Keine Datei im Download passt zu einer Episode.</string>
+    <string name="downloads_reason_no_match_track">Keine Datei im Download passt zu einem Titel.</string>
+    <string name="downloads_why_ran_out">HolyArrs gingen die Releases aus, die die Auswahlregeln bestehen.</string>
+    <string name="downloads_why_conflict">Der Import konnte nicht selbst abgeschlossen werden.</string>
+    <string name="downloads_why_not_replaced">Sein Download wurde ausserhalb von HolyArrs entfernt und wird nicht selbst ersetzt (Einstellung).</string>
+    <string name="downloads_why_not_sent">Kein Downloader konnte ihn annehmen: prüfe die Tags des Titels und deine Downloader.</string>
+    <string name="downloads_why_link_refused">Der Downloader hat ihn nie bekommen: der Release-Link führte zu einer Adresse, die HolyArrs nicht erreichen darf.</string>
+    <string name="downloads_why_taken">Eine andere App hat die Dateien übernommen, bevor HolyArrs sie importieren konnte.</string>
+    <string name="downloads_decide_pack_episodes">%1$d der %2$d Episoden in diesem Download brauchen eine Entscheidung.</string>
+    <string name="downloads_decide_pack_tracks">%1$d der %2$d Titel in diesem Download brauchen eine Entscheidung.</string>
 </resources>

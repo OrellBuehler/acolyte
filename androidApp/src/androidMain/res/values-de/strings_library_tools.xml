@@ -124,4 +124,6 @@
     <string name="library_folders_disk_check">Mit Festplatte abgleichen</string>
     <string name="title_add_later">Für später hinzufügen</string>
     <string name="title_add_later_hint">Legt ihn nur in der Mediathek ab. Es wird nichts gesucht und nichts aktuell gehalten.</string>
+    <string name="library_rename_sound_moves">Tondatei %1$s: → %2$s</string>
+    <string name="library_rename_sound_stays">Tondatei %1$s: bleibt, %2$s</string>
 </resources>

@@ -136,4 +136,16 @@ class AskPartsTest {
         assertEquals(listOf(AlbumSongs("a1", listOf("r2"))), choice.songs)
         assertTrue(albumsChoice(all.map { it.copy(ticked = false) }).empty)
     }
+
+    @Test
+    fun singleEpisodesOfAnUnlistedSeasonStaySingleOnes() {
+        val ask = Ask(kind = "show", seasons = listOf(1), episodes = listOf(AskEpisodes(5, listOf(2, 3))))
+        val rows = askSeasonRows(ask, mapOf(1 to listOf(1, 2)))
+        val picks = listOf(seasonPick(rows[0], listOf(1)), seasonPick(rows[1], null))
+        assertEquals(Tick.SOME, picks[1].tick)
+        val choice = seasonsChoice(picks)
+        assertEquals(emptyList(), choice.seasons)
+        assertEquals(listOf(AskEpisodes(1, listOf(1)), AskEpisodes(5, listOf(2, 3))), choice.episodes)
+        assertEquals(Tick.NONE, seasonPick(rows[1], emptyList()).tick)
+    }
 }

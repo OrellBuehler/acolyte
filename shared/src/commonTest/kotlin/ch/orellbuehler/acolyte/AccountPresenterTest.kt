@@ -9,6 +9,7 @@ import ch.orellbuehler.acolyte.api.model.Parts
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.account.AccountDevicesPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountImportPresenter
+import ch.orellbuehler.acolyte.feature.account.AccountKeyScope
 import ch.orellbuehler.acolyte.feature.account.AccountKeysPresenter
 import ch.orellbuehler.acolyte.feature.account.AccountProblem
 import ch.orellbuehler.acolyte.feature.account.AccountProfilePresenter
@@ -97,7 +98,7 @@ class AccountPresenterTest {
             val server = FakeServer()
             server.json("DELETE", "/api/v1/auth/keys/4", """{"error":"confirm","code":"reauth"}""", 403)
             val gate = gate(account(hasPassword = false, authMethod = "plex"))
-            val keys = AccountKeysPresenter(server.api(), gate, false)
+            val keys = AccountKeysPresenter(server.api(), { account() }, gate)
             val job =
                 async {
                     keys.revoke(
@@ -487,48 +488,83 @@ class AccountPresenterTest {
         }
 
     @Test
-    fun apiKeysAndAiKeysAreSplitByScope() =
+    fun ownKeysAreListedMadeAndRevoked() =
         runTest {
             val server = FakeServer()
             server.json(
                 "GET",
                 "/api/v1/auth/keys",
                 """{"keys":[{"id":1,"label":"Script","hint":"…abcd","scopes":["all"]},""" +
-                    """{"id":2,"label":"Claude","hint":"…wxyz","scopes":["mcp"],"mcp_groups":["see","add"]}]}""",
+                    """{"id":2,"label":"Assistant","hint":"…wxyz","scopes":["mcp"],"mcp_groups":["see","add"]}]}""",
             )
-            server.json("POST", "/api/v1/auth/keys", """{"id":3,"label":"New","scopes":["mcp"],"key":"hak_secret","note":"once"}""", 201)
-            server.json("PUT", "/api/v1/auth/keys/2", """{"id":2,"label":"Claude","mcp_groups":["see"]}""")
-            val api = AccountKeysPresenter(server.api(), gate(), false)
-            api.load()
+            server.json("POST", "/api/v1/auth/keys", """{"id":3,"label":"Home","scopes":["read"],"key":"hak_secret","note":"once"}""", 201)
+            server.json("DELETE", "/api/v1/auth/keys/1", "{}", 204)
+            val keys = AccountKeysPresenter(server.api(), { account() }, gate())
+            keys.load()
+            assertEquals("mine=1", server.request("GET", "/api/v1/auth/keys").query)
             assertEquals(
                 listOf("Script"),
-                api.state.value.keys
+                keys.state.value.keys
                     .map { it.label },
             )
-            api.make(" Home ")
-            assertEquals("""{"label":"Home"}""", server.request("POST", "/api/v1/auth/keys").body)
+            keys.make(" Home ", AccountKeyScope.READ)
+            assertEquals("""{"label":"Home","scopes":["read"]}""", server.request("POST", "/api/v1/auth/keys").body)
             assertEquals(
                 "hak_secret",
-                api.state.value.made
+                keys.state.value.made
                     ?.key,
             )
-            api.dismissMade()
-            assertNull(api.state.value.made)
+            keys.dismissMade()
+            assertNull(keys.state.value.made)
+            keys.revoke(keys.state.value.keys[0])
+            assertEquals("Script", keys.state.value.revoked)
+            assertTrue(
+                keys.state.value.keys
+                    .isEmpty(),
+            )
+        }
 
-            val ai = AccountKeysPresenter(server.api(), gate(), true)
-            ai.load()
-            assertEquals(
-                listOf("Claude"),
-                ai.state.value.keys
-                    .map { it.label },
-            )
-            ai.make("Cursor", listOf("approve", "see", "bogus"))
-            assertEquals(
-                """{"label":"Cursor","scopes":["mcp"],"mcp_groups":["see","approve"]}""",
-                server.request("POST", "/api/v1/auth/keys").body,
-            )
-            ai.setGroups(ai.state.value.keys[0], listOf("see"))
-            assertEquals("""{"mcp_groups":["see"]}""", server.request("PUT", "/api/v1/auth/keys/2").body)
+    @Test
+    fun aMemberSeesTheirLeftoverAiKeyAndOlderServersSayNo() =
+        runTest {
+            val server = FakeServer()
+            val member = account(role = "member", perms = listOf("ask"))
+            server.json("GET", "/api/v1/auth/keys", """{"keys":[{"id":2,"label":"Assistant","scopes":["mcp"]}]}""")
+            val keys = AccountKeysPresenter(server.api(), { member }, gate(member))
+            keys.load()
+            assertEquals(1, keys.state.value.keys.size)
+            server.json("GET", "/api/v1/auth/keys", """{"error":"you may not do that","permission":"settings"}""", 403)
+            keys.refresh()
+            assertTrue(keys.state.value.unavailable)
+            assertFalse(keys.state.value.open)
+            assertEquals(Phase.READY, keys.state.value.status.phase)
+        }
+
+    @Test
+    fun ownKeysAskForTheProofAndStayLockedWhenItIsRefused() =
+        runTest {
+            val server = FakeServer()
+            server.json("GET", "/api/v1/auth/keys", """{"error":"confirm","code":"reauth"}""", 403)
+            val gate = gate()
+            val keys = AccountKeysPresenter(server.api(), { account() }, gate)
+            val job = async { keys.load() }
+            gate.state.first { it.visible }
+            gate.cancel()
+            job.await()
+            assertTrue(keys.state.value.locked)
+            assertEquals(Phase.READY, keys.state.value.status.phase)
+        }
+
+    @Test
+    fun aKeySessionCannotManageKeys() =
+        runTest {
+            val server = FakeServer()
+            val me = Me(id = 1, name = "admin", role = "owner")
+            val byKey = Account.from(BASE, SignInMethod.API_KEY, AccountSnapshot(me, Parts(emptyList())))
+            val keys = AccountKeysPresenter(server.api(), { byKey }, gate(byKey))
+            keys.load()
+            assertTrue(keys.state.value.needsSignIn)
+            assertTrue(server.requests.isEmpty())
         }
 
     @Test

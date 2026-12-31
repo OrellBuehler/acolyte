@@ -6,7 +6,6 @@ import ch.orellbuehler.acolyte.api.model.AskAnswer
 import ch.orellbuehler.acolyte.api.model.AskDecision
 import ch.orellbuehler.acolyte.api.model.AskLimit
 import ch.orellbuehler.acolyte.api.model.AskList
-import ch.orellbuehler.acolyte.api.model.AskTitleSeasons
 import ch.orellbuehler.acolyte.api.model.AskTurnDownBody
 import ch.orellbuehler.acolyte.api.model.AskedBy
 import ch.orellbuehler.acolyte.api.model.InboxMessages
@@ -29,5 +28,4 @@ internal data object RequestsEndpoints : EndpointGroup() {
     val messages = get("/api/v1/messages", InboxMessages.serializer(), Need.SIGNED_IN, Part.WISHLIST)
     val readMessages = post("/api/v1/messages/read", NoContent, Need.SIGNED_IN, Part.WISHLIST)
     val askedBy = get("/api/v1/asked-by", AskedBy.serializer(), Need.SIGNED_IN, Part.WISHLIST, query = listOf("title_id"))
-    val titleSeasons = get("/api/v1/titles/{id}/seasons", AskTitleSeasons.serializer(), Need.SIGNED_IN, Part.SHOWS)
 }

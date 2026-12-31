@@ -2,6 +2,19 @@ import Foundation
 import SwiftUI
 
 enum TitleText {
+    static func youTube(_ key: String) -> URL? { URL(string: "https://www.youtube.com/watch?v=\(key)") }
+
+    static func youTubeApp(_ key: String) -> URL? { URL(string: "youtube://watch/\(key)") }
+
+    static func youTubePlayer(_ key: String) -> URLRequest? {
+        guard let app = Bundle.main.bundleIdentifier?.lowercased(),
+              let url = URL(string: "https://www.youtube-nocookie.com/embed/\(key)?playsinline=1&autoplay=1&rel=0")
+        else { return nil }
+        var request = URLRequest(url: url)
+        request.setValue("https://\(app)/", forHTTPHeaderField: "Referer")
+        return request
+    }
+
     static func library(_ status: LibraryStatusInfo) -> String {
         switch status.label {
         case .inlibrary: L10n.tr("title.state.in.library")
@@ -12,6 +25,7 @@ enum TitleText {
         case .failedepisodes: L10n.plural("title.state.failed.episodes", status.count)
         case .episodesof: L10n.format("title.state.episodes.of", status.count, status.total)
         case .downloadfailed: L10n.tr("title.state.download.failed")
+        case .missingfile: L10n.tr("library.state.missing.file")
         case .notdownloaded: L10n.tr("title.state.not.downloaded")
         }
     }
@@ -78,10 +92,10 @@ enum TitleText {
         case .renamefailed: return L10n.tr("title.note.rename.failed")
         case .deleted: return f.count > 0 ? L10n.format("title.note.deleted.kept", f.text, f.count) : L10n.format("title.note.deleted", f.text)
         case .deletedforgood: return L10n.format("cleanup.note.deleted.for.good", f.text)
+        case .matchchanged: return L10n.format("match.done", f.text)
         case .relinked: return L10n.tr("cleanup.relinked")
         case .added: return L10n.format("title.note.added", f.text)
         case .allowedagain: return L10n.format("titles.allowed.again", f.text)
-        case .trailerstarted: return L10n.tr("titlepage.note.trailer.started")
         case .leftoverdeleted: return L10n.tr("titlepage.note.leftover.deleted")
         case .leftoverversion: return L10n.format("titlepage.note.leftover.version", f.text)
         case .versionstopped: return L10n.format("titlepage.note.version.stopped", f.text)

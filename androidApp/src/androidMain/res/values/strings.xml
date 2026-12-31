@@ -528,7 +528,6 @@
     <string name="library_subs_kind_movie">Movies</string>
     <string name="library_subs_kind_episode">Episodes</string>
     <string name="library_subs_all_titles">All of them</string>
-    <string name="library_subs_title_option">%1$s (%2$d)</string>
     <string name="library_subs_search_all">Search all</string>
     <string name="library_subs_search">Search</string>
     <string name="library_subs_hearing">%1$s, hearing-impaired only</string>
@@ -2654,18 +2653,6 @@
     <string name="downloads_repair_script">Script</string>
     <string name="downloads_day_yesterday">Yesterday</string>
     <string name="downloads_decide_title">Needs a decision</string>
-    <string name="downloads_reason_reading">Reading the download folder…</string>
-    <string name="downloads_reason_edition">Edition unknown, so the file couldn\'t be placed.</string>
-    <string name="downloads_reason_copy">This file can\'t replace the copy already here. It belongs in another Version.</string>
-    <string name="downloads_reason_no_match_movie">No file in the download matched this movie.</string>
-    <string name="downloads_reason_no_match_episode">No file in the download matched an episode.</string>
-    <string name="downloads_reason_no_match_track">No file in the download matched a track.</string>
-    <string name="downloads_why_ran_out">HolyArrs ran out of Releases that pass the Pick rules.</string>
-    <string name="downloads_why_conflict">The import could not finish on its own.</string>
-    <string name="downloads_why_not_replaced">Its download was removed outside HolyArrs and is not replaced by itself (setting).</string>
-    <string name="downloads_why_not_sent">No Downloader could take it: check the tags on the title and your Downloaders.</string>
-    <string name="downloads_why_link_refused">The Downloader never got it: the Release link led to an address HolyArrs may not reach.</string>
-    <string name="downloads_why_taken">Another app took the files before HolyArrs could import them.</string>
     <string name="downloads_decide_retry_in">Trying again in %1$d min</string>
     <string name="downloads_decide_search">Search again</string>
     <string name="downloads_decide_import_again">Import again</string>
@@ -2690,8 +2677,6 @@
     <string name="downloads_decide_turn_down_pack">Add the Release to Turned down for every item it holds and search again?</string>
     <string name="downloads_decide_stop_confirm">Stop looking for %1$s? Keep up to date is turned off for it; files on disk are not touched.</string>
     <string name="downloads_decide_stop_button">Stop</string>
-    <string name="downloads_decide_pack_episodes">%1$d of the %2$d episodes in this download need a decision.</string>
-    <string name="downloads_decide_pack_tracks">%1$d of the %2$d tracks in this download need a decision.</string>
     <string name="downloads_decide_pack_search">Search again for these</string>
     <string name="downloads_decide_pack_turn_down">Add the pack to Turned down</string>
     <string name="downloads_decide_pack_stop">Stop looking for these</string>
@@ -3946,12 +3931,10 @@
     <string name="acq_mv_state_undoing">Undoing</string>
     <string name="acq_mv_state_undo_failed">Undo failed</string>
     <string name="acq_mv_brought_title">Downloaders brought along</string>
-    <string name="acq_mv_brought_text">They arrive paused. Add what the old app kept hidden in Downloaders.</string>
-    <string name="acq_mv_brought_ready">Added paused</string>
+    <string name="acq_mv_brought_text">They arrive paused, and nothing downloads until you resume them. Add what the old app kept hidden in Downloaders.</string>
     <string name="acq_mv_needs_key">Needs a key</string>
     <string name="acq_mv_needs_password">Needs a password</string>
     <string name="acq_mv_needs_token">Needs a token</string>
-    <string name="acq_mv_open_downloaders">Open Downloaders</string>
     <string name="acq_mv_sheet_add">Add an app</string>
     <string name="acq_mv_sheet_edit">Edit %1$s</string>
     <string name="acq_mv_app">App</string>
@@ -4313,7 +4296,7 @@
     <string name="acq_mv_list_people">People</string>
         <!-- acq_src begin -->
     <string name="acq_src_lead">Priority 1 goes first. A Source that fails is skipped for up to six hours. For sites without a feed, add Jackett or Prowlarr as a Torznab feed.</string>
-    <string name="acq_src_built_in">Built-in sites need no Jackett or Prowlarr: Knaben, TorrentsCSV, SubsPlease, IPTorrents. Choose Built-in site under Kind of feed.</string>
+    <string name="acq_src_built_in">Built-in sites need no Jackett or Prowlarr. Choose Built-in site under Kind of feed.</string>
     <string name="acq_src_add">Add a Source</string>
     <string name="acq_src_none_title">No Sources</string>
     <string name="acq_src_none_text">Add a built-in site, a Torznab or Newznab feed, or Jackett or Prowlarr.</string>
@@ -4394,7 +4377,6 @@
     <string name="acq_src_api_key_hint">Retype it if the address moves host</string>
     <string name="acq_src_use_for">Use it for</string>
     <string name="acq_src_newest">Newest list</string>
-    <string name="acq_src_no_newest">TorrentsCSV has no newest list: turning this on finds nothing.</string>
     <string name="acq_src_auto">Automatic searches</string>
     <string name="acq_src_hand">Choose a release</string>
     <string name="acq_src_media">Media</string>

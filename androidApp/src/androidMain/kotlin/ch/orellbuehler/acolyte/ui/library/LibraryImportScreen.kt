@@ -628,6 +628,7 @@ private fun TidyDialog(
                                     "exists" -> stringResource(R.string.library_import_tidy_why_exists, move.path)
                                     "two" -> stringResource(R.string.library_import_tidy_why_two, move.path)
                                     "has_movie" -> stringResource(R.string.library_import_tidy_why_has_movie, move.path)
+                                    "no_movie" -> stringResource(R.string.library_import_tidy_why_no_movie)
                                     else -> move.problem
                                 },
                             )

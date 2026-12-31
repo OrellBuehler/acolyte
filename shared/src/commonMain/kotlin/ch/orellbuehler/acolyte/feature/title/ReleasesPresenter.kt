@@ -13,6 +13,7 @@ import ch.orellbuehler.acolyte.api.model.ReleaseFileEntry
 import ch.orellbuehler.acolyte.api.model.SearchBody
 import ch.orellbuehler.acolyte.api.model.TitleRelease
 import ch.orellbuehler.acolyte.api.model.TitleReleasePage
+import ch.orellbuehler.acolyte.api.model.TitleReleaseReason
 import ch.orellbuehler.acolyte.api.model.TitleReleaseSource
 import ch.orellbuehler.acolyte.api.model.TurnDownBody
 import ch.orellbuehler.acolyte.api.onFailure
@@ -170,6 +171,19 @@ data class ReleasesState(
     }
 }
 
+private fun TitleReleasePage.withReasons(
+    releaseId: Long,
+    said: List<String>,
+): TitleReleasePage =
+    copy(
+        releases =
+            releases.map { r ->
+                if (r.id != releaseId) return@map r
+                val more = said.filter { text -> r.reasons.none { it.text == text } }
+                r.copy(reasons = r.reasons + more.map { TitleReleaseReason(code = "force", effect = "fail", text = it) })
+            },
+    )
+
 class ReleasesPresenter internal constructor(
     private val api: Api,
     private val titleId: Long,
@@ -289,7 +303,15 @@ class ReleasesPresenter internal constructor(
                     year = m?.year ?: 0,
                 )
             when (val result = api.result(TitleEndpoints.check, body)) {
-                is ApiResult.Ok -> mutableState.update { it.copy(checkId = result.value.jobIds.firstOrNull() ?: 0) }
+                is ApiResult.Ok ->
+                    mutableState.update {
+                        it.copy(
+                            checkId = result.value.jobIds.firstOrNull() ?: 0,
+                            armed = emptySet(),
+                            filesOpen = 0,
+                            fileLists = emptyList(),
+                        )
+                    }
                 is ApiResult.Failed -> {
                     mutableState.update { it.copy(starting = false, feedback = feedback.failed(result.error)) }
                     return
@@ -314,7 +336,7 @@ class ReleasesPresenter internal constructor(
 
     suspend fun pick(release: TitleRelease) {
         val s = current
-        if (release.needsForce && release.id !in s.armed) {
+        if ((release.needsForce || (s.check && TitleLogic.overLimit(release))) && release.id !in s.armed) {
             mutableState.update { it.copy(armed = it.armed + release.id) }
             return
         }
@@ -341,7 +363,10 @@ class ReleasesPresenter internal constructor(
             }
             is ApiResult.Failed -> {
                 if (result.error.isNeedsForce() && !force) {
-                    mutableState.update { it.copy(busy = 0, armed = it.armed + release.id) }
+                    val said = TitleLogic.forcedReasons(result.error.body)
+                    mutableState.update {
+                        it.copy(busy = 0, armed = it.armed + release.id, page = it.page?.withReasons(release.id, said))
+                    }
                 } else {
                     mutableState.update { it.copy(busy = 0, feedback = feedback.failed(result.error)) }
                 }
@@ -414,12 +439,29 @@ class ReleasesPresenter internal constructor(
 
     private suspend fun loadFiles(release: TitleRelease) {
         putFiles(ReleaseFilesEntry(release.id, ReleaseFilesStatus.LOADING))
-        when (val result = api.result(TitleEndpoints.releaseFiles, "id" to release.id)) {
+        val s = current
+        val result =
+            if (s.check) {
+                api.result(TitleEndpoints.checkFiles, "id" to s.checkId, "rid" to release.id)
+            } else {
+                api.result(TitleEndpoints.releaseFiles, "id" to release.id)
+            }
+        if (current.checkId != s.checkId) return
+        when (result) {
             is ApiResult.Ok ->
                 putFiles(
                     ReleaseFilesEntry(release.id, ReleaseFilesStatus.READY, result.value.files, result.value.total, result.value.reason),
                 )
-            is ApiResult.Failed -> putFiles(ReleaseFilesEntry(release.id, ReleaseFilesStatus.FAILED))
+            is ApiResult.Failed ->
+                putFiles(
+                    when {
+                        s.check && result.error.status == 410 ->
+                            ReleaseFilesEntry(release.id, ReleaseFilesStatus.READY, reason = "check_gone")
+                        s.check && result.error.status == 404 ->
+                            ReleaseFilesEntry(release.id, ReleaseFilesStatus.READY, reason = "old_server")
+                        else -> ReleaseFilesEntry(release.id, ReleaseFilesStatus.FAILED)
+                    },
+                )
         }
     }
 
@@ -437,7 +479,9 @@ class ReleasesPresenter internal constructor(
 
     fun setRules(rulesId: Long) {
         if (rulesId == current.rulesId) return
-        mutableState.update { it.copy(rulesId = rulesId, checkId = 0, page = TitleReleasePage(), armed = emptySet()) }
+        mutableState.update {
+            it.copy(rulesId = rulesId, checkId = 0, page = TitleReleasePage(), armed = emptySet(), filesOpen = 0, fileLists = emptyList())
+        }
     }
 
     private fun say(next: Feedback) {

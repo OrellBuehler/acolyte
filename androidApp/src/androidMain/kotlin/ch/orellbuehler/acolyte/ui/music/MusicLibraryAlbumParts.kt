@@ -92,6 +92,7 @@ private fun albumStateText(key: MusicAlbumStateKey): String =
             MusicAlbumStateKey.NOT_KEPT -> R.string.music_album_state_not_kept
             MusicAlbumStateKey.PARTIAL -> R.string.music_album_state_partial
             MusicAlbumStateKey.MISSING -> R.string.music_album_state_missing
+            MusicAlbumStateKey.MISSING_FILE -> R.string.library_state_missing_file
             MusicAlbumStateKey.DOWNLOADING -> R.string.music_album_state_downloading
             MusicAlbumStateKey.FAILED -> R.string.music_album_state_failed
         },
@@ -102,6 +103,7 @@ private fun albumStateTone(key: MusicAlbumStateKey): Tone =
         MusicAlbumStateKey.COMPLETE -> Tone.OK
         MusicAlbumStateKey.PARTIAL,
         MusicAlbumStateKey.MISSING,
+        MusicAlbumStateKey.MISSING_FILE,
         MusicAlbumStateKey.NOT_OUT_YET,
         MusicAlbumStateKey.DOWNLOADING,
         MusicAlbumStateKey.FAILED,
@@ -326,7 +328,7 @@ internal fun LibraryTrackRow(
             if (staff) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (track.slots.isEmpty()) {
-                        StatusChip(track.stateLabel, track.tone)
+                        StatusChip(trackStateText(track), track.tone)
                     } else {
                         track.slots.forEach { slot ->
                             val text =

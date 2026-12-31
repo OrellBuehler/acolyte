@@ -52,9 +52,13 @@ final class SettingsMediaServersStore {
 
     func setOnDelete(_ on: Bool) { driver.setOnDelete(on) }
 
-    func setPathFrom(_ text: String) { driver.setPathFrom(text) }
+    func setPathFrom(_ index: Int, _ text: String) { driver.setPathFrom(index, text) }
 
-    func setPathTo(_ text: String) { driver.setPathTo(text) }
+    func setPathTo(_ index: Int, _ text: String) { driver.setPathTo(index, text) }
+
+    func addPath() { driver.addPath() }
+
+    func removePath(_ index: Int) { driver.removePath(index) }
 
     func setAllowLocalNetwork(_ on: Bool) { driver.setAllowLocalNetwork(on) }
 

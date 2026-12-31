@@ -77,6 +77,11 @@ final class LibraryFoldersStore {
         Task { await driver.setCopiesExpected(id, on: on) }
     }
 
+    func useThisDrive(_ id: Int64) {
+        let driver = self.driver
+        Task { await driver.useThisDrive(id) }
+    }
+
     func setLookOnly(_ id: Int64, on: Bool) {
         let driver = self.driver
         Task { await driver.setLookOnly(id, on: on) }
@@ -146,10 +151,15 @@ enum LibraryFoldersText {
         }
     }
 
+    static func reason(_ row: LibraryFoldersRowInfo) -> String {
+        row.health == .otherDrive ? L10n.tr("library.folders.other.drive") : row.reason
+    }
+
     static func health(_ health: LibraryFolderHealthID) -> String {
         switch health {
         case .ok: L10n.tr("library.folders.health.ok")
         case .missing: L10n.tr("library.folders.health.missing")
+        case .otherDrive: L10n.tr("library.folders.health.other.drive")
         case .readOnly: L10n.tr("library.folders.health.read.only")
         case .noHardlink: L10n.tr("library.folders.health.no.hardlink")
         case .copiesExpected: L10n.tr("library.folders.health.copies.expected")
@@ -396,8 +406,8 @@ private struct LibraryFoldersRowView: View {
                     .font(.footnote.monospaced())
                     .foregroundStyle(Theme.textMuted)
                 StatusChip(text: LibraryFoldersText.health(row.health), tone: row.tone)
-                if !row.reason.isEmpty, row.tone != .ok {
-                    Text(row.reason)
+                if !LibraryFoldersText.reason(row).isEmpty, row.tone != .ok {
+                    Text(LibraryFoldersText.reason(row))
                         .font(.footnote)
                         .foregroundStyle(LibraryFoldersText.reasonColor(row.tone))
                         .multilineTextAlignment(.leading)
@@ -629,8 +639,8 @@ private struct LibraryFoldersDetailSheet: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textMuted)
                 StatusChip(text: LibraryFoldersText.health(row.health), tone: row.tone)
-                if !row.reason.isEmpty, row.tone != .ok {
-                    Text(row.reason)
+                if !LibraryFoldersText.reason(row).isEmpty, row.tone != .ok {
+                    Text(LibraryFoldersText.reason(row))
                         .font(.footnote)
                         .foregroundStyle(LibraryFoldersText.reasonColor(row.tone))
                 }
@@ -669,6 +679,14 @@ private struct LibraryFoldersDetailSheet: View {
                 Label(L10n.tr("library.folders.disk.check"), systemImage: "internaldrive")
             }
             .disabled(row.busy)
+            if store.info.canEdit, row.health == .otherDrive {
+                Button {
+                    store.useThisDrive(row.id)
+                } label: {
+                    Label(L10n.tr("library.folders.use.drive"), systemImage: "externaldrive.badge.checkmark")
+                }
+                .disabled(row.busy)
+            }
             if store.info.canEdit, row.health == .noHardlink || row.health == .copiesExpected {
                 Button {
                     store.setCopiesExpected(row.id, on: !row.copiesExpected)

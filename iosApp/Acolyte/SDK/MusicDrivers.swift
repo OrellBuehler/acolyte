@@ -258,6 +258,10 @@ final class MusicLibraryArtistDriver: @unchecked Sendable {
 
     func followLive() async { do { try await presenter.watch() } catch {} }
 
+    func makeChangeMatch() -> ChangeMatchDriver {
+        ChangeMatchDriver(presenter: presenter.changeMatch())
+    }
+
     func setFilter(_ filter: MusicLibFilterKind) { presenter.setFilter(filter: Mapping.kotlinMusicLibFilter(filter)) }
 
     func collapseAll() { presenter.collapseAll() }

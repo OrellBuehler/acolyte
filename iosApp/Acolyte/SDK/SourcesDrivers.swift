@@ -37,28 +37,26 @@ final class SourcesDriver: @unchecked Sendable {
 
     func cancelEdit() { presenter.cancelEdit() }
 
-    func settled(_ form: SourceFormInfo) -> SourceFormInfo {
-        Mapping.sourceForm(presenter.settled(form: Mapping.kotlinSourceForm(form)))
+    private func known(_ form: SourceFormInfo) -> SettingsSourceForm {
+        presenter.settled(form: Mapping.kotlinSourceForm(form))
     }
 
-    func withFormat(_ form: SourceFormInfo, _ format: String) -> SourceFormInfo {
-        Mapping.sourceForm(presenter.settled(form: Mapping.kotlinSourceForm(form).withFormat(value: format)))
+    private func shown(_ form: SettingsSourceForm) -> SourceFormInfo {
+        Mapping.sourceForm(presenter.settled(form: form))
     }
 
-    func withSite(_ form: SourceFormInfo, _ site: String) -> SourceFormInfo {
-        Mapping.sourceForm(presenter.settled(form: Mapping.kotlinSourceForm(form).withSite(id: site)))
-    }
+    func settled(_ form: SourceFormInfo) -> SourceFormInfo { Mapping.sourceForm(known(form)) }
+
+    func withFormat(_ form: SourceFormInfo, _ format: String) -> SourceFormInfo { shown(known(form).withFormat(value: format)) }
 
     func withKind(_ form: SourceFormInfo, _ kind: String, _ on: Bool) -> SourceFormInfo {
-        Mapping.sourceForm(Mapping.kotlinSourceForm(form).withKind(kind: kind, on: on))
+        shown(known(form).withKind(kind: kind, on: on))
     }
 
-    func withTagText(_ form: SourceFormInfo, _ text: String) -> SourceFormInfo {
-        Mapping.sourceForm(Mapping.kotlinSourceForm(form).withTagText(text: text))
-    }
+    func withTagText(_ form: SourceFormInfo, _ text: String) -> SourceFormInfo { shown(known(form).withTagText(text: text)) }
 
     func save(_ form: SourceFormInfo) async {
-        do { _ = try await presenter.save(form: Mapping.kotlinSourceForm(form)) } catch {}
+        do { _ = try await presenter.save(edited: Mapping.kotlinSourceForm(form)) } catch {}
     }
 
     func test(_ id: Int64) async {
@@ -79,10 +77,6 @@ final class SourcesDriver: @unchecked Sendable {
 
     func dismissNotice(_ seq: Int) {
         presenter.dismissNotice(seq: Int32(seq))
-    }
-
-    func sites() -> [SourceSiteInfo] {
-        Mapping.builtInSites()
     }
 }
 

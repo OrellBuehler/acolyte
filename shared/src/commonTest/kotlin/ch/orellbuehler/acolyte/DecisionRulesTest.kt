@@ -272,6 +272,66 @@ class DecisionRulesTest {
         assertFalse(DecisionRules.packImportAgain(emptyList()))
     }
 
+    private val held = "Held for review by a plugin: the audio is not what the release says"
+
+    @Test
+    fun importsAnywayAfterAPluginHeldTheDownload() {
+        val movie = DecisionRules.plan(dec(held, why = "other", importFile = "a.mkv", importFolder = "/d"))
+        assertEquals(DecisionFix.IMPORT, movie.fix)
+        assertEquals(DecisionStep.IMPORT_FILE, movie.lead)
+        assertEquals(DecisionStep.IMPORT_AGAIN, movie.beside)
+        assertTrue(movie.importAnyway)
+        val show = DecisionRules.plan(dec(held, kind = "show", why = "other", importFolder = "/d"))
+        assertEquals(DecisionFix.AGAIN, show.fix)
+        assertEquals(DecisionStep.IMPORT_AGAIN, show.lead)
+        assertTrue(show.importAnyway)
+        val gone = DecisionRules.plan(dec(held, why = "other", downloadId = 0))
+        assertEquals(DecisionStep.SEARCH, gone.lead)
+        assertFalse(DecisionRules.plan(dec("edition is unknown")).importAnyway)
+        assertFalse(DecisionRules.isPluginHeld("the file was held for review by a plugin"))
+    }
+
+    @Test
+    fun saysWhyADownloadWaits() {
+        val other = DecisionRules.why(listOf(dec(held, why = "other")))
+        assertEquals(listOf(held), other.lines.map { it.text })
+        assertEquals("", other.reason)
+        val conflict = DecisionRules.why(listOf(dec("edition is unknown")))
+        assertEquals(listOf(ReasonLineKind.WHY), conflict.lines.map { it.kind })
+        assertEquals(WhyKind.CONFLICT, conflict.lines.single().why)
+        assertEquals("edition is unknown", conflict.reason)
+        val unsent = DecisionRules.why(listOf(dec("SABnzbd did not answer", why = "not_sent")))
+        assertEquals("SABnzbd did not answer", unsent.lines.single().text)
+        assertEquals("", unsent.reason)
+        val link = DecisionRules.why(listOf(dec("not sent: no link", why = "not_sent")))
+        assertEquals(ReasonLineKind.WHY, link.lines.single().kind)
+        assertEquals("not sent: no link", link.reason)
+        val seen = DecisionRules.why(listOf(dec("never seen in SABnzbd; not replaced (setting)", why = "not_replaced")))
+        assertEquals("never seen in SABnzbd", seen.lines.single().text)
+        assertEquals("never seen in SABnzbd; not replaced (setting)", seen.reason)
+        val pack = DecisionRules.why(listOf(dec("", why = "taken"), dec("x", why = "taken"), dec("", why = "ran_out")))
+        assertEquals(listOf(WhyKind.TAKEN, WhyKind.RAN_OUT), pack.lines.map { it.why })
+    }
+
+    @Test
+    fun saysTheReviewReasonOfADownload() {
+        fun part(
+            reason: String,
+            kind: String = "show",
+        ) = dec(reason, kind = kind).copy(pack = List(5) { EpisodeLine(season = 1, episode = it + 1) })
+        assertNull(DecisionRules.review(emptyList()))
+        val one = DecisionRules.review(listOf(dec("edition is unknown")))
+        assertEquals(ReasonLineKind.EDITION_UNKNOWN, one?.line?.kind)
+        assertEquals(false, one?.counted)
+        val same = DecisionRules.review(listOf(part("a"), part("a")))
+        assertEquals("a", same?.line?.text)
+        assertEquals(false, same?.counted)
+        val mixed = DecisionRules.review(listOf(part("a"), part("b"), part("b")))
+        assertEquals(3 to 5, mixed?.let { it.waiting to it.total })
+        assertEquals(false, mixed?.tracks)
+        assertEquals(true, DecisionRules.review(listOf(part("a", "artist"), part("b", "artist")))?.tracks)
+    }
+
     @Test
     fun saysTheReasonLine() {
         assertEquals(ReasonLineKind.READING, DecisionRules.reasonLine(dec(slow).copy(reading = true)).kind)
@@ -283,7 +343,7 @@ class DecisionRulesTest {
         )
         val link = DecisionRules.reasonLine(dec("not sent: the link leads to a local address", why = "link_refused"))
         assertEquals(ReasonLineKind.SERVER, link.kind)
-        assertEquals("the link leads to a local address", link.text)
+        assertEquals("The link leads to a local address", link.text)
         val placed = DecisionRules.reasonLine(dec("The file could not be placed: mkdir /x: not a directory."))
         assertEquals("The file could not be placed.", placed.text)
         val why = DecisionRules.reasonLine(dec("", why = "not_sent"))
@@ -305,5 +365,29 @@ class DecisionRulesTest {
         assertEquals(listOf(2L, 3L), groups[0].items.map { it.slotId })
         assertTrue(groups[0].pack)
         assertFalse(groups[1].pack)
+    }
+
+    @Test
+    fun replacesAFileThatIsInTheWay() {
+        val taken = dec("A file HolyArrs did not place is already there.").copy(inTheWay = true)
+        val plan = DecisionRules.plan(taken)
+        assertEquals(DecisionFix.REPLACE, plan.fix)
+        assertEquals(DecisionStep.REPLACE_THERE, plan.lead)
+        assertEquals(DecisionStep.KEEP_THERE, plan.beside)
+        assertEquals(DecisionFix.HAND, DecisionRules.fix(taken.copy(downloadId = 0)))
+    }
+
+    @Test
+    fun readsFoldersItMayNotReadAndRulesNames() {
+        val unread = "HolyArrs doesn't read the folder this download is saved in: /data/other. Add it in Settings > Downloaders."
+        assertEquals(DecisionFix.FOLDER, DecisionRules.fix(dec(unread, kind = "show")))
+        assertTrue(DecisionRules.canImportAgain(dec(unread)))
+        assertEquals(unread, DecisionRules.reasonLine(dec(unread)).text)
+        val link = "The file could not be placed: the source is not a plain file (a symlink or something else)."
+        assertEquals(DecisionFix.AGAIN, DecisionRules.fix(dec(link, kind = "show")))
+        val rules = "File is 720p; as HDTV-720p it is not allowed by the Pick rules \"copy in place\"."
+        assertFalse(DecisionRules.isCopyInPlace(rules))
+        val unseen = dec("Never seen in qBit after it was sent; its own log may say why; not replaced (setting).", why = "not_replaced")
+        assertEquals("Never seen in qBit after it was sent; its own log may say why.", DecisionRules.reasonLine(unseen).text)
     }
 }

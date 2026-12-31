@@ -18,6 +18,18 @@ extension Mapping {
         )
     }
 
+    static func moveDownloader(_ row: MoveDownloaderRow) -> MoveDownloaderInfo {
+        MoveDownloaderInfo(
+            id: row.id,
+            name: row.name,
+            app: row.app,
+            kind: row.kind,
+            needs: row.needs,
+            phase: MoveDownloaderPhaseKind(rawValue: key(row.phase)) ?? .checking,
+            problem: moveProblem(row.problem)
+        )
+    }
+
     static func moveNotice(_ notice: MoveNotice) -> MoveNoticeInfo {
         MoveNoticeInfo(
             seq: Int(notice.seq),
@@ -240,6 +252,7 @@ extension Mapping {
             renameNext: r.renameNext,
             openChoices: Int(r.openChoices),
             seasons: r.seasons.map { MoveSeasonInfo(name: $0.name, titleId: $0.titleId) },
+            downloaders: r.downloaders.map { moveDownloader($0) },
             madeAlerts: r.madeAlerts,
             outcome: moveOutcome(r.outcome),
             groups: r.groups.map {
@@ -269,7 +282,7 @@ extension Mapping {
             savedKeys: s.savedKeys.map { MoveSavedKeyInfo(kind: $0.kind, address: $0.address) },
             moves: s.moves.map { moveEarlier($0) },
             movesFailed: s.movesProblem != nil,
-            brought: s.brought.map { MoveBroughtInfo(id: $0.id, app: $0.app, name: $0.name, kind: $0.kind, needs: $0.needs) },
+            brought: s.brought.map { moveDownloader($0) },
             sheet: moveSheet(s.sheet),
             choose: moveChoose(s.choose),
             run: s.run.map { moveRun($0) },

@@ -8,8 +8,6 @@ final class SourcesStore {
 
     private let driver = SDKClient.shared.makeSources()
 
-    var sites: [SourceSiteInfo] { driver.sites() }
-
     func watch() async {
         await driver.watch { [weak self] value in
             self?.info = value
@@ -24,7 +22,9 @@ final class SourcesStore {
 
     func followLive() async { await driver.followLive() }
 
-    func startAdd() { driver.startAdd() }
+    func startAdd() {
+        driver.startAdd()
+    }
 
     func startChange(_ id: Int64) { driver.startChange(id) }
 
@@ -33,8 +33,6 @@ final class SourcesStore {
     func settled(_ form: SourceFormInfo) -> SourceFormInfo { driver.settled(form) }
 
     func withFormat(_ form: SourceFormInfo, _ format: String) -> SourceFormInfo { driver.withFormat(form, format) }
-
-    func withSite(_ form: SourceFormInfo, _ site: String) -> SourceFormInfo { driver.withSite(form, site) }
 
     func withKind(_ form: SourceFormInfo, _ kind: String, _ on: Bool) -> SourceFormInfo { driver.withKind(form, kind, on) }
 

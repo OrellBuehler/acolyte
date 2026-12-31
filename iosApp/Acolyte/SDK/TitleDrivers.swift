@@ -21,11 +21,9 @@ private func today() -> String {
 
 final class TitleDriver: @unchecked Sendable {
     private let presenter: TitlePresenter
-    private let images: Images
 
-    init(presenter: TitlePresenter, images: Images) {
+    init(presenter: TitlePresenter) {
         self.presenter = presenter
-        self.images = images
     }
 
     func watch(deliver: @MainActor @Sendable (TitleInfo) -> Void) async {
@@ -130,10 +128,6 @@ final class TitleDriver: @unchecked Sendable {
 
     func toggleWatched() async { try? await presenter.toggleWatched() }
 
-    func saveTrailer() async { try? await presenter.saveTrailer() }
-
-    func pollTrailer() async { try? await presenter.pollTrailer() }
-
     func replaceWithHeld(_ releaseId: Int64, force: Bool) async -> Bool {
         guard let copy = presenter.state.value.heldBetter.first(where: { $0.candidate.id == releaseId }) else { return false }
         guard let ok = try? await presenter.replaceWithHeld(copy: copy, force: force) else { return false }
@@ -166,16 +160,6 @@ final class TitleDriver: @unchecked Sendable {
     }
 
     func unhide(_ id: Int64) async { try? await presenter.unhide(hideId: id) }
-
-    func trailer() async -> TrailerSourceInfo? {
-        guard let source = try? await presenter.trailerStream() else { return nil }
-        return Mapping.trailer(source)
-    }
-
-    func mediaRequest(_ path: String) -> ImageRequestInfo? {
-        guard let text = images.url(source: path, size: ImageSize.poster), let url = URL(string: text) else { return nil }
-        return ImageRequestInfo(url: url, headers: images.headers(url: text))
-    }
 
     func makeSeasons() -> ShowSeasonsDriver {
         ShowSeasonsDriver(presenter: presenter.seasons(), title: presenter)
@@ -223,6 +207,10 @@ final class TitleDriver: @unchecked Sendable {
         RelinkDriver(presenter: presenter.relink(versionId: versionId))
     }
 
+    func makeChangeMatch() -> ChangeMatchDriver {
+        ChangeMatchDriver(presenter: presenter.changeMatch())
+    }
+
     func makeSeasonBrowser() -> SeasonBrowserDriver {
         let year = Calendar.current.component(.year, from: Date())
         return SeasonBrowserDriver(presenter: presenter.seasonBrowser(thisYear: Int32(year)))
@@ -240,6 +228,14 @@ final class ShowSeasonsDriver: @unchecked Sendable {
     init(presenter: ShowSeasonsPresenter, title: TitlePresenter) {
         self.presenter = presenter
         self.title = title
+    }
+
+    func clearNamesProblem() { presenter.clearNamesProblem() }
+
+    func saveNames(_ season: Int, _ names: [SeasonNameInfo]) async -> Bool {
+        let list = names.map { SeasonSearchName(name: $0.name, first: $0.first.map { KotlinInt(int: Int32($0)) }) }
+        let saved = try? await presenter.saveNames(season: Int32(season), names: list)
+        return saved?.boolValue ?? false
     }
 
     func watch(deliver: @MainActor @Sendable (ShowSeasonsInfo) -> Void) async {

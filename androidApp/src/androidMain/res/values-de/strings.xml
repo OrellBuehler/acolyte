@@ -527,7 +527,6 @@
     <string name="library_subs_kind_movie">Filme</string>
     <string name="library_subs_kind_episode">Folgen</string>
     <string name="library_subs_all_titles">Alle</string>
-    <string name="library_subs_title_option">%1$s (%2$d)</string>
     <string name="library_subs_search_all">Alle suchen</string>
     <string name="library_subs_search">Suchen</string>
     <string name="library_subs_hearing">%1$s, nur für Hörgeschädigte</string>
@@ -2653,18 +2652,6 @@
     <string name="downloads_repair_script">Skript</string>
     <string name="downloads_day_yesterday">Gestern</string>
     <string name="downloads_decide_title">Braucht eine Entscheidung</string>
-    <string name="downloads_reason_reading">Der Download-Ordner wird gelesen…</string>
-    <string name="downloads_reason_edition">Edition unbekannt, darum konnte die Datei nicht abgelegt werden.</string>
-    <string name="downloads_reason_copy">Diese Datei kann die vorhandene Kopie nicht ersetzen. Sie gehört in eine andere Version.</string>
-    <string name="downloads_reason_no_match_movie">Keine Datei im Download passt zu diesem Film.</string>
-    <string name="downloads_reason_no_match_episode">Keine Datei im Download passt zu einer Episode.</string>
-    <string name="downloads_reason_no_match_track">Keine Datei im Download passt zu einem Titel.</string>
-    <string name="downloads_why_ran_out">HolyArrs gingen die Releases aus, die die Auswahlregeln bestehen.</string>
-    <string name="downloads_why_conflict">Der Import konnte nicht selbst abgeschlossen werden.</string>
-    <string name="downloads_why_not_replaced">Sein Download wurde ausserhalb von HolyArrs entfernt und wird nicht selbst ersetzt (Einstellung).</string>
-    <string name="downloads_why_not_sent">Kein Downloader konnte ihn annehmen: prüfe die Tags des Titels und deine Downloader.</string>
-    <string name="downloads_why_link_refused">Der Downloader hat ihn nie bekommen: der Release-Link führte zu einer Adresse, die HolyArrs nicht erreichen darf.</string>
-    <string name="downloads_why_taken">Eine andere App hat die Dateien übernommen, bevor HolyArrs sie importieren konnte.</string>
     <string name="downloads_decide_retry_in">Neuer Versuch in %1$d min</string>
     <string name="downloads_decide_search">Erneut suchen</string>
     <string name="downloads_decide_import_again">Erneut importieren</string>
@@ -2689,8 +2676,6 @@
     <string name="downloads_decide_turn_down_pack">Das Release für alles, was es enthält, zu Abgelehnt hinzufügen und erneut suchen?</string>
     <string name="downloads_decide_stop_confirm">Suche nach %1$s beenden? Aktuell halten wird dafür ausgeschaltet; Dateien auf der Festplatte bleiben unberührt.</string>
     <string name="downloads_decide_stop_button">Beenden</string>
-    <string name="downloads_decide_pack_episodes">%1$d der %2$d Episoden in diesem Download brauchen eine Entscheidung.</string>
-    <string name="downloads_decide_pack_tracks">%1$d der %2$d Titel in diesem Download brauchen eine Entscheidung.</string>
     <string name="downloads_decide_pack_search">Diese erneut suchen</string>
     <string name="downloads_decide_pack_turn_down">Das Paket zu Abgelehnt hinzufügen</string>
     <string name="downloads_decide_pack_stop">Suche nach diesen beenden</string>
@@ -3944,12 +3929,10 @@
     <string name="acq_mv_state_undoing">Wird rückgängig gemacht</string>
     <string name="acq_mv_state_undo_failed">Rückgängig machen fehlgeschlagen</string>
     <string name="acq_mv_brought_title">Mitgebrachte Downloader</string>
-    <string name="acq_mv_brought_text">Sie kommen pausiert an. Füge unter Downloader hinzu, was die alte App verborgen hat.</string>
-    <string name="acq_mv_brought_ready">Pausiert hinzugefügt</string>
+    <string name="acq_mv_brought_text">Sie kommen pausiert an und laden erst, wenn du sie fortsetzt. Füge unter Downloader hinzu, was die alte App verborgen hat.</string>
     <string name="acq_mv_needs_key">Braucht einen Schlüssel</string>
     <string name="acq_mv_needs_password">Braucht ein Passwort</string>
     <string name="acq_mv_needs_token">Braucht ein Token</string>
-    <string name="acq_mv_open_downloaders">Downloader öffnen</string>
     <string name="acq_mv_sheet_add">App hinzufügen</string>
     <string name="acq_mv_sheet_edit">%1$s bearbeiten</string>
     <string name="acq_mv_app">App</string>
@@ -4311,7 +4294,7 @@
     <string name="acq_mv_list_people">Personen</string>
         <!-- acq_src begin -->
     <string name="acq_src_lead">Priorität 1 kommt zuerst. Eine Quelle, die ausfällt, wird bis zu sechs Stunden übersprungen. Für Seiten ohne Feed füge Jackett oder Prowlarr als Torznab-Feed hinzu.</string>
-    <string name="acq_src_built_in">Eingebaute Seiten brauchen weder Jackett noch Prowlarr: Knaben, TorrentsCSV, SubsPlease, IPTorrents. Wähle unter Art des Feeds die Option Eingebaute Seite.</string>
+    <string name="acq_src_built_in">Eingebaute Seiten brauchen weder Jackett noch Prowlarr. Wähle unter Art des Feeds die Option Eingebaute Seite.</string>
     <string name="acq_src_add">Quelle hinzufügen</string>
     <string name="acq_src_none_title">Keine Quellen</string>
     <string name="acq_src_none_text">Füge eine eingebaute Seite, einen Torznab- oder Newznab-Feed oder Jackett oder Prowlarr hinzu.</string>
@@ -4392,7 +4375,6 @@
     <string name="acq_src_api_key_hint">Gib ihn neu ein, wenn die Adresse auf einen anderen Host wechselt</string>
     <string name="acq_src_use_for">Verwenden für</string>
     <string name="acq_src_newest">Neueste Liste</string>
-    <string name="acq_src_no_newest">TorrentsCSV hat keine Liste des Neuesten: Wenn du das einschaltest, wird nichts gefunden.</string>
     <string name="acq_src_auto">Automatische Suchen</string>
     <string name="acq_src_hand">Release auswählen</string>
     <string name="acq_src_media">Medien</string>

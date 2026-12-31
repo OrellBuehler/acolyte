@@ -154,7 +154,7 @@ fun TvHomeContent(
                                         title = up.name,
                                         subtitle = listOf(up.sub, tvUpWhen(up)).filter { it.isNotEmpty() }.joinToString(" · "),
                                         image = up.image,
-                                        onClick = { if (up.tmdb.isNotEmpty()) navigator.openTitle(up.kind, up.tmdb) },
+                                        onClick = { if (up.opensTitle) navigator.openTitle(up.kind, up.tmdb, up.openId) },
                                     )
                                 }
                             }

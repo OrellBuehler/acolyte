@@ -186,6 +186,7 @@ private fun SeasonRow(
             val notes = mutableListOf<String>()
             if (season.downloading > 0) notes += stringResource(R.string.title_season_downloading, season.downloading)
             if (season.failed > 0) notes += stringResource(R.string.title_season_failed_count, season.failed)
+            if (season.fileMissing > 0) notes += stringResource(R.string.title_season_file_missing, season.fileMissing)
             val owned = state.owned
             if (owned != null && owned.versions.size > 1) {
                 owned.versions.forEach { copy ->
@@ -213,7 +214,14 @@ private fun SeasonRow(
             }
         StatusChip("${season.inLibrary} / ${season.episodes}", tone)
         if (manage) {
-            IconButton(onClick = { viewModel.launch { viewModel.presenter.searchSeason(season.number) } }, enabled = season.missing > 0) {
+            IconButton(
+                onClick = { viewModel.launch { viewModel.presenter.searchSeason(season.number) } },
+                enabled =
+                    TitleLogic.searchableMissing(
+                        season,
+                        state.owned?.keepUpToDate == true,
+                    ),
+            ) {
                 Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.title_get_missing_season, season.number))
             }
             IconButton(onClick = { viewModel.openReleases(ReleaseScope(ReleaseScopeKind.SEASON, season = season.number)) }) {
@@ -282,7 +290,8 @@ private fun EpisodeRow(
     val manage = state.access.manage
     val tone = TitleLogic.episodeTone(episode)
     val slot = episode.slotFor(seasons.version)
-    val file = slot?.file
+    val file = slot?.shownFile
+    val gone = slot?.gone == true
     val loc = locale()
     val notAired = TitleLogic.notAired(episode, today())
     Row(
@@ -339,18 +348,19 @@ private fun EpisodeRow(
                     maxLines = 1,
                 )
             }
-            if (manage && slot?.state == "chosen" && slot.reason.isNotBlank()) {
+            if (manage && (slot?.state == "chosen" || slot?.state == "held") && slot.reason.isNotBlank()) {
                 Text(slot.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.acolyte.waitText, maxLines = 2)
             }
             val status =
                 when {
+                    gone -> stringResource(R.string.library_state_missing_file)
                     file != null -> TitleLogic.epQuality(file).ifBlank { stringResource(R.string.title_state_in_library) }
                     notAired -> stringResource(R.string.title_not_out_yet)
                     slot != null -> slot.stateLabel.ifBlank { stringResource(R.string.title_missing) }
                     else -> stringResource(R.string.title_missing)
                 }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(7.dp).background(MaterialTheme.acolyte.dot(episodeTone(tone)), CircleShape))
+                Box(Modifier.size(7.dp).background(MaterialTheme.acolyte.dot(if (gone) Tone.FAIL else episodeTone(tone)), CircleShape))
                 Text(status, style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -407,6 +417,13 @@ fun SeasonToolsContent(
         ) { tab = it }
         when (tab) {
             0 -> {
+                val names =
+                    show
+                        ?.seasons
+                        ?.firstOrNull { it.number == season }
+                        ?.otherNames
+                        .orEmpty()
+                if (show != null && show.episodeGroup?.id.isNullOrEmpty()) SeasonNames(season, names, seasons, presenter, viewModel)
                 val files = seasons.seasonFiles(season)
                 val all = seasons.seasons[season]?.episodes?.size ?: 0
                 Text(
@@ -421,7 +438,7 @@ fun SeasonToolsContent(
                 }
                 if (files.isEmpty()) Text(stringResource(R.string.title_tools_no_files), style = MaterialTheme.typography.bodyMedium)
                 files.forEach { e ->
-                    val f = e.mainSlot?.file ?: return@forEach
+                    val f = e.mainSlot?.shownFile ?: return@forEach
                     Column {
                         Text(
                             "${e.episode}. ${f.fileName}",
@@ -491,11 +508,15 @@ fun EpisodeContent(
         if (state.tone != EpisodeTone.HAVE) {
             LibraryCard {
                 Text(
-                    e.mainSlot?.stateLabel?.ifBlank { null } ?: stringResource(R.string.title_missing),
+                    if (state.fileMissing) {
+                        stringResource(R.string.library_state_missing_file)
+                    } else {
+                        e.mainSlot?.stateLabel?.ifBlank { null } ?: stringResource(R.string.title_missing)
+                    },
                     style = MaterialTheme.typography.titleSmall,
                 )
                 if (state.manage && state.chosenWhy.isNotBlank()) Text(state.chosenWhy, style = MaterialTheme.typography.bodySmall)
-                if (state.manage && !state.downloading && e.mainSlot != null) {
+                if (state.manage && !state.downloading && state.mayLook && e.mainSlot != null) {
                     OutlinedButton(onClick = { viewModel.launch { presenter.lookFor() } }, enabled = !state.busy) {
                         Text(stringResource(R.string.title_look_for_it))
                     }

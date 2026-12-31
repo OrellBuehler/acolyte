@@ -226,7 +226,7 @@ enum RequestsWords {
         case .askedAgain: return L10n.tr("requests.error.asked.again")
         case .notIncluded: return L10n.tr("requests.error.not.included")
         case .other:
-            if !e.error.message.isEmpty, (400 ..< 500).contains(e.error.status) { return e.error.message }
+            if !e.error.message.isEmpty, (400 ..< 429).contains(e.error.status) { return e.error.message }
             return e.error.localized
         }
     }

@@ -151,7 +151,7 @@ struct TVDownloadsView: View {
                 Text("· " + item.secondLine)
                     .font(.footnote)
                     .foregroundStyle(item.problem.map { Theme.textColor($0.tone) } ?? Theme.textMuted)
-                    .lineLimit(1)
+                    .lineLimit(item.review == nil ? 1 : 2)
             }
         }
         ProgressView(value: min(max(item.progress, 0), 1))

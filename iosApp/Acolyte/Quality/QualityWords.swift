@@ -47,6 +47,9 @@ enum QualityWords {
         case "dts_audio": L10n.tr("acq.q.trait.dts.audio")
         case "truehd_audio": L10n.tr("acq.q.trait.truehd.audio")
         case "dv_no_fallback": L10n.tr("acq.q.trait.dv.no.fallback")
+        case "audio_description": L10n.tr("acq.q.trait.audio.description")
+        case "sdr_4k": L10n.tr("acq.q.trait.sdr.4k")
+        case "h264_4k": L10n.tr("acq.q.trait.h264.4k")
         case "cd_source": L10n.tr("acq.q.trait.cd.source")
         case "web_source": L10n.tr("acq.q.trait.web.source")
         case "vinyl_source": L10n.tr("acq.q.trait.vinyl.source")
@@ -195,6 +198,7 @@ enum QualityWords {
         case "language": L10n.tr("acq.q.ot.kind.language")
         case "release_type": L10n.tr("acq.q.ot.kind.release.type")
         case "year": L10n.tr("acq.q.ot.kind.year")
+        case "indexer_flag": L10n.tr("acq.q.ot.kind.indexer.flag")
         default: kind
         }
     }
@@ -203,6 +207,7 @@ enum QualityWords {
         switch match {
         case "group": L10n.tr("acq.q.ot.match.group")
         case "size": L10n.tr("acq.q.ot.match.size")
+        case "specs": L10n.tr("acq.q.ot.match.specs")
         default: L10n.tr("acq.q.ot.match.name")
         }
     }
@@ -211,6 +216,7 @@ enum QualityWords {
         switch match {
         case "group": L10n.tr("acq.q.ot.hint.group")
         case "size": L10n.tr("acq.q.ot.hint.size")
+        case "specs": L10n.tr("acq.q.ot.hint.specs")
         default: L10n.tr("acq.q.ot.hint.name")
         }
     }
@@ -289,8 +295,100 @@ enum QualityWords {
         switch row.match {
         case "group": L10n.format("acq.q.ot.sum.group", row.terms.joined(separator: ", "))
         case "size": L10n.format("acq.q.ot.sum.size", sizeRange(row))
+        case "specs": row.specs.map { conditionLine($0.condition) }.joined(separator: " \u{00B7} ")
         default: L10n.format("acq.q.ot.sum.name", row.terms.joined(separator: ", "))
         }
+    }
+
+    static func conditionKind(_ kind: String) -> String {
+        switch kind {
+        case "name": L10n.tr("acq.q.ot.c.name")
+        case "group": L10n.tr("acq.q.ot.c.group")
+        case "language": L10n.tr("acq.q.ot.c.language")
+        case "source": L10n.tr("acq.q.ot.c.source")
+        case "resolution": L10n.tr("acq.q.ot.c.resolution")
+        case "size": L10n.tr("acq.q.ot.c.size")
+        case "release_type": L10n.tr("acq.q.ot.c.release.type")
+        case "edition": L10n.tr("acq.q.ot.c.edition")
+        case "year": L10n.tr("acq.q.ot.c.year")
+        case "indexer_flag": L10n.tr("acq.q.ot.c.indexer.flag")
+        default: kind
+        }
+    }
+
+    private static func conditionWord(_ value: String) -> String? {
+        switch value {
+        case "original": L10n.tr("acq.q.ot.v.original")
+        case "any": L10n.tr("acq.q.ot.v.any")
+        case "es-es": L10n.tr("acq.q.ot.v.es.es")
+        case "es-419": L10n.tr("acq.q.ot.v.es.419")
+        case "single": L10n.tr("acq.q.ot.v.single")
+        case "multi": L10n.tr("acq.q.ot.v.multi")
+        case "season_pack": L10n.tr("acq.q.ot.v.season.pack")
+        default: flagWord(value) ?? sourceWord(value)
+        }
+    }
+
+    private static func flagWord(_ value: String) -> String? {
+        switch value {
+        case "freeleech": L10n.tr("acq.q.ot.v.freeleech")
+        case "freeleech_75": L10n.tr("acq.q.ot.v.freeleech.75")
+        case "halfleech": L10n.tr("acq.q.ot.v.halfleech")
+        case "freeleech_25": L10n.tr("acq.q.ot.v.freeleech.25")
+        case "double_upload": L10n.tr("acq.q.ot.v.double.upload")
+        case "internal": L10n.tr("acq.q.ot.v.internal")
+        case "scene": L10n.tr("acq.q.ot.v.scene")
+        case "nuked": L10n.tr("acq.q.ot.v.nuked")
+        case "subtitles": L10n.tr("acq.q.ot.v.subtitles")
+        case "golden": L10n.tr("acq.q.ot.v.golden")
+        case "approved": L10n.tr("acq.q.ot.v.approved")
+        default: nil
+        }
+    }
+
+    private static func sourceWord(_ value: String) -> String? {
+        switch value {
+        case "cam": L10n.tr("acq.q.ot.v.cam")
+        case "telesync": L10n.tr("acq.q.ot.v.telesync")
+        case "telecine": L10n.tr("acq.q.ot.v.telecine")
+        case "workprint": L10n.tr("acq.q.ot.v.workprint")
+        case "dvd": L10n.tr("acq.q.ot.v.dvd")
+        case "tv": L10n.tr("acq.q.ot.v.tv")
+        case "web_dl": L10n.tr("acq.q.ot.v.web.dl")
+        case "web_rip": L10n.tr("acq.q.ot.v.web.rip")
+        case "bluray": L10n.tr("acq.q.ot.v.bluray")
+        case "remux": L10n.tr("acq.q.ot.v.remux")
+        case "disc_image": L10n.tr("acq.q.ot.v.disc.image")
+        default: nil
+        }
+    }
+
+    static func conditionValue(_ kind: String, _ value: String) -> String {
+        switch kind {
+        case "language":
+            if value.hasPrefix("!") { return L10n.format("acq.q.ot.all.but", conditionValue(kind, String(value.dropFirst()))) }
+            return conditionWord(value) ?? language(value)
+        case "resolution": return value + "p"
+        case "source": return value.split(separator: ",").map { sourceWord(String($0)) ?? String($0) }.joined(separator: ", ")
+        case "release_type", "indexer_flag": return conditionWord(value) ?? value
+        default: return value
+        }
+    }
+
+    static func conditionLine(_ row: QualityConditionInfo) -> String {
+        var value: String
+        switch row.kind {
+        case "size":
+            var parts: [String] = []
+            if !row.lo.isEmpty { parts.append(L10n.format("acq.q.ot.size.over", row.lo)) }
+            if !row.hi.isEmpty { parts.append(L10n.format("acq.q.ot.size.up.to", row.hi)) }
+            value = parts.joined(separator: ", ")
+        case "year": value = row.lo + "-" + row.hi
+        default: value = conditionValue(row.kind, row.value)
+        }
+        if row.negate { value = L10n.format("acq.q.ot.not.word", value) }
+        let line = conditionKind(row.kind) + ": " + value
+        return row.required ? line + " (" + L10n.tr("acq.q.ot.must") + ")" : line
     }
 
     static func specText(_ spec: QualityTraitSpecInfo) -> String {

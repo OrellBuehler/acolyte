@@ -45,7 +45,7 @@
   <div class="wrap">
     <header class="doc-head">
       <h1>Privacy policy</h1>
-      <p class="meta">Acolyte for Android, iPhone, Apple TV and Android TV &middot; Effective 6 December 2026</p>
+      <p class="meta">Acolyte for Android, iPhone, Apple TV and Android TV &middot; Effective 30 December 2026</p>
       <p class="lead">Short version: Acolyte has no servers of its own and the developer receives no data from the app. This page says what the app does on your device and the few places it can reach besides your own server.</p>
     </header>
 
@@ -169,12 +169,17 @@
               <td>Your IP address, which video the picture belongs to, and the usual details of a web request.</td>
             </tr>
             <tr>
-              <td><strong>YouTube video servers (Google)</strong></td>
-              <td>When you play a trailer. Your server finds the trailer and gives the app a stream address on YouTube's servers; the app plays it directly. If that fails, the app tries your server's relay, and if that fails too it opens the YouTube page in your browser or the YouTube app. Accounts your server marks as kids, and titles without a TMDB entry, only get the YouTube link.</td>
+              <td><strong>YouTube player (Google)</strong>, <code>www.youtube-nocookie.com</code>, iPhone only</td>
+              <td>When you play a trailer on iPhone. YouTube's own player opens inside the app, in YouTube's privacy-enhanced mode, and the app deletes the player's cookies when you close it. The Apple TV app opens the YouTube app instead.</td>
+              <td>Your IP address, the video, that the request comes from Acolyte, and what the player itself collects. <a href="https://www.youtube.com/t/terms">YouTube's Terms of Service</a> and <a href="https://policies.google.com/privacy">Google's Privacy Policy</a> apply.</td>
+            </tr>
+            <tr>
+              <td><strong>YouTube video servers (Google)</strong>, Android only</td>
+              <td>When you play a trailer on Android. Your server finds the trailer and gives the app a stream address on YouTube's servers; the app plays it directly. If that fails, the app tries your server's relay, and if that fails too it opens the YouTube page in your browser or the YouTube app. Accounts your server marks as kids, and titles without a TMDB entry, only get the YouTube link.</td>
               <td>Your IP address and the video request. If the YouTube page opens, YouTube's own policy applies.</td>
             </tr>
             <tr>
-              <td><strong>Websites you open</strong>: IMDb, TMDB, Trakt, Letterboxd; HolyArrs documentation and GitHub pages; TMDB, TheTVDB, MDBList and fanart.tv key pages; HolyArrs sponsor pages; Plex sign-in</td>
+              <td><strong>Websites you open</strong>: IMDb, TMDB, Trakt, Letterboxd; YouTube for trailers; HolyArrs documentation and GitHub pages; TMDB, TheTVDB, MDBList and fanart.tv key pages; HolyArrs sponsor pages (Android only); Plex sign-in</td>
               <td>Only when you tap such a link. They open in your browser or another app, outside Acolyte. Most are in title pages or in the server settings for managers.</td>
               <td>The address you open (for a title link it contains the title's ID) and whatever your browser sends. Their own policies apply.</td>
             </tr>
@@ -225,7 +230,7 @@
 
       <h2 id="contact">11. Contact</h2>
       <p>For privacy questions, open an issue at <a href="https://github.com/OrellBuehler/acolyte/issues">github.com/OrellBuehler/acolyte/issues</a>. Issues there are public, so do not put passwords, API keys or private server addresses in them. If something has to stay private, say so in the issue and I will arrange another way.</p>
-      <p class="meta">Effective 6 December 2026.</p>
+      <p class="meta">Effective 30 December 2026.</p>
     </div>
   </div>
 </main>

@@ -23,11 +23,12 @@ enum SourcesWords {
         }
     }
 
-    static func uses(feed: Bool, auto: Bool, hand: Bool) -> String {
+    static func uses(feed: Bool, auto: Bool, hand: Bool, onlyIfEmpty: Bool) -> String {
         var parts: [String] = []
         if feed { parts.append(L10n.tr("acq.src.use.feed")) }
         if auto { parts.append(L10n.tr("acq.src.use.auto")) }
         if hand { parts.append(L10n.tr("acq.src.use.hand")) }
+        if onlyIfEmpty { parts.append(L10n.tr("acq.src.use.only.if.empty")) }
         return parts.isEmpty ? L10n.tr("acq.src.use.none") : parts.joined(separator: " · ")
     }
 
@@ -43,10 +44,8 @@ enum SourcesWords {
         case .gap: L10n.tr("acq.src.problem.gap")
         case .timeout: L10n.tr("acq.src.problem.timeout")
         case .proxy: L10n.tr("acq.src.problem.proxy")
-        case .siteUser: L10n.tr("acq.src.problem.site.user")
-        case .siteAgent: L10n.tr("acq.src.problem.site.agent")
         case .languages: L10n.tr("acq.src.problem.languages")
-        case .seedRatio: L10n.tr("acq.src.problem.seed.ratio")
+        case .seedRatio, .packRatio: L10n.tr("acq.src.problem.seed.ratio")
         case .seedHours, .packHours: L10n.tr("acq.src.problem.seed.hours")
         }
     }

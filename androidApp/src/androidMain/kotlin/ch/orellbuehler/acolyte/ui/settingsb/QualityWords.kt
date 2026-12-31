@@ -9,6 +9,7 @@ import ch.orellbuehler.acolyte.feature.quality.SettingsPickRuleProblem
 import ch.orellbuehler.acolyte.feature.quality.SettingsPickRuleUse
 import ch.orellbuehler.acolyte.feature.quality.SettingsPickRuleUsePart
 import ch.orellbuehler.acolyte.feature.quality.SettingsTraitChoice
+import ch.orellbuehler.acolyte.feature.quality.SettingsTraitCondition
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -48,6 +49,7 @@ fun qualityTraitRes(id: String): Int? =
         "web_dl" -> R.string.acq_q_trait_web_dl
         "upscaled" -> R.string.acq_q_trait_upscaled
         "dubbed_only" -> R.string.acq_q_trait_dubbed_only
+        "audio_description" -> R.string.acq_q_trait_audio_description
         "hardcoded_subs" -> R.string.acq_q_trait_hardcoded_subs
         "3d" -> R.string.acq_q_trait_3d
         "cam" -> R.string.acq_q_trait_cam
@@ -62,6 +64,8 @@ fun qualityTraitRes(id: String): Int? =
         "dts_audio" -> R.string.acq_q_trait_dts_audio
         "truehd_audio" -> R.string.acq_q_trait_truehd_audio
         "dv_no_fallback" -> R.string.acq_q_trait_dv_no_fallback
+        "sdr_4k" -> R.string.acq_q_trait_sdr_4k
+        "h264_4k" -> R.string.acq_q_trait_h264_4k
         "cd_source" -> R.string.acq_q_trait_cd_source
         "web_source" -> R.string.acq_q_trait_web_source
         "vinyl_source" -> R.string.acq_q_trait_vinyl_source
@@ -199,6 +203,7 @@ fun qualityMatchRes(match: String): Int? =
         "name" -> R.string.acq_q_ot_match_name
         "group" -> R.string.acq_q_ot_match_group
         "size" -> R.string.acq_q_ot_match_size
+        "specs" -> R.string.acq_q_ot_match_specs
         else -> null
     }
 
@@ -208,8 +213,95 @@ fun qualityMatchHintRes(match: String): Int? =
         "name" -> R.string.acq_q_ot_hint_name
         "group" -> R.string.acq_q_ot_hint_group
         "size" -> R.string.acq_q_ot_hint_size
+        "specs" -> R.string.acq_q_ot_hint_specs
         else -> null
     }
+
+@StringRes
+fun qualityConditionKindRes(kind: String): Int? =
+    when (kind) {
+        "name" -> R.string.acq_q_ot_c_name
+        "group" -> R.string.acq_q_ot_c_group
+        "language" -> R.string.acq_q_ot_c_language
+        "source" -> R.string.acq_q_ot_c_source
+        "resolution" -> R.string.acq_q_ot_c_resolution
+        "size" -> R.string.acq_q_ot_c_size
+        "release_type" -> R.string.acq_q_ot_c_release_type
+        "edition" -> R.string.acq_q_ot_c_edition
+        "year" -> R.string.acq_q_ot_c_year
+        "indexer_flag" -> R.string.acq_q_ot_c_indexer_flag
+        else -> null
+    }
+
+@StringRes
+private fun conditionValueRes(value: String): Int? =
+    when (value) {
+        "original" -> R.string.acq_q_ot_v_original
+        "any" -> R.string.acq_q_ot_v_any
+        "es-es" -> R.string.acq_q_ot_v_es_es
+        "es-419" -> R.string.acq_q_ot_v_es_419
+        "single" -> R.string.acq_q_ot_v_single
+        "multi" -> R.string.acq_q_ot_v_multi
+        "season_pack" -> R.string.acq_q_ot_v_season_pack
+        "freeleech" -> R.string.acq_q_ot_v_freeleech
+        "freeleech_75" -> R.string.acq_q_ot_v_freeleech_75
+        "halfleech" -> R.string.acq_q_ot_v_halfleech
+        "freeleech_25" -> R.string.acq_q_ot_v_freeleech_25
+        "double_upload" -> R.string.acq_q_ot_v_double_upload
+        "internal" -> R.string.acq_q_ot_v_internal
+        "scene" -> R.string.acq_q_ot_v_scene
+        "nuked" -> R.string.acq_q_ot_v_nuked
+        "subtitles" -> R.string.acq_q_ot_v_subtitles
+        "golden" -> R.string.acq_q_ot_v_golden
+        "approved" -> R.string.acq_q_ot_v_approved
+        "cam" -> R.string.acq_q_ot_v_cam
+        "telesync" -> R.string.acq_q_ot_v_telesync
+        "telecine" -> R.string.acq_q_ot_v_telecine
+        "workprint" -> R.string.acq_q_ot_v_workprint
+        "dvd" -> R.string.acq_q_ot_v_dvd
+        "tv" -> R.string.acq_q_ot_v_tv
+        "web_dl" -> R.string.acq_q_ot_v_web_dl
+        "web_rip" -> R.string.acq_q_ot_v_web_rip
+        "bluray" -> R.string.acq_q_ot_v_bluray
+        "remux" -> R.string.acq_q_ot_v_remux
+        "disc_image" -> R.string.acq_q_ot_v_disc_image
+        else -> null
+    }
+
+@Composable
+fun qualityConditionValue(
+    kind: String,
+    value: String,
+): String =
+    when (kind) {
+        "language" ->
+            if (value.startsWith("!")) {
+                stringResource(R.string.acq_q_ot_all_but, qualityConditionValue(kind, value.drop(1)))
+            } else {
+                qualityLabel(conditionValueRes(value) ?: qualityLanguageRes(value), value)
+            }
+        "resolution" -> "${value}p"
+        "source" -> value.split(',').map { qualityLabel(conditionValueRes(it), it) }.joinToString(", ")
+        "release_type", "indexer_flag" -> qualityLabel(conditionValueRes(value), value)
+        else -> value
+    }
+
+@Composable
+fun qualityConditionLine(row: SettingsTraitCondition): String {
+    val value =
+        when (row.kind) {
+            "size" ->
+                listOfNotNull(
+                    row.lo.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.acq_q_ot_size_over, it) },
+                    row.hi.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.acq_q_ot_size_up_to, it) },
+                ).joinToString(", ")
+            "year" -> "${row.lo}-${row.hi}"
+            else -> qualityConditionValue(row.kind, row.value)
+        }
+    val said = if (row.negate) stringResource(R.string.acq_q_ot_not_word, value) else value
+    val line = "${qualityLabel(qualityConditionKindRes(row.kind), row.kind)}: $said"
+    return if (row.required) "$line (${stringResource(R.string.acq_q_ot_must)})" else line
+}
 
 @StringRes
 fun qualitySpecKindRes(kind: String): Int? =
@@ -223,6 +315,7 @@ fun qualitySpecKindRes(kind: String): Int? =
         "language" -> R.string.acq_q_ot_kind_language
         "release_type" -> R.string.acq_q_ot_kind_release_type
         "year" -> R.string.acq_q_ot_kind_year
+        "indexer_flag" -> R.string.acq_q_ot_kind_indexer_flag
         else -> null
     }
 
@@ -258,6 +351,9 @@ fun qualityProblemRes(code: String): Int? =
         "terms_50" -> R.string.acq_q_err_terms_50
         "term_200" -> R.string.acq_q_err_term_200
         "size_range" -> R.string.acq_q_err_size_range
+        "conditions" -> R.string.acq_q_err_conditions
+        "spec_value" -> R.string.acq_q_err_spec_value
+        "spec_years" -> R.string.acq_q_err_spec_years
         "cannot_be_must" -> R.string.acq_q_err_cannot_be_must
         "cannot_be_keep" -> R.string.acq_q_err_cannot_be_keep
         "keep_never" -> R.string.acq_q_err_keep_never

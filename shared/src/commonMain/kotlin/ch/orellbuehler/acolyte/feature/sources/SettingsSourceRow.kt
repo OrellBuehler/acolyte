@@ -32,6 +32,7 @@ data class SettingsSourceRow(
     val feed: Boolean,
     val autoSearch: Boolean,
     val handSearch: Boolean,
+    val onlyIfEmpty: Boolean,
     val testing: Boolean,
     val busy: Boolean,
     val test: SettingsSourceOutcome?,
@@ -54,6 +55,7 @@ internal fun settingsSourceRow(
     test: SettingsSourceOutcome?,
     testing: Boolean,
     busy: Boolean,
+    sites: List<SettingsSourceBuiltIn> = emptyList(),
 ): SettingsSourceRow {
     val h = s.health
     val quiet = h.state == "working" || h.state == "disabled"
@@ -61,7 +63,7 @@ internal fun settingsSourceRow(
     return SettingsSourceRow(
         id = s.id,
         name = s.name,
-        formatLabel = SettingsSourcesLogic.formatLabel(s),
+        formatLabel = SettingsSourcesLogic.formatLabel(s, sites),
         format = s.format,
         protocolName = s.protocolName,
         priority = s.priority,
@@ -86,10 +88,28 @@ internal fun settingsSourceRow(
         feed = s.useFor.feed,
         autoSearch = s.useFor.autoSearch,
         handSearch = s.useFor.handSearch,
+        onlyIfEmpty = s.onlyIfEmpty && (s.useFor.autoSearch || s.useFor.handSearch),
         testing = testing,
         busy = busy,
         test = test,
     )
+}
+
+data class SettingsSourceSignInPrompt(
+    val id: Long,
+    val name: String,
+    val step: String = "",
+    val picture: String = "",
+    val asksCode: Boolean = false,
+    val failed: String = "",
+    val error: ApiError? = null,
+    val busy: Boolean = false,
+) {
+    val isOver: Boolean get() = step.isEmpty()
+
+    val pictureBase64: String get() = picture.substringAfter(";base64,", "")
+
+    val asksPicture: Boolean get() = !isOver && picture.isNotEmpty()
 }
 
 enum class SettingsSourcesNoticeKind {

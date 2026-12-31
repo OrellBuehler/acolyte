@@ -13,27 +13,36 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -153,14 +162,116 @@ private fun Filters(
             kinds.first { it.first == state.kind }.second,
             kinds,
         ) { model.run { setKind(it) } }
-        val titles =
-            listOf("0" to stringResource(R.string.library_subs_all_titles)) +
-                state.titles.map { it.id.toString() to stringResource(R.string.library_subs_title_option, it.name, it.count) }
-        Choice(
+        var pick by remember { mutableStateOf(false) }
+        ChoiceButton(
             stringResource(R.string.library_subs_movie_or_show),
-            titles.firstOrNull { it.first == state.titleId.toString() }?.second ?: titles.first().second,
-            titles,
-        ) { model.run { setTitle(it.toLongOrNull() ?: 0) } }
+            state.chosenName.ifEmpty { stringResource(R.string.library_subs_all_titles) },
+        ) {
+            pick = true
+            model.run { loadTitles() }
+        }
+        if (pick) {
+            TitlePickSheet(state, model) {
+                pick = false
+                model.presenter.setTitleQuery("")
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TitlePickSheet(
+    state: LibrarySubtitlesState,
+    model: SubtitlesModel,
+    onDismiss: () -> Unit,
+) {
+    val choose = { id: Long ->
+        onDismiss()
+        if (id != state.titleId) model.run { setTitle(id) }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        OutlinedTextField(
+            value = state.titleQuery,
+            onValueChange = { model.presenter.setTitleQuery(it) },
+            label = { Text(stringResource(R.string.library_subs_movie_or_show)) },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Screen, vertical = Spacing.Small),
+        )
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = Spacing.XLarge)) {
+            item {
+                TitleOption(stringResource(R.string.library_subs_all_titles), null, state.titleId == 0L) { choose(0) }
+            }
+            when {
+                state.titlesFailed ->
+                    item {
+                        Row(
+                            Modifier.padding(horizontal = Spacing.Screen),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.Small),
+                        ) {
+                            MutedText(stringResource(R.string.library_subs_titles_failed), Modifier.weight(1f))
+                            TextButton(onClick = { model.run { loadTitles() } }) { Text(stringResource(R.string.common_retry)) }
+                        }
+                    }
+                !state.titlesLoaded ->
+                    item { CircularProgressIndicator(Modifier.padding(Spacing.Screen).size(24.dp), strokeWidth = 2.dp) }
+                state.titleMatches.isEmpty() ->
+                    item {
+                        MutedText(stringResource(R.string.library_subs_nothing_matches), Modifier.padding(horizontal = Spacing.Screen))
+                    }
+                else -> {
+                    items(state.titleMatches, key = { it.id }) { title ->
+                        TitleOption(
+                            if (title.year > 0) stringResource(R.string.library_subs_title_year, title.name, title.year) else title.name,
+                            title.count,
+                            title.id == state.titleId,
+                        ) { choose(title.id) }
+                    }
+                    if (state.moreTitles) {
+                        item {
+                            MutedText(
+                                stringResource(R.string.library_subs_type_more, LibrarySubtitlesState.TITLE_MATCHES),
+                                Modifier.padding(horizontal = Spacing.Screen, vertical = Spacing.Small),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TitleOption(
+    name: String,
+    count: Int?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(name) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+                if (count != null) MutedText(count.toString())
+                if (selected) Icon(Icons.Rounded.Check, contentDescription = null)
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.selectable(selected = selected, onClick = onClick),
+    )
+}
+
+@Composable
+private fun ChoiceButton(
+    label: String,
+    current: String,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(onClick = onClick) {
+        Text(current, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(Icons.Rounded.ExpandMore, contentDescription = label, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -173,10 +284,7 @@ private fun Choice(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { open = true }) {
-            Text(current, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(Icons.Rounded.ExpandMore, contentDescription = label, modifier = Modifier.size(18.dp))
-        }
+        ChoiceButton(label, current) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (id, text) ->
                 DropdownMenuItem(text = { Text(text) }, onClick = {

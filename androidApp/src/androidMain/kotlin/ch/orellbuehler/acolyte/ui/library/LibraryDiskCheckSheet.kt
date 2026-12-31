@@ -51,6 +51,7 @@ internal fun LibraryDiskCheckSheet(
         viewModel(key = "disk-check-$folderId") { PresenterViewModel(sdk.libraryDiskCheck(folderId, name)) { load() } }
     val state by model.presenter.state.collectAsStateWithLifecycle()
     var confirmRemove by remember { mutableStateOf(false) }
+    var confirmLook by remember { mutableStateOf(false) }
     val blocked = state.blocked
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(
@@ -81,6 +82,7 @@ internal fun LibraryDiskCheckSheet(
                         state.mountedConfirmed,
                         { model.presenter.confirmMounted(it) },
                         { confirmRemove = true },
+                        { confirmLook = true },
                     )
             }
             item {
@@ -90,6 +92,20 @@ internal fun LibraryDiskCheckSheet(
             }
             state.notice?.let { notice -> item { NoticeLine(notice) { model.presenter.dismissNotice(notice.seq) } } }
         }
+    }
+    if (confirmLook) {
+        AlertDialog(
+            onDismissRequest = { confirmLook = false },
+            title = { Text(stringResource(R.string.library_disk_look_again)) },
+            text = { Text(stringResource(R.string.library_disk_look_again_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmLook = false
+                    model.run { lookAgain() }
+                }) { Text(stringResource(R.string.library_disk_look_again)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmLook = false }) { Text(stringResource(R.string.library_cancel)) } },
+        )
     }
     if (confirmRemove) {
         AlertDialog(
@@ -114,6 +130,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.report(
     mounted: Boolean,
     onMounted: (Boolean) -> Unit,
     onRemove: () -> Unit,
+    onLookAgain: () -> Unit,
 ) {
     item {
         MutedText(stringResource(R.string.library_disk_checked, state.checked))
@@ -124,7 +141,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.report(
         item { Text(stringResource(R.string.library_disk_clean)) }
         return
     }
-    if (state.atRisk) {
+    if (state.asksMounted) {
         item {
             Text(
                 stringResource(if (state.empty) R.string.library_disk_empty else R.string.library_disk_mostly_gone),
@@ -156,6 +173,19 @@ private fun androidx.compose.foundation.lazy.LazyListScope.report(
             }
         }
     }
+    if (state.stillMissing.isNotEmpty()) {
+        item { Text(stringResource(R.string.library_disk_still_head), style = MaterialTheme.typography.titleSmall) }
+        items(state.stillMissing, key = { "still-${it.fileId}" }) { FileLine(it) }
+        if (state.stillMissingMore > 0) item { MutedText(stringResource(R.string.library_disk_more, state.stillMissingMore)) }
+        item {
+            OutlinedButton(onClick = onLookAgain, enabled = !state.busy && !state.stillBlocked) {
+                Text(stringResource(R.string.library_disk_look_again))
+            }
+        }
+    }
+    if (state.stillLeft > 0) {
+        item { MutedText(stringResource(R.string.library_disk_still_left, state.stillLeft)) }
+    }
     if (state.titles.isNotEmpty()) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,7 +208,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.report(
         }
         if (state.titlesMore > 0) item { MutedText(stringResource(R.string.library_disk_more, state.titlesMore)) }
         item {
-            OutlinedButton(onClick = onRemove, enabled = !state.busy && !blocked && state.picked.isNotEmpty()) {
+            OutlinedButton(onClick = onRemove, enabled = !state.busy && !state.stillBlocked && state.picked.isNotEmpty()) {
                 Text(stringResource(R.string.library_disk_remove), color = MaterialTheme.colorScheme.error)
             }
         }
@@ -202,6 +232,7 @@ private fun NoticeLine(
         when (notice.kind) {
             DiskNoticeKind.MARKED_MISSING -> Text(pluralStringResource(R.plurals.library_disk_marked_missing, notice.count, notice.count))
             DiskNoticeKind.MARKED_FOUND -> Text(pluralStringResource(R.plurals.library_disk_marked_found, notice.count, notice.count))
+            DiskNoticeKind.LOOKING_AGAIN -> Text(stringResource(R.string.library_disk_looking_again, notice.count))
             DiskNoticeKind.REMOVED -> Text(pluralStringResource(R.plurals.library_disk_removed, notice.count, notice.count))
             DiskNoticeKind.FAILED -> {
                 Text(stringResource(R.string.library_disk_failed), color = MaterialTheme.colorScheme.error)

@@ -259,7 +259,7 @@ struct MusicLibraryTrackRow: View {
                     .foregroundStyle(Theme.textMuted)
             }
             if !track.stateLabel.isEmpty {
-                StatusChip(text: track.stateLabel, tone: track.tone)
+                StatusChip(text: MusicText.trackState(track), tone: track.tone)
             }
             if info.canManage && track.slotId > 0 { searchButton }
         }

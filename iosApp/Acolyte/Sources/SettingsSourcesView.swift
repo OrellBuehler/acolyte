@@ -114,9 +114,6 @@ struct SettingsSourcesView: View {
                     Text(L10n.tr("acq.src.lead"))
                         .font(.footnote)
                         .foregroundStyle(Theme.textMuted)
-                    Text(L10n.tr("acq.src.built.in"))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.textMuted)
                 }
                 if let error = info.load.error {
                     Section { NoticeBanner(text: error.localized) }
@@ -246,6 +243,9 @@ struct SourceRowView: View {
         if row.showUntil, let until = SourcesWords.pausedUntil(row.until) {
             Text(until).font(.footnote).foregroundStyle(Theme.textMuted)
         }
+        if row.format == "site" {
+            Text(L10n.tr("acq.src.site.web")).font(.footnote).foregroundStyle(Theme.textMuted)
+        }
         if row.isDisabled {
             Text(L10n.tr("acq.src.paused.by.you")).font(.footnote).foregroundStyle(Theme.textMuted)
         }
@@ -285,7 +285,9 @@ struct SourceRowView: View {
                     Button(L10n.tr(row.isDisabled ? "acq.src.resume" : "acq.src.pause")) { store.setPaused(row.id, !row.isDisabled) }
                         .disabled(row.busy)
                     Button(L10n.tr("acq.src.health")) { onHealth() }
-                    Button(L10n.tr("acq.src.change")) { store.startChange(row.id) }
+                    if row.format != "site" {
+                        Button(L10n.tr("acq.src.change")) { store.startChange(row.id) }
+                    }
                     Button(L10n.tr("acq.src.remove"), role: .destructive) { onRemove() }
                         .disabled(row.busy)
                 } label: {

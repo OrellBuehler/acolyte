@@ -188,7 +188,7 @@ class SignInSiloDiscreetTest {
             val me = Me(id = 1, name = "ann", role = "owner", hasPassword = false, authMethod = "silo")
             val account = Account.from(BASE, SignInMethod.MEDIA_SERVER, AccountSnapshot(me, Parts(listOf(PartView(part = "movies")))))
             val gate = ReauthGate({ _, _ -> null }, { account })
-            val keys = AccountKeysPresenter(server.api(), gate, false)
+            val keys = AccountKeysPresenter(server.api(), { account }, gate)
             val job = async { keys.revoke(AccountKey(id = 4, label = "x")) }
             assertEquals(ReauthMode.SIGN_IN_AGAIN, gate.state.first { it.visible }.mode)
             gate.cancel()

@@ -595,6 +595,7 @@ extension Mapping {
             comingUp: s.comingUp.map { u in
                 ComingUpInfo(
                     id: u.key,
+                    titleId: u.titleId,
                     tmdb: u.tmdb,
                     kind: u.kind,
                     name: u.name,

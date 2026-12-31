@@ -4,6 +4,7 @@ import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.feature.account.ReauthGate
 import ch.orellbuehler.acolyte.feature.move.MoveBadge
 import ch.orellbuehler.acolyte.feature.move.MoveDialog
+import ch.orellbuehler.acolyte.feature.move.MoveDownloaderPhase
 import ch.orellbuehler.acolyte.feature.move.MoveItemRow
 import ch.orellbuehler.acolyte.feature.move.MoveItemsList
 import ch.orellbuehler.acolyte.feature.move.MoveListKind
@@ -23,6 +24,8 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -178,6 +181,111 @@ class MovePresenterTest {
                     .orEmpty()
                     .contains("[9]"),
             )
+        }
+
+    @Test
+    fun broughtDownloadersStayPausedUntilResumed() =
+        runTest(UnconfinedTestDispatcher()) {
+            val server = baseServer()
+            server.json(
+                "POST",
+                "/api/v1/migrate/read",
+                """{"snapshot":{"id":9,"kind":"sonarr","address":"http://sonarr:8989"}}""",
+                201,
+            )
+            server.json(
+                "POST",
+                "/api/v1/migrate/downloaders",
+                """{"downloaders":[{"id":5,"app":"sonarr","name":"qb","kind":"qbittorrent","needs":"password"},
+                    {"id":6,"app":"sonarr","name":"sab","kind":"sabnzbd"},{"id":7,"app":"sonarr","name":"nzb","kind":"nzbget"}]}""",
+            )
+            server.json("POST", "/api/v1/downloaders/5/test", """{"ok":false,"text":"refused the key or password"}""")
+            server.json("POST", "/api/v1/downloaders/6/test", """{"ok":true,"text":"Works","health":{"state":"paused"}}""")
+            server.json("POST", "/api/v1/downloaders/7/test", """{"ok":true,"text":"Works","health":{"state":"ok"}}""")
+            server.json("POST", "/api/v1/downloaders/6/resume", """{"id":6,"name":"sab","health":{"state":"ok"}}""")
+            val presenter = presenter(server)
+            presenter.load()
+            backgroundScope.launch { presenter.watch() }
+            assertTrue(presenter.read(MoveReadForm("sonarr", "sonarr:8989", key = "abc")))
+            presenter.state.first { s -> s.brought.size == 3 && s.brought.none { it.phase == MoveDownloaderPhase.CHECKING } }
+
+            fun phases() =
+                presenter.state.value.brought
+                    .map { it.phase }
+            assertEquals(listOf(MoveDownloaderPhase.FAILED, MoveDownloaderPhase.PAUSED, MoveDownloaderPhase.WORKING), phases())
+            assertTrue(server.requests.none { it.path.endsWith("/resume") })
+            presenter.resumeDownloader(7)
+            assertTrue(server.requests.none { it.path.endsWith("/resume") })
+            presenter.resumeDownloader(6)
+            assertEquals(listOf(MoveDownloaderPhase.FAILED, MoveDownloaderPhase.WORKING, MoveDownloaderPhase.WORKING), phases())
+        }
+
+    @Test
+    fun theDoneStepListsOnlyThisImportsPausedDownloaders() =
+        runTest(UnconfinedTestDispatcher()) {
+            val server = baseServer()
+            server.json(
+                "GET",
+                "/api/v1/migrate/moves/7",
+                """{"move":{"id":7,"state":"done","snapshots":[3],"report":{"counts":{"created":1},"lines":[
+                    {"group":"downloaders","key":"downloader:http://qb:8080","name":"qb","result":"created"},
+                    {"group":"downloaders","key":"downloader:http://sab:8080","name":"sab","result":"already","detail":"imported before"},
+                    {"group":"downloaders","key":"downloader:http://own:1","name":"own","result":"already","detail":"already here"}]}},"progress":1}""",
+            )
+            server.json(
+                "GET",
+                "/api/v1/downloaders",
+                """{"downloaders":[{"id":5,"name":"qb","url":"http://qb:8080","health":{"state":"paused"}},
+                    {"id":6,"name":"sab","url":"http://sab:8080","health":{"state":"ok"}},
+                    {"id":8,"name":"own","url":"http://own:1","health":{"state":"paused"}}]}""",
+            )
+            server.json("POST", "/api/v1/downloaders/5/test", """{"ok":true,"health":{"state":"paused"}}""")
+            server.json("POST", "/api/v1/downloaders/5/resume", """{"error":"down"}""", 502)
+            val presenter = presenter(server)
+            presenter.load()
+            backgroundScope.launch { presenter.watch() }
+            presenter.openMove(7)
+            presenter.state.first { s ->
+                s.run
+                    ?.downloaders
+                    ?.singleOrNull()
+                    ?.phase == MoveDownloaderPhase.PAUSED
+            }
+            val run = assertNotNull(presenter.state.value.run)
+            assertEquals(listOf("qb"), run.downloaders.map { it.name })
+            assertTrue(run.needsYou)
+            presenter.resumeDownloader(5)
+            val row =
+                presenter.state.value.run
+                    ?.downloaders
+                    ?.single()
+            assertEquals(MoveDownloaderPhase.PAUSED, row?.phase)
+            assertNotNull(row?.problem)
+        }
+
+    @Test
+    fun onlyTheOwnerIsAskedAboutOwnersAndAdmins() =
+        runTest {
+            suspend fun people(role: Role): Pair<Int, String> {
+                val server = chooseServer()
+                val presenter = presenter(server, role)
+                presenter.load()
+                presenter.enter(SettingsMoveStep.CHOOSE)
+                presenter.runPlan()
+                presenter.runDry()
+                val sent =
+                    server.requests
+                        .last { it.path.endsWith("/dry-run") }
+                        .body
+                        .orEmpty()
+                return presenter.state.value.choose.people.size to sent
+            }
+            val (ownerRows, ownerSent) = people(Role.OWNER)
+            assertEquals(1, ownerRows)
+            assertTrue(ownerSent.contains("\"person:seerr:1\":\"owner\""))
+            val (adminRows, adminSent) = people(Role.ADMIN)
+            assertEquals(0, adminRows)
+            assertFalse(adminSent.contains("person:seerr:1"))
         }
 
     @Test

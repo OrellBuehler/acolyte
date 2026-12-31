@@ -43,6 +43,7 @@ data class SettingsTraitSpec(
     val name: String,
     val kind: String,
     val negate: Boolean,
+    val condition: SettingsTraitCondition = SettingsTraitCondition(),
 )
 
 data class SettingsTraitRow(
@@ -66,11 +67,15 @@ data class SettingsTraitSheet(
     val terms: String = "",
     val over: String = "",
     val upTo: String = "",
+    val conditions: List<SettingsTraitCondition> = listOf(SettingsTraitCondition()),
+    val badCondition: Int = -1,
     val tried: Boolean = false,
     val busy: Boolean = false,
     val problems: List<SettingsPickRuleProblem> = emptyList(),
     val formError: ApiError? = null,
 ) {
+    val canAddCondition: Boolean get() = conditions.size < SettingsTraitConditions.MAX
+
     fun problem(field: String): SettingsPickRuleProblem? = problems.firstOrNull { it.field == field }
 }
 
@@ -238,6 +243,7 @@ class SettingsPickRulesPresenter internal constructor(
                             terms = if (row.match == "size") "" else row.terms.joinToString("\n"),
                             over = row.over,
                             upTo = row.upTo,
+                            conditions = row.specs.map { it.condition }.ifEmpty { listOf(SettingsTraitCondition()) },
                         )
                     },
             )
@@ -256,13 +262,68 @@ class SettingsPickRulesPresenter internal constructor(
 
     fun setTraitUpTo(text: String) = editSheet { it.copy(upTo = sizeText(text)) }
 
+    fun setConditionKind(
+        index: Int,
+        kind: String,
+    ) = editCondition(index) {
+        if (kind in SettingsTraitConditions.kinds && kind != it.kind) {
+            SettingsTraitConditions.blank(kind).copy(negate = it.negate, required = it.required)
+        } else {
+            it
+        }
+    }
+
+    fun setConditionValue(
+        index: Int,
+        text: String,
+    ) = editCondition(index) { it.copy(value = text.take(200)) }
+
+    fun setConditionLow(
+        index: Int,
+        text: String,
+    ) = editCondition(index) { it.copy(lo = endText(it, text)) }
+
+    fun setConditionHigh(
+        index: Int,
+        text: String,
+    ) = editCondition(index) { it.copy(hi = endText(it, text)) }
+
+    fun setConditionNot(
+        index: Int,
+        on: Boolean,
+    ) = editCondition(index) { it.copy(negate = on) }
+
+    fun setConditionMust(
+        index: Int,
+        on: Boolean,
+    ) = editCondition(index) { it.copy(required = on) }
+
+    fun addCondition() = editSheet { if (it.canAddCondition) it.copy(conditions = it.conditions + SettingsTraitCondition()) else it }
+
+    fun removeCondition(index: Int) =
+        editSheet { sheet ->
+            if (sheet.conditions.size > 1) sheet.copy(conditions = sheet.conditions.filterIndexed { i, _ -> i != index }) else sheet
+        }
+
+    private fun endText(
+        row: SettingsTraitCondition,
+        text: String,
+    ): String = if (row.kind == "year") intText(text, signed = false).take(4) else sizeText(text)
+
+    private fun editCondition(
+        index: Int,
+        transform: (SettingsTraitCondition) -> SettingsTraitCondition,
+    ) = editSheet { sheet ->
+        sheet.copy(conditions = sheet.conditions.mapIndexed { i, row -> if (i == index) transform(row) else row })
+    }
+
     suspend fun saveTrait() {
         val sheet = mutableState.value.traitSheet ?: return
         if (sheet.busy) return
         val terms = ownTerms(sheet.terms)
-        val problems = checkTrait(sheet, terms)
-        if (problems.isNotEmpty()) {
-            mutableState.update { it.copy(traitSheet = sheet.copy(tried = true, problems = problems, formError = null)) }
+        val checked = sheet.copy(tried = true).checked()
+        if (checked.problems.isNotEmpty()) {
+            mutableState.update { it.copy(traitSheet = checked.copy(formError = null)) }
             return
         }
         mutableState.update { it.copy(traitSheet = sheet.copy(tried = true, busy = true, problems = emptyList(), formError = null)) }
@@ -270,7 +331,12 @@ class SettingsPickRulesPresenter internal constructor(
             OwnTraitInput(
                 sheet.name.trim(),
                 sheet.match,
-                if (sheet.match == "size") listOf(sizeTerm(sheet.over, sheet.upTo)) else terms,
+                when (sheet.match) {
+                    "size" -> listOf(sizeTerm(sheet.over, sheet.upTo))
+                    "specs" -> emptyList()
+                    else -> terms
+                },
+                if (sheet.match == "specs") sheet.conditions.map(SettingsTraitConditions::toSpec) else null,
             )
         val result =
             if (sheet.id == 0L) {
@@ -377,20 +443,30 @@ class SettingsPickRulesPresenter internal constructor(
         mutableState.update { s ->
             val sheet = s.traitSheet ?: return@update s
             val next = transform(sheet)
-            s.copy(traitSheet = next.copy(problems = if (next.tried) checkTrait(next, ownTerms(next.terms)) else emptyList()))
+            s.copy(traitSheet = if (next.tried) next.checked() else next.copy(problems = emptyList(), badCondition = -1))
         }
 
     private fun editCheck(transform: (SettingsNameCheckState) -> SettingsNameCheckState) =
         mutableState.update { it.copy(check = transform(it.check)) }
 
     private companion object {
-        val MATCHES = listOf("name", "group", "size")
-        val TRAIT_FIELDS = listOf("name", "terms", "match")
+        val MATCHES = listOf("name", "group", "size", "specs")
+        val TRAIT_FIELDS = listOf("name", "terms", "match", "specs")
     }
 }
 
 private fun OwnTrait.toRow(): SettingsTraitRow =
-    SettingsTraitRow(id, name, match, terms, source, app, specs.map { SettingsTraitSpec(it.name, it.kind, it.negate) })
+    SettingsTraitRow(
+        id,
+        name,
+        match,
+        terms,
+        source,
+        app,
+        specs.map {
+            SettingsTraitSpec(it.name, it.kind, it.negate, SettingsTraitConditions.of(it))
+        },
+    )
 
 internal fun ownTerms(text: String): List<String> = text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
 
@@ -425,6 +501,12 @@ internal fun intText(
     return out.toString().take(12)
 }
 
+private fun SettingsTraitSheet.checked(): SettingsTraitSheet =
+    copy(
+        problems = checkTrait(this, ownTerms(terms)),
+        badCondition = if (match == "specs") SettingsTraitConditions.problem(conditions)?.first ?: -1 else -1,
+    )
+
 private fun checkTrait(
     sheet: SettingsTraitSheet,
     terms: List<String>,
@@ -436,12 +518,10 @@ private fun checkTrait(
     } else if (n.length > 60) {
         out += SettingsPickRuleProblem("name", "name_60")
     }
-    if (sheet.match == "size") {
-        val lo = if (sheet.over.isBlank()) 0.0 else gbOf(sheet.over)
-        val hi = if (sheet.upTo.isBlank()) 0.0 else gbOf(sheet.upTo)
-        if (lo == null || hi == null || lo < 0 || hi < 0 || (lo == 0.0 && hi == 0.0) || (hi > 0 && hi <= lo)) {
-            out += SettingsPickRuleProblem("terms", "size_range")
-        }
+    if (sheet.match == "specs") {
+        SettingsTraitConditions.problem(sheet.conditions)?.let { out += SettingsPickRuleProblem("specs", it.second) }
+    } else if (sheet.match == "size") {
+        if (sizeRangeWrong(sheet.over, sheet.upTo)) out += SettingsPickRuleProblem("terms", "size_range")
     } else if (terms.isEmpty()) {
         out += SettingsPickRuleProblem("terms", "terms_min")
     } else if (terms.size > 50) {

@@ -100,7 +100,7 @@ data class AskCounts(
     val processing: Int = 0,
     val done: Int = 0,
     val failed: Int = 0,
-    @SerialName("turned_down") val turnedDown: Int = 0,
+    @SerialName("turned_down") val turnedDown: Int? = null,
 )
 
 @Serializable
@@ -297,17 +297,4 @@ data class AskableAlbum(
     @SerialName("release_date") val releaseDate: String = "",
     val kept: Boolean = false,
     @SerialName("left_out") val leftOut: Boolean = false,
-)
-
-@Serializable
-data class AskTitleSeason(
-    val number: Int = 0,
-    val aired: Int = 0,
-    @SerialName("in_library") val inLibrary: Int = 0,
-    @SerialName("keep_up_to_date") val keepUpToDate: Boolean = false,
-)
-
-@Serializable
-data class AskTitleSeasons(
-    val seasons: List<AskTitleSeason> = emptyList(),
 )

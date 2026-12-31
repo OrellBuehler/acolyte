@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acq_mv_g_collections">Filmsammlungen</string>
+    <string name="acq_mv_also_collections">Filmsammlungen</string>
+    <string name="library_import_tidy_why_no_movie">Sieht nach Trailer, Sample oder Extra aus, und der Film dazu liegt hier nicht als lose Datei</string>
+</resources>

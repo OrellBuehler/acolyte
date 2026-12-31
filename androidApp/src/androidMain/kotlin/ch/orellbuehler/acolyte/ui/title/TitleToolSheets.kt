@@ -357,9 +357,17 @@ fun RenameContent(
                 step.subtitles.forEach { sub ->
                     Text(
                         if (sub.to.isNotBlank()) {
-                            stringResource(R.string.title_rename_subtitle, sub.from, sub.to)
+                            stringResource(
+                                if (sub.sound) R.string.library_rename_sound_moves else R.string.title_rename_subtitle,
+                                sub.from,
+                                sub.to,
+                            )
                         } else {
-                            stringResource(R.string.title_rename_subtitle_stays, sub.from, sub.skip)
+                            stringResource(
+                                if (sub.sound) R.string.library_rename_sound_stays else R.string.title_rename_subtitle_stays,
+                                sub.from,
+                                sub.skip,
+                            )
                         },
                         style = MaterialTheme.typography.bodySmall,
                     )

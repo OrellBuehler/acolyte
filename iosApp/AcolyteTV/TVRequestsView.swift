@@ -46,7 +46,7 @@ struct TVRequestsView: View {
             Button(L10n.format("requests.approve.n", info.waitingToApprove)) { store.approveAll() }
             Button(L10n.tr("common.cancel"), role: .cancel) {}
         } message: {
-            if info.isCut { Text(L10n.tr("requests.approve.all.cut")) }
+            if info.isCut, info.filtersOn == 0 { Text(L10n.tr("requests.approve.all.cut")) }
         }
         .screenshotFocus($focus, id: info.canApproveAll ? "bulk" : info.shown.first.map { String($0.id) }, screen: "requests")
         .onChange(of: focus) { _, new in
@@ -102,7 +102,7 @@ struct TVRequestsView: View {
                 kindChips
                 stageChips
                 bulkActions
-                if info.shown.isEmpty {
+                if info.shown.isEmpty, !info.isCut {
                     calm
                 }
                 LazyVGrid(columns: Theme.TV.thumbColumns, alignment: .leading, spacing: Theme.TV.gutter) {

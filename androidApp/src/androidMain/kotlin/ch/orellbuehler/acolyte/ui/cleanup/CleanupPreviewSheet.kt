@@ -94,6 +94,7 @@ fun CleanupPreviewSheet(
                                 modifier = Modifier.padding(horizontal = Spacing.Screen),
                             )
                         }
+                        if (preview.unread) item(key = "unread") { NoticeBanner(stringResource(R.string.cleanup_unread)) }
                         if (preview.tooWide) item(key = "wide") { NoticeBanner(stringResource(R.string.cleanup_too_wide)) }
                         if (turnOn != null) {
                             item(key = "turn-on") {

@@ -62,7 +62,13 @@ extension Mapping {
             test: downloaderTest(r.test),
             helpURL: r.helpUrl.isEmpty ? nil : URL(string: r.helpUrl),
             pending: r.pending.map {
-                DownloaderAttemptInfo(id: $0.id, releaseId: $0.releaseId, slotId: $0.slotId, createdAt: Format.date(iso: $0.createdAt))
+                DownloaderAttemptInfo(
+                    id: $0.id,
+                    releaseId: $0.releaseId,
+                    slotId: $0.slotId,
+                    releaseName: $0.releaseName,
+                    createdAt: Format.date(iso: $0.createdAt)
+                )
             },
             attemptError: error(r.attemptError),
             abandoning: r.abandoning
@@ -108,6 +114,7 @@ extension Mapping {
             clearFinished: f.clearFinished,
             seeding: DownloaderSeedingKind(rawValue: key(f.seedingFields)) ?? .nothing,
             clearsFinished: f.clearsFinished,
+            asksOwnOnly: f.asksOwnOnly,
             canSave: f.canSave,
             canFetchKey: f.canFetchKey,
             keyPageURL: URL(string: f.keyPageUrl),
@@ -164,6 +171,7 @@ extension Mapping {
             (.failDangerous, SettingsDownloaderSwitch.failDangerous), (.replaceVanished, SettingsDownloaderSwitch.replaceVanished),
             (.tryNext, SettingsDownloaderSwitch.tryNext), (.autoDownloads, SettingsDownloaderSwitch.autoDownloads),
             (.removeStalled, SettingsDownloaderSwitch.removeStalled), (.autoImport, SettingsDownloaderSwitch.autoImport),
+            (.leaveInClient, SettingsDownloaderSwitch.leaveInClient), (.packEpisodes, SettingsDownloaderSwitch.packEpisodes),
         ]
     }
 
@@ -172,6 +180,7 @@ extension Mapping {
             (.stalledAfter, SettingsDownloaderNumber.stalledAfter), (.stalledAct, SettingsDownloaderNumber.stalledAct),
             (.spacing, SettingsDownloaderNumber.spacing), (.deadMinutes, SettingsDownloaderNumber.deadMinutes),
             (.crawlKbps, SettingsDownloaderNumber.crawlKbps), (.crawlHours, SettingsDownloaderNumber.crawlHours),
+            (.waitOther, SettingsDownloaderNumber.waitOther),
         ]
     }
 
@@ -194,6 +203,13 @@ extension Mapping {
             showFailedNothing: s.showFailedNothing,
             failedNothingWaits: s.failedNothingWaits,
             showRemoveStalled: s.showRemoveStalled,
+            showFailDangerous: s.showFailDangerous,
+            asksInClient: s.asksInClient,
+            afterRemove: DownloaderReleaseKind(rawValue: key(s.afterRemove)) ?? .keep,
+            showPrefer: s.showPrefer,
+            prefer: DownloaderPreferKind(rawValue: key(s.prefer)) ?? .either,
+            showWaitOther: s.showWaitOther,
+            showPackEpisodes: s.showPackEpisodes,
             dirty: s.dirty,
             canSave: s.canSave,
             saving: s.saving,
@@ -205,6 +221,22 @@ extension Mapping {
 
     static func kotlinSwitch(_ k: DownloaderSwitchKind) -> SettingsDownloaderSwitch {
         downloaderSwitches.first { $0.0 == k }?.1 ?? SettingsDownloaderSwitch.removeFailed
+    }
+
+    static func kotlinRelease(_ k: DownloaderReleaseKind) -> SettingsDownloaderRelease {
+        switch k {
+        case .search: SettingsDownloaderRelease.search
+        case .block: SettingsDownloaderRelease.block
+        case .keep: SettingsDownloaderRelease.keep
+        }
+    }
+
+    static func kotlinPrefer(_ k: DownloaderPreferKind) -> SettingsDownloaderPrefer {
+        switch k {
+        case .either: SettingsDownloaderPrefer.either
+        case .usenet: SettingsDownloaderPrefer.usenet
+        case .torrent: SettingsDownloaderPrefer.torrent
+        }
     }
 
     static func kotlinNumber(_ k: DownloaderNumberKind) -> SettingsDownloaderNumber {

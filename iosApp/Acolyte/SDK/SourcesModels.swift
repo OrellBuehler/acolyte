@@ -54,25 +54,21 @@ enum SourceProblemKind: String, Hashable, Sendable {
     case gap
     case timeout
     case proxy
-    case siteUser = "siteuser"
-    case siteAgent = "siteagent"
     case languages
     case seedRatio = "seedratio"
     case seedHours = "seedhours"
     case packHours = "packhours"
+    case packRatio = "packratio"
 }
 
 enum SourceKeyKindInfo: String, Hashable, Sendable {
     case none
     case apiKey = "apikey"
-    case passkey
-    case cookie
 }
 
 enum SourceAddressHintKind: String, Hashable, Sendable {
     case feed
     case rss
-    case site
 }
 
 enum SourceCheckWordKind: String, Hashable, Sendable {
@@ -144,6 +140,7 @@ struct SourceRowInfo: Hashable, Sendable, Identifiable {
     let feed: Bool
     let autoSearch: Bool
     let handSearch: Bool
+    let onlyIfEmpty: Bool
     let testing: Bool
     let busy: Bool
     let test: SourceOutcomeInfo?
@@ -159,26 +156,26 @@ struct SourceDownloaderInfo: Hashable, Sendable, Identifiable {
     let protocolName: String
 }
 
-struct SourceSiteInfo: Hashable, Sendable, Identifiable {
-    let id: String
-    let name: String
-}
-
 struct SourceFormInfo: Hashable, Sendable {
     var id: Int64
     var isNew: Bool
     var name: String
     var format: String
     var site: String
+    var namedSite: String
     var siteUser: String
     var siteLogin: String
     var siteAgent: String
+    var siteSecret: String
     var protocolName: String
     var url: String
     var apiKey: String
     var feed: Bool
     var autoSearch: Bool
     var handSearch: Bool
+    var onlyIfEmpty: Bool
+    var freeleechOnly: Bool
+    var grabsPerWindow: Int
     var kinds: [String]
     var minSeeders: String
     var priority: String
@@ -189,6 +186,7 @@ struct SourceFormInfo: Hashable, Sendable {
     var seedRatio: String
     var seedHours: String
     var packHours: String
+    var packRatio: String
     var allowLocalNetwork: Bool
     var proxy: String
     var proxyPassword: String
@@ -201,14 +199,10 @@ struct SourceFormInfo: Hashable, Sendable {
     var originalProtocol: String
     var originalDownloaderId: Int64
     var hadSeedGoal: Bool
-    var isSite: Bool
     var isRss: Bool
-    var showSiteFormat: Bool
-    var formatLocked: Bool
-    var siteLocked: Bool
-    var showLoginChoice: Bool
-    var showUser: Bool
-    var showAgent: Bool
+    var keyLabel: String
+    var keyHint: String
+    var showFreeleech: Bool
     var showProtocol: Bool
     var showSearchUse: Bool
     var showSeeders: Bool
@@ -216,7 +210,6 @@ struct SourceFormInfo: Hashable, Sendable {
     var sendProtocol: String
     var keyKind: SourceKeyKindInfo
     var addressHint: SourceAddressHintKind
-    var newestListWorks: Bool
     var canSave: Bool
     var problems: [SourceProblemKind]
 

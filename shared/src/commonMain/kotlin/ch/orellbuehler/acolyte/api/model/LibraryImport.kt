@@ -346,6 +346,8 @@ data class SearchTitle(
     val show: SearchShowInfo? = null,
     val artist: SearchArtistInfo? = null,
 ) {
-    val tmdb: String
-        get() = ((ids as? JsonObject)?.get("tmdb") as? JsonPrimitive)?.contentOrNull.orEmpty()
+    val sourceIds: Map<String, String>
+        get() = (ids as? JsonObject).orEmpty().mapValues { (_, id) -> (id as? JsonPrimitive)?.contentOrNull.orEmpty() }
+
+    val tmdb: String get() = sourceIds["tmdb"].orEmpty()
 }

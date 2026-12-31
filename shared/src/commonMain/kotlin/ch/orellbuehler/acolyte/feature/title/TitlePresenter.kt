@@ -17,17 +17,20 @@ import ch.orellbuehler.acolyte.api.model.FileChoice
 import ch.orellbuehler.acolyte.api.model.HeldBetterCopy
 import ch.orellbuehler.acolyte.api.model.HideBody
 import ch.orellbuehler.acolyte.api.model.JobIds
-import ch.orellbuehler.acolyte.api.model.KeepBody
 import ch.orellbuehler.acolyte.api.model.LookupMovie
 import ch.orellbuehler.acolyte.api.model.LookupShow
 import ch.orellbuehler.acolyte.api.model.OwnedEpisode
 import ch.orellbuehler.acolyte.api.model.OwnedTitle
 import ch.orellbuehler.acolyte.api.model.RestoreRequest
 import ch.orellbuehler.acolyte.api.model.SearchBody
+import ch.orellbuehler.acolyte.api.model.SeasonBody
 import ch.orellbuehler.acolyte.api.model.TitleCard
 import ch.orellbuehler.acolyte.api.model.TitleChange
+import ch.orellbuehler.acolyte.api.model.TitleExtras
+import ch.orellbuehler.acolyte.api.model.TitleMoreFrom
 import ch.orellbuehler.acolyte.api.model.TitleMove
 import ch.orellbuehler.acolyte.api.model.TitleRelease
+import ch.orellbuehler.acolyte.api.model.TitleWiki
 import ch.orellbuehler.acolyte.api.model.VersionAudioChange
 import ch.orellbuehler.acolyte.api.model.VersionInput
 import ch.orellbuehler.acolyte.api.model.WatchedMark
@@ -36,6 +39,8 @@ import ch.orellbuehler.acolyte.api.onSuccess
 import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
+import ch.orellbuehler.acolyte.feature.library.ChangeMatchPresenter
+import ch.orellbuehler.acolyte.feature.library.trustedTmdb
 import ch.orellbuehler.acolyte.live.LiveEvent
 import ch.orellbuehler.acolyte.session.Account
 import kotlinx.coroutines.async
@@ -108,19 +113,12 @@ class TitlePresenter internal constructor(
     }
 
     private fun adoptOwned(owned: OwnedTitle) {
-        val tmdb =
-            owned.tmdbId.takeIf { id ->
-                id.all { it.isDigit() } &&
-                    id.isNotEmpty() &&
-                    id != owned.ids["tvdb"] &&
-                    id != owned.ids["tvmaze"]
-            }
         mutableState.update {
             it.copy(
                 owned = owned,
                 ownedError = null,
                 kind = if (owned.kind == "show") "show" else "movie",
-                tmdb = tmdb.orEmpty(),
+                tmdb = trustedTmdb(owned.kind, owned.ids),
                 access = TitleAccess.of(account, owned.kind),
             )
         }
@@ -471,7 +469,7 @@ class TitlePresenter internal constructor(
                 }
             }
             for ((number, on) in TitleLibraryLogic.seasonKeepSteps(show, keep)) {
-                val result = api.result(TitleEndpoints.keepSeason, KeepBody(on), "id" to owned.id, "number" to number)
+                val result = api.result(TitleEndpoints.keepSeason, SeasonBody(keepUpToDate = on), "id" to owned.id, "number" to number)
                 if (result is ApiResult.Failed) {
                     say(feedback.failed(result.error))
                     return@busy
@@ -686,7 +684,7 @@ class TitlePresenter internal constructor(
         val show = owned.show ?: return
         busy("seasons") {
             for ((number, keep) in TitleLogic.seasonKeepPlan(show.seasons, pick)) {
-                val result = api.result(TitleEndpoints.keepSeason, KeepBody(keep), "id" to owned.id, "number" to number)
+                val result = api.result(TitleEndpoints.keepSeason, SeasonBody(keepUpToDate = keep), "id" to owned.id, "number" to number)
                 if (result is ApiResult.Failed) {
                     say(feedback.failed(result.error))
                     return@busy
@@ -1141,6 +1139,39 @@ class TitlePresenter internal constructor(
         return RelinkPresenter(api, s.ownedId, versionId, version?.label.orEmpty(), version?.folderPath.orEmpty()) {
             say(feedback.next(FeedbackKind.RELINKED))
             reloadOwned()
+        }
+    }
+
+    fun changeMatch(): ChangeMatchPresenter {
+        val s = current
+        return ChangeMatchPresenter(
+            api,
+            s.ownedId,
+            s.kind,
+            s.owned?.providerName?.ifBlank { null } ?: s.owned?.name.orEmpty(),
+            s.owned?.year ?: 0,
+            s.owned
+                ?.show
+                ?.detailsSource
+                .orEmpty(),
+        ) { name ->
+            say(feedback.next(FeedbackKind.MATCH_CHANGED, name))
+            mutableState.update {
+                it.copy(
+                    tmdb = "",
+                    libraryId = it.ownedId,
+                    details = null,
+                    movie = null,
+                    show = null,
+                    extras = TitleExtras(),
+                    wiki = TitleWiki(),
+                    moreFrom = TitleMoreFrom(),
+                    lead = emptyList(),
+                    choicesLoaded = false,
+                    filesRev = it.filesRev + 1,
+                )
+            }
+            refresh()
         }
     }
 

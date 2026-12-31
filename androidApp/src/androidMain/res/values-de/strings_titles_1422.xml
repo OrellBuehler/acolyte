@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_needs_server">Dafür braucht dein Server HolyArrs %1$s oder neuer.</string>
+    <string name="match_title">Zuordnung ändern</string>
+    <string name="match_search">Name oder ID des richtigen Titels</string>
+    <string name="match_note_movie">Wähle den richtigen Film. Deine Dateien, Kopien und Einstellungen bleiben, und keine Datei wird verschoben.</string>
+    <string name="match_note_show">Wähle die richtige Serie. Deine Einstellungen bleiben, keine Datei wird verschoben, und jede Datei kommt zur gleichen Staffel- und Episodennummer.</string>
+    <string name="match_note_artist">Wähle den richtigen Künstler. Deine Einstellungen bleiben, keine Datei wird verschoben, und die Dateien werden den Alben des neuen Künstlers zugeordnet.</string>
+    <string name="match_artist_hint">Den richtigen Künstler wählen, wenn dieser nicht stimmt</string>
+    <string name="match_now">Aktuell zugeordnet</string>
+    <string name="match_done">Jetzt %1$s zugeordnet</string>
+    <string name="title_season_file_missing">Fehlende Dateien: %1$d</string>
+    <string name="season_names_label">Suchnamen</string>
+    <string name="season_names_change">Ändern</string>
+    <string name="season_names_from">%1$s (ab %2$d)</string>
+    <string name="season_names_name">Name %1$d</string>
+    <string name="season_names_first">Erste Nummer</string>
+    <string name="season_names_hint">Namen, die Releases für diese Staffel verwenden, zum Beispiel ein Handlungsbogen. Läuft einer über zwei Staffeln, trag den Namen bei beiden ein und gib der späteren Staffel die Nummer, bei der sie beginnt. Höchstens 3.</string>
+    <string name="season_names_bad">Höchstens 3 Namen mit je höchstens 6 Wörtern. Ein Name darf nicht nur eine Nummer wie \"Season 2\" und nicht der Name der Serie sein. Hat eine andere Staffel den gleichen Namen, braucht die spätere eine höhere erste Nummer.</string>
+    <string name="title_release_files_none_gone">Die Ergebnisse dieser Prüfung sind nicht mehr da. Such nochmals.</string>
+</resources>

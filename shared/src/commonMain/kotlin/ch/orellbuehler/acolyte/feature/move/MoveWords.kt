@@ -77,6 +77,7 @@ enum class MoveGroup {
     TITLES,
     NEVER_ADD,
     OUTSIDE_LISTS,
+    COLLECTIONS,
     DOWNLOADERS,
     TURNED_DOWN,
     NAMING,
@@ -250,6 +251,7 @@ object MoveVocabulary {
             "titles" -> MoveGroup.TITLES
             "never_add" -> MoveGroup.NEVER_ADD
             "outside_lists" -> MoveGroup.OUTSIDE_LISTS
+            "collections" -> MoveGroup.COLLECTIONS
             "downloaders" -> MoveGroup.DOWNLOADERS
             "turned_down" -> MoveGroup.TURNED_DOWN
             "naming" -> MoveGroup.NAMING

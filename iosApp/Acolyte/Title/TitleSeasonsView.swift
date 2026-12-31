@@ -122,7 +122,7 @@ private struct SeasonRowView: View {
                         let number = season.number
                         store.run { await $0.searchSeason(number) }
                     }
-                    .disabled(season.missing == 0)
+                    .disabled(!season.searchable)
                     Button(L10n.format("title.choose.release.season", season.number)) { store.openReleases(.season, season: season.number) }
                     Button(L10n.format("title.season.tools", season.number)) { store.open(.seasonTools(season.number)) }
                 } label: {
@@ -153,6 +153,7 @@ private struct SeasonRowView: View {
         var out: [String] = []
         if season.downloading > 0 { out.append(L10n.format("title.season.downloading", season.downloading)) }
         if season.failed > 0 { out.append(L10n.format("title.season.failed.count", season.failed)) }
+        if season.fileMissing > 0 { out.append(L10n.format("title.season.file.missing", season.fileMissing)) }
         if info.versions.count > 1 {
             for copy in season.copies { out.append(L10n.format("titlepage.version.copy.counts", copy.label, copy.inLibrary, season.episodes)) }
         }
@@ -226,7 +227,7 @@ struct EpisodeRowView: View {
                             if finale { Text(L10n.tr("title.finale")).font(.caption.weight(.semibold)).foregroundStyle(Theme.accentText) }
                         }
                         if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(Theme.textMuted).lineLimit(1) }
-                        if info.access.manage && episode.slotState == "chosen" && !episode.reason.isEmpty {
+                        if info.access.manage && (episode.slotState == "chosen" || episode.slotState == "held") && !episode.reason.isEmpty {
                             Text(episode.reason).font(.footnote).foregroundStyle(Theme.waitText).lineLimit(2)
                         }
                         HStack(spacing: 6) {
@@ -263,11 +264,12 @@ struct EpisodeRowView: View {
     }
 
     private var tone: ToneKind {
+        if episode.fileMissing { return .fail }
         switch episode.tone {
-        case .have: .ok
-        case .downloading: .info
-        case .failed: .fail
-        case .missing: .idle
+        case .have: return .ok
+        case .downloading: return .info
+        case .failed: return .fail
+        case .missing: return .idle
         }
     }
 
@@ -282,6 +284,7 @@ struct EpisodeRowView: View {
     }
 
     private var status: String {
+        if episode.fileMissing { return L10n.tr("library.state.missing.file") }
         if let file = episode.file { return file.epQuality.isEmpty ? L10n.tr("title.state.in.library") : file.epQuality }
         if episode.notAired { return L10n.tr("title.not.out.yet") }
         return episode.stateLabel.isEmpty ? L10n.tr("title.missing") : episode.stateLabel
@@ -321,9 +324,10 @@ struct EpisodeSheetView: View {
             }
             if e.tone != .have {
                 Section {
-                    Text(e.stateLabel.isEmpty ? L10n.tr("title.missing") : e.stateLabel).font(.subheadline.weight(.semibold))
+                    Text(e.fileMissing ? L10n.tr("library.state.missing.file") : (e.stateLabel.isEmpty ? L10n.tr("title.missing") : e.stateLabel))
+                        .font(.subheadline.weight(.semibold))
                     if state.manage && !state.chosenWhy.isEmpty { Text(state.chosenWhy).font(.footnote) }
-                    if state.manage && !state.downloading && e.slotId != nil {
+                    if state.manage && !state.downloading && state.mayLook && e.slotId != nil {
                         Button(L10n.tr("title.look.for.it")) { store.run { await $0.lookFor() } }.disabled(state.busy)
                     }
                 }
@@ -387,6 +391,13 @@ struct SeasonToolsView: View {
             .pickerStyle(.segmented)
             switch tab {
             case 0:
+                if store.info.episodeGroupId.isEmpty {
+                    SeasonNamesRow(
+                        season: season,
+                        names: store.info.ownedSeasons.first { $0.number == season }?.searchNames ?? [],
+                        store: seasons
+                    )
+                }
                 let all = state.seasons[season]?.episodes ?? []
                 let files = all.filter { $0.file != nil }
                 Text(L10n.format("title.tools.summary", state.filesCount[season] ?? 0, all.count, TitleText.bytes(state.filesSize[season] ?? 0)))

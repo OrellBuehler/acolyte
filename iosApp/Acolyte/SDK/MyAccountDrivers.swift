@@ -412,3 +412,46 @@ final class PeopleDriver: @unchecked Sendable, ReauthHosting {
         presenter.state.value.users.first { $0.id == id }
     }
 }
+
+final class MyKeysDriver: @unchecked Sendable, ReauthHosting {
+    private let presenter: AccountKeysPresenter
+
+    let reauth: ReauthDriver
+
+    init(presenter: AccountKeysPresenter) {
+        self.presenter = presenter
+        reauth = ReauthDriver(gate: presenter.reauth)
+    }
+
+    func watch(deliver: @MainActor @Sendable (MyKeysInfo) -> Void) async {
+        for await state in presenter.state {
+            let mapped = Mapping.myKeys(state)
+            await deliver(mapped)
+        }
+    }
+
+    func load() async {
+        do { try await presenter.load() } catch {}
+    }
+
+    func refresh() async {
+        do { try await presenter.refresh() } catch {}
+    }
+
+    func make(_ label: String, _ scope: MyKeyScopeKind) async {
+        do { try await presenter.make(label: label, scope: Mapping.keyScope(scope)) } catch {}
+    }
+
+    func revoke(_ id: Int64) async {
+        guard let key = presenter.state.value.keys.first(where: { $0.id == id }) else { return }
+        do { try await presenter.revoke(key: key) } catch {}
+    }
+
+    func dismissMade() {
+        presenter.dismissMade()
+    }
+
+    func consume() {
+        presenter.consume()
+    }
+}

@@ -1,12 +1,15 @@
 package ch.orellbuehler.acolyte.feature.title
 
 import ch.orellbuehler.acolyte.api.Api
+import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiResult
 import ch.orellbuehler.acolyte.api.LibraryEndpoints
 import ch.orellbuehler.acolyte.api.TitleEndpoints
 import ch.orellbuehler.acolyte.api.TitleSupportEndpoints
 import ch.orellbuehler.acolyte.api.model.KeepBody
 import ch.orellbuehler.acolyte.api.model.OwnedEpisode
+import ch.orellbuehler.acolyte.api.model.SeasonBody
+import ch.orellbuehler.acolyte.api.model.SeasonSearchName
 import ch.orellbuehler.acolyte.api.model.TitleEvent
 import ch.orellbuehler.acolyte.api.onFailure
 import ch.orellbuehler.acolyte.api.onSuccess
@@ -23,6 +26,12 @@ data class SeasonEpisodes(
     val episodes: List<OwnedEpisode> = emptyList(),
 )
 
+enum class SeasonNamesProblem {
+    BAD,
+    UNSUPPORTED,
+    FAILED,
+}
+
 data class ShowSeasonsState(
     val manage: Boolean = false,
     val open: Set<Int> = emptySet(),
@@ -35,6 +44,10 @@ data class ShowSeasonsState(
     val historyLoaded: Boolean = false,
     val feedback: Feedback? = null,
     val version: Long = 0,
+    val namesBusy: Boolean = false,
+    val namesProblem: SeasonNamesProblem? = null,
+    val namesError: ApiError? = null,
+    val namesSaved: Int = 0,
 ) {
     val loaded: List<SeasonEpisodes> get() = seasons.values.toList()
 
@@ -51,16 +64,17 @@ data class ShowSeasonsState(
 
     val belowCount: Int get() = seasons.values.sumOf { s -> s.episodes.count { below(it) } }
 
-    private fun below(e: OwnedEpisode): Boolean = e.slots.any { (it.file != null || it.fileId > 0) && !it.goodEnough }
+    private fun below(e: OwnedEpisode): Boolean = e.slots.any { !it.lost && (it.file != null || it.fileId > 0) && !it.goodEnough }
 
-    fun seasonFiles(season: Int): List<OwnedEpisode> = seasons[season]?.episodes.orEmpty().filter { e -> e.slots.any { it.file != null } }
+    fun seasonFiles(season: Int): List<OwnedEpisode> =
+        seasons[season]?.episodes.orEmpty().filter { e -> e.slots.any { it.shownFile != null } }
 
     fun seasonHistory(season: Int): List<TitleEvent> {
         val code = "S" + season.toString().padStart(2, '0') + "E"
         return history.filter { it.episode.startsWith(code, ignoreCase = true) }
     }
 
-    fun seasonSize(season: Int): Long = seasonFiles(season).sumOf { e -> e.slots.sumOf { it.file?.size ?: 0 } }
+    fun seasonSize(season: Int): Long = seasonFiles(season).sumOf { e -> e.slots.sumOf { it.shownFile?.size ?: 0 } }
 }
 
 class ShowSeasonsPresenter internal constructor(
@@ -153,11 +167,42 @@ class ShowSeasonsPresenter internal constructor(
     ) {
         busy("season-$season") {
             api
-                .result(TitleEndpoints.keepSeason, KeepBody(keep), "id" to titleId, "number" to season)
+                .result(TitleEndpoints.keepSeason, SeasonBody(keepUpToDate = keep), "id" to titleId, "number" to season)
                 .onFailure { say(feedback.failed(it)) }
         }
         if (season in mutableState.value.seasons) load(season)
         onChanged()
+    }
+
+    fun clearNamesProblem() = mutableState.update { it.copy(namesProblem = null, namesError = null) }
+
+    suspend fun saveNames(
+        season: Int,
+        names: List<SeasonSearchName>,
+    ): Boolean {
+        if (mutableState.value.namesBusy) return false
+        clearNamesProblem()
+        mutableState.update { it.copy(namesBusy = true) }
+        val clean =
+            names.filter { it.name.isNotBlank() }.map { n -> SeasonSearchName(n.name.trim(), n.first?.takeIf { it > 0 }) }
+        val result = api.result(TitleEndpoints.keepSeason, SeasonBody(otherNames = clean), "id" to titleId, "number" to season)
+        val error = (result as? ApiResult.Failed)?.error
+        mutableState.update {
+            it.copy(
+                namesBusy = false,
+                namesSaved = if (error == null) it.namesSaved + 1 else it.namesSaved,
+                namesError = error,
+                namesProblem =
+                    when {
+                        error == null -> null
+                        error.status != 400 -> SeasonNamesProblem.FAILED
+                        "keep_up_to_date" in error.message -> SeasonNamesProblem.UNSUPPORTED
+                        else -> SeasonNamesProblem.BAD
+                    },
+            )
+        }
+        if (error == null) onChanged()
+        return error == null
     }
 
     suspend fun keepEpisode(

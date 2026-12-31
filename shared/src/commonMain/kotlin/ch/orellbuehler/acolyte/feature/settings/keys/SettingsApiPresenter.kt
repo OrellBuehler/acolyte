@@ -10,12 +10,14 @@ import ch.orellbuehler.acolyte.api.SettingsKeysAddresses
 import ch.orellbuehler.acolyte.api.SettingsKeysEndpoints
 import ch.orellbuehler.acolyte.api.model.AccountKey
 import ch.orellbuehler.acolyte.api.model.AccountKeyMake
+import ch.orellbuehler.acolyte.api.model.AccountKeys
 import ch.orellbuehler.acolyte.api.model.SettingsKeysOldApp
 import ch.orellbuehler.acolyte.api.model.SettingsKeysOldAppChange
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.account.ReauthGate
 import ch.orellbuehler.acolyte.session.Account
+import ch.orellbuehler.acolyte.session.Role
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +32,7 @@ data class SettingsApiState(
     val allowed: Boolean = true,
     val baseAddress: String = "",
     val openApiAddress: String = "",
+    val onlyMine: Boolean = false,
     val keys: List<AccountKey> = emptyList(),
     val keysError: ApiError? = null,
     val fresh: SettingsKeysFresh? = null,
@@ -42,7 +45,7 @@ data class SettingsApiState(
     val seerrFresh: SettingsSeerrFresh? = null,
     val notice: SettingsKeysNotice? = null,
 ) {
-    val keysNeedPassword: Boolean get() = keysError?.code == ApiErrorCode.FORBIDDEN
+    val keysNeedPassword: Boolean get() = keysError?.code == ApiErrorCode.FORBIDDEN || keysError?.code == ApiErrorCode.REAUTH
 
     val labelMax: Int get() = SettingsKeysLogic.LABEL_MAX
 }
@@ -75,15 +78,25 @@ class SettingsApiPresenter internal constructor(
                 it.copy(
                     status = it.status.started(),
                     allowed = true,
+                    onlyMine = me.role != Role.OWNER,
                     baseAddress = SettingsKeysAddresses.api(me.serverUrl),
                     openApiAddress = SettingsKeysAddresses.openApi(me.serverUrl),
                 )
             }
             coroutineScope {
                 val oldApp = async { api.result(SettingsKeysEndpoints.oldApp) }
-                val keys = api.result(PeopleEndpoints.keys)
+                val keys =
+                    if (me.role == Role.OWNER) {
+                        reauth.guard { api.result(PeopleEndpoints.keys) }
+                    } else {
+                        ApiResult.Ok(AccountKeys())
+                    }
                 val seerr = oldApp.await()
-                val keysHard = (keys as? ApiResult.Failed)?.error?.takeIf { it.code != ApiErrorCode.FORBIDDEN }
+                val keysHard =
+                    (keys as? ApiResult.Failed)?.error?.takeIf {
+                        it.code != ApiErrorCode.FORBIDDEN &&
+                            it.code != ApiErrorCode.REAUTH
+                    }
                 val seerrHard = (seerr as? ApiResult.Failed)?.error?.takeIf { it.code != ApiErrorCode.NOT_FOUND }
                 when (keys) {
                     is ApiResult.Ok -> mutableState.update { it.copy(keys = keys.value.keys, keysError = null) }

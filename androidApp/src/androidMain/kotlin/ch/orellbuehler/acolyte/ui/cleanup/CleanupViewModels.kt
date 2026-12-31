@@ -45,6 +45,8 @@ class CleanupRulesViewModel(
 
     fun setLastWatched(text: String) = presenter.setLastWatched(text)
 
+    fun setCollection(name: String) = presenter.setCollection(name)
+
     fun setAddedUnwatched(text: String) = presenter.setAddedUnwatched(text)
 
     fun toggleAsker(id: Long) = presenter.toggleAsker(id)

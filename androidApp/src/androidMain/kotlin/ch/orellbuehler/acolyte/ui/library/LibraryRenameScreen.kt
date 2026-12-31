@@ -202,9 +202,17 @@ private fun RenameCard(row: RenameRow) {
                 row.subtitles.forEach { sub ->
                     MutedText(
                         if (sub.skip.isNotEmpty()) {
-                            stringResource(R.string.library_rename_sub_stays, sub.from, sub.skip)
+                            stringResource(
+                                if (sub.sound) R.string.library_rename_sound_stays else R.string.library_rename_sub_stays,
+                                sub.from,
+                                sub.skip,
+                            )
                         } else {
-                            stringResource(R.string.library_rename_sub_moves, sub.from, sub.to)
+                            stringResource(
+                                if (sub.sound) R.string.library_rename_sound_moves else R.string.library_rename_sub_moves,
+                                sub.from,
+                                sub.to,
+                            )
                         },
                     )
                 }

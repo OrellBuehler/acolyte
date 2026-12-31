@@ -146,9 +146,19 @@ struct StatusInAppCard: View {
                 L10n.tr("settings.status.inapp.check.on"),
                 isOn: Binding(get: { install.checkOn }, set: { store.setCheckOn($0) })
             )
-            .disabled(!canChange)
+            .disabled(!canChange || install.offline)
+            if install.offline {
+                hint(L10n.tr("settings.status.standing.offline"))
+            }
             if !info.canManageUpdates {
                 hint(L10n.tr("settings.status.inapp.users.only"))
+            }
+            if info.updateAvailable && !info.installMoving {
+                if !install.available {
+                    hint(L10n.tr("settings.status.inapp.pull.image"))
+                } else if !info.canManageUpdates {
+                    hint(L10n.tr("settings.status.inapp.ask.admin"))
+                }
             }
             if install.available {
                 modeControl
@@ -158,7 +168,7 @@ struct StatusInAppCard: View {
                 hint(install.fromUpdate ? L10n.tr("settings.status.inapp.from.update") : L10n.tr("settings.status.inapp.from.image"))
                 notes
                 progress
-                if info.installReady && info.canManageUpdates {
+                if info.installReady {
                     Text(L10n.format("settings.status.inapp.ready", install.ready))
                         .font(.callout)
                         .foregroundStyle(Theme.text)
@@ -167,7 +177,9 @@ struct StatusInAppCard: View {
                             .font(.callout)
                             .foregroundStyle(Theme.waitText)
                     }
-                    Button(L10n.tr("settings.status.inapp.update.now")) { store.installNow() }
+                }
+                if !info.installOffer.isEmpty && info.canManageUpdates {
+                    Button(L10n.format("settings.status.inapp.update.to", info.installOffer)) { store.askInstall() }
                         .buttonStyle(.borderedProminent)
                         .disabled(info.installBusy)
                 }
@@ -252,16 +264,73 @@ struct StatusInAppCard: View {
         case .downloading: progressLine(L10n.format("settings.status.inapp.downloading", install.progressVersion), failed: false)
         case .checking: progressLine(L10n.format("settings.status.inapp.checking", install.progressVersion), failed: false)
         case .waiting: progressLine(L10n.format("settings.status.inapp.waiting", install.progressMessage), failed: false)
-        case .copying: progressLine(L10n.tr("settings.status.inapp.copying"), failed: false)
-        case .restarting: progressLine(L10n.tr("settings.status.inapp.restarting"), failed: false)
-        case .failed: progressLine(L10n.format("settings.status.inapp.failed", install.progressMessage), failed: true)
+        case .copying:
+            progressLine(L10n.tr(install.back ? "settings.status.inapp.going.back" : "settings.status.inapp.copying"), failed: false)
+        case .restarting: progressLine(L10n.tr("settings.status.inapp.restarting.long"), failed: false)
+        case .failed:
+            progressLine(
+                L10n.format(install.back ? "settings.status.inapp.back.failed" : "settings.status.inapp.failed", install.progressMessage),
+                failed: true
+            )
         case .idle, .ready: EmptyView()
         }
     }
 
     private func progressLine(_ text: String, failed: Bool) -> some View {
-        Text(text)
-            .font(.callout)
-            .foregroundStyle(failed ? Theme.waitText : Theme.text)
+        VStack(alignment: .leading, spacing: Theme.Spacing.small) {
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(failed ? Theme.waitText : Theme.text)
+            if install.phase == .downloading && install.progressPercent >= 0 {
+                ProgressView(value: Double(install.progressPercent), total: 100)
+            } else if !failed {
+                ProgressView()
+            }
+        }
+    }
+}
+
+struct StatusInstallPromptModifier: ViewModifier {
+    let prompt: StatusInstallPromptInfo?
+    let store: HealthStore
+
+    func body(content: Content) -> some View {
+        content.alert(
+            title,
+            isPresented: Binding(get: { prompt != nil }, set: { shown in if !shown { store.closePrompt() } }),
+            presenting: prompt
+        ) { value in
+            Button(
+                value.ask == .goBack ? L10n.tr("settings.status.inapp.back.button") : L10n.tr("settings.status.inapp.update.now"),
+                role: value.ask == .goBack ? .destructive : nil
+            ) {
+                store.acceptPrompt()
+            }
+            Button(L10n.tr("common.cancel"), role: .cancel) { store.closePrompt() }
+        } message: { value in
+            Text(message(value))
+        }
+    }
+
+    private var title: String {
+        guard let prompt else { return "" }
+        if prompt.ask == .goBack { return L10n.format("settings.status.inapp.go.back", prompt.version) }
+        return L10n.format("settings.status.inapp.update.to", prompt.version)
+    }
+
+    private func message(_ prompt: StatusInstallPromptInfo) -> String {
+        let oneWay = L10n.tr("settings.status.inapp.one.way")
+        switch prompt.ask {
+        case .oneWay: return oneWay
+        case .goBack:
+            let when = prompt.dataFrom?.formatted(date: .abbreviated, time: .shortened) ?? ""
+            return L10n.format("settings.status.inapp.ask.back", prompt.version, when)
+        case .update:
+            var lines = [L10n.format("settings.status.inapp.ask.update", prompt.version)]
+            if prompt.skipped == .chosen { lines.append(L10n.format("settings.status.inapp.ask.left", prompt.version)) }
+            if prompt.skipped == .failed { lines.append(L10n.format("settings.status.inapp.ask.failed", prompt.version)) }
+            if prompt.oneWay { lines.append(oneWay) }
+            return lines.joined(separator: "\n\n")
+        }
     }
 }

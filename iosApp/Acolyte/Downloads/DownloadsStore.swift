@@ -146,8 +146,8 @@ final class DownloadsStore {
         driver.removePlan(keys: keys)
     }
 
-    func remove(keys: [String], deleteFiles: Bool, turnDown: Bool, searchAgain: Bool) async -> [String] {
-        await driver.remove(keys: keys, deleteFiles: deleteFiles, turnDown: turnDown, searchAgain: searchAgain)
+    func remove(keys: [String], deleteFiles: Bool, turnDown: Bool, searchAgain: Bool, leave: Bool) async -> [String] {
+        await driver.remove(keys: keys, deleteFiles: deleteFiles, turnDown: turnDown, searchAgain: searchAgain, leave: leave)
     }
 
     func loadClients() async {

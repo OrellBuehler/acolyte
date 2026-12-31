@@ -78,12 +78,20 @@ final class SettingsMediaServersDriver: @unchecked Sendable, ReauthHosting {
         presenter.setOnDelete(on: on)
     }
 
-    func setPathFrom(_ text: String) {
-        presenter.setPathFrom(text: text)
+    func setPathFrom(_ index: Int, _ text: String) {
+        presenter.setPathFrom(index: Int32(index), text: text)
     }
 
-    func setPathTo(_ text: String) {
-        presenter.setPathTo(text: text)
+    func setPathTo(_ index: Int, _ text: String) {
+        presenter.setPathTo(index: Int32(index), text: text)
+    }
+
+    func addPath() {
+        presenter.addPath()
+    }
+
+    func removePath(_ index: Int) {
+        presenter.removePath(index: Int32(index))
     }
 
     func setAllowLocalNetwork(_ on: Bool) {

@@ -19,6 +19,7 @@ import ch.orellbuehler.acolyte.ui.nav.DiscoverHiddenRoute
 import ch.orellbuehler.acolyte.ui.nav.DiscoverStatsRoute
 import ch.orellbuehler.acolyte.ui.nav.PersonRoute
 import ch.orellbuehler.acolyte.ui.nav.Routes
+import ch.orellbuehler.acolyte.ui.nav.TitleRoute
 import ch.orellbuehler.acolyte.ui.nav.destination
 
 @Composable
@@ -29,7 +30,7 @@ fun rememberDiscoverNav(
     remember(nav, account) {
         val tabs = account.tabs
         DiscoverNav(
-            openTitle = { kind, tmdb -> nav.navigate(Routes.title(kind, tmdb)) },
+            openTitle = { kind, tmdb, libraryId -> nav.navigate(TitleRoute(kind, tmdb, libraryId)) },
             ask = { kind, tmdb -> nav.navigate(Routes.ask(kind, tmdb)) },
             openPerson = { nav.navigate(Routes.person(it)) },
             openGenre = { type, genre -> nav.navigate(DiscoverGenreRoute(type.wire, genre)) },

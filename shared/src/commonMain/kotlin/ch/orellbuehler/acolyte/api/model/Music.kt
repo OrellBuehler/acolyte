@@ -364,6 +364,8 @@ data class MusicAlbumSummary(
     @SerialName("not_out_yet") val notOutYet: Int = 0,
     val state: String = "",
     val edition: Boolean = false,
+    @SerialName("file_missing") val fileMissing: Int = 0,
+    @SerialName("file_missing_kept") val fileMissingKept: Int = 0,
 )
 
 @Serializable
@@ -412,7 +414,10 @@ data class MusicTrackSlot(
     @SerialName("state_label") val stateLabel: String = "",
     val reason: String = "",
     @SerialName("file_id") val fileId: Long = 0,
-)
+    @SerialName("file_missing") val fileMissing: Boolean = false,
+) {
+    val gone: Boolean get() = fileMissing && state !in replacingStates
+}
 
 @Serializable
 data class MusicTrackView(

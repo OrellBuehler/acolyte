@@ -36,6 +36,13 @@ data class LibrarySubtitlesState(
     val offset: Int = 0,
     val limit: Int = PAGE,
     val titles: List<MissingTitle> = emptyList(),
+    val titleQuery: String = "",
+    val titleMatches: List<MissingTitle> = emptyList(),
+    val moreTitles: Boolean = false,
+    val titlesLoading: Boolean = false,
+    val titlesLoaded: Boolean = false,
+    val titlesFailed: Boolean = false,
+    val chosenName: String = "",
     val languages: List<SubtitleLanguage> = emptyList(),
     val language: String = "",
     val kind: String = "",
@@ -55,6 +62,7 @@ data class LibrarySubtitlesState(
 
     companion object {
         const val PAGE = 100
+        const val TITLE_MATCHES = 50
     }
 }
 
@@ -69,6 +77,7 @@ class LibrarySubtitlesPresenter internal constructor(
     private var busy: Set<Long> = emptySet()
     private var tracked: Set<Long> = emptySet()
     private var finished: Set<Long> = emptySet()
+    private var index: List<Pair<MissingTitle, String>> = emptyList()
 
     val state: StateFlow<LibrarySubtitlesState> = mutableState.asStateFlow()
 
@@ -94,11 +103,13 @@ class LibrarySubtitlesPresenter internal constructor(
                     "title" to current.titleId.takeIf { it > 0 },
                     "limit" to current.limit,
                     "offset" to current.offset,
+                    "titles" to "0",
                 )
             when (result) {
                 is ApiResult.Ok -> {
                     rows = result.value.missing
-                    mutableState.update { it.copy(status = LoadStatus.ready, total = result.value.total, titles = result.value.titles) }
+                    mutableState.update { it.copy(status = LoadStatus.ready, total = result.value.total) }
+                    nameChosen()
                 }
                 is ApiResult.Failed -> mutableState.update { it.copy(status = it.status.failed(result.error)) }
             }
@@ -128,8 +139,61 @@ class LibrarySubtitlesPresenter internal constructor(
     }
 
     suspend fun setTitle(id: Long) {
-        mutableState.update { it.copy(titleId = id, offset = 0) }
+        mutableState.update { it.copy(titleId = id, offset = 0, titleQuery = "", chosenName = "") }
+        matchTitles()
+        nameChosen()
         refresh()
+    }
+
+    suspend fun loadTitles() {
+        if (mutableState.value.titlesLoading) return
+        mutableState.update { it.copy(titlesLoading = true, titlesFailed = false) }
+        when (val result = api.result(LibraryEndpoints.missingSubtitles, "titles_only" to "1", "limit" to 1)) {
+            is ApiResult.Ok -> {
+                val titles = result.value.titles.sortedBy { LibraryLogic.titleKey(it.name) }
+                index = titles.map { it to LibraryLogic.titleKey(if (it.year > 0) "${it.name} ${it.year}" else it.name) }
+                mutableState.update { it.copy(titles = titles, titlesLoading = false, titlesLoaded = true) }
+                matchTitles()
+                nameChosen()
+            }
+            is ApiResult.Failed ->
+                mutableState.update { it.copy(titlesLoading = false, titlesFailed = !it.titlesLoaded) }
+        }
+    }
+
+    fun setTitleQuery(text: String) {
+        mutableState.update { it.copy(titleQuery = text) }
+        matchTitles()
+    }
+
+    private fun matchTitles() {
+        val words = LibraryLogic.titleKey(mutableState.value.titleQuery).split(' ').filter { it.isNotEmpty() }
+        val found =
+            index
+                .asSequence()
+                .filter { (_, key) -> words.all { it in key } }
+                .map { it.first }
+                .take(LibrarySubtitlesState.TITLE_MATCHES + 1)
+                .toList()
+        mutableState.update {
+            it.copy(
+                titleMatches = found.take(LibrarySubtitlesState.TITLE_MATCHES),
+                moreTitles = found.size > LibrarySubtitlesState.TITLE_MATCHES,
+            )
+        }
+    }
+
+    private fun nameChosen() {
+        mutableState.update { s ->
+            val listed = s.titles.firstOrNull { it.id == s.titleId }
+            val name =
+                when {
+                    s.titleId == 0L -> ""
+                    listed != null -> if (listed.year > 0) "${listed.name} (${listed.year})" else listed.name
+                    else -> rows.firstOrNull { it.titleId == s.titleId }?.title ?: s.chosenName
+                }
+            s.copy(chosenName = name)
+        }
     }
 
     suspend fun nextPage() {

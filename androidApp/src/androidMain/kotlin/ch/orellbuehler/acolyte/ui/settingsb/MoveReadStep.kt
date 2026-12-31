@@ -40,6 +40,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.Tone
+import ch.orellbuehler.acolyte.feature.move.MoveDownloaderPhase
+import ch.orellbuehler.acolyte.feature.move.MoveDownloaderRow
 import ch.orellbuehler.acolyte.feature.move.MoveReadForm
 import ch.orellbuehler.acolyte.feature.move.MoveReadRow
 import ch.orellbuehler.acolyte.feature.move.MoveVocabulary
@@ -104,23 +106,7 @@ fun MoveReadStep(
                     title = stringResource(R.string.acq_mv_brought_title),
                     subtitle = stringResource(R.string.acq_mv_brought_text),
                 ) {
-                    state.brought.forEach { b ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(b.name, style = MaterialTheme.typography.bodyLarge)
-                                Hint("${b.app} · ${b.kind}")
-                            }
-                            when (b.needs) {
-                                "key" -> StatusChip(stringResource(R.string.acq_mv_needs_key), Tone.WAIT)
-                                "password" -> StatusChip(stringResource(R.string.acq_mv_needs_password), Tone.WAIT)
-                                "token" -> StatusChip(stringResource(R.string.acq_mv_needs_token), Tone.WAIT)
-                                else -> StatusChip(stringResource(R.string.acq_mv_brought_ready), Tone.OK)
-                            }
-                        }
-                    }
-                    if (state.brought.any { it.needs.isNotEmpty() }) {
-                        OutlinedButton(onClick = onOpenDownloaders) { Text(stringResource(R.string.acq_mv_open_downloaders)) }
-                    }
+                    state.brought.forEach { MoveDownloaderRowView(it, viewModel::resumeDownloader, onOpenDownloaders) }
                 }
             }
         }
@@ -156,6 +142,41 @@ fun MoveReadStep(
                         TextButton(onClick = { showAll = true }) { Text(stringResource(R.string.acq_mv_show_all, state.moves.size)) }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MoveDownloaderRowView(
+    row: MoveDownloaderRow,
+    onResume: (Long) -> Unit,
+    onEdit: () -> Unit,
+) {
+    val failed = row.phase == MoveDownloaderPhase.FAILED
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+        Column(Modifier.weight(1f)) {
+            Text(row.name, style = MaterialTheme.typography.bodyLarge)
+            val about = listOf(row.app, row.kind).filter { it.isNotEmpty() }.joinToString(" · ")
+            if (about.isNotEmpty()) Hint(about)
+            row.problem?.takeIf { !failed || row.needs.isEmpty() }?.let { FailText(moveProblemText(it)) }
+        }
+        when (row.phase) {
+            MoveDownloaderPhase.CHECKING -> StatusChip(stringResource(R.string.acq_mv_checking), Tone.INFO)
+            MoveDownloaderPhase.PAUSED, MoveDownloaderPhase.RESUMING -> {
+                StatusChip(stringResource(R.string.acq_dl_state_paused), Tone.IDLE)
+                TextButton(onClick = { onResume(row.id) }, enabled = row.phase == MoveDownloaderPhase.PAUSED) {
+                    Text(stringResource(R.string.acq_dl_resume))
+                }
+            }
+            MoveDownloaderPhase.WORKING -> StatusChip(stringResource(R.string.acq_dl_state_working), Tone.OK)
+            MoveDownloaderPhase.FAILED -> {
+                when (row.needs) {
+                    "key" -> StatusChip(stringResource(R.string.acq_mv_needs_key), Tone.WAIT)
+                    "password" -> StatusChip(stringResource(R.string.acq_mv_needs_password), Tone.WAIT)
+                    "token" -> StatusChip(stringResource(R.string.acq_mv_needs_token), Tone.WAIT)
+                }
+                TextButton(onClick = onEdit) { Text(stringResource(R.string.acq_mv_edit)) }
             }
         }
     }

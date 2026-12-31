@@ -9,6 +9,7 @@ import ch.orellbuehler.acolyte.api.model.SettingsStatusAnswer
 import ch.orellbuehler.acolyte.api.model.SettingsStatusItem
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
+import ch.orellbuehler.acolyte.feature.account.ReauthGate
 import ch.orellbuehler.acolyte.feature.acquisition.SettingsNamingWordSet
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.FAILED_NOTHING_WAIT
 import ch.orellbuehler.acolyte.feature.acquisition.downloaders.SettingsDownloaderForm
@@ -46,7 +47,6 @@ import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusReason
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusRules
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceForm
 import ch.orellbuehler.acolyte.feature.sources.SettingsSourceProblem
-import ch.orellbuehler.acolyte.feature.sources.SettingsSourceSites
 import ch.orellbuehler.acolyte.session.Role
 import io.ktor.http.content.TextContent
 import kotlinx.coroutines.test.runTest
@@ -343,21 +343,6 @@ class Settings1332Test {
         assertTrue(torrentSource.copy(seedRatio = "1.5", seedHours = "24", packHours = "").problems().isEmpty())
     }
 
-    @Test
-    fun nyaaIsABuiltInSite() {
-        val nyaa = SettingsSourceSites.byId("nyaa")
-        assertEquals("Nyaa", nyaa?.name)
-        assertEquals("https://nyaa.si", nyaa?.url)
-        assertEquals(listOf("movie", "tv"), nyaa?.kinds)
-        assertFalse(nyaa?.needsUser ?: true)
-        assertTrue(
-            SettingsSourceSites.all
-                .map { it.id }
-                .toSet()
-                .size == SettingsSourceSites.all.size,
-        )
-    }
-
     private val ruleJson =
         SERVER_BODY
             .replace("\"never\":[\"sample\"]", "\"never\":[\"sample\",\"packed\"],\"keep\":[\"hevc\"]")
@@ -478,7 +463,7 @@ class Settings1332Test {
             )
             server.json("PUT", "/api/v1/library-folders/7", """{"id":7,"copies_expected":true}""")
             val api = server.api(server.client(listOf(FakeServer.SESSION), csrf = "token"))
-            val presenter = HealthPresenter(api, { downloadsAccount() }, { 0L })
+            val presenter = HealthPresenter(api, { downloadsAccount() }, ReauthGate({ _, _ -> null }, { downloadsAccount() }), { 0L })
             presenter.load()
             assertEquals(Phase.READY, presenter.state.value.status.phase)
             presenter.markCopiesExpected("library_folder:7")
@@ -521,7 +506,7 @@ class Settings1332Test {
                     """"message":"x"}],"worst":"warning"}""",
             )
             val api = server.api(server.client(listOf(FakeServer.SESSION), csrf = "token"))
-            val presenter = HealthPresenter(api, { downloadsAccount() }, { 0L })
+            val presenter = HealthPresenter(api, { downloadsAccount() }, ReauthGate({ _, _ -> null }, { downloadsAccount() }), { 0L })
             presenter.load()
             presenter.markCopiesExpected("library_folder:7")
             assertEquals(

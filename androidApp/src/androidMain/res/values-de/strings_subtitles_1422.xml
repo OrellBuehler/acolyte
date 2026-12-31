@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_subs_type_more">Zeigt die ersten %1$d. Tippe, um den Rest zu finden.</string>
+    <string name="library_subs_titles_failed">Die Filme und Serien konnten nicht geladen werden.</string>
+    <string name="library_subs_title_year">%1$s (%2$d)</string>
+</resources>

@@ -202,6 +202,7 @@ data class MissingTitle(
     val name: String = "",
     val kind: String = "",
     val count: Int = 0,
+    val year: Int = 0,
 )
 
 @Serializable
@@ -257,6 +258,7 @@ data class RenameSubtitle(
     val from: String = "",
     val to: String = "",
     val skip: String = "",
+    val sound: Boolean = false,
 )
 
 @Serializable

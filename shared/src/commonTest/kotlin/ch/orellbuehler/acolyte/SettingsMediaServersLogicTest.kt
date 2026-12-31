@@ -4,6 +4,7 @@ import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.feature.settings.mediaservers.SettingsMediaServersForm
 import ch.orellbuehler.acolyte.feature.settings.mediaservers.SettingsMediaServersLogic
+import ch.orellbuehler.acolyte.feature.settings.mediaservers.SettingsMediaServersPath
 import ch.orellbuehler.acolyte.feature.settings.mediaservers.SettingsMediaServersRow
 import ch.orellbuehler.acolyte.feature.settings.mediaservers.SettingsMediaServersTag
 import kotlin.test.Test
@@ -153,8 +154,7 @@ class SettingsMediaServersLogicTest {
                 onImport = true,
                 onRename = false,
                 onDelete = false,
-                pathFrom = "/data",
-                pathTo = "/media",
+                paths = listOf(SettingsMediaServersPath("/data", "/media")),
                 lastOkAt = "2026-01-02T03:04:05Z",
                 lastError = "",
                 countsOwned = true,
@@ -164,7 +164,6 @@ class SettingsMediaServersLogicTest {
             )
         assertTrue(base.showsLastChecked)
         assertFalse(base.showsLastError)
-        assertTrue(base.hasPathMap)
         assertTrue(base.canCountOwned)
         assertFalse(base.toldNothing)
         assertTrue(base.copy(lastError = "boom").showsLastError)
@@ -179,6 +178,37 @@ class SettingsMediaServersLogicTest {
     }
 
     @Test
+    fun pathPairsBeyondTheFirstGoToTheirOwnList() {
+        val form =
+            SettingsMediaServersForm(
+                kind = "jellyfin",
+                name = "J",
+                paths =
+                    listOf(
+                        SettingsMediaServersPath(),
+                        SettingsMediaServersPath(" /a ", "/b"),
+                        SettingsMediaServersPath("/c", "/d"),
+                    ),
+            )
+        val body = form.input()
+        assertEquals("/a", body.pathFrom)
+        assertEquals("/b", body.pathTo)
+        assertEquals(listOf("/c" to "/d"), body.extraPathMappings?.map { it.pathFrom to it.pathTo })
+        val one = form.copy(paths = listOf(SettingsMediaServersPath("/a", "/b")))
+        assertNull(one.input().extraPathMappings)
+        assertEquals(
+            0,
+            one
+                .copy(hadExtraPaths = true)
+                .input()
+                .extraPathMappings
+                ?.size,
+        )
+        assertTrue(one.canSave)
+        assertFalse(one.copy(paths = listOf(SettingsMediaServersPath("/a", " "))).canSave)
+    }
+
+    @Test
     fun formInputSendsOnlyWhatTheKindTakes() {
         val body =
             SettingsMediaServersForm(
@@ -188,8 +218,7 @@ class SettingsMediaServersLogicTest {
                 username = " ana ",
                 token = " pw ",
                 webUrl = "https://ignored",
-                pathFrom = "/a",
-                pathTo = "/b",
+                paths = listOf(SettingsMediaServersPath("/a", "/b"), SettingsMediaServersPath("/c", "/d")),
                 plainPassword = true,
             ).input()
         assertEquals("Music", body.name)
@@ -200,6 +229,7 @@ class SettingsMediaServersLogicTest {
         assertEquals("", body.webUrl)
         assertEquals("", body.pathFrom)
         assertEquals("", body.pathTo)
+        assertNull(body.extraPathMappings)
         assertEquals(true, body.plainPassword)
         assertNull(body.usePlexSignIn)
         val change =

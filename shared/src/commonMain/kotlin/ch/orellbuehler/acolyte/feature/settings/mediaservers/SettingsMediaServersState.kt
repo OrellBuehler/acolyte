@@ -3,6 +3,7 @@ package ch.orellbuehler.acolyte.feature.settings.mediaservers
 import ch.orellbuehler.acolyte.api.ApiError
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersInput
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersLabels
+import ch.orellbuehler.acolyte.api.model.SettingsMediaServersPathPair
 import ch.orellbuehler.acolyte.api.model.SettingsMediaServersTracks
 import ch.orellbuehler.acolyte.api.model.SubtitleLanguage
 import ch.orellbuehler.acolyte.feature.LoadStatus
@@ -47,6 +48,15 @@ data class SettingsMediaServersTag(
     ): String = SettingsMediaServersLogic.testLabel(text, app, extra, connected)
 }
 
+data class SettingsMediaServersPath(
+    val from: String = "",
+    val to: String = "",
+) {
+    val isBlank: Boolean get() = from.isBlank() && to.isBlank()
+
+    val isHalf: Boolean get() = !isBlank && (from.isBlank() || to.isBlank())
+}
+
 data class SettingsMediaServersRow(
     val id: Long,
     val name: String,
@@ -57,8 +67,7 @@ data class SettingsMediaServersRow(
     val onImport: Boolean,
     val onRename: Boolean,
     val onDelete: Boolean,
-    val pathFrom: String,
-    val pathTo: String,
+    val paths: List<SettingsMediaServersPath>,
     val lastOkAt: String,
     val lastError: String,
     val countsOwned: Boolean,
@@ -67,8 +76,6 @@ data class SettingsMediaServersRow(
     val busy: Boolean,
 ) {
     val toldNothing: Boolean get() = !onImport && !onRename && !onDelete
-
-    val hasPathMap: Boolean get() = pathFrom.isNotEmpty()
 
     val showsFailure: Boolean get() = tag?.ok == false
 
@@ -124,8 +131,8 @@ data class SettingsMediaServersForm(
     val onImport: Boolean = true,
     val onRename: Boolean = true,
     val onDelete: Boolean = true,
-    val pathFrom: String = "",
-    val pathTo: String = "",
+    val paths: List<SettingsMediaServersPath> = listOf(SettingsMediaServersPath()),
+    val hadExtraPaths: Boolean = false,
     val allowLocalNetwork: Boolean = true,
     val enabled: Boolean = true,
     val usePlexSignIn: Boolean = false,
@@ -150,10 +157,17 @@ data class SettingsMediaServersForm(
 
     val urlExample: String get() = SettingsMediaServersKind.of(kind)?.urlExample.orEmpty()
 
-    val canSave: Boolean get() = name.isNotBlank()
+    val canSave: Boolean get() = name.isNotBlank() && !(takesPathMap && paths.any { it.isHalf })
 
-    internal fun input(): SettingsMediaServersInput =
-        SettingsMediaServersInput(
+    internal val extraPaths: List<SettingsMediaServersPath> get() = filledPaths.drop(1)
+
+    private val filledPaths: List<SettingsMediaServersPath>
+        get() = if (takesPathMap) paths.filterNot { it.isBlank } else emptyList()
+
+    internal fun input(): SettingsMediaServersInput {
+        val first = filledPaths.firstOrNull() ?: SettingsMediaServersPath()
+        val extra = extraPaths.map { SettingsMediaServersPathPair(it.from.trim(), it.to.trim()) }
+        return SettingsMediaServersInput(
             name = name.trim(),
             kind = if (isNew) kind else null,
             url = url.trim(),
@@ -163,13 +177,15 @@ data class SettingsMediaServersForm(
             onImport = onImport,
             onRename = onRename,
             onDelete = onDelete,
-            pathFrom = if (takesPathMap) pathFrom.trim() else "",
-            pathTo = if (takesPathMap) pathTo.trim() else "",
+            pathFrom = first.from.trim(),
+            pathTo = first.to.trim(),
+            extraPathMappings = extra.takeIf { it.isNotEmpty() || hadExtraPaths },
             allowLocalNetwork = allowLocalNetwork,
             plainPassword = if (isSubsonic) plainPassword else null,
             webUrl = if (takesWebUrl) webUrl.trim() else "",
             usePlexSignIn = if (isNew && isPlex && usePlexSignIn) true else null,
         )
+    }
 }
 
 data class SettingsMediaServersPlexRow(
@@ -202,6 +218,7 @@ data class SettingsMediaServersTrackRow(
 
 enum class SettingsMediaServersNoticeKind {
     SAVED,
+    PATHS_DROPPED,
     REMOVE_FAILED,
     WATCH_ON,
     WATCH_OFF,

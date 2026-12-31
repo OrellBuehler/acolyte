@@ -90,7 +90,9 @@ data class SettingsPickRuleSynced(
     val profileId: String,
     val at: String,
     val from: String,
-)
+) {
+    val fromGuides: Boolean get() = from.isEmpty() || from == "trash"
+}
 
 private fun JsonObject.str(key: String): String =
     (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()

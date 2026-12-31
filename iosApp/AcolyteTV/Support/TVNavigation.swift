@@ -71,7 +71,7 @@ final class TVNavigator {
             if card.kind == .artist { open(.musicArtist(mbid: card.tmdb)) }
             return
         }
-        open(.title(kind: card.kind.wire, tmdb: card.tmdb))
+        open(card.titleRoute)
     }
 }
 

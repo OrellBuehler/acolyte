@@ -73,7 +73,20 @@ extension Mapping {
             progressVersion: i.progressVersion,
             progressMessage: i.progressMessage,
             ready: i.ready,
-            oneWay: i.oneWay
+            oneWay: i.oneWay,
+            offline: i.offline,
+            back: i.back,
+            progressPercent: Int(i.progressPercent)
+        )
+    }
+
+    static func statusInstallPrompt(_ p: SettingsStatusInstallPrompt) -> StatusInstallPromptInfo {
+        StatusInstallPromptInfo(
+            ask: StatusInstallAskID(rawValue: key(p.ask)) ?? .update,
+            version: p.version,
+            skipped: StatusSkippedID(rawValue: key(p.skipped)) ?? .none,
+            oneWay: p.oneWay,
+            dataFrom: Format.date(iso: p.dataFrom)
         )
     }
 
@@ -104,7 +117,8 @@ extension Mapping {
             kind: StatusNoticeKindID(rawValue: key(n.kind)) ?? .checksRan,
             row: n.row.map { statusRow($0) },
             detail: n.detail,
-            error: error(n.error)
+            error: error(n.error),
+            version: n.version
         )
     }
 
@@ -158,6 +172,8 @@ extension Mapping {
             installCanGoBack: s.installCanGoBack,
             installMoving: s.installMoving,
             installBusy: s.installBusy,
+            installOffer: s.installOffer,
+            installPrompt: s.installPrompt.map { statusInstallPrompt($0) },
             about: statusAbout(s.about),
             aboutLoad: StatusAboutLoadID(rawValue: key(s.aboutLoad)) ?? .loading,
             bundleBusy: s.bundleBusy,

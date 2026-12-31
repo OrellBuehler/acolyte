@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acq_src_experimental">Experimentell</string>
+    <string name="acq_src_experimental_tip">Muss noch getestet werden. Lies zuerst die Regeln der Seite.</string>
+    <string name="acq_src_site_choose">Seite wählen</string>
+    <string name="acq_src_sites_missing">HolyArrs hat die Liste der Seiten noch nicht. Prüf, ob es das Internet erreicht, und aktualisiere dann.</string>
+    <string name="acq_src_sites_refresh">Liste aktualisieren</string>
+    <string name="acq_src_address_tracker">Die Adresse deines Trackers, etwa https://tracker.example.org.</string>
+    <string name="acq_src_token">API-Token</string>
+    <string name="acq_src_token_hint">Steht in deinen Einstellungen beim Tracker. Wird verschlüsselt gespeichert.</string>
+    <string name="acq_src_login_password">Benutzername und Passwort</string>
+    <string name="acq_src_site_name">Benutzername</string>
+    <string name="acq_src_site_password">Passwort</string>
+    <string name="acq_src_site_password_hint">HolyArrs meldet sich für dich bei der Seite an, auch wenn sie dich später abmeldet. Wird verschlüsselt gespeichert.</string>
+    <string name="acq_src_site_second_hint">Die Seite fragt das zusätzlich zum Passwort. Wird verschlüsselt gespeichert.</string>
+    <string name="acq_src_only_if_empty">Nur wenn die anderen nichts finden</string>
+    <string name="acq_src_only_if_empty_hint">Suchen fragen diese Quelle nur, wenn die anderen nichts Passendes finden. Gut bei einem kleinen Tageslimit.</string>
+    <string name="acq_src_use_only_if_empty">nur wenn die anderen nichts finden</string>
+    <string name="acq_src_freeleech">Nur Freeleech</string>
+    <string name="acq_src_freeleech_hint">Nimmt nur Releases, die die Seite als Freeleech markiert. Andere kannst du weiterhin von Hand wählen.</string>
+    <string name="acq_src_pack_ratio">Ratio für Staffelpakete oder Diskografien</string>
+    <string name="acq_src_problem_site">Wähl eine Seite.</string>
+    <string name="acq_src_problem_site_name">Der Benutzername hat höchstens 200 Zeichen.</string>
+    <string name="acq_src_sign_in_title">Bei %1$s anmelden</string>
+    <string name="acq_src_sign_in_picture">Das Bild, das du für die Seite lesen sollst</string>
+    <string name="acq_src_sign_in_answer">Gib ein, was du im Bild siehst</string>
+    <string name="acq_src_sign_in_code">Code der Zwei-Faktor-Anmeldung</string>
+    <string name="acq_src_sign_in_code_hint">Lass das Feld leer, wenn dein Konto bei der Seite keinen hat.</string>
+    <string name="acq_src_sign_in_go">Anmelden</string>
+</resources>

@@ -27,6 +27,8 @@ enum CleanupText {
         case .lastWatched: L10n.format("cleanup.line.last.watched", part.count)
         case .addedUnwatched: L10n.format("cleanup.line.added.unwatched", part.count)
         case .askedBy: L10n.format("cleanup.line.asked.by", part.count)
+        case .inCollection: L10n.format("cleanup.line.in.collection", part.name)
+        case .keepNewest: L10n.format("cleanup.line.keep.newest", part.count)
         case .grace: L10n.format("cleanup.line.grace", part.count)
         }
     }
@@ -41,6 +43,8 @@ enum CleanupText {
         case "last_watched": L10n.tr("cleanup.why.last.watched")
         case "added_unwatched": L10n.tr("cleanup.why.added.unwatched")
         case "asked_by": L10n.tr("cleanup.why.asked.by")
+        case "in_collection": L10n.tr("cleanup.why.in.collection")
+        case "keep_newest": L10n.tr("cleanup.why.keep.newest")
         default: key
         }
     }
@@ -52,6 +56,10 @@ enum CleanupText {
         case "downloading": L10n.tr("cleanup.skip.downloading")
         case "asked_not_available": L10n.tr("cleanup.skip.asked.not.available")
         case "added_today": L10n.tr("cleanup.skip.added.today")
+        case "hands_off": L10n.tr("cleanup.skip.hands.off")
+        case "file_kept": L10n.tr("cleanup.skip.file.kept")
+        case "shared_file": L10n.tr("cleanup.skip.shared.file")
+        case "other_folder": L10n.tr("cleanup.skip.other.folder")
         default: key
         }
     }

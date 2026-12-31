@@ -23,6 +23,7 @@ data class SubtitleRename(
     val from: String,
     val to: String,
     val skip: String,
+    val sound: Boolean = false,
 )
 
 data class RenameRow(
@@ -122,7 +123,15 @@ class LibraryRenamePresenter internal constructor(
             from = from,
             to = to,
             skip = step.skip,
-            subtitles = step.subtitles.map { SubtitleRename(LibraryLogic.fileName(it.from), LibraryLogic.fileName(it.to), it.skip) },
+            subtitles =
+                step.subtitles.map {
+                    SubtitleRename(
+                        LibraryLogic.fileName(it.from),
+                        LibraryLogic.fileName(it.to),
+                        it.skip,
+                        it.sound,
+                    )
+                },
         )
     }
 

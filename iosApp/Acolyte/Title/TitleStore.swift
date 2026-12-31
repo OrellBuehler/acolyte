@@ -16,6 +16,7 @@ enum TitleSheet: Identifiable {
     case rename(RenameStore)
     case remove(RemoveStore)
     case relink(RelinkStore)
+    case changeMatch(ChangeMatchStore)
     case version(TitleVersionInfo?, Int64)
     case edition(Int64, String)
     case adopt(Int64)
@@ -40,6 +41,7 @@ enum TitleSheet: Identifiable {
         case .rename: "rename"
         case .remove: "remove"
         case .relink: "relink"
+        case .changeMatch: "change-match"
         case let .version(version, file): "version-\(version?.id ?? 0)-\(file)"
         case let .edition(file, _): "edition-\(file)"
         case let .adopt(version): "adopt-\(version)"
@@ -67,14 +69,18 @@ enum TitleConfirm: Identifiable {
     }
 }
 
+struct TrailerVideo: Identifiable, Sendable {
+    let key: String
+    var id: String { key }
+}
+
 @MainActor
 @Observable
 final class TitleStore {
     private(set) var info: TitleInfo
     var sheet: TitleSheet?
     var confirm: TitleConfirm?
-    var trailer: TrailerSourceInfo?
-    private(set) var trailerLoading = false
+    var trailer: TrailerVideo?
 
     let driver: TitleDriver
     @ObservationIgnored private var seasonsStore: ShowSeasonsStore?
@@ -165,18 +171,13 @@ final class TitleStore {
         sheet = .relink(RelinkStore(driver: driver.makeRelink(versionId: versionId)))
     }
 
-    func playTrailer() {
-        guard !trailerLoading else { return }
-        trailerLoading = true
-        let driver = self.driver
-        Task {
-            let source = await driver.trailer()
-            trailerLoading = false
-            trailer = source
-        }
+    func openChangeMatch() {
+        sheet = .changeMatch(ChangeMatchStore(driver: driver.makeChangeMatch()))
     }
 
-    func mediaRequest(_ path: String) -> ImageRequestInfo? { driver.mediaRequest(path) }
+    func playTrailer(_ key: String) {
+        trailer = TrailerVideo(key: key)
+    }
 }
 
 @MainActor
@@ -416,5 +417,36 @@ final class ReviewsStore {
     func run(_ action: @escaping @Sendable (ReviewsDriver) async -> Void) {
         let driver = self.driver
         Task { await action(driver) }
+    }
+}
+
+@MainActor
+@Observable
+final class ChangeMatchStore {
+    private(set) var info: ChangeMatchInfo?
+    var term = ""
+    let driver: ChangeMatchDriver
+
+    init(driver: ChangeMatchDriver) {
+        self.driver = driver
+    }
+
+    func watch() async {
+        await driver.watch { [weak self] value in
+            guard let self else { return }
+            if self.info == nil { self.term = value.term }
+            self.info = value
+        }
+    }
+
+    func look() {
+        let driver = self.driver
+        driver.setTerm(term)
+        Task { await driver.look() }
+    }
+
+    func use(_ key: String) {
+        let driver = self.driver
+        Task { await driver.use(key) }
     }
 }

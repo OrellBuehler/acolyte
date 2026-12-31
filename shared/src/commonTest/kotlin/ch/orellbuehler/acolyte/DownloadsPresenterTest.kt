@@ -38,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal fun FakeServer.recorded(): List<Recorded> {
@@ -145,6 +146,14 @@ class DownloadsPresenterTest {
             val heat = state.items[0]
             assertEquals(StatusWord.DOWNLOADING, heat.word)
             assertEquals(StatusWord.REVIEW, state.items[4].word)
+            assertNull(heat.review)
+            assertEquals(
+                "No other Release passed.",
+                state.items[4]
+                    .review
+                    ?.line
+                    ?.text,
+            )
             assertEquals("/api/v1/artwork/heat.jpg", heat.poster)
             assertEquals(1, heat.decisions.size)
             assertEquals("Heat (1995)", heat.name)
@@ -463,6 +472,8 @@ class DownloadsPresenterTest {
             assertEquals("949", s.presenter.titleLink(40)?.tmdb)
             assertEquals("movie", s.presenter.titleLink(40)?.kind)
             assertEquals(1, s.server.requests.count { it.path == "/api/v1/titles/40" })
+            s.server.json("GET", "/api/v1/titles/41", """{"id":41,"kind":"show","name":"Lost","ids":{"tmdb":"501","tvdb":"501"}}""")
+            assertEquals("" to 41L, s.presenter.titleLink(41)?.let { it.tmdb to it.libraryId })
         }
 
     private val readOnly =
@@ -532,6 +543,62 @@ class DownloadsPresenterTest {
             )
             assertEquals(
                 NoticeKind.REMOVED,
+                s.presenter.state.value.notice
+                    ?.kind,
+            )
+        }
+
+    @Test
+    fun leavesDownloadsInTheirApp() =
+        runTest {
+            val s = setup()
+            s.server.json("GET", "/api/v1/settings/downloaders", """{"remove_in_client":"leave","remove_release":"keep"}""")
+            s.server.json("POST", "/api/v1/downloads/12/remove", """{"id":12,"state":"removed","left":true}""")
+            s.server.json("POST", "/api/v1/downloaders/2/bulk", """{"ok":true,"count":0,"running":1}""")
+            s.presenter.load()
+            val plan = assertNotNull(s.presenter.removePlan(listOf("d12", "c2:bbb")))
+            assertTrue(plan.mayLeave)
+            assertTrue(plan.leave)
+            s.presenter.remove(plan, deleteFiles = true, turnDown = false, searchAgain = false, leave = true)
+            assertEquals(
+                """{"delete_files":false,"turn_down":false,"search_again":false,"in_client":"leave"}""",
+                s.server.request("POST", "/api/v1/downloads/12/remove").body,
+            )
+            assertEquals("""{"action":"hide","hashes":["bbb"]}""", s.server.request("POST", "/api/v1/downloaders/2/bulk").body)
+            val notice = assertNotNull(s.presenter.state.value.notice)
+            assertEquals(NoticeKind.LEFT_THERE, notice.kind)
+            assertEquals(1, notice.count)
+            assertEquals(1, notice.skipped)
+        }
+
+    @Test
+    fun offersNoLeavingWhenTheServerDoesNotKnowIt() =
+        runTest {
+            val s = setup()
+            s.presenter.load()
+            assertFalse(assertNotNull(s.presenter.removePlan(listOf("d12"))).mayLeave)
+        }
+
+    @Test
+    fun replacesTheFileInTheWay() =
+        runTest {
+            val s = setup()
+            s.server.json(
+                "POST",
+                "/api/v1/needs-decision/70/decide",
+                """{"action":"replace_in_the_way","results":[{"outcome":"placed"}]}""",
+            )
+            s.presenter.load()
+            val heat =
+                s.presenter.state.value.decisions
+                    .first { it.slotId == 70L }
+            s.presenter.decide(heat, DecideAction.REPLACE_THERE, pack = false)
+            assertEquals(
+                """{"action":"replace_in_the_way","pack":false,"replace":false}""",
+                s.server.request("POST", "/api/v1/needs-decision/70/decide").body,
+            )
+            assertEquals(
+                NoticeKind.REPLACED_THERE,
                 s.presenter.state.value.notice
                     ?.kind,
             )

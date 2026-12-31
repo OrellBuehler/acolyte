@@ -15,6 +15,7 @@ import ch.orellbuehler.acolyte.api.model.PlainQuery
 import ch.orellbuehler.acolyte.api.model.SearchTitle
 import ch.orellbuehler.acolyte.api.model.TitleAsk
 import ch.orellbuehler.acolyte.api.valueOrNull
+import ch.orellbuehler.acolyte.feature.library.trustedTmdb
 import ch.orellbuehler.acolyte.nav.Section
 import ch.orellbuehler.acolyte.session.Account
 import kotlinx.coroutines.async
@@ -214,7 +215,7 @@ internal fun SearchTitle.card(
     return DiscoverCard(
         key = "$row-$id",
         kind = CardKind.of(kind),
-        tmdb = tmdb.ifEmpty { ownedItem?.tmdb.orEmpty() },
+        tmdb = if (tmdb.isEmpty()) ownedItem?.tmdb.orEmpty() else trustedTmdb(kind, sourceIds),
         titleId = id,
         name = name,
         year = year,

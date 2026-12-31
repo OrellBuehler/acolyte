@@ -115,6 +115,7 @@ struct RemoveSheet: View {
     @State private var deleteFiles: Bool
     @State private var turnDown: Bool
     @State private var searchAgain: Bool
+    @State private var leave: Bool
     @State private var failed = false
     @State private var busy = false
 
@@ -124,7 +125,10 @@ struct RemoveSheet: View {
         _deleteFiles = State(initialValue: plan.deleteFiles)
         _turnDown = State(initialValue: plan.turnDown)
         _searchAgain = State(initialValue: plan.searchAgain)
+        _leave = State(initialValue: plan.leave)
     }
+
+    private var leaving: Bool { leave && current.mayLeave }
 
     private var client: String {
         current.downloader.isEmpty ? L10n.tr("downloads.remove.the.downloader") : current.downloader
@@ -147,7 +151,7 @@ struct RemoveSheet: View {
 
     private var confirmLabel: String {
         if current.hideOnly { return L10n.tr("downloads.remove.hide.confirm") }
-        if deleteFiles && current.showDeleteFiles && current.keepsPath.isEmpty {
+        if deleteFiles && current.showDeleteFiles && !leaving && current.keepsPath.isEmpty {
             return L10n.tr("downloads.remove.confirm.delete")
         }
         return L10n.tr("downloads.remove.confirm")
@@ -158,9 +162,17 @@ struct RemoveSheet: View {
             Form {
                 namesSection
                 if current.hides > 0 {
-                    Section { Text(hideNote).font(.callout) }
+                    Section {
+                        Text(hideNote).font(.callout)
+                        if current.dropsImport {
+                            Text(L10n.tr("downloads.remove.hide.not.imported"))
+                                .font(.footnote)
+                                .foregroundStyle(Theme.textMuted)
+                        }
+                    }
                 }
-                if current.showDeleteFiles { filesSection }
+                if current.mayLeave { leaveSection }
+                if current.showDeleteFiles && !leaving { filesSection }
                 if current.showTurnDown { turnDownSection }
                 if current.blocked > 0 {
                     Section {
@@ -216,7 +228,7 @@ struct RemoveSheet: View {
                         .foregroundStyle(Theme.textMuted)
                 }
             }
-            if let line = current.doneLine {
+            if !leaving, let line = current.doneLine {
                 Text(doneText(line))
                     .font(.callout)
             }
@@ -240,6 +252,14 @@ struct RemoveSheet: View {
         case .path: return L10n.format("downloads.remove.files.path", current.filesPath, clients)
         case .one: return L10n.format("downloads.remove.files.one", clients)
         case .many: return L10n.format("downloads.remove.files.many", clients)
+        }
+    }
+
+    private var leaveSection: some View {
+        Section {
+            Toggle(L10n.tr("downloads.remove.leave"), isOn: $leave)
+        } footer: {
+            if leave { Text(L10n.format("downloads.remove.leave.hint", client)) }
         }
     }
 
@@ -273,11 +293,12 @@ struct RemoveSheet: View {
     private func confirm() {
         busy = true
         let keys = current.keys
-        let files = deleteFiles && current.showDeleteFiles
+        let stays = leaving
+        let files = deleteFiles && current.showDeleteFiles && !stays
         let down = turnDown
         let again = searchAgain
         Task {
-            let left = await store.remove(keys: keys, deleteFiles: files, turnDown: down, searchAgain: again)
+            let left = await store.remove(keys: keys, deleteFiles: files, turnDown: down, searchAgain: again, leave: stays)
             busy = false
             if left.isEmpty {
                 dismiss()

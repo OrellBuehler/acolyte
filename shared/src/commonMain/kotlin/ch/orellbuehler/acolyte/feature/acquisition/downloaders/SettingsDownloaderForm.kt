@@ -307,7 +307,9 @@ data class SettingsDownloaderForm(
 
     val usenet: Boolean get() = kindInfo?.usenet == true
 
-    val clearsFinished: Boolean get() = usenet && kindInfo?.builtIn != true
+    val clearsFinished: Boolean get() = usenet
+
+    val asksOwnOnly: Boolean get() = !usenet || kindInfo?.builtIn == true
 
     val appName: String get() = kindInfo?.appName ?: kind
 
@@ -388,7 +390,7 @@ data class SettingsDownloaderForm(
             categoryAfterReplace = if (kind == SettingsDownloaderKind.QBITTORRENT.wire) categoryAfterReplace.trim() else null,
             clearSecret = if (dropsKey) true else null,
             clearFinished = if (clearsFinished) clearFinished else null,
-            ownOnly = if (clearsFinished) null else ownOnly,
+            ownOnly = if (asksOwnOnly) ownOnly else null,
             afterSeeding = if (seedingFields == SettingsDownloaderSeedingFields.NONE) null else seeding(),
         )
     }

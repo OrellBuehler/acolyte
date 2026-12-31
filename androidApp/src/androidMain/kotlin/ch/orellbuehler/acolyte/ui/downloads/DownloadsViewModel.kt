@@ -75,9 +75,10 @@ class DownloadsViewModel(
         deleteFiles: Boolean,
         turnDown: Boolean,
         searchAgain: Boolean,
+        leave: Boolean,
         done: (List<String>) -> Unit,
     ) {
-        viewModelScope.launch { done(presenter.remove(plan, deleteFiles, turnDown, searchAgain)) }
+        viewModelScope.launch { done(presenter.remove(plan, deleteFiles, turnDown, searchAgain, leave)) }
     }
 
     fun saveSpeeds(

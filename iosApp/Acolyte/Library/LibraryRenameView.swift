@@ -252,9 +252,13 @@ private struct LibraryRenameChangeRow: View {
 
     private func subtitleLine(_ subtitle: LibraryRenameSubtitleInfo) -> String {
         if subtitle.to.isEmpty {
-            return L10n.format("library.rename.sub.stays", subtitle.from, subtitle.skip)
+            return subtitle.sound
+                ? L10n.format("library.rename.sound.stays", subtitle.from, subtitle.skip)
+                : L10n.format("library.rename.sub.stays", subtitle.from, subtitle.skip)
         }
-        return L10n.format("library.rename.sub.moves", subtitle.from, subtitle.to)
+        return subtitle.sound
+            ? L10n.format("library.rename.sound.moves", subtitle.from, subtitle.to)
+            : L10n.format("library.rename.sub.moves", subtitle.from, subtitle.to)
     }
 }
 

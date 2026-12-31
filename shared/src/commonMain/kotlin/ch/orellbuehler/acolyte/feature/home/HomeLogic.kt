@@ -344,7 +344,7 @@ internal fun healthTarget(
         else -> AttentionTarget.SETTINGS
     }
 
-private val NAMED = setOf("source", "downloader", "library_folder", "disk_space")
+private val NAMED = setOf("source", "downloader", "unconfirmed_send", "library_folder", "disk_space")
 
 internal fun attention(
     failed: List<HomeDownload>,
@@ -504,7 +504,11 @@ data class ComingUp(
     val whenKind: UpWhen,
     val date: String,
     val text: String,
-)
+) {
+    val opensTitle: Boolean get() = kind != "artist" && (tmdb.isNotEmpty() || titleId > 0)
+
+    val openId: Long get() = if (tmdb.isEmpty()) titleId else 0
+}
 
 internal fun upLine(
     card: HomeCard,

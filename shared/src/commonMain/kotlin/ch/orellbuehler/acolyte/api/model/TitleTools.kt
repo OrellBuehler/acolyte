@@ -321,6 +321,7 @@ data class TitleRenameSubtitle(
     val from: String = "",
     val to: String = "",
     val skip: String = "",
+    val sound: Boolean = false,
 )
 
 @Serializable

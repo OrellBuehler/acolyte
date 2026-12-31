@@ -69,13 +69,13 @@ fun QualityTrashCard(
                     Text(synced.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                     Hint(
                         stringResource(
-                            R.string.acq_q_e_trash_synced,
+                            if (synced.fromGuides) R.string.acq_q_e_trash_synced else R.string.acq_q_e_trash_imported,
                             stringResource(qualityTrashAppRes(synced.app)),
                             qualityLocalTime(synced.at),
                         ),
                     )
                 }
-                if (state.mayEdit) {
+                if (state.mayEdit && synced.fromGuides) {
                     OutlinedButton(onClick = viewModel::syncAgain, enabled = !state.dirty && !trash.busy) {
                         Text(stringResource(R.string.acq_q_e_trash_sync_again))
                     }

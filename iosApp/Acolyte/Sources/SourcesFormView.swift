@@ -122,19 +122,10 @@ struct SourceFormSheet: View {
                 Text(L10n.tr("acq.src.fmt.torznab")).tag("torznab")
                 Text(L10n.tr("acq.src.fmt.newznab")).tag("newznab")
                 Text(L10n.tr("acq.src.fmt.rss")).tag("rss")
-                if form.showSiteFormat { Text(L10n.tr("acq.src.fmt.site")).tag("site") }
             }
-            .disabled(form.formatLocked)
-            if form.isSite {
-                Picker(L10n.tr("acq.src.site"), selection: Binding(get: { form.site }, set: { form = store.withSite(form, $0) })) {
-                    ForEach(store.sites) { site in Text(site.name).tag(site.id) }
-                }
-                .disabled(form.siteLocked)
-            } else {
-                Picker(L10n.tr("acq.src.downloads"), selection: Binding(get: { form.protocolName }, set: { value in edit { $0.protocolName = value } })) {
-                    Text(L10n.tr("acq.src.downloads.torrent")).tag("torrent")
-                    Text(L10n.tr("acq.src.downloads.usenet")).tag("usenet")
-                }
+            Picker(L10n.tr("acq.src.downloads"), selection: Binding(get: { form.protocolName }, set: { value in edit { $0.protocolName = value } })) {
+                Text(L10n.tr("acq.src.downloads.torrent")).tag("torrent")
+                Text(L10n.tr("acq.src.downloads.usenet")).tag("usenet")
             }
         }
     }
@@ -142,7 +133,6 @@ struct SourceFormSheet: View {
     private var addressHint: String {
         switch form.addressHint {
         case .rss: L10n.tr("acq.src.address.rss")
-        case .site: L10n.tr("acq.src.address.site")
         case .feed: L10n.tr("acq.src.address.feed")
         }
     }
@@ -152,28 +142,12 @@ struct SourceFormSheet: View {
             let urlProblem = error(.url, shown: !form.url.isEmpty) ?? error(.urlQuery, shown: !form.url.isEmpty)
             field(L10n.tr("acq.src.address"), text(\.url), hint: addressHint, problem: urlProblem)
                 .keyboardType(.URL)
-            if form.showLoginChoice {
-                Picker(L10n.tr("acq.src.login"), selection: Binding(get: { form.siteLogin }, set: { value in edit { $0.siteLogin = value } })) {
-                    Text(L10n.tr("acq.src.login.passkey")).tag("passkey")
-                    Text(L10n.tr("acq.src.login.cookie")).tag("cookie")
-                }
-            }
-            switch form.keyKind {
-            case .cookie:
-                secret(L10n.tr("acq.src.cookie"), text(\.apiKey), hint: L10n.tr("acq.src.cookie.hint"))
-            case .passkey:
-                secret(L10n.tr("acq.src.passkey"), text(\.apiKey), hint: L10n.tr("acq.src.passkey.hint"))
-            case .apiKey:
-                secret(L10n.tr("acq.src.api.key"), text(\.apiKey), hint: L10n.tr("acq.src.api.key.hint"))
-            case .none:
-                EmptyView()
-            }
-            if form.showAgent {
-                field(L10n.tr("acq.src.agent"), text(\.siteAgent), hint: L10n.tr("acq.src.agent.hint"), problem: error(.siteAgent))
-            }
-            if form.showUser {
-                field(L10n.tr("acq.src.user"), text(\.siteUser), hint: L10n.tr("acq.src.user.hint"), problem: error(.siteUser))
-                    .keyboardType(.numberPad)
+            if form.keyKind == .apiKey {
+                secret(
+                    form.keyLabel.isEmpty ? L10n.tr("acq.src.api.key") : form.keyLabel,
+                    text(\.apiKey),
+                    hint: form.keyHint.isEmpty ? L10n.tr("acq.src.api.key.hint") : form.keyHint
+                )
             }
         }
     }
@@ -181,12 +155,19 @@ struct SourceFormSheet: View {
     private var usage: some View {
         Section(L10n.tr("acq.src.use.for")) {
             Toggle(L10n.tr("acq.src.newest"), isOn: flag(\.feed))
-            if form.feed && !form.newestListWorks {
-                Text(L10n.tr("acq.src.no.newest")).font(.footnote).foregroundStyle(Theme.textMuted)
-            }
             if form.showSearchUse {
                 Toggle(L10n.tr("acq.src.auto"), isOn: flag(\.autoSearch))
                 Toggle(L10n.tr("acq.src.hand"), isOn: flag(\.handSearch))
+                hinted("acq.src.only.if.empty", hint: "acq.src.only.if.empty.hint", flag(\.onlyIfEmpty))
+            }
+        }
+    }
+
+    private func hinted(_ label: String, hint: String, _ binding: Binding<Bool>) -> some View {
+        Toggle(isOn: binding) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.tr(label))
+                Text(L10n.tr(hint)).font(.footnote).foregroundStyle(Theme.textMuted)
             }
         }
     }
@@ -210,6 +191,9 @@ struct SourceFormSheet: View {
             if form.showSeeders {
                 field(L10n.tr("acq.src.seeders"), text(\.minSeeders), problem: error(.seeders))
                     .keyboardType(.numberPad)
+            }
+            if form.showFreeleech {
+                hinted("acq.src.freeleech", hint: "acq.src.freeleech.hint", flag(\.freeleechOnly))
             }
             field(
                 L10n.tr("acq.src.tags"),
@@ -268,6 +252,8 @@ struct SourceFormSheet: View {
         field(L10n.tr("acq.src.seed.ratio"), text(\.seedRatio), problem: error(.seedRatio))
             .keyboardType(.decimalPad)
         field(L10n.tr("acq.src.seed.hours"), text(\.seedHours), problem: error(.seedHours))
+            .keyboardType(.decimalPad)
+        field(L10n.tr("acq.src.pack.ratio"), text(\.packRatio), problem: error(.packRatio))
             .keyboardType(.decimalPad)
         field(L10n.tr("acq.src.pack.hours"), text(\.packHours), problem: error(.packHours))
             .keyboardType(.decimalPad)

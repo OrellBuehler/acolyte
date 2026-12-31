@@ -60,6 +60,9 @@ import ch.orellbuehler.acolyte.feature.downloads.EntryWhen
 import ch.orellbuehler.acolyte.feature.downloads.EpisodeSpan
 import ch.orellbuehler.acolyte.feature.downloads.Month
 import ch.orellbuehler.acolyte.feature.downloads.QueueStage
+import ch.orellbuehler.acolyte.feature.downloads.ReasonLine
+import ch.orellbuehler.acolyte.feature.downloads.ReasonLineKind
+import ch.orellbuehler.acolyte.feature.downloads.ReviewLine
 import ch.orellbuehler.acolyte.feature.downloads.StatusLine
 import ch.orellbuehler.acolyte.feature.downloads.StatusWord
 import ch.orellbuehler.acolyte.feature.downloads.SubCount
@@ -576,7 +579,11 @@ class TvActivityScreensTest {
                 listOf(
                     download("a", "Salt and Iron", StatusWord.DOWNLOADING, Tone.INFO, 0.42, BarTone.GO),
                     download("b", "The Quiet Harbour", StatusWord.QUEUED, Tone.WAIT, 0.0, BarTone.QUEUED),
-                    download("c", "Northern Lights", StatusWord.DOWNLOADING, Tone.INFO, 0.9, BarTone.GO),
+                    download("c", "Northern Lights", StatusWord.REVIEW, Tone.WAIT, 1.0, BarTone.HELD).copy(
+                        stage = QueueStage.DECIDE,
+                        moving = false,
+                        review = ReviewLine(ReasonLine(ReasonLineKind.COPY_IN_PLACE)),
+                    ),
                 ),
             notes = listOf(ClientNote("qBittorrent", ClientNoteKind.OFFLINE)),
             statusLine = StatusLine(speed = 12_000_000, upSpeed = 0, free = 120_000_000_000, left = 540, review = 2, limited = false),

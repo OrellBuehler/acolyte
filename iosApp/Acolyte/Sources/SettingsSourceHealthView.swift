@@ -50,7 +50,7 @@ struct SettingsSourceHealthView: View {
 
     private func header(_ row: SourceRowInfo) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.small) {
-            let uses = SourcesWords.uses(feed: row.feed, auto: row.autoSearch, hand: row.handSearch)
+            let uses = SourcesWords.uses(feed: row.feed, auto: row.autoSearch, hand: row.handSearch, onlyIfEmpty: row.onlyIfEmpty)
             Text(
                 L10n.format(
                     "acq.src.health.subtitle",

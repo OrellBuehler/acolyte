@@ -43,6 +43,22 @@ final class QualityListStore {
 
     func setTraitUpTo(_ text: String) { driver.setTraitUpTo(text) }
 
+    func setConditionKind(_ index: Int, _ kind: String) { driver.setConditionKind(index, kind) }
+
+    func setConditionValue(_ index: Int, _ text: String) { driver.setConditionValue(index, text) }
+
+    func setConditionLow(_ index: Int, _ text: String) { driver.setConditionLow(index, text) }
+
+    func setConditionHigh(_ index: Int, _ text: String) { driver.setConditionHigh(index, text) }
+
+    func setConditionNot(_ index: Int, _ on: Bool) { driver.setConditionNot(index, on) }
+
+    func setConditionMust(_ index: Int, _ on: Bool) { driver.setConditionMust(index, on) }
+
+    func addCondition() { driver.addCondition() }
+
+    func removeCondition(_ index: Int) { driver.removeCondition(index) }
+
     func saveTrait() {
         let driver = self.driver
         Task { await driver.saveTrait() }

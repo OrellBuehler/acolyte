@@ -19,6 +19,7 @@ import ch.orellbuehler.acolyte.api.valueOrNull
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
+import ch.orellbuehler.acolyte.feature.library.ChangeMatchPresenter
 import ch.orellbuehler.acolyte.live.LiveEvent
 import ch.orellbuehler.acolyte.session.Account
 import kotlinx.coroutines.async
@@ -44,6 +45,7 @@ enum class MusicAlbumStateKey {
     MISSING,
     DOWNLOADING,
     FAILED,
+    MISSING_FILE,
 }
 
 enum class MusicLibGroup {
@@ -114,6 +116,7 @@ data class MusicLibTrack(
     val tone: Tone,
     val multiDisc: Boolean,
     val slots: List<MusicSlotChip>,
+    val fileMissing: Boolean = false,
 )
 
 data class MusicSlotChip(
@@ -258,12 +261,17 @@ internal fun MusicAlbumSummary.toLib(today: String): MusicLibAlbum {
         group = musicGroup(type, secondaryTypes),
         tracks = tracks,
         inLibrary = inLibrary,
-        missing = missing,
+        missing = missing + fileMissingKept,
         notOutYet = notOutYet,
         included = included,
         keep = keepUpToDate,
         dropped = dropped,
-        state = musicAlbumState(state, future),
+        state =
+            if (fileMissing > 0 && state !in setOf("not_included", "downloading", "failed")) {
+                MusicAlbumStateKey.MISSING_FILE
+            } else {
+                musicAlbumState(state, future)
+            },
         future = future,
         cover = MusicPaths.cover(id),
         better = betterWanted,
@@ -399,7 +407,9 @@ class MusicLibraryArtistPresenter internal constructor(
                 includedCount = artist?.included ?: inc.size,
                 haveTracks = inc.sumOf { it.inLibrary },
                 totalTracks = inc.sumOf { it.tracks },
-                missingTracks = artist?.missing ?: inc.sumOf { it.missing },
+                missingTracks =
+                    artist?.let { it.missing + if (title.keepUpToDate) it.fileMissing else 0 }
+                        ?: inc.sumOf { it.missing },
                 notOutYet = artist?.notOutYet ?: inc.sumOf { it.notOutYet },
                 fullReleases = inc.count { it.state == MusicAlbumStateKey.COMPLETE },
                 keptReleases = inc.count { it.keep },
@@ -608,6 +618,12 @@ class MusicLibraryArtistPresenter internal constructor(
         }
     }
 
+    fun changeMatch(): ChangeMatchPresenter =
+        ChangeMatchPresenter(api, titleId, "music", mutableState.value.name, 0, "") { name ->
+            mutableState.update { it.copy(note = notes.next(MusicNoteKind.MATCH_CHANGED, name)) }
+            refresh()
+        }
+
     suspend fun reloadQuiet() {
         if (mutableState.value.status.phase == Phase.READY) reload()
     }
@@ -667,9 +683,10 @@ internal fun List<ch.orellbuehler.acolyte.api.model.MusicTrackView>.toLib(albumI
             length = MusicRules.lengthText(t.lengthMs),
             slotId = first?.id ?: 0,
             stateLabel = first?.stateLabel.orEmpty(),
-            tone = musicSlotTone(first?.state.orEmpty()),
+            tone = if (first?.gone == true) Tone.FAIL else musicSlotTone(first?.state.orEmpty()),
             multiDisc = multi,
             slots = slots.map { MusicSlotChip(if (slots.size > 1) it.version else "", it.stateLabel, musicSlotTone(it.state)) },
+            fileMissing = first?.gone == true,
         )
     }
 }

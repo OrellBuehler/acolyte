@@ -404,6 +404,7 @@ private fun actionText(
             TitleAction.KEEP -> R.string.title_keep_up_to_date
             TitleAction.STOP_KEEPING -> R.string.title_stop_keeping
             TitleAction.REFRESH -> R.string.title_refresh_details
+            TitleAction.CHANGE_MATCH -> R.string.match_title
             TitleAction.HISTORY -> R.string.title_all_history
             TitleAction.DELETE -> if (show) R.string.title_delete_show else R.string.title_delete_movie
             TitleAction.REPORT -> R.string.title_report
@@ -431,6 +432,7 @@ private fun runAction(
         TitleAction.SETTINGS -> presenter.selectTab(TitleTab.LIBRARY)
         TitleAction.KEEP, TitleAction.STOP_KEEPING -> viewModel.launch { presenter.toggleKeep() }
         TitleAction.REFRESH -> viewModel.launch { presenter.refreshDetails() }
+        TitleAction.CHANGE_MATCH -> viewModel.openChangeMatch()
         TitleAction.HISTORY -> viewModel.open(TitleSheet.History)
         TitleAction.DELETE -> viewModel.openRemove()
         TitleAction.REPORT -> links.report(state.ownedId, state.name)

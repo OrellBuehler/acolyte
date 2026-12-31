@@ -445,6 +445,8 @@ private fun ReleaseFiles(
                 Text(stringResource(R.string.title_release_files_loading), style = MaterialTheme.typography.bodySmall)
             entry.status == ReleaseFilesStatus.FAILED ->
                 Text(stringResource(R.string.title_release_files_none_unreadable), style = MaterialTheme.typography.bodySmall)
+            entry.reason == "old_server" ->
+                Text(stringResource(R.string.common_needs_server, "1.4.13"), style = MaterialTheme.typography.bodySmall)
             entry.reason.isNotEmpty() ->
                 Text(stringResource(filesNone(entry.reason)), style = MaterialTheme.typography.bodySmall)
             else -> {
@@ -473,6 +475,7 @@ private fun ReleaseFiles(
 
 private fun filesNone(reason: String): Int =
     when (reason) {
+        "check_gone" -> R.string.title_release_files_none_gone
         "usenet" -> R.string.title_release_files_none_usenet
         "magnet" -> R.string.title_release_files_none_magnet
         "grab_limit" -> R.string.title_release_files_none_grab_limit

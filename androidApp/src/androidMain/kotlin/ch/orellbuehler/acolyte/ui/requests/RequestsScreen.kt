@@ -292,7 +292,7 @@ fun RequestsScreen(
     if (confirmAll) {
         ConfirmDialog(
             title = stringResource(CommonR.string.requests_approve_all_title, state.waitingToApprove),
-            text = if (state.isCut) stringResource(CommonR.string.requests_approve_all_cut) else null,
+            text = if (state.isCut && state.filtersOn == 0) stringResource(CommonR.string.requests_approve_all_cut) else null,
             confirm = stringResource(CommonR.string.requests_approve_n, state.waitingToApprove),
             dismiss = stringResource(R.string.common_cancel),
             onConfirm = {
@@ -392,7 +392,7 @@ private fun RequestsList(
     onReports: () -> Unit,
 ) {
     val list = rememberLazyListState()
-    LaunchedEffect(list, state.isCut) {
+    LaunchedEffect(list, state.isCut, state.loaded, state.approverTab) {
         snapshotFlow {
             list.layoutInfo.visibleItemsInfo
                 .lastOrNull()
@@ -459,7 +459,7 @@ private fun RequestsList(
                 }
             }
         }
-        if (shown.isEmpty()) {
+        if (shown.isEmpty() && !state.isCut) {
             item(key = "calm") { CalmTab(state, viewModel) }
         }
         items(shown, key = { it.id }) { ask ->
@@ -476,7 +476,7 @@ private fun RequestsList(
         if (state.isCut) {
             item(key = "cut") {
                 Text(
-                    stringResource(CommonR.string.requests_showing, state.asks.size, state.total),
+                    stringResource(CommonR.string.requests_showing, state.loaded, state.counted),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Spacing.Screen, vertical = Spacing.Medium),

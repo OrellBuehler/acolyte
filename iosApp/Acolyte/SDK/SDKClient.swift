@@ -149,7 +149,7 @@ final class SDKClient: @unchecked Sendable {
     }
 
     func makeTitle(kind: String, tmdb: String, libraryId: Int64, openLibrary: Bool) -> TitleDriver {
-        TitleDriver(presenter: sdk.title(kind: kind, tmdb: tmdb, libraryId: libraryId, openLibrary: openLibrary), images: sdk.images)
+        TitleDriver(presenter: sdk.title(kind: kind, tmdb: tmdb, libraryId: libraryId, openLibrary: openLibrary))
     }
 
     func makeInbox() -> InboxDriver {
@@ -423,6 +423,10 @@ final class SDKClient: @unchecked Sendable {
 
     func makeSettingsMediaServers() -> SettingsMediaServersDriver {
         SettingsMediaServersDriver(presenter: sdk.settingsMediaServers())
+    }
+
+    func makeMyKeys() -> MyKeysDriver {
+        MyKeysDriver(presenter: sdk.apiKeys())
     }
 
     func makeSettingsApi() -> SettingsApiDriver {

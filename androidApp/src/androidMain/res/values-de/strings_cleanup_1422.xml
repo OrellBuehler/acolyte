@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cleanup_in_collection">In einer Medienserver-Sammlung namens</string>
+    <string name="cleanup_collection_example">Zum Löschen</string>
+    <string name="cleanup_collection_hint">Eine Sammlung, die du in Plex, Jellyfin, Emby oder Silo angelegt hast. Wer etwas hinzufügen darf, kann damit einen Titel zum Löschen vormerken. Leer lassen, um das nicht zu nutzen.</string>
+    <string name="cleanup_unread">Ein Medienserver konnte nicht gelesen werden, deshalb ist die Liste vielleicht unvollständig. Öffne die Vorschau noch einmal, wenn er wieder da ist.</string>
+    <string name="cleanup_line_in_collection">In Sammlung: %1$s</string>
+    <string name="cleanup_line_keep_newest">Folgen, behält die neuesten: %1$d</string>
+    <string name="cleanup_why_in_collection">In der Sammlung</string>
+    <string name="cleanup_why_keep_newest">Nicht unter den neuesten Folgen</string>
+    <string name="cleanup_skip_hands_off">Der Hands-off-Modus lässt Dateien auf der Festplatte</string>
+    <string name="cleanup_skip_file_kept">Seine Datei löscht HolyArrs nie</string>
+    <string name="cleanup_skip_shared_file">Seine Datei enthält auch eine Folge, die bleibt</string>
+    <string name="cleanup_skip_other_folder">Es gibt auch eine Kopie in einem anderen Bibliotheksordner</string>
+</resources>

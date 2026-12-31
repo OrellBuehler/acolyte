@@ -148,6 +148,9 @@ fun MoveDoneStep(
                         if (run.plainNext) {
                             run.next.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
                         } else {
+                            run.downloaders.forEach {
+                                MoveDownloaderRowView(it, viewModel::resumeDownloader) { onOpen(Routes.settingsDownloaders) }
+                            }
                             if (run.noFolder > 0) {
                                 TodoCard(
                                     pluralStringResource(R.plurals.acq_mv_no_folder_n, run.noFolder, run.noFolder),

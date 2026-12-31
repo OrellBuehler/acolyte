@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -13,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
@@ -22,6 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +49,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ch.orellbuehler.acolyte.R
 import ch.orellbuehler.acolyte.feature.quality.SettingsPickRulesState
+import ch.orellbuehler.acolyte.feature.quality.SettingsTraitCondition
+import ch.orellbuehler.acolyte.feature.quality.SettingsTraitConditions
 import ch.orellbuehler.acolyte.feature.quality.SettingsTraitRemove
 import ch.orellbuehler.acolyte.feature.quality.SettingsTraitRow
 import ch.orellbuehler.acolyte.feature.quality.SettingsTraitSheet
@@ -57,7 +62,7 @@ import ch.orellbuehler.acolyte.ui.requests.SettingsCard
 import ch.orellbuehler.acolyte.ui.theme.Spacing
 import ch.orellbuehler.acolyte.ui.theme.acolyte
 
-private val MATCHES = listOf("name", "group", "size")
+private val MATCHES = listOf("name", "group", "size", "specs")
 
 @Composable
 fun QualityTraitsCard(
@@ -113,6 +118,7 @@ private fun traitSummary(row: SettingsTraitRow): String =
             if (row.upTo.isNotEmpty()) parts += stringResource(R.string.acq_q_ot_size_up_to, row.upTo)
             stringResource(R.string.acq_q_ot_sum_size, parts.joinToString(", "))
         }
+        "specs" -> row.specs.map { qualityConditionLine(it.condition) }.joinToString(" · ")
         else -> row.terms.joinToString(", ")
     }
 
@@ -301,7 +307,9 @@ private fun TraitSheetFields(
         hint = qualityMatchHintRes(sheet.match)?.let { stringResource(it) },
     )
     val terms = sheet.problem("terms")
-    if (sheet.match == "size") {
+    if (sheet.match == "specs") {
+        TraitConditions(sheet, viewModel)
+    } else if (sheet.match == "size") {
         OutlinedTextField(
             value = sheet.over,
             onValueChange = presenter::setTraitOver,
@@ -331,6 +339,98 @@ private fun TraitSheetFields(
             minLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+@Composable
+private fun TraitConditions(
+    sheet: SettingsTraitSheet,
+    viewModel: QualityListViewModel,
+) {
+    val presenter = viewModel.presenter
+    sheet.conditions.forEachIndexed { index, row ->
+        if (index > 0) HorizontalDivider()
+        ConditionFields(sheet, index, row, viewModel)
+    }
+    sheet.problem("specs")?.let { FailText(qualityProblemText(it)) }
+    if (sheet.canAddCondition) {
+        OutlinedButton(onClick = { presenter.addCondition() }) { Text(stringResource(R.string.acq_q_ot_add_condition)) }
+    }
+    Hint(stringResource(R.string.acq_q_ot_hint_not_must))
+}
+
+@Composable
+private fun ConditionFields(
+    sheet: SettingsTraitSheet,
+    index: Int,
+    row: SettingsTraitCondition,
+    viewModel: QualityListViewModel,
+) {
+    val presenter = viewModel.presenter
+    val bad = sheet.tried && sheet.badCondition == index
+    PickerField(
+        label = stringResource(R.string.acq_q_ot_condition_n, index + 1),
+        options = SettingsTraitConditions.kinds.map { it to qualityLabel(qualityConditionKindRes(it), it) },
+        selected = row.kind,
+        onSelect = { presenter.setConditionKind(index, it) },
+    )
+    if (row.ranged) {
+        val size = row.kind == "size"
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+            OutlinedTextField(
+                value = row.lo,
+                onValueChange = { presenter.setConditionLow(index, it) },
+                label = { Text(stringResource(if (size) R.string.acq_q_ot_over else R.string.acq_q_ot_from)) },
+                isError = bad,
+                keyboardOptions = KeyboardOptions(keyboardType = if (size) KeyboardType.Decimal else KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = row.hi,
+                onValueChange = { presenter.setConditionHigh(index, it) },
+                label = { Text(stringResource(if (size) R.string.acq_q_ot_up_to else R.string.acq_q_ot_to)) },
+                isError = bad,
+                keyboardOptions = KeyboardOptions(keyboardType = if (size) KeyboardType.Decimal else KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    } else if (row.choices.isNotEmpty()) {
+        PickerField(
+            label = stringResource(R.string.acq_q_ot_value),
+            options = row.choices.map { it to qualityConditionValue(row.kind, it) },
+            selected = row.value,
+            onSelect = { presenter.setConditionValue(index, it) },
+        )
+    } else {
+        OutlinedTextField(
+            value = row.value,
+            onValueChange = { presenter.setConditionValue(index, it) },
+            label = { Text(stringResource(R.string.acq_q_ot_value)) },
+            isError = bad,
+            supportingText = { Text(stringResource(R.string.acq_q_ot_value_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+        FilterChip(
+            selected = row.negate,
+            onClick = { presenter.setConditionNot(index, !row.negate) },
+            label = { Text(stringResource(R.string.acq_q_ot_not)) },
+        )
+        FilterChip(
+            selected = row.required,
+            onClick = { presenter.setConditionMust(index, !row.required) },
+            label = { Text(stringResource(R.string.acq_q_ot_must)) },
+        )
+        Spacer(Modifier.weight(1f))
+        if (sheet.conditions.size > 1) {
+            IconButton(onClick = { presenter.removeCondition(index) }) {
+                Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.acq_q_ot_remove_condition, index + 1))
+            }
+        }
     }
 }
 

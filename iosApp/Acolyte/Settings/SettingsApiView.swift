@@ -70,7 +70,11 @@ struct SettingsApiView: View {
     @ViewBuilder
     private var keysSection: some View {
         Section {
-            if let error = info.keysError {
+            if info.onlyMine {
+                Text(L10n.tr("settings.keys.api.mine"))
+                    .foregroundStyle(Theme.textMuted)
+                NavigationLink(L10n.tr("settings.keys.api.mine.open")) { MyKeysView() }
+            } else if let error = info.keysError {
                 Text(info.keysNeedPassword ? L10n.tr("settings.keys.api.sign.in") : error.localized)
                     .foregroundStyle(Theme.failText)
             } else {
@@ -96,7 +100,7 @@ struct SettingsApiView: View {
                 } else {
                     ForEach(info.keys) { key in
                         SettingsKeysRowView(
-                            label: key.label,
+                            label: key.owner.isEmpty ? key.label : L10n.format("settings.keys.api.owner", key.label, key.owner),
                             hint: key.hint,
                             lines: [SettingsKeysText.usage(key.createdAt, key.lastUsedAt)]
                         ) {

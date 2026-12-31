@@ -315,6 +315,13 @@ class SettingsControlsThisAppTest {
             s.presenter.setProxyPort("80x80")
             assertEquals("8080", s.presenter.state.value.proxy.port)
             assertTrue(s.presenter.state.value.canSaveProxy)
+            assertTrue(s.presenter.state.value.proxyPasswordAgain)
+            assertFalse(s.presenter.state.value.proxyPasswordHint)
+            s.presenter.setProxyHost("Proxy.LAN ")
+            s.presenter.setProxyPort("3128")
+            assertFalse(s.presenter.state.value.proxyPasswordAgain)
+            s.presenter.setProxyHost("proxy2.lan")
+            s.presenter.setProxyPort("8080")
             s.server.json(
                 "PUT",
                 "/api/v1/settings/proxy",

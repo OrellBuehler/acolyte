@@ -27,6 +27,7 @@ import ch.orellbuehler.acolyte.api.model.OutsideLists
 import ch.orellbuehler.acolyte.api.model.SettingsHealthStates
 import ch.orellbuehler.acolyte.api.model.SettingsScheduleRow
 import ch.orellbuehler.acolyte.api.model.SettingsSchedules
+import ch.orellbuehler.acolyte.api.model.SettingsSourceTestBody
 import ch.orellbuehler.acolyte.api.model.SettingsStageState
 import ch.orellbuehler.acolyte.api.model.SettingsStatusActiveJob
 import ch.orellbuehler.acolyte.api.model.SettingsStatusActiveJobs
@@ -34,7 +35,9 @@ import ch.orellbuehler.acolyte.api.model.SettingsStatusAlert
 import ch.orellbuehler.acolyte.api.model.SettingsStatusAlerts
 import ch.orellbuehler.acolyte.api.model.SettingsStatusDisk
 import ch.orellbuehler.acolyte.api.model.SettingsStatusDisks
+import ch.orellbuehler.acolyte.api.model.SettingsStatusGoBack
 import ch.orellbuehler.acolyte.api.model.SettingsStatusInstall
+import ch.orellbuehler.acolyte.api.model.SettingsStatusInstallNow
 import ch.orellbuehler.acolyte.api.model.SettingsStatusMetadata
 import ch.orellbuehler.acolyte.api.model.SettingsStatusModeChange
 import ch.orellbuehler.acolyte.api.model.SettingsStatusTest
@@ -42,6 +45,7 @@ import ch.orellbuehler.acolyte.api.model.SettingsUpdateInfo
 import ch.orellbuehler.acolyte.feature.LoadStatus
 import ch.orellbuehler.acolyte.feature.Phase
 import ch.orellbuehler.acolyte.feature.Tone
+import ch.orellbuehler.acolyte.feature.account.ReauthGate
 import ch.orellbuehler.acolyte.feature.home.systemMillis
 import ch.orellbuehler.acolyte.feature.library.setCopiesExpected
 import ch.orellbuehler.acolyte.feature.settings.status.HistoryRun
@@ -53,6 +57,8 @@ import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusFinished
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusGroup
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusHeadline
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInput
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInstallAsk
+import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInstallPrompt
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusInstallView
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusJobLine
 import ch.orellbuehler.acolyte.feature.settings.status.SettingsStatusKind
@@ -129,6 +135,8 @@ data class HealthState(
     val installMode: SettingsStatusMode = SettingsStatusMode.OFF,
     val installMoving: Boolean = false,
     val installBusy: Boolean = false,
+    val installOffer: String = "",
+    val installPrompt: SettingsStatusInstallPrompt? = null,
     val about: SettingsStatusAbout = SettingsStatusAbout(),
     val aboutLoad: SettingsStatusAboutLoad = SettingsStatusAboutLoad.LOADING,
     val bundleBusy: Boolean = false,
@@ -172,6 +180,8 @@ private data class Raw(
     val hidden: List<SettingsStatusRead> = emptyList(),
     val checkingUpdate: Boolean = false,
     val installBusy: Boolean = false,
+    val installPressed: Boolean = false,
+    val installPrompt: SettingsStatusInstallPrompt? = null,
     val bundleBusy: Boolean = false,
     val bundle: TransferredFile? = null,
     val notice: SettingsStatusNotice? = null,
@@ -197,6 +207,7 @@ private class Reads(
 class HealthPresenter internal constructor(
     private val api: Api,
     private val account: () -> Account?,
+    val reauth: ReauthGate,
     private val clock: () -> Long = ::systemMillis,
 ) {
     private val mutableState = MutableStateFlow(HealthState())
@@ -257,15 +268,35 @@ class HealthPresenter internal constructor(
                 .orEmpty()
         while (true) {
             delay(INSTALL_POLL_MILLIS)
-            val result = api.result(SettingsStatusEndpoints.install)
+            val result = api.result(SettingsStatusEndpoints.install, "page" to 1)
             if (result is ApiResult.Ok) {
-                if (result.value.running != was) {
+                if (SettingsStatusUpdates.plainVersion(result.value.running) != was) {
                     fullPending = true
                     poke.trySend(Unit)
                 }
-                commit { it.copy(install = result.value) }
+                commit { it.took(result.value) }
             }
         }
+    }
+
+    private fun Raw.took(view: SettingsStatusInstall): Raw {
+        val before = install
+        val stopped = !SettingsStatusUpdates.moving(view)
+        val done = before != null && SettingsStatusUpdates.moving(before) && view.running != before.running
+        val back = before?.progress?.back == true || view.running == before?.previous
+        val kind = if (back) SettingsStatusNoticeKind.UPDATE_WENT_BACK else SettingsStatusNoticeKind.UPDATE_DONE
+        val oneWay = stopped && !done && installPressed && view.ready.isNotEmpty() && view.oneWay
+        return copy(
+            install = view,
+            installPressed = installPressed && !stopped,
+            installPrompt = if (oneWay) oneWayPrompt(view.ready) else installPrompt,
+            notice =
+                if (done) {
+                    SettingsStatusNotice(++noticeId, kind, version = SettingsStatusUpdates.plainVersion(view.running))
+                } else {
+                    notice
+                },
+        )
     }
 
     private suspend fun reload(
@@ -295,7 +326,7 @@ class HealthPresenter internal constructor(
                     val history = async { api.result(LibraryEndpoints.jobs, "limit" to HISTORY_LIMIT) }
                     val diskRead = async { if (loadDisks) api.result(SettingsStatusEndpoints.disks) else null }
                     val update = async { if (full) api.result(SettingsSharedEndpoints.updateInfo) else null }
-                    val install = async { if (act) api.result(SettingsStatusEndpoints.install) else null }
+                    val install = async { if (act) api.result(SettingsStatusEndpoints.install, "page" to 1) else null }
                     val about = async { if (full && act) api.result(AppEndpoints.about) else null }
                     val server = async { if (full) api.result(HomeEndpoints.health) else null }
                     Reads(
@@ -363,7 +394,7 @@ class HealthPresenter internal constructor(
             if (r.update is ApiResult.Ok) next = next.copy(update = r.update.value, updateFailed = false)
             if (r.update is ApiResult.Failed) next = next.copy(updateFailed = next.update == null)
             if (!act) next = next.copy(install = null)
-            if (r.install is ApiResult.Ok) next = next.copy(install = r.install.value)
+            if (r.install is ApiResult.Ok) next = next.took(r.install.value)
             if (r.install is ApiResult.Failed &&
                 r.install.error.code
                     .isDenied()
@@ -434,7 +465,7 @@ class HealthPresenter internal constructor(
                 SettingsStatusCheckKind.SOURCE ->
                     testLinked(
                         row,
-                        api.result(SourcesEndpoints.test, "id" to check.id).mapTest {
+                        api.result(SourcesEndpoints.test, SettingsSourceTestBody(), "id" to check.id).mapTest {
                             it.ok to
                                 it.text
                         },
@@ -576,27 +607,85 @@ class HealthPresenter internal constructor(
         }
     }
 
-    suspend fun installNow() {
+    fun askInstall() {
+        val install = raw.install ?: return
+        val version = SettingsStatusUpdates.offer(install, raw.update)
+        if (!canManageUpdates() || raw.installBusy || version.isEmpty()) return
+        commit {
+            it.copy(
+                installPrompt =
+                    SettingsStatusInstallPrompt(
+                        SettingsStatusInstallAsk.UPDATE,
+                        version,
+                        skipped = SettingsStatusUpdates.skipped(install),
+                        oneWay = install.ready.isNotEmpty() && install.oneWay,
+                    ),
+            )
+        }
+    }
+
+    fun closePrompt() = commit { it.copy(installPrompt = null) }
+
+    suspend fun acceptPrompt() {
+        val prompt = raw.installPrompt ?: return
+        closePrompt()
+        when (prompt.ask) {
+            SettingsStatusInstallAsk.UPDATE -> installNow(prompt.oneWay)
+            SettingsStatusInstallAsk.ONE_WAY -> installNow(true)
+            SettingsStatusInstallAsk.GO_BACK -> goBack(true)
+        }
+    }
+
+    suspend fun goBack() = goBack(false)
+
+    private fun oneWayPrompt(version: String) =
+        SettingsStatusInstallPrompt(
+            SettingsStatusInstallAsk.ONE_WAY,
+            SettingsStatusUpdates.plainVersion(version),
+            oneWay = true,
+        )
+
+    private suspend fun installNow(oneWay: Boolean) {
+        val install = raw.install ?: return
         if (!canManageUpdates() || raw.installBusy) return
+        val version = SettingsStatusUpdates.offer(install, raw.update)
         commit { it.copy(installBusy = true) }
-        when (val result = api.result(SettingsStatusEndpoints.installNow)) {
-            is ApiResult.Ok -> commit { it.copy(installBusy = false, install = result.value) }
+        val body = SettingsStatusInstallNow(oneWay = if (oneWay) true else null)
+        when (val result = api.result(SettingsStatusEndpoints.installNow, body)) {
+            is ApiResult.Ok -> commit { it.copy(installBusy = false, installPressed = true, install = result.value) }
             is ApiResult.Failed -> {
-                commit { it.copy(installBusy = false) }
-                notice(SettingsStatusNoticeKind.UPDATE_INSTALL_FAILED, error = result.error)
+                val ask = SettingsStatusUpdates.oneWay(result.error)
+                commit { it.copy(installBusy = false, installPrompt = if (ask) oneWayPrompt(version) else null) }
+                if (!ask) notice(SettingsStatusNoticeKind.UPDATE_INSTALL_FAILED, error = result.error)
             }
         }
     }
 
-    suspend fun goBack() {
+    private suspend fun goBack(data: Boolean) {
+        val version = SettingsStatusUpdates.plainVersion(raw.install?.previous.orEmpty())
         if (!canManageUpdates() || raw.installBusy) return
         commit { it.copy(installBusy = true) }
-        when (val result = api.result(SettingsStatusEndpoints.goBack)) {
-            is ApiResult.Ok -> commit { it.copy(installBusy = false, install = result.value) }
-            is ApiResult.Failed -> {
-                commit { it.copy(installBusy = false) }
-                notice(SettingsStatusNoticeKind.UPDATE_GO_BACK_FAILED, error = result.error)
+        var from = ""
+        reauth.guardError(
+            onFailure = { error ->
+                from = SettingsStatusUpdates.dataFrom(error)
+                if (from.isEmpty()) notice(SettingsStatusNoticeKind.UPDATE_GO_BACK_FAILED, error = error)
+            },
+        ) {
+            when (val result = api.result(SettingsStatusEndpoints.goBack, SettingsStatusGoBack(if (data) true else null))) {
+                is ApiResult.Ok -> {
+                    commit { it.copy(install = result.value) }
+                    null
+                }
+                is ApiResult.Failed -> result.error
             }
+        }
+        commit {
+            it.copy(
+                installBusy = false,
+                installPrompt =
+                    if (from.isEmpty()) null else SettingsStatusInstallPrompt(SettingsStatusInstallAsk.GO_BACK, version, dataFrom = from),
+            )
         }
     }
 
@@ -731,6 +820,8 @@ class HealthPresenter internal constructor(
             installMode = SettingsStatusUpdates.mode(install),
             installMoving = SettingsStatusUpdates.moving(install),
             installBusy = raw.installBusy,
+            installOffer = SettingsStatusUpdates.offer(install, raw.update),
+            installPrompt = raw.installPrompt,
             about = aboutOf(),
             aboutLoad = raw.aboutLoad,
             bundleBusy = raw.bundleBusy,

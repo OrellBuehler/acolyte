@@ -66,6 +66,7 @@ extension Mapping {
             goodEnoughPoints: p.goodEnoughPoints?.intValue,
             goodEnough: p.goodEnough,
             meetsVersion: p.meetsVersion,
+            meetsLanguage: p.meetsLanguage,
             traits: traits
         )
     }
@@ -111,17 +112,6 @@ extension Mapping {
             HeldFactInfo(kind: heldFactKind(row.kind), was: row.was, now: row.now, wasBytes: row.wasBytes, nowBytes: row.nowBytes)
         }
         return HeldBetterInfo(id: copy.candidate.id, name: copy.candidate.name, target: target, needsForce: copy.candidate.needsForce, rows: rows)
-    }
-
-    static func trailerRow(_ row: TrailerRow?) -> TrailerRowInfo? {
-        guard let row else { return nil }
-        return TrailerRowInfo(
-            word: TrailerWordKind(rawValue: key(row.word)) ?? .missing,
-            height: Int(row.height),
-            canDownload: row.canDownload,
-            again: row.again,
-            saving: row.saving
-        )
     }
 
     static func folder(_ f: LibraryFolder) -> FolderInfo {
@@ -183,7 +173,10 @@ extension Mapping {
                 copies: (owned?.versions ?? []).compactMap { copy -> SeasonCopyInfo? in
                     guard let counts = season.byVersion[String(copy.id)] else { return nil }
                     return SeasonCopyInfo(label: copy.label, inLibrary: Int(counts.inLibrary))
-                }
+                },
+                fileMissing: Int(season.fileMissing),
+                searchable: TitleLogic.shared.searchableMissing(season: season, showKept: owned?.keepUpToDate == true),
+                searchNames: season.otherNames.map { SeasonNameInfo(name: $0.name, first: $0.first?.intValue) }
             )
         }
         let facts = s.facts.enumerated().map { index, fact in
@@ -359,8 +352,6 @@ extension Mapping {
             providerName: s.providerName,
             seasonFolders: s.seasonFoldersChoice,
             heldBetter: s.heldBetter.map(heldBetter),
-            trailerRow: trailerRow(s.trailerRow),
-            trailerAsking: s.trailerAsking,
             mayMarkWatched: s.mayMarkWatched,
             watched: s.watched,
             heldAsk: s.heldAsk.map { HeldAskInfo(versionId: $0.versionId, label: $0.label, files: Int($0.files)) },
@@ -387,7 +378,8 @@ extension Mapping {
             slotState: slot?.state ?? "",
             points: slot?.points?.intValue,
             goodEnoughPoints: slot?.goodEnoughPoints?.intValue,
-            file: file(slot?.file)
+            file: file(slot?.shownFile),
+            fileMissing: slot?.gone == true
         )
     }
 
@@ -419,7 +411,10 @@ extension Mapping {
             filesCount: count,
             filesSize: size,
             feedback: feedback(s.feedback),
-            version: s.version
+            version: s.version,
+            namesBusy: s.namesBusy,
+            namesProblem: s.namesProblem.flatMap { SeasonNamesProblemKind(rawValue: key($0)) },
+            namesError: error(s.namesError)
         )
     }
 
@@ -436,7 +431,8 @@ extension Mapping {
             code: s.code,
             downloading: s.downloading,
             chosenWhy: s.chosenWhy,
-            feedback: feedback(s.feedback)
+            feedback: feedback(s.feedback),
+            mayLook: s.mayLook
         )
     }
 
@@ -860,11 +856,6 @@ extension Mapping {
             hasMore: s.hasMore,
             loadingMore: s.loadingMore
         )
-    }
-
-    static func trailer(_ t: TrailerSource?) -> TrailerSourceInfo? {
-        guard let t else { return nil }
-        return TrailerSourceInfo(hls: t.hls, mp4: t.mp4, relay: t.relay, youTubeURL: t.youTubeUrl, playable: t.playable)
     }
 
     static func kotlinSeasonPick(_ p: SeasonPickKind) -> SeasonPick {

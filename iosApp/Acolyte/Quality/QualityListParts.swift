@@ -351,9 +351,12 @@ struct QualityTraitSheet: View {
                 Text(QualityWords.matchTitle("name")).tag("name")
                 Text(QualityWords.matchTitle("group")).tag("group")
                 Text(QualityWords.matchTitle("size")).tag("size")
+                Text(QualityWords.matchTitle("specs")).tag("specs")
             }
             QualityHint(text: QualityWords.matchHint(sheet.match))
-            if sheet.match == "size" {
+            if sheet.match == "specs" {
+                QualityHint(text: L10n.tr("acq.q.ot.hint.not.must"))
+            } else if sheet.match == "size" {
                 QualityField(title: L10n.tr("acq.q.ot.over"), text: sheet.over, kind: .decimal) { store.setTraitOver($0) }
                 QualityField(title: L10n.tr("acq.q.ot.up.to"), text: sheet.upTo, kind: .decimal) { store.setTraitUpTo($0) }
             } else {
@@ -365,10 +368,85 @@ struct QualityTraitSheet: View {
             }
             QualityProblemLine(problem: sheet.problem("terms"))
         }
+        if sheet.match == "specs" {
+            conditions(sheet)
+        }
         if let error = sheet.formError {
             Section {
                 QualityErrorLine(error: error)
             }
         }
+    }
+
+    @ViewBuilder
+    private func conditions(_ sheet: QualityTraitSheetInfo) -> some View {
+        ForEach(Array(sheet.conditions.enumerated()), id: \.offset) { index, row in
+            Section(L10n.format("acq.q.ot.condition.n", index + 1)) {
+                QualityConditionFields(index: index, row: row, store: store)
+                if sheet.badCondition == index {
+                    QualityProblemLine(problem: sheet.problem("specs"))
+                }
+                if sheet.conditions.count > 1 {
+                    Button(L10n.format("acq.q.ot.remove.condition", index + 1), role: .destructive) { store.removeCondition(index) }
+                }
+            }
+        }
+        Section {
+            if sheet.badCondition < 0 {
+                QualityProblemLine(problem: sheet.problem("specs"))
+            }
+            if sheet.canAddCondition {
+                Button(L10n.tr("acq.q.ot.add.condition")) { store.addCondition() }
+            }
+        }
+    }
+}
+
+struct QualityConditionFields: View {
+    let index: Int
+    let row: QualityConditionInfo
+    let store: QualityListStore
+
+    var body: some View {
+        Picker(
+            L10n.tr("acq.q.ot.look.at"),
+            selection: Binding(get: { row.kind }, set: { store.setConditionKind(index, $0) })
+        ) {
+            ForEach(QualityChoices.conditionKinds, id: \.self) { kind in
+                Text(QualityWords.conditionKind(kind)).tag(kind)
+            }
+        }
+        if row.ranged {
+            range
+        } else if !row.choices.isEmpty {
+            Picker(
+                L10n.tr("acq.q.ot.value"),
+                selection: Binding(get: { row.value }, set: { store.setConditionValue(index, $0) })
+            ) {
+                ForEach(row.choices, id: \.self) { value in
+                    Text(QualityWords.conditionValue(row.kind, value)).tag(value)
+                }
+            }
+        } else {
+            QualityField(title: L10n.tr("acq.q.ot.value"), text: row.value, kind: .text(200)) { store.setConditionValue(index, $0) }
+            QualityHint(text: L10n.tr("acq.q.ot.value.hint"))
+        }
+        Toggle(L10n.tr("acq.q.ot.not"), isOn: Binding(get: { row.negate }, set: { store.setConditionNot(index, $0) }))
+        Toggle(L10n.tr("acq.q.ot.must"), isOn: Binding(get: { row.required }, set: { store.setConditionMust(index, $0) }))
+    }
+
+    @ViewBuilder
+    private var range: some View {
+        let size = row.kind == "size"
+        QualityField(
+            title: size ? L10n.tr("acq.q.ot.over") : L10n.tr("acq.q.ot.from"),
+            text: row.lo,
+            kind: size ? .decimal : .whole
+        ) { store.setConditionLow(index, $0) }
+        QualityField(
+            title: size ? L10n.tr("acq.q.ot.up.to") : L10n.tr("acq.q.ot.to"),
+            text: row.hi,
+            kind: size ? .decimal : .whole
+        ) { store.setConditionHigh(index, $0) }
     }
 }

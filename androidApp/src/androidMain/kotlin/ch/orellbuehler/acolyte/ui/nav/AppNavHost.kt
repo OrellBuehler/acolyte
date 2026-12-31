@@ -17,6 +17,7 @@ import ch.orellbuehler.acolyte.ui.account.AiApprovalsScreen
 import ch.orellbuehler.acolyte.ui.account.AiConnectScreen
 import ch.orellbuehler.acolyte.ui.account.AlertsScreen
 import ch.orellbuehler.acolyte.ui.account.DevicesScreen
+import ch.orellbuehler.acolyte.ui.account.MyKeysScreen
 import ch.orellbuehler.acolyte.ui.account.ProfileScreen
 import ch.orellbuehler.acolyte.ui.account.SecurityScreen
 import ch.orellbuehler.acolyte.ui.cleanup.CleanupRulesScreen
@@ -157,6 +158,7 @@ fun AppNavHost(
         composable<AccountSecurityRoute> { SecurityScreen(pop) }
         composable<AccountAlertsRoute> { AlertsScreen(pop) }
         composable<AccountDevicesRoute> { DevicesScreen(null, stringResource(R.string.myaccount_devices), pop) }
+        composable<AccountKeysRoute> { MyKeysScreen(pop) }
         composable<AiConnectRoute> { AiConnectScreen(pop) }
         composable<AiApprovalsRoute> { AiApprovalsScreen(pop) }
         composable<SettingsRoute> { SettingsHomeScreen(account, back(Section.SETTINGS), open) }

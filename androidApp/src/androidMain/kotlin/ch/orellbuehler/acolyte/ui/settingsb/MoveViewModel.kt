@@ -52,6 +52,10 @@ class MoveViewModel(
         viewModelScope.launch { presenter.removeMove(id) }
     }
 
+    fun resumeDownloader(id: Long) {
+        viewModelScope.launch { presenter.resumeDownloader(id) }
+    }
+
     fun openMove(id: Long) {
         viewModelScope.launch { presenter.openMove(id) }
     }

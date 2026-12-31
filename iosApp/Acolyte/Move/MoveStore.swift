@@ -52,6 +52,11 @@ final class MoveStore {
         Task { await driver.removeMove(id) }
     }
 
+    func resumeDownloader(_ id: Int64) {
+        let driver = self.driver
+        Task { await driver.resumeDownloader(id) }
+    }
+
     func openMove(_ id: Int64) {
         let driver = self.driver
         Task { await driver.openMove(id) }

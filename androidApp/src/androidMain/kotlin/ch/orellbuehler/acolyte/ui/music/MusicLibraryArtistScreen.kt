@@ -52,6 +52,7 @@ import ch.orellbuehler.acolyte.ui.components.ScreenScaffold
 import ch.orellbuehler.acolyte.ui.components.StatusContent
 import ch.orellbuehler.acolyte.ui.library.WhileVisible
 import ch.orellbuehler.acolyte.ui.theme.Spacing
+import ch.orellbuehler.acolyte.ui.title.ChangeMatchContent
 import ch.orellbuehler.acolyte.ui.title.LocalTitleSnackbar
 import ch.orellbuehler.acolyte.ui.title.RemoveContent
 import ch.orellbuehler.acolyte.ui.title.RenameContent
@@ -217,6 +218,10 @@ private fun LibrarySheets(
                 close()
                 viewModel.reloadQuiet()
             }) { RenameContent(viewModel.rename, state.name, viewModel::launch) }
+        "match" -> {
+            val match = remember { viewModel.presenter.changeMatch() }
+            LibraryToolSheet(onDismiss = close) { ChangeMatchContent(match, viewModel::launch, close) }
+        }
         "remove" -> {
             val removeState by viewModel.remove.state.collectAsStateWithLifecycle()
             val finish = {

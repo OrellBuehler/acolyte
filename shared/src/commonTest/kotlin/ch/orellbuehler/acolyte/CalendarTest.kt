@@ -13,6 +13,7 @@ import ch.orellbuehler.acolyte.feature.downloads.CalendarPresenter
 import ch.orellbuehler.acolyte.feature.downloads.CalendarRules
 import ch.orellbuehler.acolyte.feature.downloads.CalendarType
 import ch.orellbuehler.acolyte.feature.downloads.Day
+import ch.orellbuehler.acolyte.feature.downloads.DownloadTitleLink
 import ch.orellbuehler.acolyte.feature.downloads.EntryDot
 import ch.orellbuehler.acolyte.feature.downloads.EntryTag
 import ch.orellbuehler.acolyte.feature.downloads.EntryWhen
@@ -206,6 +207,27 @@ class CalendarTest {
                             .groups[0],
                     )?.kind,
             )
+        }
+
+    @Test
+    fun aTitleWithoutATmdbNumberOpensByItsLibraryId() =
+        runTest {
+            val server = FakeServer()
+            server.json(
+                "GET",
+                "/api/v1/calendar",
+                """{"from":"2026-10-25","to":"2026-12-07","titles":"all","my_follows":0,"people":0,"dates":[
+                    {"title_id":5,"name":"Lost","kind":"episode","date":"2026-11-20T00:00:00Z","item_id":101,"season":1,"episode":1,"tmdb":""},
+                    {"title_id":6,"name":"Low","kind":"album","date":"2026-11-21T00:00:00Z","tmdb":""}]}""",
+            )
+            server.json("GET", "/api/v1/titles", """{"titles":[]}""")
+            val presenter = CalendarPresenter(server.api(), { downloadsAccount() }, clock, zurich)
+            presenter.load()
+            val groups =
+                presenter.state.value.days
+                    .flatMap { it.groups }
+            assertEquals(DownloadTitleLink("show", "", 5), presenter.link(groups.first { it.title == "Lost" }))
+            assertNull(presenter.link(groups.first { it.title == "Low" }))
         }
 
     @Test

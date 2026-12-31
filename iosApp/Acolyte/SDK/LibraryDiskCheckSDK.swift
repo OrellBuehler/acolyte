@@ -18,6 +18,7 @@ struct DiskTitleInfo: Hashable, Sendable, Identifiable {
 enum DiskNoticeKindID: String, Hashable, Sendable {
     case markedMissing = "markedmissing"
     case markedFound = "markedfound"
+    case lookingAgain = "lookingagain"
     case removed
     case failed
 }
@@ -40,6 +41,11 @@ struct DiskCheckInfo: Hashable, Sendable {
     let unread: Int
     let gone: [DiskRowInfo]
     let back: [DiskRowInfo]
+    let stillMissing: [DiskRowInfo]
+    let stillMissingMore: Int
+    let stillLeft: Int
+    let asksMounted: Bool
+    let stillBlocked: Bool
     let titles: [DiskTitleInfo]
     let noFiles: Int
     let picked: Set<Int64>
@@ -62,6 +68,11 @@ struct DiskCheckInfo: Hashable, Sendable {
         unread: 0,
         gone: [],
         back: [],
+        stillMissing: [],
+        stillMissingMore: 0,
+        stillLeft: 0,
+        asksMounted: false,
+        stillBlocked: false,
         titles: [],
         noFiles: 0,
         picked: [],
@@ -97,6 +108,7 @@ extension Mapping {
     static func diskCheck(_ s: DiskCheckState) -> DiskCheckInfo {
         let gone = s.gone.map { diskRow($0) }
         let back = s.back.map { diskRow($0) }
+        let stillMissing = s.stillMissing.map { diskRow($0) }
         let titles = s.titles.map { DiskTitleInfo(id: $0.id, name: $0.name, files: Int($0.files)) }
         let picked = Set(s.picked.map { $0.int64Value })
         return DiskCheckInfo(
@@ -108,6 +120,11 @@ extension Mapping {
             unread: Int(s.unread),
             gone: gone,
             back: back,
+            stillMissing: stillMissing,
+            stillMissingMore: Int(s.stillMissingMore),
+            stillLeft: Int(s.stillLeft),
+            asksMounted: s.asksMounted,
+            stillBlocked: s.stillBlocked,
             titles: titles,
             noFiles: Int(s.noFiles),
             picked: picked,
@@ -159,6 +176,12 @@ final class LibraryDiskCheckDriver: @unchecked Sendable {
     func markFound() async {
         do {
             try await presenter.markFound()
+        } catch {}
+    }
+
+    func lookAgain() async {
+        do {
+            try await presenter.lookAgain()
         } catch {}
     }
 

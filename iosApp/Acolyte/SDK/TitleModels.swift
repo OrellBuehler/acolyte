@@ -40,6 +40,7 @@ enum TitleActionKind: String, Hashable, Sendable {
     case keep
     case stopkeeping
     case refresh
+    case changematch
     case history
     case delete
     case report
@@ -63,6 +64,7 @@ enum LibraryLabelKind: String, Hashable, Sendable {
     case episodesof
     case downloadfailed
     case notdownloaded
+    case missingfile
 }
 
 enum StatusSubKind: String, Hashable, Sendable {
@@ -168,9 +170,9 @@ enum FeedbackKindValue: String, Hashable, Sendable {
     case deleted
     case deletedforgood
     case relinked
+    case matchchanged
     case added
     case allowedagain
-    case trailerstarted
     case leftoverdeleted
     case leftoverversion
     case versionstopped
@@ -364,6 +366,20 @@ struct OwnedSeasonInfo: Identifiable, Hashable, Sendable {
     let nextAir: String
     var look: KeepLookKind = .off
     var copies: [SeasonCopyInfo] = []
+    var fileMissing = 0
+    var searchable = false
+    var searchNames: [SeasonNameInfo] = []
+}
+
+struct SeasonNameInfo: Hashable, Sendable {
+    var name = ""
+    var first: Int?
+}
+
+enum SeasonNamesProblemKind: String, Hashable, Sendable {
+    case bad
+    case unsupported
+    case failed
 }
 
 enum KeepLookKind: String, Hashable, Sendable {
@@ -411,24 +427,6 @@ struct HeldBetterInfo: Identifiable, Hashable, Sendable {
     let rows: [HeldFactInfo]
 }
 
-enum TrailerWordKind: String, Hashable, Sendable {
-    case saving
-    case saved
-    case savedat
-    case present
-    case none
-    case failed
-    case missing
-}
-
-struct TrailerRowInfo: Hashable, Sendable {
-    let word: TrailerWordKind
-    let height: Int
-    let canDownload: Bool
-    let again: Bool
-    let saving: Bool
-}
-
 struct HeldAskInfo: Hashable, Sendable {
     let versionId: Int64
     let label: String
@@ -461,6 +459,7 @@ struct PointsInfo: Hashable, Sendable {
     let goodEnoughPoints: Int?
     let goodEnough: Bool
     let meetsVersion: Bool
+    let meetsLanguage: Bool
     let traits: [String]
 }
 
@@ -474,14 +473,6 @@ struct HideInfo: Identifiable, Hashable, Sendable {
     let genre: String
     let name: String
     let userId: Int64
-}
-
-struct TrailerSourceInfo: Hashable, Sendable {
-    let hls: String
-    let mp4: String
-    let relay: String
-    let youTubeURL: String
-    let playable: Bool
 }
 
 struct TitleInfo: Hashable, Sendable {
@@ -613,8 +604,6 @@ struct TitleInfo: Hashable, Sendable {
     var providerName = ""
     var seasonFolders = ""
     var heldBetter: [HeldBetterInfo] = []
-    var trailerRow: TrailerRowInfo?
-    var trailerAsking = false
     var mayMarkWatched = false
     var watched = false
     var heldAsk: HeldAskInfo?
@@ -665,6 +654,7 @@ struct EpisodeInfo: Identifiable, Hashable, Sendable {
     let points: Int?
     let goodEnoughPoints: Int?
     let file: TitleFileInfo?
+    var fileMissing = false
 }
 
 struct SeasonEpisodesInfo: Hashable, Sendable {
@@ -688,6 +678,9 @@ struct ShowSeasonsInfo: Hashable, Sendable {
     let filesSize: [Int: Int64]
     let feedback: FeedbackInfo?
     var version: Int64 = 0
+    var namesBusy = false
+    var namesProblem: SeasonNamesProblemKind?
+    var namesError: ErrorInfo?
 
     static let initial = ShowSeasonsInfo(
         open: [], seasons: [:], shown: [:], outside: [], belowOnly: false, belowCount: 0, busy: "", packBusy: false,
@@ -708,6 +701,7 @@ struct EpisodeSheetInfo: Hashable, Sendable {
     let downloading: Bool
     let chosenWhy: String
     let feedback: FeedbackInfo?
+    var mayLook = true
 }
 
 enum ReleaseScopeValue: String, Hashable, Sendable {

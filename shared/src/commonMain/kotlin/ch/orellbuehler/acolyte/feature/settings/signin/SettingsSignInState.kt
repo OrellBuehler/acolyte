@@ -211,8 +211,8 @@ enum class SettingsSignInSkipOff {
 
 enum class SettingsSignInSeen {
     NONE,
-    OWN_GATEWAY,
     BRIDGE,
+    BRIDGE_LISTED,
     COVERED,
     NOT_COVERED,
 }
@@ -240,7 +240,14 @@ data class SettingsSignInLocal(
     val seenGateway: Boolean = false,
     val mediaApps: List<String> = emptyList(),
 ) {
-    val netProblems: List<SettingsSignInLineProblem> get() = SettingsSignInLines.problems(networks, false, gatewayNetworks)
+    val onBridge: Boolean get() = seenAddress.isNotEmpty() && seenGateway
+
+    private val seenLines: List<String> get() = if (onBridge) listOf(seenAddress, "$seenAddress/32", "$seenAddress/128") else emptyList()
+
+    val bridgeListed: Boolean get() = savedNetworks.any { it in seenLines }
+
+    val netProblems: List<SettingsSignInLineProblem>
+        get() = SettingsSignInLines.problems(networks, false, gatewayNetworks + seenLines)
 
     val proxyProblems: List<SettingsSignInLineProblem> get() = SettingsSignInLines.problems(proxies, true)
 
@@ -262,8 +269,7 @@ data class SettingsSignInLocal(
     val seen: SettingsSignInSeen
         get() {
             if (seenAddress.isEmpty()) return SettingsSignInSeen.NONE
-            if (seenGateway) return SettingsSignInSeen.OWN_GATEWAY
-            if (SettingsSignInLines.gatewayLike(seenAddress)) return SettingsSignInSeen.BRIDGE
+            if (onBridge) return if (bridgeListed) SettingsSignInSeen.BRIDGE_LISTED else SettingsSignInSeen.BRIDGE
             val covered = SettingsSignInLines.covers(seenAddress, SettingsSignInLines.lines(networks))
             return if (covered == true) SettingsSignInSeen.COVERED else SettingsSignInSeen.NOT_COVERED
         }
@@ -291,6 +297,7 @@ enum class SettingsSignInNoticeKind {
     LOCAL_ON,
     LOCAL_OFF,
     LOCAL_SAVED,
+    LOCAL_LINES,
     HOSTS_SAVED,
     UNLINK_FAILED,
     FAILED,

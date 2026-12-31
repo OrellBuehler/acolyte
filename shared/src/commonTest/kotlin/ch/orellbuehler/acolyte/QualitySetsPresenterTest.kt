@@ -210,6 +210,41 @@ class QualitySetsPresenterTest {
         }
 
     @Test
+    fun traitsAreBuiltFromConditionsAndKeepThemWhenChanged() =
+        runTest {
+            val stored =
+                """{"id":9,"key":"own:9","name":"Free","match":"specs","terms":[],"specs":[""" +
+                    """{"name":"","kind":"indexer_flag","value":"freeleech","required":true},{"name":"","kind":"year","value":"1990-1999","negate":true}]}"""
+            val server = listServer()
+            server.json("GET", "/api/v1/own-traits", """{"own_traits":[$stored]}""")
+            server.on("PUT", "/api/v1/own-traits/9") { respondJson(stored) }
+            val presenter = SettingsPickRulesPresenter(server.api(), owner)
+            presenter.load()
+            presenter.openTrait(9)
+            val rows =
+                presenter.state.value.traitSheet!!
+                    .conditions
+            assertEquals(listOf("indexer_flag", "year"), rows.map { it.kind })
+            assertEquals("1990", rows[1].lo)
+            presenter.addCondition()
+            presenter.setConditionKind(2, "size")
+            presenter.saveTrait()
+            val bad = presenter.state.value.traitSheet!!
+            assertEquals(2, bad.badCondition)
+            assertEquals("size_range", bad.problem("specs")!!.code)
+            presenter.setConditionLow(2, "2,5")
+            presenter.setConditionNot(2, true)
+            presenter.setConditionKind(0, "language")
+            presenter.saveTrait()
+            assertNull(presenter.state.value.traitSheet)
+            val body = server.request("PUT", "/api/v1/own-traits/9").body.orEmpty()
+            assertTrue(""""match":"specs","terms":[]""" in body)
+            assertTrue(""""kind":"language","value":"original","negate":false,"required":true""" in body)
+            assertTrue(""""kind":"year","value":"1990-1999","negate":true""" in body)
+            assertTrue(""""kind":"size","value":"2.5-","negate":true""" in body)
+        }
+
+    @Test
     fun ownTraitFieldErrorsMapBack() =
         runTest {
             val server = listServer()

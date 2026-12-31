@@ -59,6 +59,7 @@ class SettingsSourcesPresenterTest {
     private fun listJson(vararg rows: String) = """{"sources":[${rows.joinToString(",")}]}"""
 
     private fun FakeServer.sourcesRoutes(vararg rows: String) {
+        json("GET", "/api/v1/sources/sites", """{"sites":[{"id":"unit3d","name":"UNIT3D","private":true,"sign_in":"key"}],"status":null}""")
         json("GET", "/api/v1/sources", listJson(*rows))
         json(
             "GET",
@@ -114,6 +115,57 @@ class SettingsSourcesPresenterTest {
             assertTrue(blocked.botCheckHint)
             assertEquals(SettingsSourceCause.REFUSED, blocked.cause)
             assertEquals("Torznab", working.formatLabel)
+        }
+
+    @Test
+    fun theSiteListIsReadAgainWhenItIsMissing() =
+        runTest {
+            val server = FakeServer()
+            server.sourcesRoutes(source(1, "Knaben"))
+            val presenter = SettingsSourcesPresenter(server.api()) { owner }
+            presenter.load()
+            presenter.startAdd()
+            assertTrue(presenter.state.value.sitesMissing)
+            server.json(
+                "GET",
+                "/api/v1/sources/sites",
+                """{"sites":[{"id":"open","name":"Open","url":"https://open.example","sign_in":"none"}],"facts":{}}""",
+            )
+            presenter.readSites(refresh = true)
+            assertEquals("refresh=1", server.request("GET", "/api/v1/sources/sites").query)
+            val s = presenter.state.value
+            assertFalse(s.sitesMissing)
+            val form = presenter.settled(assertNotNull(s.editing).withFormat("site")).withSite("open")
+            assertEquals("Open", form.name)
+        }
+
+    @Test
+    fun aSiteThatAsksForAPictureOpensASignIn() =
+        runTest {
+            val server = FakeServer()
+            server.sourcesRoutes(source(1, "Knaben"))
+            val presenter = SettingsSourcesPresenter(server.api()) { owner }
+            presenter.load()
+            val test = "/api/v1/sources/1/test"
+            server.json(
+                "POST",
+                test,
+                """{"ok":false,"text":"It asks for a picture","sign_in":{"step":"s1","picture":"data:image/png;base64,QUJD","code":true}}""",
+            )
+            presenter.test(1)
+            val prompt = assertNotNull(presenter.state.value.signIn)
+            assertEquals("QUJD", prompt.pictureBase64)
+            assertTrue(prompt.asksCode)
+            server.json("POST", test, """{"ok":false,"text":"Wrong answer"}""")
+            presenter.answerSignIn(" abc ", "")
+            assertEquals("""{"sign_in":{"step":"s1","answer":"abc","code":""}}""", server.request("POST", test).body)
+            val over = assertNotNull(presenter.state.value.signIn)
+            assertTrue(over.isOver)
+            assertEquals("Wrong answer", over.failed)
+            server.json("POST", test, """{"ok":true,"text":"Works"}""")
+            presenter.answerSignIn("", "")
+            assertEquals("{}", server.request("POST", test).body)
+            assertNull(presenter.state.value.signIn)
         }
 
     @Test

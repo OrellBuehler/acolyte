@@ -99,7 +99,7 @@ fun CleanupEditorForm(
             )
             if (draft.finished) {
                 DaysField(
-                    initial = draft.finishedDays.toString(),
+                    initial = draft.finishedDays?.toString().orEmpty(),
                     label = stringResource(R.string.cleanup_days),
                     suffix = stringResource(R.string.cleanup_days_ago),
                     maxDigits = 4,
@@ -148,9 +148,18 @@ fun CleanupEditorForm(
                     }
                 }
             }
+            OutlinedTextField(
+                value = draft.collection,
+                onValueChange = viewModel::setCollection,
+                label = { Text(stringResource(R.string.cleanup_in_collection)) },
+                placeholder = { Text(stringResource(R.string.cleanup_collection_example)) },
+                supportingText = { Text(stringResource(R.string.cleanup_collection_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Hint(stringResource(R.string.cleanup_all_must))
             DaysField(
-                initial = draft.grace.toString(),
+                initial = draft.grace?.toString().orEmpty(),
                 label = stringResource(R.string.cleanup_grace),
                 suffix = stringResource(R.string.cleanup_days),
                 maxDigits = 3,

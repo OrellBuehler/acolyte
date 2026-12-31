@@ -3,6 +3,7 @@ package ch.orellbuehler.acolyte.api
 import ch.orellbuehler.acolyte.api.model.AddMovieBody
 import ch.orellbuehler.acolyte.api.model.AddShowBody
 import ch.orellbuehler.acolyte.api.model.AdoptBody
+import ch.orellbuehler.acolyte.api.model.ChangeMatchBody
 import ch.orellbuehler.acolyte.api.model.CheckPickBody
 import ch.orellbuehler.acolyte.api.model.ChooseBody
 import ch.orellbuehler.acolyte.api.model.DismissBody
@@ -23,6 +24,7 @@ import ch.orellbuehler.acolyte.api.model.ReleaseCheckBody
 import ch.orellbuehler.acolyte.api.model.ReleaseFiles
 import ch.orellbuehler.acolyte.api.model.RemovePlan
 import ch.orellbuehler.acolyte.api.model.RenameBody
+import ch.orellbuehler.acolyte.api.model.SeasonBody
 import ch.orellbuehler.acolyte.api.model.SubtitleChoices
 import ch.orellbuehler.acolyte.api.model.SubtitleChooseBody
 import ch.orellbuehler.acolyte.api.model.SubtitleCleaned
@@ -37,6 +39,7 @@ import ch.orellbuehler.acolyte.api.model.SubtitleWishes
 import ch.orellbuehler.acolyte.api.model.SubtitlesCleaned
 import ch.orellbuehler.acolyte.api.model.TitleAdded
 import ch.orellbuehler.acolyte.api.model.TitleAnime
+import ch.orellbuehler.acolyte.api.model.TitleChanged
 import ch.orellbuehler.acolyte.api.model.TitleChoice
 import ch.orellbuehler.acolyte.api.model.TitleDetails
 import ch.orellbuehler.acolyte.api.model.TitleDismissed
@@ -101,8 +104,10 @@ internal data object TitleEndpoints : EndpointGroup() {
     val watchLinks =
         get("/api/v1/media-servers/watch-links", TitleWatchLinks.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA, query = listOf("title"))
     val refresh = post("/api/v1/titles/{id}/refresh", TitleJobIds.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
+    val changeMatch =
+        post("/api/v1/titles/{id}/match", ChangeMatchBody.serializer(), TitleChanged.serializer(), Need.MANAGE_LIBRARY, Part.TITLE)
     val keepSeason =
-        put("/api/v1/titles/{id}/seasons/{number}", KeepBody.serializer(), OwnedSeason.serializer(), Need.MANAGE_LIBRARY, Part.SHOWS)
+        put("/api/v1/titles/{id}/seasons/{number}", SeasonBody.serializer(), OwnedSeason.serializer(), Need.MANAGE_LIBRARY, Part.SHOWS)
     val keepEpisode = put("/api/v1/episodes/{id}", KeepBody.serializer(), OwnedEpisode.serializer(), Need.MANAGE_LIBRARY, Part.SHOWS)
     val episodeGroups = get("/api/v1/titles/{id}/episode-groups", OwnedEpisodeGroups.serializer(), Need.MANAGE_LIBRARY, Part.SHOWS)
     val packNext = post("/api/v1/titles/{id}/seasons/{number}/pack-next", PackNext.serializer(), Need.MANAGE_LIBRARY, Part.SHOWS)
@@ -139,6 +144,8 @@ internal data object TitleEndpoints : EndpointGroup() {
         post("/api/v1/releases/{id}/turn-down", TurnDownBody.serializer(), TitleRelease.serializer(), Need.MANAGE_LIBRARY, Part.MEDIA)
     val check = post("/api/v1/releases/check", ReleaseCheckBody.serializer(), TitleJobIds.serializer(), Need.MANAGE_LIBRARY, Part.MOVIES)
     val checkResults = get("/api/v1/releases/check/{id}", TitleReleasePage.serializer(), Need.MANAGE_LIBRARY, Part.MOVIES)
+    val checkFiles =
+        get("/api/v1/releases/check/{id}/files/{rid}", ReleaseFiles.serializer(), Need.MANAGE_LIBRARY, Part.MOVIES)
     val checkPick =
         post("/api/v1/releases/check/{id}/pick", CheckPickBody.serializer(), TitleChoice.serializer(), Need.MANAGE_LIBRARY, Part.MOVIES)
 

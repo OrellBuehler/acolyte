@@ -104,8 +104,9 @@ class AskPresenterTest {
             )
             server.json(
                 "GET",
-                "/api/v1/titles/8/seasons",
-                """{"seasons":[{"number":1,"aired":10,"in_library":10,"keep_up_to_date":false},{"number":2,"aired":10,"in_library":2}]}""",
+                "/api/v1/titles/8",
+                """{"id":8,"show":{"status":"ended","seasons":[{"number":1,"episodes":10,"aired":10,"in_library":10},
+                    {"number":2,"episodes":10,"aired":10,"in_library":2}]}}""",
             )
             server.json("GET", "/api/v1/metadata/show/1399/seasons/0", """{"episodes":[{"number":1,"name":"Pilot"},{"number":2}]}""")
             server.json("POST", "/api/v1/asks", """{"ask":${askJson(3, kind = "show")},"joined":false,"already":false}""")
@@ -223,5 +224,34 @@ class AskPresenterTest {
             review.toggleEpisode(1, 1)
             assertTrue(review.state.value.empty)
             assertFalse(review.state.value.canApprove)
+        }
+
+    @Test
+    fun oneQualityAlreadyThereDoesNotStopTheOthers() =
+        runTest {
+            val server = FakeServer()
+            server.member()
+            server.json("GET", "/api/v1/titles/lookup", """{"movies":[{"ids":{"tmdb":"7"},"name":"Heat"}]}""")
+            var sent = 0
+            server.on("POST", "/api/v1/asks") {
+                sent++
+                if (sent == 1) {
+                    respondJson("""{"error":"Heat is already in the library"}""", 409)
+                } else {
+                    respondJson("""{"ask":${askJson(3)},"joined":false,"already":false}""")
+                }
+            }
+            val presenter = AskPresenter(server.api(), inbox(server), "movie", "7")
+            presenter.load()
+            presenter.select("standard")
+            presenter.toggleAlso("4k")
+            presenter.submit()
+            assertEquals(2, sent)
+            assertEquals(AskFailure.IN_LIBRARY, presenter.state.value.failure)
+            assertNull(presenter.state.value.outcome)
+            assertTrue(
+                presenter.state.value.also
+                    .isEmpty(),
+            )
         }
 }

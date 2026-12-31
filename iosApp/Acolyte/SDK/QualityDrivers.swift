@@ -67,6 +67,38 @@ final class QualityListDriver: @unchecked Sendable {
         presenter.setTraitUpTo(text: text)
     }
 
+    func setConditionKind(_ index: Int, _ kind: String) {
+        presenter.setConditionKind(index: Int32(index), kind: kind)
+    }
+
+    func setConditionValue(_ index: Int, _ text: String) {
+        presenter.setConditionValue(index: Int32(index), text: text)
+    }
+
+    func setConditionLow(_ index: Int, _ text: String) {
+        presenter.setConditionLow(index: Int32(index), text: text)
+    }
+
+    func setConditionHigh(_ index: Int, _ text: String) {
+        presenter.setConditionHigh(index: Int32(index), text: text)
+    }
+
+    func setConditionNot(_ index: Int, _ on: Bool) {
+        presenter.setConditionNot(index: Int32(index), on: on)
+    }
+
+    func setConditionMust(_ index: Int, _ on: Bool) {
+        presenter.setConditionMust(index: Int32(index), on: on)
+    }
+
+    func addCondition() {
+        presenter.addCondition()
+    }
+
+    func removeCondition(_ index: Int) {
+        presenter.removeCondition(index: Int32(index))
+    }
+
     func saveTrait() async {
         do { try await presenter.saveTrait() } catch {}
     }
@@ -328,4 +360,5 @@ enum QualityChoices {
     static let properModes: [String] = SettingsPickRuleChoices.shared.properModes
     static let prefers: [String] = SettingsPickRuleChoices.shared.prefers
     static let trashApps: [String] = SettingsPickRuleChoices.shared.trashApps
+    static let conditionKinds: [String] = SettingsTraitConditions.shared.kinds
 }

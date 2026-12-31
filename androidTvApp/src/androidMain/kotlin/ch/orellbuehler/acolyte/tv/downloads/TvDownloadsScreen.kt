@@ -209,7 +209,7 @@ private fun DownloadCard(
                     "· $second",
                     style = TvType.footnote,
                     color = item.problem?.let { TvColors.textFor(it.tone) } ?: TvColors.textMuted,
-                    maxLines = 1,
+                    maxLines = if (item.review == null) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

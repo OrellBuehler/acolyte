@@ -55,10 +55,10 @@ internal data object PeopleEndpoints : EndpointGroup() {
     val askLimits = get("/api/v1/ask-limits", AskLimits.serializer(), Need.USERS, Part.WISHLIST)
     val setAskLimit = put("/api/v1/ask-limits/{id}", AskLimitBody.serializer(), AskLimitRow.serializer(), Need.USERS, Part.WISHLIST)
 
-    val keys = get("/api/v1/auth/keys", AccountKeys.serializer(), Need.SETTINGS)
-    val makeKey = post("/api/v1/auth/keys", AccountKeyMake.serializer(), AccountKeyMade.serializer(), Need.SETTINGS)
-    val changeKey = put("/api/v1/auth/keys/{id}", AccountKeyChange.serializer(), AccountKeyChanged.serializer(), Need.SETTINGS)
-    val revokeKey = delete("/api/v1/auth/keys/{id}", NoContent, Need.SETTINGS)
+    val keys = get("/api/v1/auth/keys", AccountKeys.serializer(), Need.SIGNED_IN, query = listOf("mine"))
+    val makeKey = post("/api/v1/auth/keys", AccountKeyMake.serializer(), AccountKeyMade.serializer(), Need.SIGNED_IN)
+    val changeKey = put("/api/v1/auth/keys/{id}", AccountKeyChange.serializer(), AccountKeyChanged.serializer(), Need.SIGNED_IN)
+    val revokeKey = delete("/api/v1/auth/keys/{id}", NoContent, Need.SIGNED_IN)
 
     val testAddress =
         post("/api/v1/auth/media-server/{kind}/test", AccountAddressTest.serializer(), AccountAddressAnswer.serializer(), Need.OWNER)

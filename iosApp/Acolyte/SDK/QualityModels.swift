@@ -49,6 +49,18 @@ struct QualityTraitSpecInfo: Hashable, Sendable {
     let name: String
     let kind: String
     let negate: Bool
+    let condition: QualityConditionInfo
+}
+
+struct QualityConditionInfo: Hashable, Sendable {
+    let kind: String
+    let value: String
+    let lo: String
+    let hi: String
+    let negate: Bool
+    let required: Bool
+    let ranged: Bool
+    let choices: [String]
 }
 
 struct QualityTraitRow: Hashable, Sendable, Identifiable {
@@ -70,6 +82,9 @@ struct QualityTraitSheetInfo: Hashable, Sendable {
     let terms: String
     let over: String
     let upTo: String
+    let conditions: [QualityConditionInfo]
+    let badCondition: Int
+    let canAddCondition: Bool
     let busy: Bool
     let problems: [QualityProblem]
     let formError: ErrorInfo?
@@ -194,6 +209,7 @@ struct QualityStepSizeInfo: Hashable, Sendable, Identifiable {
 }
 
 struct QualitySyncedInfo: Hashable, Sendable {
+    let fromGuides: Bool
     let name: String
     let app: String
     let profileId: String

@@ -62,6 +62,7 @@ internal data class OwnTraitInput(
     val name: String,
     val match: String,
     val terms: List<String>,
+    val specs: List<OwnTraitSpec>? = null,
 )
 
 @Serializable

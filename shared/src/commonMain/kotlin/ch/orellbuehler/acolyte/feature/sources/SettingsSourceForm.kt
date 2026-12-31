@@ -3,39 +3,85 @@ package ch.orellbuehler.acolyte.feature.sources
 import ch.orellbuehler.acolyte.api.model.SettingsSourceInput
 import ch.orellbuehler.acolyte.api.model.SettingsSourceLimits
 import ch.orellbuehler.acolyte.api.model.SettingsSourceSeedGoal
+import ch.orellbuehler.acolyte.api.model.SettingsSourceSites
 import ch.orellbuehler.acolyte.api.model.SettingsSourceUse
 import ch.orellbuehler.acolyte.api.model.SourceRef
 import ch.orellbuehler.acolyte.feature.library.LibraryLogic
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
+enum class SettingsSourceSignIn {
+    NONE,
+    KEY,
+    COOKIE,
+    PASSWORD,
+}
+
 data class SettingsSourceBuiltIn(
     val id: String,
     val name: String,
-    val url: String,
-    val needsKey: Boolean,
-    val needsUser: Boolean,
-    val kinds: List<String>,
-    val gapMs: Int,
-    val perHour: Int,
-    val timeoutSeconds: Int,
-    val hasNewestList: Boolean,
-)
+    val url: String = "",
+    val signIn: SettingsSourceSignIn = SettingsSourceSignIn.NONE,
+    val userName: String = "",
+    val uses: String = "",
+    val keyName: String = "",
+    val keyWhere: String = "",
+    val secondName: String = "",
+    val kinds: List<String> = emptyList(),
+    val gapMs: Int = 0,
+    val perHour: Int = 0,
+    val timeoutMs: Int = 0,
+    val experimental: Boolean = false,
+    val keyOrCookie: Boolean = false,
+) {
+    val isTracker: Boolean get() = id == TRACKER
 
-object SettingsSourceSites {
-    private val everything = listOf("movie", "tv", "music")
+    val protocolName: String
+        get() = if (uses == SettingsSourceForm.FORMAT_NEWZNAB) SettingsSourceForm.PROTOCOL_USENET else SettingsSourceForm.PROTOCOL_TORRENT
 
-    val all: List<SettingsSourceBuiltIn> =
-        listOf(
-            SettingsSourceBuiltIn("knaben", "Knaben", "https://api.knaben.org", false, false, everything, 2000, 100, 20, true),
-            SettingsSourceBuiltIn("torrentscsv", "TorrentsCSV", "https://torrents-csv.com", false, false, everything, 2000, 100, 20, false),
-            SettingsSourceBuiltIn("subsplease", "SubsPlease", "https://subsplease.org", false, false, listOf("tv"), 2000, 100, 20, true),
-            SettingsSourceBuiltIn("nyaa", "Nyaa", "https://nyaa.si", false, false, listOf("movie", "tv"), 5000, 200, 20, true),
-            SettingsSourceBuiltIn("yts", "YTS", "https://movies-api.accel.li", false, false, listOf("movie"), 2500, 100, 20, true),
-            SettingsSourceBuiltIn("iptorrents", "IPTorrents", "https://iptorrents.com", true, true, everything, 3000, 60, 30, true),
-        )
+    val tradesPassword: Boolean get() = uses == AVISTAZ
 
-    fun byId(id: String): SettingsSourceBuiltIn? = all.firstOrNull { it.id == id }
+    val takesToken: Boolean get() = isTracker || uses == TRACKER
+
+    val marksFreeleech: Boolean get() = isTracker || uses in FREELEECH
+
+    companion object {
+        const val TRACKER = "unit3d"
+        private const val AVISTAZ = "avistaz"
+        private const val OLD_IPTORRENTS = "iptorrents"
+        private val FREELEECH = setOf(TRACKER, SettingsSourceForm.FORMAT_TORZNAB, AVISTAZ)
+
+        internal fun from(answer: SettingsSourceSites): List<SettingsSourceBuiltIn> =
+            answer.sites.map { site ->
+                val old = site.signIn.isEmpty() && site.isPrivate
+                val keyOrCookie = old && site.id == OLD_IPTORRENTS
+                SettingsSourceBuiltIn(
+                    id = site.id,
+                    name = site.name.ifEmpty { site.id },
+                    url = site.url,
+                    signIn =
+                        when {
+                            site.signIn == "key" || keyOrCookie || (old && site.id == TRACKER) -> SettingsSourceSignIn.KEY
+                            site.signIn == "cookie" || old -> SettingsSourceSignIn.COOKIE
+                            site.signIn == "password" -> SettingsSourceSignIn.PASSWORD
+                            else -> SettingsSourceSignIn.NONE
+                        },
+                    userName = if (keyOrCookie) USER_ID else site.user,
+                    uses = site.uses,
+                    keyName = site.keyName,
+                    keyWhere = site.keyWhere,
+                    secondName = site.secondName,
+                    kinds = site.kinds,
+                    gapMs = site.gapMs,
+                    perHour = site.perHour,
+                    timeoutMs = site.timeoutMs,
+                    experimental = answer.facts[site.id]?.experimental == true,
+                    keyOrCookie = keyOrCookie,
+                )
+            }
+
+        internal const val USER_ID = "user id"
+    }
 }
 
 enum class SettingsSourceProblem {
@@ -49,25 +95,31 @@ enum class SettingsSourceProblem {
     GAP,
     TIMEOUT,
     PROXY,
+    SITE,
     SITE_USER,
+    SITE_NAME,
     SITE_AGENT,
     LANGUAGES,
     SEED_RATIO,
     SEED_HOURS,
     PACK_HOURS,
+    PACK_RATIO,
 }
 
 enum class SettingsSourceKeyKind {
     NONE,
     API_KEY,
     PASSKEY,
+    TOKEN,
     COOKIE,
+    PASSWORD,
 }
 
 enum class SettingsSourceAddressHint {
     FEED,
     RSS,
     SITE,
+    TRACKER,
 }
 
 data class SettingsSourceDownloader(
@@ -82,15 +134,20 @@ data class SettingsSourceForm(
     val name: String = "",
     val format: String = FORMAT_TORZNAB,
     val site: String = "",
+    val namedSite: String = "",
     val siteUser: String = "",
     val siteLogin: String = LOGIN_PASSKEY,
     val siteAgent: String = "",
+    val siteSecret: String = "",
     val protocolName: String = PROTOCOL_TORRENT,
     val url: String = "",
     val apiKey: String = "",
     val feed: Boolean = true,
     val autoSearch: Boolean = true,
     val handSearch: Boolean = true,
+    val onlyIfEmpty: Boolean = false,
+    val freeleechOnly: Boolean = false,
+    val grabsPerWindow: Int = 0,
     val kinds: List<String> = ALL_KINDS,
     val minSeeders: String = "1",
     val priority: String = "25",
@@ -101,6 +158,7 @@ data class SettingsSourceForm(
     val seedRatio: String = "",
     val seedHours: String = "",
     val packHours: String = "",
+    val packRatio: String = "",
     val allowLocalNetwork: Boolean = false,
     val proxy: String = "",
     val proxyPassword: String = "",
@@ -113,16 +171,31 @@ data class SettingsSourceForm(
     val originalProtocol: String = "",
     val originalDownloaderId: Long = 0,
     val hadSeedGoal: Boolean = false,
+    val sites: List<SettingsSourceBuiltIn> = emptyList(),
 ) {
-    val builtIn: SettingsSourceBuiltIn? get() = SettingsSourceSites.byId(site)
+    val builtIn: SettingsSourceBuiltIn? get() = sites.firstOrNull { it.id == site }
+
+    private val keySite: SettingsSourceBuiltIn?
+        get() = if (namedSite.isNotEmpty()) sites.firstOrNull { it.id == namedSite } else builtIn.takeIf { isSite }
 
     val isSite: Boolean get() = format == FORMAT_SITE
 
     val isRss: Boolean get() = format == FORMAT_RSS
 
-    val needsUser: Boolean get() = isSite && builtIn?.needsUser == true
+    private val signIn: SettingsSourceSignIn
+        get() = if (isSite) builtIn?.signIn ?: SettingsSourceSignIn.NONE else SettingsSourceSignIn.NONE
 
-    val cookieMode: Boolean get() = needsUser && siteLogin == LOGIN_COOKIE
+    private val passwordSite: Boolean get() = signIn == SettingsSourceSignIn.PASSWORD
+
+    val needsUser: Boolean get() = isSite && !passwordSite && builtIn?.userName?.isNotEmpty() == true
+
+    private val picksLogin: Boolean
+        get() = isSite && (builtIn?.keyOrCookie == true || (passwordSite && builtIn?.tradesPassword == false))
+
+    val cookieMode: Boolean
+        get() = signIn == SettingsSourceSignIn.COOKIE || (picksLogin && siteLogin == LOGIN_COOKIE)
+
+    val passwordMode: Boolean get() = passwordSite && !cookieMode
 
     val showSiteFormat: Boolean get() = isNew || isSite
 
@@ -130,28 +203,69 @@ data class SettingsSourceForm(
 
     val siteLocked: Boolean get() = !isNew
 
-    val showLoginChoice: Boolean get() = needsUser && isNew
+    val showLoginChoice: Boolean get() = picksLogin && (isNew || passwordSite)
+
+    val loginIsPassword: Boolean get() = passwordSite
 
     val showUser: Boolean get() = needsUser && !cookieMode
+
+    val userLabel: String
+        get() =
+            builtIn
+                ?.userName
+                .orEmpty()
+                .takeIf { !it.equals(SettingsSourceBuiltIn.USER_ID, ignoreCase = true) }
+                .orEmpty()
+                .replaceFirstChar { it.uppercase() }
+
+    val showName: Boolean get() = passwordMode
+
+    val nameLabel: String get() = keySite?.keyName.orEmpty()
+
+    val nameHint: String get() = if (builtIn?.tradesPassword == true) "" else keySite?.keyWhere.orEmpty()
+
+    val showSecret: Boolean get() = passwordMode && secretLabel.isNotEmpty()
+
+    val secretLabel: String get() = keySite?.secondName.orEmpty()
+
+    val secretHint: String get() = if (builtIn?.tradesPassword == true) keySite?.keyWhere.orEmpty() else ""
+
+    val keyLabel: String get() = if (cookieMode || passwordMode) "" else keySite?.keyName.orEmpty()
+
+    val keyHint: String get() = if (cookieMode || passwordMode) "" else keySite?.keyWhere.orEmpty()
+
+    val experimental: Boolean get() = isSite && builtIn?.experimental == true
 
     val showAgent: Boolean get() = cookieMode
 
     val showProtocol: Boolean get() = !isSite
 
-    val showSearchUse: Boolean get() = !isRss
+    val feedOnly: Boolean get() = isRss || (isSite && builtIn?.uses == FORMAT_RSS)
 
-    val showSeeders: Boolean get() = protocolName == PROTOCOL_TORRENT
+    val showSearchUse: Boolean get() = !feedOnly
 
-    val showSeedGoal: Boolean get() = isSite || protocolName == PROTOCOL_TORRENT
+    val showSeeders: Boolean get() = sendProtocol == PROTOCOL_TORRENT
 
-    val sendProtocol: String get() = if (isSite) PROTOCOL_TORRENT else protocolName
+    val showSeedGoal: Boolean get() = sendProtocol == PROTOCOL_TORRENT
+
+    val showFreeleech: Boolean
+        get() = if (isSite) builtIn?.marksFreeleech == true else format == FORMAT_TORZNAB && protocolName == PROTOCOL_TORRENT
+
+    val sendProtocol: String get() = if (isSite) builtIn?.protocolName ?: protocolName else protocolName
 
     val keyKind: SettingsSourceKeyKind
         get() =
             when {
-                isSite && cookieMode -> SettingsSourceKeyKind.COOKIE
-                isSite && builtIn?.needsKey == true -> SettingsSourceKeyKind.PASSKEY
-                isSite || isRss -> SettingsSourceKeyKind.NONE
+                cookieMode -> SettingsSourceKeyKind.COOKIE
+                passwordMode -> SettingsSourceKeyKind.PASSWORD
+                isSite && signIn == SettingsSourceSignIn.KEY ->
+                    when {
+                        builtIn?.takesToken == true -> SettingsSourceKeyKind.TOKEN
+                        builtIn?.keyOrCookie == true || needsUser -> SettingsSourceKeyKind.PASSKEY
+                        else -> SettingsSourceKeyKind.API_KEY
+                    }
+                isSite -> SettingsSourceKeyKind.NONE
+                isRss && keySite?.signIn != SettingsSourceSignIn.KEY -> SettingsSourceKeyKind.NONE
                 else -> SettingsSourceKeyKind.API_KEY
             }
 
@@ -159,38 +273,38 @@ data class SettingsSourceForm(
         get() =
             when {
                 isRss -> SettingsSourceAddressHint.RSS
+                isSite && builtIn?.isTracker == true -> SettingsSourceAddressHint.TRACKER
                 isSite -> SettingsSourceAddressHint.SITE
                 else -> SettingsSourceAddressHint.FEED
             }
 
-    val newestListWorks: Boolean get() = !isSite || builtIn?.hasNewestList != false
-
-    fun withFormat(value: String): SettingsSourceForm {
-        val next = copy(format = value)
-        return if (value == FORMAT_SITE) {
-            val chosen = if (site.isEmpty()) SettingsSourceSites.all.first().id else site
-            if (site.isEmpty()) next.withSite(chosen) else next.copy(protocolName = PROTOCOL_TORRENT)
-        } else {
-            next
+    fun withFormat(value: String): SettingsSourceForm =
+        when {
+            value == FORMAT_SITE -> copy(format = value, protocolName = builtIn?.protocolName ?: PROTOCOL_TORRENT)
+            isSite -> copy(format = value, protocolName = PROTOCOL_TORRENT)
+            else -> copy(format = value)
         }
-    }
 
     fun withSite(id: String): SettingsSourceForm {
-        val chosen = SettingsSourceSites.byId(id) ?: return this
-        val before = SettingsSourceSites.byId(site)
+        val chosen = sites.firstOrNull { it.id == id } ?: return this
         return copy(
             site = chosen.id,
-            protocolName = PROTOCOL_TORRENT,
+            siteLogin = LOGIN_PASSKEY,
+            siteSecret = "",
+            apiKey = if (site == chosen.id) apiKey else "",
+            protocolName = chosen.protocolName,
             url = chosen.url,
-            name = if (name.isBlank() || name == before?.name) chosen.name else name,
+            name = if (name.isBlank() || name == builtIn?.name) chosen.name else name,
             kinds = chosen.kinds,
             gapMs = chosen.gapMs.toString(),
             searchesPerWindow = chosen.perHour.toString(),
             windowHours = "1",
-            timeoutSeconds = chosen.timeoutSeconds.toString(),
-            feed = chosen.hasNewestList,
+            timeoutSeconds = SettingsSourcesLogic.formatNumber(chosen.timeoutMs / MILLIS),
         )
     }
+
+    fun withLogin(value: String): SettingsSourceForm =
+        if (value == siteLogin) this else copy(siteLogin = if (value == LOGIN_COOKIE) LOGIN_COOKIE else LOGIN_PASSKEY, apiKey = "")
 
     fun withTagText(text: String): SettingsSourceForm = copy(tags = cleanTags(text.split(',')))
 
@@ -199,7 +313,12 @@ data class SettingsSourceForm(
         on: Boolean,
     ): SettingsSourceForm = copy(kinds = if (on) (kinds + kind).distinct() else kinds.filter { it != kind })
 
-    internal fun settled(downloaders: List<SettingsSourceDownloader>?): SettingsSourceForm {
+    internal fun settled(
+        downloaders: List<SettingsSourceDownloader>?,
+        known: List<SettingsSourceBuiltIn> = sites,
+    ): SettingsSourceForm = copy(sites = known).sent(downloaders)
+
+    private fun sent(downloaders: List<SettingsSourceDownloader>?): SettingsSourceForm {
         if (downloaders == null) return this
         val known = downloaders.any { it.protocolName == sendProtocol && it.id == downloaderId }
         if (downloaderId <= 0 || known) return copy(sendGone = false)
@@ -225,7 +344,9 @@ data class SettingsSourceForm(
         if (intOf(gapMs, 0, MAX_GAP_MS) == null) out += SettingsSourceProblem.GAP
         if (timeoutMs() == null) out += SettingsSourceProblem.TIMEOUT
         if (!SettingsSourcesLogic.isProxy(proxy.trim())) out += SettingsSourceProblem.PROXY
-        if (needsUser && !cookieMode && (siteUser.trim().length > USER_MAX || !siteUser.trim().all { it in '0'..'9' })) {
+        if (isSite && site.isEmpty()) out += SettingsSourceProblem.SITE
+        if (passwordMode && siteUser.trim().length > SITE_NAME_MAX) out += SettingsSourceProblem.SITE_NAME
+        if (showUser && (siteUser.trim().length > USER_MAX || !siteUser.trim().all { it in '0'..'9' })) {
             out += SettingsSourceProblem.SITE_USER
         }
         if (cookieMode && (siteAgent.trim().length > AGENT_MAX || siteAgent.any { it == '\n' || it == '\r' })) {
@@ -233,40 +354,51 @@ data class SettingsSourceForm(
         }
         if (codes(noLanguageLanguages).any { !LANGUAGE.matches(it) }) out += SettingsSourceProblem.LANGUAGES
         if (showSeedGoal) {
-            val ratio = SettingsSourcesLogic.number(seedRatio)
-            if (seedRatio.isNotBlank() && (ratio == null || ratio < 0 || ratio > MAX_SEED_RATIO)) out += SettingsSourceProblem.SEED_RATIO
+            if (seedRatio.isNotBlank() && ratioOf(seedRatio) == null) out += SettingsSourceProblem.SEED_RATIO
             if (seedMinutes(seedHours) == INVALID) out += SettingsSourceProblem.SEED_HOURS
             if (seedMinutes(packHours) == INVALID) out += SettingsSourceProblem.PACK_HOURS
+            if (packRatio.isNotBlank() && ratioOf(packRatio) == null) out += SettingsSourceProblem.PACK_RATIO
         }
         return out
     }
 
+    private fun ratioOf(text: String): Double? = SettingsSourcesLogic.number(text)?.takeIf { it in 0.0..MAX_SEED_RATIO }
+
     val canSave: Boolean get() = name.isNotBlank() && url.isNotBlank() && problems().isEmpty()
 
     internal fun body(): SettingsSourceInput {
-        val rss = isRss
+        val rss = feedOnly
         val siteId = if (isSite) site else null
-        val user = needsUser
+        val login =
+            when {
+                !picksLogin && !passwordSite -> null
+                cookieMode -> LOGIN_COOKIE
+                else -> LOGIN_PASSKEY
+            }
         return SettingsSourceInput(
             name = name.trim(),
             format = format,
             site = siteId,
-            siteLogin = if (user) (if (cookieMode) LOGIN_COOKIE else LOGIN_PASSKEY) else null,
-            siteAgent = if (user && cookieMode) siteAgent.trim() else null,
-            siteUser = if (user && !cookieMode) siteUser.trim() else null,
+            siteLogin = login,
+            siteAgent = if (cookieMode) siteAgent.trim() else null,
+            siteUser = if (showUser || passwordMode) siteUser.trim() else null,
+            siteSecret = siteSecret.takeIf { showSecret && it.isNotEmpty() },
             protocolName = sendProtocol,
             url = url.trim(),
             apiKey = apiKey,
             useFor = SettingsSourceUse(feed, if (rss) false else autoSearch, if (rss) false else handSearch),
+            onlyIfEmpty = onlyIfEmpty && !rss,
             kinds = kinds,
-            minSeeders = if (protocolName == PROTOCOL_TORRENT) intOf(minSeeders, 0, Int.MAX_VALUE) ?: 0 else 0,
+            minSeeders = if (sendProtocol == PROTOCOL_TORRENT) intOf(minSeeders, 0, Int.MAX_VALUE) ?: 0 else 0,
             priority = priorityValue() ?: DEFAULT_PRIORITY,
             limits =
                 SettingsSourceLimits(
                     searchesPerWindow = intOf(searchesPerWindow, 0, MAX_SEARCHES) ?: 0,
+                    grabsPerWindow = grabsPerWindow,
                     windowSeconds = windowSeconds() ?: 0,
                     gapMs = intOf(gapMs, 0, MAX_GAP_MS) ?: 0,
                     timeoutMs = timeoutMs() ?: 0,
+                    freeleechOnly = freeleechOnly && showFreeleech,
                     seedGoal = seedGoal().takeIf { hadSeedGoal || it != SettingsSourceSeedGoal() },
                 ),
             allowLocalNetwork = allowLocalNetwork,
@@ -282,10 +414,10 @@ data class SettingsSourceForm(
 
     private fun seedGoal(): SettingsSourceSeedGoal {
         if (!showSeedGoal) return SettingsSourceSeedGoal()
-        val ratio = SettingsSourcesLogic.number(seedRatio)?.takeIf { it > 0 && it <= MAX_SEED_RATIO }
+        val ratio = ratioOf(seedRatio)?.takeIf { it > 0 }
         val minutes = seedMinutes(seedHours).takeIf { it != INVALID && it > 0 }
         val pack = seedMinutes(packHours).takeIf { it != INVALID && it > 0 }
-        return SettingsSourceSeedGoal(ratio, minutes, pack)
+        return SettingsSourceSeedGoal(ratio, minutes, pack, ratioOf(packRatio)?.takeIf { it > 0 })
     }
 
     private fun seedMinutes(text: String): Int {
@@ -335,6 +467,7 @@ data class SettingsSourceForm(
         const val MAX_TIMEOUT_MS = 300000
         const val MAX_WINDOW_SECONDS = 7 * 86400
         const val USER_MAX = 20
+        const val SITE_NAME_MAX = 200
         const val AGENT_MAX = 500
         const val MAX_SEED_RATIO = 1000.0
         const val MAX_SEED_MINUTES = 525_600L
@@ -354,7 +487,9 @@ data class SettingsSourceForm(
                 name = s.name,
                 format = if (s.format == "bridge") FORMAT_TORZNAB else s.format,
                 site = s.site,
+                namedSite = s.namedSite,
                 siteUser = s.siteUser,
+                siteSecret = s.siteSecret,
                 siteLogin = if (s.siteLogin == LOGIN_COOKIE) LOGIN_COOKIE else LOGIN_PASSKEY,
                 siteAgent = s.siteAgent,
                 protocolName = s.protocolName,
@@ -363,6 +498,9 @@ data class SettingsSourceForm(
                 feed = s.useFor.feed,
                 autoSearch = s.useFor.autoSearch,
                 handSearch = s.useFor.handSearch,
+                onlyIfEmpty = s.onlyIfEmpty,
+                freeleechOnly = s.limits.freeleechOnly,
+                grabsPerWindow = s.limits.grabsPerWindow,
                 kinds = s.kinds,
                 minSeeders = (s.minSeeders ?: 0).toString(),
                 priority = s.priority.toString(),
@@ -383,6 +521,11 @@ data class SettingsSourceForm(
                         .orEmpty(),
                 seedHours = hoursOf(s.limits.seedGoal?.minutes),
                 packHours = hoursOf(s.limits.seedGoal?.packMinutes),
+                packRatio =
+                    s.limits.seedGoal
+                        ?.packRatio
+                        ?.let { SettingsSourcesLogic.formatNumber(it) }
+                        .orEmpty(),
                 timeoutSeconds = if (s.limits.timeoutMs > 0) SettingsSourcesLogic.formatNumber(s.limits.timeoutMs / MILLIS) else "30",
                 allowLocalNetwork = s.allowLocalNetwork,
                 proxy = s.proxy,

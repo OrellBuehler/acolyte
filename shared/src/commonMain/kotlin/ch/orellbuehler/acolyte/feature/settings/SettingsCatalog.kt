@@ -96,7 +96,7 @@ enum class SettingsPage(
         SettingsGroup.DOWNLOADS,
         "/settings/sources",
         SettingsGate.SETTINGS,
-        words = "indexers jackett prowlarr releases feeds nyaa seed goal ratio",
+        words = "indexers jackett prowlarr releases feeds seed goal ratio",
     ),
     PICK_RULES(
         SettingsGroup.DOWNLOADS,

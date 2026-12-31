@@ -23,9 +23,7 @@ struct TitleView: View {
                 }
                 .presentationDragIndicator(.visible)
             }
-            .fullScreenCover(item: Binding(get: { store.trailer.map(TrailerItem.init) }, set: { store.trailer = $0?.source })) { item in
-                TrailerPlayerView(source: item.source, store: store)
-            }
+            .fullScreenCover(item: $store.trailer) { TrailerPlayerView(trailer: $0) }
             .titleConfirmations(store: store)
             .overlay { FeedbackToast(feedback: info.feedback) }
             .task { await store.watch() }
@@ -74,11 +72,6 @@ struct TitleView: View {
             }
         }
     }
-}
-
-struct TrailerItem: Identifiable {
-    let source: TrailerSourceInfo
-    var id: String { source.hls + source.mp4 + source.relay + source.youTubeURL }
 }
 
 private struct TitleTabsBar: View {
@@ -144,6 +137,7 @@ private struct TitleToolbar: View {
         case .keep: L10n.tr("title.keep.up.to.date")
         case .stopkeeping: L10n.tr("title.stop.keeping")
         case .refresh: L10n.tr("title.refresh.details")
+        case .changematch: L10n.tr("match.title")
         case .history: L10n.tr("title.all.history")
         case .delete: show ? L10n.tr("title.delete.show") : L10n.tr("title.delete.movie")
         case .report: L10n.tr("title.report")
@@ -165,6 +159,7 @@ private struct TitleToolbar: View {
         case .settings: store.selectTab(.library)
         case .keep, .stopkeeping: store.run { await $0.toggleKeep() }
         case .refresh: store.run { await $0.refreshDetails() }
+        case .changematch: store.openChangeMatch()
         case .history: store.open(.history)
         case .delete: store.openRemove()
         case .report: openRoute(.reportProblem(titleId: store.info.ownedId, name: store.info.name))

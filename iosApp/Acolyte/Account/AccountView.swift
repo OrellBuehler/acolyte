@@ -58,10 +58,12 @@ struct AccountView: View {
                     DisclosureGroup(L10n.tr("myaccount.advanced"), isExpanded: $advancedOpen) {
                         alertsLink
                         devicesLink
+                        keysLink
                     }
                 } else {
                     alertsLink
                     devicesLink
+                    keysLink
                 }
             }
             Section {
@@ -128,6 +130,14 @@ struct AccountView: View {
             MyDevicesView(userId: nil, title: L10n.tr("myaccount.devices"))
         } label: {
             Label(L10n.tr("myaccount.devices"), systemImage: "iphone.and.ipad")
+        }
+    }
+
+    private var keysLink: some View {
+        NavigationLink {
+            MyKeysView()
+        } label: {
+            Label(L10n.tr("myaccount.keys"), systemImage: "key")
         }
     }
 

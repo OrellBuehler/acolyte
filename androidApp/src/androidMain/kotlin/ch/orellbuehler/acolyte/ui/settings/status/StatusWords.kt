@@ -71,6 +71,7 @@ private fun titleRes(title: SettingsStatusTitle): Int? =
         SettingsStatusTitle.TORRENT_DOWNLOADER -> R.string.settings_status_title_torrent_downloader
         SettingsStatusTitle.USENET_DOWNLOADER -> R.string.settings_status_title_usenet_downloader
         SettingsStatusTitle.SAME_DOWNLOADER -> R.string.settings_status_title_same_downloader
+        SettingsStatusTitle.UNCONFIRMED_SEND -> R.string.settings_status_title_unconfirmed_send
         SettingsStatusTitle.PEOPLE_CHECK -> R.string.settings_status_title_people_check
         SettingsStatusTitle.METADATA -> R.string.settings_status_title_metadata
     }
@@ -236,6 +237,8 @@ fun statusNoticeText(notice: SettingsStatusNotice): String {
             SettingsStatusNoticeKind.UPDATE_SAVE_FAILED -> stringResource(R.string.settings_status_notice_save_failed)
             SettingsStatusNoticeKind.UPDATE_INSTALL_FAILED -> stringResource(R.string.settings_status_notice_install_failed)
             SettingsStatusNoticeKind.UPDATE_GO_BACK_FAILED -> stringResource(R.string.settings_status_notice_go_back_failed)
+            SettingsStatusNoticeKind.UPDATE_DONE -> stringResource(R.string.settings_status_notice_updated, notice.version)
+            SettingsStatusNoticeKind.UPDATE_WENT_BACK -> stringResource(R.string.settings_status_notice_went_back, notice.version)
             SettingsStatusNoticeKind.BUNDLE_FAILED -> stringResource(R.string.settings_status_notice_bundle_failed)
         }
     val error = notice.error

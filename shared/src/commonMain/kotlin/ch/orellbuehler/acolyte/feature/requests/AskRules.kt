@@ -5,6 +5,7 @@ import ch.orellbuehler.acolyte.api.ApiErrorCode
 import ch.orellbuehler.acolyte.api.model.Ask
 import ch.orellbuehler.acolyte.api.model.AskLimit
 import ch.orellbuehler.acolyte.api.model.KindLimit
+import ch.orellbuehler.acolyte.api.model.OwnedTitle
 import ch.orellbuehler.acolyte.api.model.PickRule
 import ch.orellbuehler.acolyte.api.model.QualityChoice
 import ch.orellbuehler.acolyte.feature.Tone
@@ -347,9 +348,37 @@ enum class AskFailure {
     OTHER,
 }
 
+internal fun keptSeasons(title: OwnedTitle): Set<Int> =
+    if (!title.keepUpToDate) {
+        emptySet()
+    } else {
+        title.show
+            ?.seasons
+            .orEmpty()
+            .filter { it.keepUpToDate && it.off == 0 }
+            .map { it.number }
+            .toSet()
+    }
+
+internal fun completeSeasons(
+    title: OwnedTitle,
+    now: Long = Clock.System.now().toEpochMilliseconds(),
+): Set<Int> {
+    val show = title.show ?: return emptySet()
+    val out = show.seasons.filter { it.number > 0 && it.aired > 0 }
+    if (title.versions.firstOrNull { it.main }?.lookOnly == true) {
+        return out.filter { it.inLibrary >= it.aired }.map { it.number }.toSet()
+    }
+    val last = parseMillis(show.lastAirDate)
+    val airing = show.status != "ended" && last != null && now - last < NEXT_EPISODE_DAYS * DAY_MILLIS
+    val latest = if (airing) out.maxOfOrNull { it.number } else null
+    return out.filter { it.inLibrary >= it.episodes && it.number != latest }.map { it.number }.toSet()
+}
+
 fun askFailure(error: ApiError): AskFailure {
     val text = error.message.lowercase()
     return when {
+        error.code == ApiErrorCode.RATE_LIMITED && text.startsWith("too many tries") -> AskFailure.OTHER
         error.code == ApiErrorCode.RATE_LIMITED -> AskFailure.WEEKLY_LIMIT
         error.code == ApiErrorCode.FORBIDDEN && text.contains("music") -> AskFailure.NO_MUSIC
         error.code == ApiErrorCode.FORBIDDEN && text.contains("rated") -> AskFailure.AGE_LIMIT
@@ -392,3 +421,4 @@ private const val GETTING = 0.45f
 private const val GETTING_END = 0.92f
 private const val HOUR_MILLIS = 3_600_000L
 private const val DAY_MILLIS = 86_400_000L
+private const val NEXT_EPISODE_DAYS = 30
