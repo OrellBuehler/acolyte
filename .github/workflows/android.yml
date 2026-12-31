@@ -103,8 +103,9 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.gradle/build-cache
-          key: gradle-android-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/libs.versions.toml', '**/gradle-wrapper.properties') }}
+          key: gradle-android-lint-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/libs.versions.toml', '**/gradle-wrapper.properties') }}
           restore-keys: |
+            gradle-android-lint-${{ runner.os }}-
             gradle-android-${{ runner.os }}-
 
       - name: Run Android lint
